@@ -1,0 +1,166 @@
+{
+ "anchor_row_names": [
+  "0",
+  "1",
+  "4",
+  "15"
+ ],
+ "anchor_rows": {
+  "0": {
+   "EntryIndex": 0,
+   "Name": "0",
+   "Value1": 180,
+   "Value2": 180,
+   "Value3": 50,
+   "Value4": 16,
+   "row": "0"
+  },
+  "1": {
+   "EntryIndex": 1,
+   "Name": "1",
+   "Value1": 180,
+   "Value2": 50,
+   "Value3": 50,
+   "Value4": 16,
+   "row": "1"
+  },
+  "15": {
+   "EntryIndex": 15,
+   "Name": "15",
+   "Value1": 180,
+   "Value2": 0,
+   "Value3": 180,
+   "Value4": 16,
+   "row": "15"
+  },
+  "4": {
+   "EntryIndex": 4,
+   "Name": "4",
+   "Value1": 180,
+   "Value2": 180,
+   "Value3": 180,
+   "Value4": 16,
+   "row": "4"
+  }
+ },
+ "asset_path": "/Game/Data/DT_LightCfg",
+ "columns": 6,
+ "consumer_evidence": [
+  "no decompiled reference reader or runtime reference of light.cfg was found in the scanned trees (lunaref_utf8 / original_render_audit / character_core_audit text scan returned 0 files referencing light.cfg)"
+ ],
+ "csv": "Assets/Data/LightCfg.csv",
+ "csv_columns": [
+  "Name",
+  "EntryIndex",
+  "Value1",
+  "Value2",
+  "Value3",
+  "Value4"
+ ],
+ "csv_sha256": "4656ab687ec4b7d2adecd2a78d3872d23c040d44928c65a4ad22cfdb285da430",
+ "duplicate_row_groups": 3,
+ "duplicate_row_indices": [
+  4,
+  5,
+  7,
+  8,
+  13,
+  15
+ ],
+ "duplicate_rows": 6,
+ "fields": {
+  "EntryIndex": {
+   "column": "derived: 0-based data row order after the 'total' header line",
+   "evidence": "measured",
+   "note": "0..15"
+  },
+  "Name": {
+   "column": "decimal EntryIndex (row name)",
+   "evidence": "measured",
+   "note": "0..15"
+  },
+  "Value1": {
+   "column": "literal first integer token of the row",
+   "evidence": "measured",
+   "note": "180 x10, 50 x2, 150 x1, 0 x3; meaning NOT interpreted"
+  },
+  "Value2": {
+   "column": "literal second integer token of the row",
+   "evidence": "measured",
+   "note": "180 x8, 50 x1, 80 x1, 150 x2, 0 x4; meaning NOT interpreted"
+  },
+  "Value3": {
+   "column": "literal third integer token of the row",
+   "evidence": "measured",
+   "note": "180 x8, 50 x5, 0 x3; meaning NOT interpreted"
+  },
+  "Value4": {
+   "column": "literal fourth integer token of the row",
+   "evidence": "measured",
+   "note": "16 x16 (every row); meaning NOT interpreted"
+  }
+ },
+ "not_interpreted": [
+  "light.cfg is outside the CMHFile container: plain UTF-8 text, no version base, no encryption; its first line 'total<tab>16<tab><tab>' is a self-described row count",
+  "no decompiled reader was found; what Value1..Value4 drive is NOT interpreted",
+  "no prototype gameplay reads this DataTable"
+ ],
+ "note": "light.cfg is a plain UTF-8 text file (237 B, 16 CRLF without a trailing CRLF, 17 lines): a 'total<tab>16<tab><tab>' header line followed by 16 rows of four integer tokens. Row name = decimal EntryIndex 0..15. Duplicate rows: 5=7, 4=8, 13=15. No decompiled reader found; meaning NOT interpreted.",
+ "provenance": {
+  "crlf_count": 16,
+  "decoded_bytes": 237,
+  "decoded_sha256": "6751cf87771a87a6efbdea6ed1699fb6210cdd61505a7f3c49a7c4be2078597e",
+  "encoding": "utf-8",
+  "field_separator": "<TAB>",
+  "header": "total\t16\t\t",
+  "header_lines": 1,
+  "line_ending": "CRLF",
+  "mode": "plain-text",
+  "source": "Resource/Client/light.cfg",
+  "source_bytes": 237,
+  "source_columns": 4,
+  "source_lines": 17,
+  "source_sha256": "6751cf87771a87a6efbdea6ed1699fb6210cdd61505a7f3c49a7c4be2078597e",
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "version_base": null
+ },
+ "row_name": "decimal EntryIndex 0..15",
+ "rows": 16,
+ "schema_version": 1,
+ "scope": "light.cfg rows from the fixed CN2025 client's Resource/Client/light.cfg (LXJ-662)",
+ "source_columns": 4,
+ "source_format": {
+  "container": "plain text outside the CMHFile container",
+  "crlf_count": 16,
+  "encoding": "utf-8",
+  "field_separator": "<TAB>",
+  "header": "total\t16\t\t",
+  "header_lines": 1,
+  "line_ending": "CRLF",
+  "trailing_blank_line": false,
+  "trailing_newline": false
+ },
+ "source_lines": 17,
+ "value1_values": [
+  0,
+  50,
+  150,
+  180
+ ],
+ "value2_values": [
+  0,
+  50,
+  80,
+  150,
+  180
+ ],
+ "value3_values": [
+  0,
+  50,
+  180
+ ],
+ "value4_values": [
+  16
+ ]
+}

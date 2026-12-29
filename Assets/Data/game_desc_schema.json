@@ -1,0 +1,201 @@
+{
+ "anchor_row_names": [
+  "DISPWIDTH",
+  "CAMERADISTANCE",
+  "CAMERAANGLEX",
+  "GRAVITY",
+  "WINDOWTITLE"
+ ],
+ "anchor_rows": {
+  "CAMERAANGLEX": {
+   "Directive": "*CAMERAANGLEX",
+   "FloatValue": -35.0,
+   "FloatValue2": 80.0,
+   "IntValue": 0,
+   "Name": "CAMERAANGLEX",
+   "TextValue": "",
+   "ValueType": "float2",
+   "row": "CAMERAANGLEX"
+  },
+  "CAMERADISTANCE": {
+   "Directive": "*CAMERADISTANCE",
+   "FloatValue": 350.0,
+   "FloatValue2": 3300.0,
+   "IntValue": 0,
+   "Name": "CAMERADISTANCE",
+   "TextValue": "",
+   "ValueType": "float2",
+   "row": "CAMERADISTANCE"
+  },
+  "DISPWIDTH": {
+   "Directive": "*DISPWIDTH",
+   "FloatValue": 0.0,
+   "FloatValue2": 0.0,
+   "IntValue": 1024,
+   "Name": "DISPWIDTH",
+   "TextValue": "",
+   "ValueType": "dword",
+   "row": "DISPWIDTH"
+  },
+  "GRAVITY": {
+   "Directive": "*GRAVITY",
+   "FloatValue": 1.0,
+   "FloatValue2": 0.0,
+   "IntValue": 0,
+   "Name": "GRAVITY",
+   "TextValue": "",
+   "ValueType": "float",
+   "row": "GRAVITY"
+  },
+  "WINDOWTITLE": {
+   "Directive": "*WINDOWTITLE",
+   "FloatValue": 0.0,
+   "FloatValue2": 0.0,
+   "IntValue": 0,
+   "Name": "WINDOWTITLE",
+   "TextValue": "\u65b0\u58a8\u9999",
+   "ValueType": "string",
+   "row": "WINDOWTITLE"
+  }
+ },
+ "asset_path": "/Game/Data/DT_GameDesc",
+ "columns": 7,
+ "consumer_evidence": [
+  "reference reader Saved/scratch/character_core_audit/GameResourceManager.cpp.utf8.txt L3405-3540 CGameResourceManager::LoadGameDesc reads INI/GameDesc.bin",
+  "the same tree's EffectDesc.cpp references TickPerFrame/FramePerSec and MHMap.cpp references dispInfo.dwWidth/dwHeight and the shadow values (text scan)",
+  "no prototype gameplay reads DT_GameDesc; only the decompiled reference client defines the meaning"
+ ],
+ "csv": "Assets/Data/GameDesc.csv",
+ "csv_columns": [
+  "Name",
+  "Directive",
+  "ValueType",
+  "TextValue",
+  "IntValue",
+  "FloatValue",
+  "FloatValue2"
+ ],
+ "csv_sha256": "1ef6ba675cd47283a66c3ffac7fc6226cce5f62e401729c1ba3a284e9a00dfae",
+ "fields": {
+  "Directive": {
+   "column": "literal directive token including '*'",
+   "evidence": "measured",
+   "note": "e.g. *DISPWIDTH; reader compares uppercased tokens"
+  },
+  "FloatValue": {
+   "column": "first GetFloat payload (float / float2 directives)",
+   "evidence": "measured",
+   "note": "GRAVITY=1.0, MASTERVOLUME/SOUNDVOLUME/BGMVOLUME=1.0, CAMERADISTANCE=350.0, CAMERAANGLEX=-35.0"
+  },
+  "FloatValue2": {
+   "column": "second GetFloat payload (float2 directives)",
+   "evidence": "measured",
+   "note": "CAMERADISTANCE=3300.0, CAMERAANGLEX=80.0; 0.0 for single-value rows"
+  },
+  "IntValue": {
+   "column": "GetDword/GetBool/GetByte payload",
+   "evidence": "measured",
+   "note": "0 for string and float rows; bool stored as 0/1"
+  },
+  "Name": {
+   "column": "directive name without the leading '*'",
+   "evidence": "measured",
+   "note": "row name; 16 distinct directive names in source order"
+  },
+  "TextValue": {
+   "column": "GetString payload for string directives",
+   "evidence": "measured",
+   "note": "MOVEPOINT=MovePoint.chx, WINDOWTITLE=\u65b0\u58a8\u9999; empty for numeric rows"
+  },
+  "ValueType": {
+   "column": "reference LoadGameDesc accessor for this directive",
+   "evidence": "measured",
+   "note": "dword 6, bool 1, byte 1, string 2, float 4, float2 2"
+  }
+ },
+ "not_interpreted": [
+  "directive semantics come from the decompiled reference client (2005 Tree 4DyuchiGX); the prototype does not apply any of the 16 settings",
+  "no prototype gameplay reads this DataTable"
+ ],
+ "note": "GameDesc.bin is a CMHFile version_base 20150413 aes-256-ecb-zero-key record (302 B -> 286 B, strict GBK; re-encode identical): 23 CRLF lines without a trailing CRLF, 16 '*NAME value' directives separated by 8 blank lines. Row name = directive name without '*'. The 6 reader directives DISTRIBUTESERVERIP/DISTRIBUTESERVERPORT/AGENTSERVERPORT/LIMITDAY/LIMITID/LIMITPWD are NOT present in this file. Values: DISPWIDTH 1024, DISPHEIGHT 768, BPS 4, WINDOWMODE 0, SHADOW 2, MAXSHADOWLIGHT 4, SHADOWDETAIL 128, MOVEPOINT MovePoint.chx, FPS 30, MASTERVOLUME 1.0, SOUNDVOLUME 1.0, BGMVOLUME 1.0, CAMERADISTANCE 350.0 3300.0, CAMERAANGLEX -35.0 80.0, GRAVITY 1.0, WINDOWTITLE \u65b0\u58a8\u9999.",
+ "provenance": {
+  "blank_lines": 8,
+  "crlf_count": 23,
+  "decoded_bytes": 286,
+  "decoded_sha256": "61ff536954ff91955bef7fc5de840330020a8a426725684e79458e85abb7bea6",
+  "directive_reader": "reference LoadGameDesc (GameResourceManager.cpp L3405-3540)",
+  "encoding": "gbk",
+  "field_separator": "<TAB>/<SPACE> (mixed whitespace)",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "mode": "aes-256-ecb-zero-key",
+  "source": "Ini/GameDesc.bin",
+  "source_bytes": 302,
+  "source_columns": null,
+  "source_lines": 24,
+  "source_sha256": "428bb96e703b3185807f9477be7d6cf355421a13ee8d80427472e376ae4d674c",
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "version_base": 20150413
+ },
+ "reader_directives_not_in_file": [
+  "DISTRIBUTESERVERIP",
+  "DISTRIBUTESERVERPORT",
+  "AGENTSERVERPORT",
+  "LIMITDAY",
+  "LIMITID",
+  "LIMITPWD"
+ ],
+ "reader_types": {
+  "AGENTSERVERPORT": "word",
+  "BGMVOLUME": "float",
+  "BPS": "dword",
+  "CAMERAANGLEX": "float2",
+  "CAMERADISTANCE": "float2",
+  "DISPHEIGHT": "dword",
+  "DISPWIDTH": "dword",
+  "DISTRIBUTESERVERIP": "string",
+  "DISTRIBUTESERVERPORT": "word",
+  "FPS": "dword",
+  "GRAVITY": "float",
+  "LIMITDAY": "dword",
+  "LIMITID": "string",
+  "LIMITPWD": "string",
+  "MASTERVOLUME": "float",
+  "MAXSHADOWLIGHT": "dword",
+  "MOVEPOINT": "string",
+  "SHADOW": "byte",
+  "SHADOWDETAIL": "dword",
+  "SOUNDVOLUME": "float",
+  "WINDOWMODE": "bool",
+  "WINDOWTITLE": "string"
+ },
+ "row_name": "directive name without the leading '*' (e.g. DISPWIDTH)",
+ "rows": 16,
+ "schema_version": 1,
+ "scope": "GameDesc directives from the fixed CN2025 client's Ini/GameDesc.bin (LXJ-662)",
+ "source_columns": null,
+ "source_format": {
+  "blank_lines": 8,
+  "crlf_count": 23,
+  "directive_syntax": "*NAME<whitespace>value (mixed TAB and SPACE)",
+  "encoding": "gbk",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "trailing_blank_line": false,
+  "trailing_newline": false
+ },
+ "source_lines": 24,
+ "text_values": [
+  "MovePoint.chx",
+  "\u65b0\u58a8\u9999"
+ ],
+ "value_type_counts": {
+  "bool": 1,
+  "byte": 1,
+  "dword": 6,
+  "float": 4,
+  "float2": 2,
+  "string": 2
+ }
+}

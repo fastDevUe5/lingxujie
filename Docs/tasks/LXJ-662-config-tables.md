@@ -1,6 +1,6 @@
 # 任务卡：LXJ-662（data_tables）
 
-> 状态：`in_progress`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
+> 状态：`done`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
 > scope：`data_tables`；基线提交：`f04a7816`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。结果最多 5 行 + 指向 NEXT-SESSION 节号。
 
@@ -64,4 +64,6 @@ bash Tools/run_tests.sh
 
 ## 结果（≤5 行）
 
-- 待填。
+- 提交：工作提交（见 `git log -1`）；验收：`py Tools/authoritative_tables.py --check` → `AUTHORITATIVE_TABLES: PASS ... game_desc_rows=16 server_list_rows=3 light_cfg_rows=16`；`bash Tools/run_tests.sh` → completed=169 failed=0 ALL TESTS PASSED（6 条新测试 Success）；`build_all.sh --skip-level` Result: Succeeded；`uepy.sh` 导入 PASS（78 条 PASS，含 DT_GameDesc 16 / DT_ServerList 3 / DT_LightCfg 16）；`log_scan.sh` RESULT: 0；`preflight.py` ready。
+- 偏差与风险：三表均无原型玩法读取（`not_interpreted`），light.cfg 的 Value1..4 无读取方语义未解释，GameDesc 6 个 reader-only 指令不在文件中；新增 3 个 Content DT 后 Shipping STALE，未重烤未跑 PIE。`status_line` 追加 3 个行数（仅打印，输出经 `--check` 一致）。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 704 节 / `Docs/reports/LXJ-662-config-tables.md`

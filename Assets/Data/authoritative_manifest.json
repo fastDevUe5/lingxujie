@@ -513,6 +513,14 @@
   "Level",
   "ExpRequired"
  ],
+ "config_files": {
+  "note": "LXJ-662 client configuration files: GameDesc.bin and ServerList.bin are CMHFile records decoded like the other authoritative tables; light.cfg is a plain UTF-8 text file outside the CMHFile container.",
+  "sources": [
+   "Ini/GameDesc.bin",
+   "Ini/ServerList.bin",
+   "Resource/Client/light.cfg"
+  ]
+ },
  "csv": "Assets/Data/LevelExp.csv",
  "csv_sha256": "b62ba3e217da00ba15d4b8ba7c058ee6670355abf1564d7eee617b628afe60a2",
  "deal_cash_item": {
@@ -790,6 +798,44 @@
    60,
    40
   ]
+ },
+ "game_desc": {
+  "asset_path": "/Game/Data/DT_GameDesc",
+  "columns": [
+   "Name",
+   "Directive",
+   "ValueType",
+   "TextValue",
+   "IntValue",
+   "FloatValue",
+   "FloatValue2"
+  ],
+  "csv": "Assets/Data/GameDesc.csv",
+  "csv_sha256": "1ef6ba675cd47283a66c3ffac7fc6226cce5f62e401729c1ba3a284e9a00dfae",
+  "note": "GameDesc.bin is a CMHFile version_base 20150413 aes-256-ecb-zero-key record (302 B -> 286 B, strict GBK; re-encode identical): 23 CRLF lines without a trailing CRLF, 16 '*NAME value' directives separated by 8 blank lines. Row name = directive name without '*'. The 6 reader directives DISTRIBUTESERVERIP/DISTRIBUTESERVERPORT/AGENTSERVERPORT/LIMITDAY/LIMITID/LIMITPWD are NOT present in this file. Values: DISPWIDTH 1024, DISPHEIGHT 768, BPS 4, WINDOWMODE 0, SHADOW 2, MAXSHADOWLIGHT 4, SHADOWDETAIL 128, MOVEPOINT MovePoint.chx, FPS 30, MASTERVOLUME 1.0, SOUNDVOLUME 1.0, BGMVOLUME 1.0, CAMERADISTANCE 350.0 3300.0, CAMERAANGLEX -35.0 80.0, GRAVITY 1.0, WINDOWTITLE \u65b0\u58a8\u9999.",
+  "provenance": {
+   "blank_lines": 8,
+   "crlf_count": 23,
+   "decoded_bytes": 286,
+   "decoded_sha256": "61ff536954ff91955bef7fc5de840330020a8a426725684e79458e85abb7bea6",
+   "directive_reader": "reference LoadGameDesc (GameResourceManager.cpp L3405-3540)",
+   "encoding": "gbk",
+   "field_separator": "<TAB>/<SPACE> (mixed whitespace)",
+   "header_lines": 0,
+   "line_ending": "CRLF",
+   "mode": "aes-256-ecb-zero-key",
+   "source": "Ini/GameDesc.bin",
+   "source_bytes": 302,
+   "source_columns": null,
+   "source_lines": 24,
+   "source_sha256": "428bb96e703b3185807f9477be7d6cf355421a13ee8d80427472e376ae4d674c",
+   "trailing_blank_line": false,
+   "trailing_newline": false,
+   "version_base": 20150413
+  },
+  "rows": 16,
+  "schema": "Assets/Data/game_desc_schema.json",
+  "schema_sha256": "fe96c30f6a52f388525d5b963582368b8325286ec5ca56d1503de3462088e274"
  },
  "guild_level": {
   "asset_path": "/Game/Data/DT_GuildLevel",
@@ -1523,6 +1569,42 @@
  },
  "level_max": 100,
  "level_min": 1,
+ "light_cfg": {
+  "asset_path": "/Game/Data/DT_LightCfg",
+  "columns": [
+   "Name",
+   "EntryIndex",
+   "Value1",
+   "Value2",
+   "Value3",
+   "Value4"
+  ],
+  "csv": "Assets/Data/LightCfg.csv",
+  "csv_sha256": "4656ab687ec4b7d2adecd2a78d3872d23c040d44928c65a4ad22cfdb285da430",
+  "note": "light.cfg is a plain UTF-8 text file (237 B, 16 CRLF without a trailing CRLF, 17 lines): a 'total<tab>16<tab><tab>' header line followed by 16 rows of four integer tokens. Row name = decimal EntryIndex 0..15. Duplicate rows: 5=7, 4=8, 13=15. No decompiled reader found; meaning NOT interpreted.",
+  "provenance": {
+   "crlf_count": 16,
+   "decoded_bytes": 237,
+   "decoded_sha256": "6751cf87771a87a6efbdea6ed1699fb6210cdd61505a7f3c49a7c4be2078597e",
+   "encoding": "utf-8",
+   "field_separator": "<TAB>",
+   "header": "total\t16\t\t",
+   "header_lines": 1,
+   "line_ending": "CRLF",
+   "mode": "plain-text",
+   "source": "Resource/Client/light.cfg",
+   "source_bytes": 237,
+   "source_columns": 4,
+   "source_lines": 17,
+   "source_sha256": "6751cf87771a87a6efbdea6ed1699fb6210cdd61505a7f3c49a7c4be2078597e",
+   "trailing_blank_line": false,
+   "trailing_newline": false,
+   "version_base": null
+  },
+  "rows": 16,
+  "schema": "Assets/Data/light_cfg_schema.json",
+  "schema_sha256": "e4e5da6931b847cf9d10f63b159bb319fb2f8b2f383828b9586be589f2561eaf"
+ },
  "mod_list_m": {
   "asset_path": "/Game/Data/DT_ModListM",
   "columns": [
@@ -2473,6 +2555,44 @@
  "rows": 100,
  "schema_version": 1,
  "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), titan mix list rows (LXJ-643), item mix list rows (LXJ-644), flag npc info rows (LXJ-645), pet speech list rows (LXJ-646), mod list M/W/T rows (LXJ-647), char-make face/hair model lists (LXJ-648) and physique hair list rows (LXJ-648), item/npc chx lists (LXJ-649), titan break list rows (LXJ-649), plus item effect rows (LXJ-650), avatar item exception rows (LXJ-650) and smonster list rows (LXJ-650), char make select option rows (LXJ-651) and skin select item list rows (LXJ-651) and user command list rows (LXJ-652), BRTList_N labels (LXJ-653), weather effect file names (LXJ-653), illusion material rows (LXJ-653), PyogukListInfo rows (LXJ-653) and hideitemlock item ids (LXJ-653), EffectList names (LXJ-654), KyungGongInfo rows (LXJ-654), ItemRandomboxCeiling directive rows (LXJ-654), Item_DragonBlessingOptionInfo rows (LXJ-654), motionList rows (LXJ-654), SFList rows (LXJ-655), TCImgList rows (LXJ-655), default motion (CHT) rows (LXJ-655) and shadowGhost motion (CHT) rows (LXJ-655), TooltipInfo blocks (LXJ-656), FilterWord words (LXJ-656), NewbieGuide rows (LXJ-656) and QuestScript subquest rows (LXJ-656)",
+ "server_list": {
+  "asset_path": "/Game/Data/DT_ServerList",
+  "columns": [
+   "Name",
+   "EntryIndex",
+   "ServerNo",
+   "Enter",
+   "DistributeIP",
+   "DistributePort",
+   "ServerName"
+  ],
+  "csv": "Assets/Data/ServerList.csv",
+  "csv_sha256": "2cdf672f515f4cdf1bae737f97a61bcd4bb00cd28f3764d0731984774a094317",
+  "note": "ServerList.bin is a CMHFile version_base 20230131 aes-256-ecb-zero-key record (174 B -> 153 B, strict GBK; re-encode identical): 3 CRLF lines without a trailing CRLF, one '*USERSERVER<tab>Enter<tab>IP<tab>Port<tab>\"Name\"<tab>ServerNo' line each. Row name = decimal ServerNo (4, 1, 3 in source order).",
+  "provenance": {
+   "crlf_count": 2,
+   "decoded_bytes": 153,
+   "decoded_sha256": "68daaa6aa2ce5babad9cd0e54aa9f6ba8b62b15d0249f58385e4dd0530aecd82",
+   "directive_reader": "reference LoadServerList (GameResourceManager.cpp L3542-3600)",
+   "directive_rows": 3,
+   "encoding": "gbk",
+   "field_separator": "<TAB>",
+   "header_lines": 0,
+   "line_ending": "CRLF",
+   "mode": "aes-256-ecb-zero-key",
+   "source": "Ini/ServerList.bin",
+   "source_bytes": 174,
+   "source_columns": 6,
+   "source_lines": 3,
+   "source_sha256": "a47392ba07e4236eb50c103df66d3b9220cae65a5478afbd44b3c193de342e66",
+   "trailing_blank_line": false,
+   "trailing_newline": false,
+   "version_base": 20230131
+  },
+  "rows": 3,
+  "schema": "Assets/Data/server_list_schema.json",
+  "schema_sha256": "0aa525ae4b7ae69908f9bfa7a34cacee025dea5bb6db883b793f49e0f164636f"
+ },
  "sf_list": {
   "asset_path": "/Game/Data/DT_SFList",
   "columns": [

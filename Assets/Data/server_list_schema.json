@@ -1,0 +1,148 @@
+{
+ "anchor_row_names": [
+  "4",
+  "1",
+  "3"
+ ],
+ "anchor_rows": {
+  "1": {
+   "DistributeIP": "118.184.169.82",
+   "DistributePort": 14400,
+   "Enter": 1,
+   "EntryIndex": 1,
+   "Name": "1",
+   "ServerName": "\u7fa4\u96c4\u9010\u9e7f",
+   "ServerNo": 1,
+   "row": "1"
+  },
+  "3": {
+   "DistributeIP": "118.184.169.77",
+   "DistributePort": 14400,
+   "Enter": 1,
+   "EntryIndex": 2,
+   "Name": "3",
+   "ServerName": "\u7834\u91dc\u6c89\u821f",
+   "ServerNo": 3,
+   "row": "3"
+  },
+  "4": {
+   "DistributeIP": "118.184.169.78",
+   "DistributePort": 14400,
+   "Enter": 1,
+   "EntryIndex": 0,
+   "Name": "4",
+   "ServerName": "\u91d1\u6208\u94c1\u9a6c\uff08\u65b0\u670d\uff09",
+   "ServerNo": 4,
+   "row": "4"
+  }
+ },
+ "asset_path": "/Game/Data/DT_ServerList",
+ "columns": 7,
+ "consumer_evidence": [
+  "reference reader Saved/scratch/character_core_audit/GameResourceManager.cpp.utf8.txt L3542-3600 CGameResourceManager::LoadServerList reads INI/ServerList.bin and fills m_ServerList[] (bEnter, DistributeIP, DistributePort, ServerName, ServerNo)",
+  "cScriptManager.cpp:1417 (ServerListDialog) is a reference consumer of m_ServerList",
+  "no prototype gameplay reads DT_ServerList; the prototype does not connect to these servers"
+ ],
+ "csv": "Assets/Data/ServerList.csv",
+ "csv_columns": [
+  "Name",
+  "EntryIndex",
+  "ServerNo",
+  "Enter",
+  "DistributeIP",
+  "DistributePort",
+  "ServerName"
+ ],
+ "csv_sha256": "2cdf672f515f4cdf1bae737f97a61bcd4bb00cd28f3764d0731984774a094317",
+ "fields": {
+  "DistributeIP": {
+   "column": "GetString (m_ServerList[].DistributeIP)",
+   "evidence": "measured",
+   "note": "118.184.169.78, 118.184.169.82, 118.184.169.77"
+  },
+  "DistributePort": {
+   "column": "GetWord (m_ServerList[].DistributePort)",
+   "evidence": "measured",
+   "note": "14400, 14400, 14400"
+  },
+  "Enter": {
+   "column": "GetBool (m_ServerList[].bEnter)",
+   "evidence": "measured",
+   "note": "1, 1, 1"
+  },
+  "EntryIndex": {
+   "column": "derived: 0-based source order of the *USERSERVER line",
+   "evidence": "measured",
+   "note": "0..2"
+  },
+  "Name": {
+   "column": "decimal ServerNo (row name)",
+   "evidence": "measured",
+   "note": "4, 1, 3; three distinct values"
+  },
+  "ServerName": {
+   "column": "GetStringInQuotation (m_ServerList[].ServerName), quotes stripped",
+   "evidence": "measured",
+   "note": "\u91d1\u6208\u94c1\u9a6c\uff08\u65b0\u670d\uff09, \u7fa4\u96c4\u9010\u9e7f, \u7834\u91dc\u6c89\u821f"
+  },
+  "ServerNo": {
+   "column": "GetWord after the quoted server name (m_ServerList[].ServerNo)",
+   "evidence": "measured",
+   "note": "4, 1, 3; row name derived from it"
+  }
+ },
+ "ip_distinct": 3,
+ "not_interpreted": [
+  "field semantics come from the decompiled reference client; the prototype does not connect to any listed endpoint",
+  "the *TESTSERVER directive exists in the reference reader (gated by g_bTESTSERVER) but has 0 rows in this file",
+  "no prototype gameplay reads this DataTable"
+ ],
+ "note": "ServerList.bin is a CMHFile version_base 20230131 aes-256-ecb-zero-key record (174 B -> 153 B, strict GBK; re-encode identical): 3 CRLF lines without a trailing CRLF, one '*USERSERVER<tab>Enter<tab>IP<tab>Port<tab>\"Name\"<tab>ServerNo' line each. Row name = decimal ServerNo (4, 1, 3 in source order).",
+ "provenance": {
+  "crlf_count": 2,
+  "decoded_bytes": 153,
+  "decoded_sha256": "68daaa6aa2ce5babad9cd0e54aa9f6ba8b62b15d0249f58385e4dd0530aecd82",
+  "directive_reader": "reference LoadServerList (GameResourceManager.cpp L3542-3600)",
+  "directive_rows": 3,
+  "encoding": "gbk",
+  "field_separator": "<TAB>",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "mode": "aes-256-ecb-zero-key",
+  "source": "Ini/ServerList.bin",
+  "source_bytes": 174,
+  "source_columns": 6,
+  "source_lines": 3,
+  "source_sha256": "a47392ba07e4236eb50c103df66d3b9220cae65a5478afbd44b3c193de342e66",
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "version_base": 20230131
+ },
+ "row_name": "decimal ServerNo (4, 1, 3 in source order)",
+ "rows": 3,
+ "schema_version": 1,
+ "scope": "ServerList rows from the fixed CN2025 client's Ini/ServerList.bin (LXJ-662)",
+ "server_name_chars": [
+  8,
+  4,
+  4
+ ],
+ "server_no_values": [
+  4,
+  1,
+  3
+ ],
+ "source_columns": 6,
+ "source_format": {
+  "crlf_count": 2,
+  "directive_rows": 3,
+  "directive_syntax": "*USERSERVER<tab>Enter<tab>IP<tab>Port<tab>\"Name\"<tab>ServerNo",
+  "encoding": "gbk",
+  "field_separator": "<TAB>",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "trailing_blank_line": false,
+  "trailing_newline": false
+ },
+ "source_lines": 3
+}

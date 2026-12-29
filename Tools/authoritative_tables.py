@@ -4110,6 +4110,198 @@ QUEST_SCRIPT_XREF_NOTE = (
 QUEST_SCRIPT_XREF_HITS = 4
 
 
+# ===== LXJ-662: client configuration files (Ini/GameDesc.bin, Ini/ServerList.bin, Resource/Client/light.cfg) =====
+# The reference reader is Saved/scratch/character_core_audit/GameResourceManager.cpp.utf8.txt:
+# LoadGameDesc (L3405-3540) and LoadServerList (L3542-3600). The two InI/*.bin files are CMHFile
+# records; light.cfg is a plain UTF-8 text file outside the CMHFile container.
+GAME_DESC_SOURCE = "Ini/GameDesc.bin"
+GAME_DESC_ENCODING = "gbk"
+GAME_DESC_MODE = "aes-256-ecb-zero-key"
+GAME_DESC_VERSION_BASE = 20150413
+GAME_DESC_SOURCE_BYTES = 302
+GAME_DESC_DECODED_BYTES = 286
+GAME_DESC_SOURCE_SHA256 = "428bb96e703b3185807f9477be7d6cf355421a13ee8d80427472e376ae4d674c"
+GAME_DESC_DECODED_SHA256 = "61ff536954ff91955bef7fc5de840330020a8a426725684e79458e85abb7bea6"
+GAME_DESC_ROWS = 16
+GAME_DESC_SOURCE_LINES = 24
+GAME_DESC_CRLF_COUNT = 23
+GAME_DESC_CSV_PATH = os.path.join(DATA_DIR, "GameDesc.csv")
+GAME_DESC_SCHEMA_PATH = os.path.join(DATA_DIR, "game_desc_schema.json")
+GAME_DESC_TABLE_NAME = "DT_GameDesc"
+GAME_DESC_TABLE_PATH = "%s/%s" % (TABLE_DIR, GAME_DESC_TABLE_NAME)
+GAME_DESC_CSV_COLUMNS = ("Name", "Directive", "ValueType", "TextValue", "IntValue",
+                         "FloatValue", "FloatValue2")
+# Directive -> accessor used by the reference LoadGameDesc (the reader uppercases the token).
+GAME_DESC_READER_TYPES = (
+    ("DISPWIDTH", "dword"), ("DISPHEIGHT", "dword"), ("BPS", "dword"),
+    ("WINDOWMODE", "bool"), ("SHADOW", "byte"), ("MAXSHADOWLIGHT", "dword"),
+    ("SHADOWDETAIL", "dword"), ("DISTRIBUTESERVERIP", "string"),
+    ("DISTRIBUTESERVERPORT", "word"), ("AGENTSERVERPORT", "word"),
+    ("MOVEPOINT", "string"), ("FPS", "dword"), ("CAMERAANGLEX", "float2"),
+    ("CAMERADISTANCE", "float2"), ("GRAVITY", "float"), ("MASTERVOLUME", "float"),
+    ("SOUNDVOLUME", "float"), ("BGMVOLUME", "float"), ("LIMITDAY", "dword"),
+    ("LIMITID", "string"), ("LIMITPWD", "string"), ("WINDOWTITLE", "string"),
+)
+GAME_DESC_READER_DIRECTIVES_NOT_IN_FILE = (
+    "DISTRIBUTESERVERIP", "DISTRIBUTESERVERPORT", "AGENTSERVERPORT",
+    "LIMITDAY", "LIMITID", "LIMITPWD",
+)
+GAME_DESC_ANCHORS = (
+    ("DISPWIDTH", "*DISPWIDTH", "dword", "", 1024, 0.0, 0.0),
+    ("CAMERADISTANCE", "*CAMERADISTANCE", "float2", "", 0, 350.0, 3300.0),
+    ("CAMERAANGLEX", "*CAMERAANGLEX", "float2", "", 0, -35.0, 80.0),
+    ("GRAVITY", "*GRAVITY", "float", "", 0, 1.0, 0.0),
+    ("WINDOWTITLE", "*WINDOWTITLE", "string", "新墨香", 0, 0.0, 0.0),
+)
+GAME_DESC_FIELDS = (
+    ("Name", "directive name without the leading '*'", "measured",
+     "row name; 16 distinct directive names in source order"),
+    ("Directive", "literal directive token including '*'", "measured",
+     "e.g. *DISPWIDTH; reader compares uppercased tokens"),
+    ("ValueType", "reference LoadGameDesc accessor for this directive", "measured",
+     "dword 6, bool 1, byte 1, string 2, float 4, float2 2"),
+    ("TextValue", "GetString payload for string directives", "measured",
+     "MOVEPOINT=MovePoint.chx, WINDOWTITLE=新墨香; empty for numeric rows"),
+    ("IntValue", "GetDword/GetBool/GetByte payload", "measured",
+     "0 for string and float rows; bool stored as 0/1"),
+    ("FloatValue", "first GetFloat payload (float / float2 directives)", "measured",
+     "GRAVITY=1.0, MASTERVOLUME/SOUNDVOLUME/BGMVOLUME=1.0, CAMERADISTANCE=350.0, "
+     "CAMERAANGLEX=-35.0"),
+    ("FloatValue2", "second GetFloat payload (float2 directives)", "measured",
+     "CAMERADISTANCE=3300.0, CAMERAANGLEX=80.0; 0.0 for single-value rows"),
+)
+GAME_DESC_CONSUMER_EVIDENCE = (
+    "reference reader Saved/scratch/character_core_audit/GameResourceManager.cpp.utf8.txt "
+    "L3405-3540 CGameResourceManager::LoadGameDesc reads INI/GameDesc.bin",
+    "the same tree's EffectDesc.cpp references TickPerFrame/FramePerSec and MHMap.cpp references "
+    "dispInfo.dwWidth/dwHeight and the shadow values (text scan)",
+    "no prototype gameplay reads DT_GameDesc; only the decompiled reference client defines the meaning",
+)
+GAME_DESC_NOT_INTERPRETED = (
+    "directive semantics come from the decompiled reference client (2005 Tree 4DyuchiGX); the "
+    "prototype does not apply any of the 16 settings",
+    "no prototype gameplay reads this DataTable",
+)
+GAME_DESC_NOTE = (
+    "GameDesc.bin is a CMHFile version_base 20150413 aes-256-ecb-zero-key record (302 B -> 286 B, "
+    "strict GBK; re-encode identical): 23 CRLF lines without a trailing CRLF, 16 '*NAME value' "
+    "directives separated by 8 blank lines. Row name = directive name without '*'. The 6 reader "
+    "directives DISTRIBUTESERVERIP/DISTRIBUTESERVERPORT/AGENTSERVERPORT/LIMITDAY/LIMITID/LIMITPWD "
+    "are NOT present in this file. Values: DISPWIDTH 1024, DISPHEIGHT 768, BPS 4, WINDOWMODE 0, "
+    "SHADOW 2, MAXSHADOWLIGHT 4, SHADOWDETAIL 128, MOVEPOINT MovePoint.chx, FPS 30, "
+    "MASTERVOLUME 1.0, SOUNDVOLUME 1.0, BGMVOLUME 1.0, CAMERADISTANCE 350.0 3300.0, "
+    "CAMERAANGLEX -35.0 80.0, GRAVITY 1.0, WINDOWTITLE 新墨香.")
+
+SERVER_LIST_SOURCE = "Ini/ServerList.bin"
+SERVER_LIST_ENCODING = "gbk"
+SERVER_LIST_MODE = "aes-256-ecb-zero-key"
+SERVER_LIST_VERSION_BASE = 20230131
+SERVER_LIST_SOURCE_BYTES = 174
+SERVER_LIST_DECODED_BYTES = 153
+SERVER_LIST_SOURCE_SHA256 = "a47392ba07e4236eb50c103df66d3b9220cae65a5478afbd44b3c193de342e66"
+SERVER_LIST_DECODED_SHA256 = "68daaa6aa2ce5babad9cd0e54aa9f6ba8b62b15d0249f58385e4dd0530aecd82"
+SERVER_LIST_ROWS = 3
+SERVER_LIST_SOURCE_LINES = 3
+SERVER_LIST_CRLF_COUNT = 2
+SERVER_LIST_CSV_PATH = os.path.join(DATA_DIR, "ServerList.csv")
+SERVER_LIST_SCHEMA_PATH = os.path.join(DATA_DIR, "server_list_schema.json")
+SERVER_LIST_TABLE_NAME = "DT_ServerList"
+SERVER_LIST_TABLE_PATH = "%s/%s" % (TABLE_DIR, SERVER_LIST_TABLE_NAME)
+SERVER_LIST_CSV_COLUMNS = ("Name", "EntryIndex", "ServerNo", "Enter", "DistributeIP",
+                           "DistributePort", "ServerName")
+# Row tuple: (ServerNo [row name], EntryIndex [source order 0..2], Enter, DistributeIP,
+# DistributePort, ServerName). Field names follow the reference LoadServerList reader.
+SERVER_LIST_ANCHORS = (
+    (4, 0, 1, "118.184.169.78", 14400, "金戈铁马（新服）"),
+    (1, 1, 1, "118.184.169.82", 14400, "群雄逐鹿"),
+    (3, 2, 1, "118.184.169.77", 14400, "破釜沉舟"),
+)
+SERVER_LIST_FIELDS = (
+    ("Name", "decimal ServerNo (row name)", "measured",
+     "4, 1, 3; three distinct values"),
+    ("EntryIndex", "derived: 0-based source order of the *USERSERVER line", "measured",
+     "0..2"),
+    ("ServerNo", "GetWord after the quoted server name (m_ServerList[].ServerNo)",
+     "measured", "4, 1, 3; row name derived from it"),
+    ("Enter", "GetBool (m_ServerList[].bEnter)", "measured", "1, 1, 1"),
+    ("DistributeIP", "GetString (m_ServerList[].DistributeIP)", "measured",
+     "118.184.169.78, 118.184.169.82, 118.184.169.77"),
+    ("DistributePort", "GetWord (m_ServerList[].DistributePort)", "measured",
+     "14400, 14400, 14400"),
+    ("ServerName", "GetStringInQuotation (m_ServerList[].ServerName), quotes stripped",
+     "measured", "金戈铁马（新服）, 群雄逐鹿, 破釜沉舟"),
+)
+SERVER_LIST_CONSUMER_EVIDENCE = (
+    "reference reader Saved/scratch/character_core_audit/GameResourceManager.cpp.utf8.txt "
+    "L3542-3600 CGameResourceManager::LoadServerList reads INI/ServerList.bin and fills "
+    "m_ServerList[] (bEnter, DistributeIP, DistributePort, ServerName, ServerNo)",
+    "cScriptManager.cpp:1417 (ServerListDialog) is a reference consumer of m_ServerList",
+    "no prototype gameplay reads DT_ServerList; the prototype does not connect to these servers",
+)
+SERVER_LIST_NOT_INTERPRETED = (
+    "field semantics come from the decompiled reference client; the prototype does not connect "
+    "to any listed endpoint",
+    "the *TESTSERVER directive exists in the reference reader (gated by g_bTESTSERVER) but has "
+    "0 rows in this file",
+    "no prototype gameplay reads this DataTable",
+)
+SERVER_LIST_NOTE = (
+    "ServerList.bin is a CMHFile version_base 20230131 aes-256-ecb-zero-key record (174 B -> "
+    "153 B, strict GBK; re-encode identical): 3 CRLF lines without a trailing CRLF, one "
+    "'*USERSERVER<tab>Enter<tab>IP<tab>Port<tab>\"Name\"<tab>ServerNo' line each. Row name = "
+    "decimal ServerNo (4, 1, 3 in source order).")
+
+LIGHT_CFG_SOURCE = "Resource/Client/light.cfg"
+LIGHT_CFG_ENCODING = "utf-8"
+LIGHT_CFG_SOURCE_BYTES = 237
+LIGHT_CFG_SOURCE_SHA256 = "6751cf87771a87a6efbdea6ed1699fb6210cdd61505a7f3c49a7c4be2078597e"
+LIGHT_CFG_SOURCE_LINES = 17
+LIGHT_CFG_CRLF_COUNT = 16
+LIGHT_CFG_ROWS = 16
+LIGHT_CFG_CSV_PATH = os.path.join(DATA_DIR, "LightCfg.csv")
+LIGHT_CFG_SCHEMA_PATH = os.path.join(DATA_DIR, "light_cfg_schema.json")
+LIGHT_CFG_TABLE_NAME = "DT_LightCfg"
+LIGHT_CFG_TABLE_PATH = "%s/%s" % (TABLE_DIR, LIGHT_CFG_TABLE_NAME)
+LIGHT_CFG_CSV_COLUMNS = ("Name", "EntryIndex", "Value1", "Value2", "Value3", "Value4")
+LIGHT_CFG_HEADER = "total\t16\t\t"
+# Row tuple: (EntryIndex [row name 0..15], Value1, Value2, Value3, Value4).
+LIGHT_CFG_ANCHORS = (
+    (0, 180, 180, 50, 16),
+    (1, 180, 50, 50, 16),
+    (4, 180, 180, 180, 16),
+    (15, 180, 0, 180, 16),
+)
+LIGHT_CFG_FIELDS = (
+    ("Name", "decimal EntryIndex (row name)", "measured", "0..15"),
+    ("EntryIndex", "derived: 0-based data row order after the 'total' header line",
+     "measured", "0..15"),
+    ("Value1", "literal first integer token of the row", "measured",
+     "180 x10, 50 x2, 150 x1, 0 x3; meaning NOT interpreted"),
+    ("Value2", "literal second integer token of the row", "measured",
+     "180 x8, 50 x1, 80 x1, 150 x2, 0 x4; meaning NOT interpreted"),
+    ("Value3", "literal third integer token of the row", "measured",
+     "180 x8, 50 x5, 0 x3; meaning NOT interpreted"),
+    ("Value4", "literal fourth integer token of the row", "measured",
+     "16 x16 (every row); meaning NOT interpreted"),
+)
+LIGHT_CFG_CONSUMER_EVIDENCE = (
+    "no decompiled reference reader or runtime reference of light.cfg was found in the scanned "
+    "trees (lunaref_utf8 / original_render_audit / character_core_audit text scan returned 0 "
+    "files referencing light.cfg)",
+)
+LIGHT_CFG_NOT_INTERPRETED = (
+    "light.cfg is outside the CMHFile container: plain UTF-8 text, no version base, no encryption; "
+    "its first line 'total<tab>16<tab><tab>' is a self-described row count",
+    "no decompiled reader was found; what Value1..Value4 drive is NOT interpreted",
+    "no prototype gameplay reads this DataTable",
+)
+LIGHT_CFG_NOTE = (
+    "light.cfg is a plain UTF-8 text file (237 B, 16 CRLF without a trailing CRLF, 17 lines): a "
+    "'total<tab>16<tab><tab>' header line followed by 16 rows of four integer tokens. Row name = "
+    "decimal EntryIndex 0..15. Duplicate rows: 5=7, 4=8, 13=15. No decompiled reader found; "
+    "meaning NOT interpreted.")
+
+
 SIEGE_WAR_MAP_INFO_SOURCE = "Resource/SiegeWarMapInfo.bin"
 SIEGE_WAR_MAP_INFO_ROWS = 5
 SIEGE_WAR_MAP_INFO_SOURCE_LINES = 7
@@ -20283,6 +20475,501 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
     }
 
 
+def load_game_desc():
+    """Decode Ini/GameDesc.bin (20150413 aes-256-ecb-zero-key, strict GBK). (LXJ-662)"""
+    source = GAME_DESC_SOURCE
+    data, payload, record, lines = _load_small_table_text(
+        source, GAME_DESC_ENCODING, GAME_DESC_MODE, GAME_DESC_VERSION_BASE,
+        GAME_DESC_SOURCE_BYTES, GAME_DESC_DECODED_BYTES,
+        GAME_DESC_SOURCE_SHA256, GAME_DESC_DECODED_SHA256,
+        GAME_DESC_SOURCE_LINES, GAME_DESC_CRLF_COUNT)
+    expected_types = dict(GAME_DESC_READER_TYPES)
+    rows = []
+    seen = set()
+    for line_index, line in enumerate(lines):
+        if line == "":
+            continue
+        if not line.startswith("*"):
+            raise TableError("%s: line %d does not start with '*': %r"
+                             % (source, line_index + 1, line))
+        tokens = line[1:].split(None, 1)
+        name = tokens[0]
+        if name not in expected_types:
+            raise TableError("%s: line %d unknown directive %r"
+                             % (source, line_index + 1, name))
+        if name in seen:
+            raise TableError("%s: duplicate directive %r" % (source, name))
+        seen.add(name)
+        value_type = expected_types[name]
+        rest = tokens[1].strip() if len(tokens) > 1 else ""
+        text_value = ""
+        int_value = 0
+        float_value = 0.0
+        float_value2 = 0.0
+        if value_type == "string":
+            if rest == "":
+                raise TableError("%s: line %d string directive %s is empty"
+                                 % (source, line_index + 1, name))
+            text_value = rest
+        elif value_type == "float2":
+            parts = rest.split()
+            if len(parts) != 2:
+                raise TableError("%s: line %d %s expects two numbers: %r"
+                                 % (source, line_index + 1, name, rest))
+            float_value = float(parts[0])
+            float_value2 = float(parts[1])
+        elif value_type == "float":
+            parts = rest.split()
+            if len(parts) != 1:
+                raise TableError("%s: line %d %s expects one number: %r"
+                                 % (source, line_index + 1, name, rest))
+            float_value = float(parts[0])
+        else:
+            parts = rest.split()
+            if len(parts) != 1:
+                raise TableError("%s: line %d %s expects one integer: %r"
+                                 % (source, line_index + 1, name, rest))
+            try:
+                int_value = int(parts[0])
+            except ValueError:
+                raise TableError("%s: line %d %s is not an integer: %r"
+                                 % (source, line_index + 1, name, parts[0]))
+            if value_type == "bool" and int_value not in (0, 1):
+                raise TableError("%s: line %d bool directive %s is %d"
+                                 % (source, line_index + 1, name, int_value))
+            if value_type == "byte" and not (0 <= int_value <= 255):
+                raise TableError("%s: line %d byte directive %s is %d"
+                                 % (source, line_index + 1, name, int_value))
+            if value_type in ("dword", "word") and int_value < 0:
+                raise TableError("%s: line %d %s directive %s is negative"
+                                 % (source, line_index + 1, value_type, name))
+        rows.append((name, "*" + name, value_type, text_value, int_value,
+                     float_value, float_value2))
+    if len(rows) != GAME_DESC_ROWS:
+        raise TableError("%s: %d rows != %d" % (source, len(rows), GAME_DESC_ROWS))
+    expected_present = set(dict(GAME_DESC_READER_TYPES)) - set(
+        GAME_DESC_READER_DIRECTIVES_NOT_IN_FILE)
+    if seen != expected_present:
+        raise TableError("%s: directive set %r != reader set minus absent %r"
+                         % (source, sorted(seen), sorted(expected_present)))
+    by_name = dict((row[0], row) for row in rows)
+    for anchor in GAME_DESC_ANCHORS:
+        if by_name.get(anchor[0]) != anchor:
+            raise TableError("%s: anchor %s %r != %r"
+                             % (source, anchor[0], by_name.get(anchor[0]), anchor))
+    provenance = _small_table_provenance(
+        source, data, payload, record, GAME_DESC_ENCODING,
+        GAME_DESC_SOURCE_LINES, None, GAME_DESC_CRLF_COUNT,
+        {"blank_lines": GAME_DESC_SOURCE_LINES - len(rows),
+         "field_separator": "<TAB>/<SPACE> (mixed whitespace)",
+         "directive_reader": "reference LoadGameDesc (GameResourceManager.cpp L3405-3540)"})
+    stats = {
+        "type_values": dict((t, sum(1 for row in rows if row[2] == t))
+                            for t in ("dword", "bool", "byte", "string", "float", "float2")),
+        "text_values": sorted(set(row[3] for row in rows if row[3] != "")),
+        "reader_directives_not_in_file": list(GAME_DESC_READER_DIRECTIVES_NOT_IN_FILE),
+    }
+    return rows, provenance, stats
+
+
+def render_game_desc_csv(rows):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(GAME_DESC_CSV_COLUMNS)
+    for row in rows:
+        writer.writerow([row[0], row[1], row[2], row[3], str(row[4]),
+                         "%.1f" % row[5], "%.1f" % row[6]])
+    return stream.getvalue()
+
+
+def render_game_desc_schema(rows, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in GAME_DESC_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    by_name = dict((row[0], row) for row in rows)
+    anchor_rows = {}
+    for anchor in GAME_DESC_ANCHORS:
+        row = by_name[anchor[0]]
+        anchor_rows[row[0]] = {
+            "row": row[0], "Name": row[0], "Directive": row[1], "ValueType": row[2],
+            "TextValue": row[3], "IntValue": row[4], "FloatValue": row[5],
+            "FloatValue2": row[6],
+        }
+    schema = {
+        "schema_version": 1,
+        "scope": "GameDesc directives from the fixed CN2025 client's Ini/GameDesc.bin (LXJ-662)",
+        "asset_path": GAME_DESC_TABLE_PATH,
+        "csv": "Assets/Data/GameDesc.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(GAME_DESC_CSV_COLUMNS),
+        "row_name": "directive name without the leading '*' (e.g. DISPWIDTH)",
+        "source_columns": None,
+        "source_lines": GAME_DESC_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": GAME_DESC_CRLF_COUNT,
+            "trailing_newline": False,
+            "trailing_blank_line": False,
+            "encoding": GAME_DESC_ENCODING,
+            "header_lines": 0,
+            "blank_lines": GAME_DESC_SOURCE_LINES - len(rows),
+            "directive_syntax": "*NAME<whitespace>value (mixed TAB and SPACE)",
+        },
+        "rows": len(rows),
+        "columns": len(GAME_DESC_CSV_COLUMNS),
+        "value_type_counts": stats["type_values"],
+        "text_values": stats["text_values"],
+        "reader_types": dict(GAME_DESC_READER_TYPES),
+        "reader_directives_not_in_file": stats["reader_directives_not_in_file"],
+        "anchor_row_names": [anchor[0] for anchor in GAME_DESC_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(GAME_DESC_CONSUMER_EVIDENCE),
+        "note": GAME_DESC_NOTE,
+        "fields": fields,
+        "not_interpreted": list(GAME_DESC_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
+def load_server_list():
+    """Decode Ini/ServerList.bin (20230131 aes-256-ecb-zero-key, strict GBK). (LXJ-662)"""
+    source = SERVER_LIST_SOURCE
+    data, payload, record, lines = _load_small_table_text(
+        source, SERVER_LIST_ENCODING, SERVER_LIST_MODE, SERVER_LIST_VERSION_BASE,
+        SERVER_LIST_SOURCE_BYTES, SERVER_LIST_DECODED_BYTES,
+        SERVER_LIST_SOURCE_SHA256, SERVER_LIST_DECODED_SHA256,
+        SERVER_LIST_SOURCE_LINES, SERVER_LIST_CRLF_COUNT)
+    rows = []
+    for line_index, line in enumerate(lines):
+        tokens = line.split("\t")
+        if len(tokens) != 6:
+            raise TableError("%s: line %d has %d tokens != 6"
+                             % (source, line_index + 1, len(tokens)))
+        directive, enter_text, ip, port_text, quoted_name, server_no_text = tokens
+        if directive != "*USERSERVER":
+            raise TableError("%s: line %d directive %r != *USERSERVER"
+                             % (source, line_index + 1, directive))
+        if not (len(quoted_name) >= 2 and quoted_name.startswith('"')
+                and quoted_name.endswith('"') and '"' not in quoted_name[1:-1]):
+            raise TableError("%s: line %d server name is not one quoted token: %r"
+                             % (source, line_index + 1, quoted_name))
+        server_name = quoted_name[1:-1]
+        if not server_name:
+            raise TableError("%s: line %d empty server name" % (source, line_index + 1))
+        try:
+            enter = int(enter_text)
+            port = int(port_text)
+            server_no = int(server_no_text)
+        except ValueError:
+            raise TableError("%s: line %d has a non-integer numeric field"
+                             % (source, line_index + 1))
+        if enter not in (0, 1):
+            raise TableError("%s: line %d Enter %d is not 0/1"
+                             % (source, line_index + 1, enter))
+        if not (0 <= port <= 65535) or not (0 <= server_no <= 65535):
+            raise TableError("%s: line %d port/ServerNo out of 16-bit range"
+                             % (source, line_index + 1))
+        if not ip or any(ch.isspace() for ch in ip):
+            raise TableError("%s: line %d bad IP field %r"
+                             % (source, line_index + 1, ip))
+        rows.append((server_no, line_index, enter, ip, port, server_name))
+    if len(rows) != SERVER_LIST_ROWS:
+        raise TableError("%s: %d rows != %d" % (source, len(rows), SERVER_LIST_ROWS))
+    if tuple(rows) != SERVER_LIST_ANCHORS:
+        raise TableError("%s: rows %r != anchors %r"
+                         % (source, tuple(rows), SERVER_LIST_ANCHORS))
+    if len(set(row[0] for row in rows)) != len(rows):
+        raise TableError("%s: duplicate ServerNo row names" % source)
+    provenance = _small_table_provenance(
+        source, data, payload, record, SERVER_LIST_ENCODING,
+        SERVER_LIST_SOURCE_LINES, 6, SERVER_LIST_CRLF_COUNT,
+        {"directive_rows": len(rows),
+         "field_separator": "<TAB>",
+         "directive_reader": "reference LoadServerList (GameResourceManager.cpp L3542-3600)"})
+    stats = {
+        "ip_distinct": len(set(row[3] for row in rows)),
+        "server_name_chars": [len(row[5]) for row in rows],
+        "server_no_values": [row[0] for row in rows],
+    }
+    return rows, provenance, stats
+
+
+def render_server_list_csv(rows):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(SERVER_LIST_CSV_COLUMNS)
+    for (server_no, entry_index, enter, ip, port, server_name) in rows:
+        writer.writerow([str(server_no), str(entry_index), str(server_no), str(enter),
+                         ip, str(port), server_name])
+    return stream.getvalue()
+
+
+def render_server_list_schema(rows, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in SERVER_LIST_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    anchor_rows = {}
+    for anchor in SERVER_LIST_ANCHORS:
+        row = [r for r in rows if r[0] == anchor[0]][0]
+        key = str(row[0])
+        anchor_rows[key] = {
+            "row": key, "Name": key, "EntryIndex": row[1], "ServerNo": row[0],
+            "Enter": row[2], "DistributeIP": row[3], "DistributePort": row[4],
+            "ServerName": row[5],
+        }
+    schema = {
+        "schema_version": 1,
+        "scope": "ServerList rows from the fixed CN2025 client's Ini/ServerList.bin (LXJ-662)",
+        "asset_path": SERVER_LIST_TABLE_PATH,
+        "csv": "Assets/Data/ServerList.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(SERVER_LIST_CSV_COLUMNS),
+        "row_name": "decimal ServerNo (4, 1, 3 in source order)",
+        "source_columns": 6,
+        "source_lines": SERVER_LIST_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": SERVER_LIST_CRLF_COUNT,
+            "trailing_newline": False,
+            "trailing_blank_line": False,
+            "encoding": SERVER_LIST_ENCODING,
+            "header_lines": 0,
+            "directive_rows": len(rows),
+            "field_separator": "<TAB>",
+            "directive_syntax": '*USERSERVER<tab>Enter<tab>IP<tab>Port<tab>"Name"<tab>ServerNo',
+        },
+        "rows": len(rows),
+        "columns": len(SERVER_LIST_CSV_COLUMNS),
+        "ip_distinct": stats["ip_distinct"],
+        "server_name_chars": stats["server_name_chars"],
+        "server_no_values": stats["server_no_values"],
+        "anchor_row_names": [str(anchor[0]) for anchor in SERVER_LIST_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(SERVER_LIST_CONSUMER_EVIDENCE),
+        "note": SERVER_LIST_NOTE,
+        "fields": fields,
+        "not_interpreted": list(SERVER_LIST_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
+def load_light_cfg():
+    """Read Resource/Client/light.cfg (plain-text UTF-8, 16 integer rows). (LXJ-662)"""
+    source = LIGHT_CFG_SOURCE
+    path = os.path.join(STUDY, "client", source.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    if len(data) != LIGHT_CFG_SOURCE_BYTES:
+        raise TableError("%s: source bytes %d != %d"
+                         % (source, len(data), LIGHT_CFG_SOURCE_BYTES))
+    if sha256_bytes(data) != LIGHT_CFG_SOURCE_SHA256:
+        raise TableError("%s: source sha256 %s != %s"
+                         % (source, sha256_bytes(data), LIGHT_CFG_SOURCE_SHA256))
+    try:
+        text = data.decode(LIGHT_CFG_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s" % (source, LIGHT_CFG_ENCODING, exc))
+    if text.encode(LIGHT_CFG_ENCODING) != data:
+        raise TableError("%s: %s re-encode is not byte-identical"
+                         % (source, LIGHT_CFG_ENCODING))
+    if text.endswith("\n") or text.endswith("\r"):
+        raise TableError("%s: unexpected trailing newline" % source)
+    if text.count("\r\n") != LIGHT_CFG_CRLF_COUNT or \
+            text.count("\n") != LIGHT_CFG_CRLF_COUNT or \
+            text.count("\r") != LIGHT_CFG_CRLF_COUNT:
+        raise TableError("%s: expected %d CRLF line endings only"
+                         % (source, LIGHT_CFG_CRLF_COUNT))
+    lines = text.split("\r\n")
+    if len(lines) != LIGHT_CFG_SOURCE_LINES:
+        raise TableError("%s: unexpected line count (%d)" % (source, len(lines)))
+    header = lines[0].split("\t")
+    if header != ["total", str(LIGHT_CFG_ROWS), "", ""]:
+        raise TableError("%s: header %r != ['total', '16', '', '']" % (source, header))
+    rows = []
+    for line_index, line in enumerate(lines[1:]):
+        tokens = line.split("\t")
+        if len(tokens) != 4:
+            raise TableError("%s: line %d has %d tokens != 4"
+                             % (source, line_index + 2, len(tokens)))
+        values = []
+        for token in tokens:
+            if not token or any(ch not in "0123456789" for ch in token):
+                raise TableError("%s: line %d token %r is not a plain decimal integer"
+                                 % (source, line_index + 2, token))
+            values.append(int(token))
+        rows.append((line_index, values[0], values[1], values[2], values[3]))
+    if len(rows) != LIGHT_CFG_ROWS:
+        raise TableError("%s: %d rows != %d" % (source, len(rows), LIGHT_CFG_ROWS))
+    by_index = dict((row[0], row) for row in rows)
+    for anchor in LIGHT_CFG_ANCHORS:
+        if by_index.get(anchor[0]) != anchor:
+            raise TableError("%s: anchor row %d %r != %r"
+                             % (source, anchor[0], by_index.get(anchor[0]), anchor))
+    provenance = {
+        "source": source,
+        "source_sha256": sha256_bytes(data),
+        "version_base": None,
+        "mode": "plain-text",
+        "source_bytes": len(data),
+        "decoded_bytes": len(data),
+        "decoded_sha256": sha256_bytes(data),
+        "encoding": LIGHT_CFG_ENCODING,
+        "source_lines": LIGHT_CFG_SOURCE_LINES,
+        "source_columns": 4,
+        "line_ending": "CRLF",
+        "crlf_count": LIGHT_CFG_CRLF_COUNT,
+        "trailing_newline": False,
+        "trailing_blank_line": False,
+        "field_separator": "<TAB>",
+        "header_lines": 1,
+        "header": LIGHT_CFG_HEADER,
+    }
+    groups = {}
+    for row in rows:
+        groups.setdefault(row[1:], []).append(row[0])
+    duplicate_groups = [group for group in groups.values() if len(group) > 1]
+    stats = {
+        "value1_values": sorted(set(row[1] for row in rows)),
+        "value2_values": sorted(set(row[2] for row in rows)),
+        "value3_values": sorted(set(row[3] for row in rows)),
+        "value4_values": sorted(set(row[4] for row in rows)),
+        "duplicate_row_groups": len(duplicate_groups),
+        "duplicate_rows": sum(len(group) for group in duplicate_groups),
+        "duplicate_row_indices": sorted(index for group in duplicate_groups
+                                        for index in group),
+    }
+    return rows, provenance, stats
+
+
+def render_light_cfg_csv(rows):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(LIGHT_CFG_CSV_COLUMNS)
+    for (entry_index, value1, value2, value3, value4) in rows:
+        writer.writerow([str(entry_index), str(entry_index), str(value1), str(value2),
+                         str(value3), str(value4)])
+    return stream.getvalue()
+
+
+def render_light_cfg_schema(rows, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in LIGHT_CFG_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    by_index = dict((row[0], row) for row in rows)
+    anchor_rows = {}
+    for anchor in LIGHT_CFG_ANCHORS:
+        row = by_index[anchor[0]]
+        key = str(row[0])
+        anchor_rows[key] = {
+            "row": key, "Name": key, "EntryIndex": row[0], "Value1": row[1],
+            "Value2": row[2], "Value3": row[3], "Value4": row[4],
+        }
+    schema = {
+        "schema_version": 1,
+        "scope": "light.cfg rows from the fixed CN2025 client's Resource/Client/light.cfg "
+                 "(LXJ-662)",
+        "asset_path": LIGHT_CFG_TABLE_PATH,
+        "csv": "Assets/Data/LightCfg.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(LIGHT_CFG_CSV_COLUMNS),
+        "row_name": "decimal EntryIndex 0..15",
+        "source_columns": 4,
+        "source_lines": LIGHT_CFG_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": LIGHT_CFG_CRLF_COUNT,
+            "trailing_newline": False,
+            "trailing_blank_line": False,
+            "encoding": LIGHT_CFG_ENCODING,
+            "header_lines": 1,
+            "header": LIGHT_CFG_HEADER,
+            "field_separator": "<TAB>",
+            "container": "plain text outside the CMHFile container",
+        },
+        "rows": len(rows),
+        "columns": len(LIGHT_CFG_CSV_COLUMNS),
+        "value1_values": stats["value1_values"],
+        "value2_values": stats["value2_values"],
+        "value3_values": stats["value3_values"],
+        "value4_values": stats["value4_values"],
+        "duplicate_row_groups": stats["duplicate_row_groups"],
+        "duplicate_rows": stats["duplicate_rows"],
+        "duplicate_row_indices": stats["duplicate_row_indices"],
+        "anchor_row_names": [str(anchor[0]) for anchor in LIGHT_CFG_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(LIGHT_CFG_CONSUMER_EVIDENCE),
+        "note": LIGHT_CFG_NOTE,
+        "fields": fields,
+        "not_interpreted": list(LIGHT_CFG_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
+def _config_manifest_entry(table_path, csv_rel, csv_text, schema_rel, schema_text,
+                           columns, rows, note, provenance):
+    return {
+        "asset_path": table_path,
+        "csv": csv_rel,
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "schema": schema_rel,
+        "schema_sha256": sha256_bytes(schema_text.encode("utf-8")),
+        "columns": list(columns),
+        "rows": rows,
+        "note": note,
+        "provenance": provenance,
+    }
+
+
+def augment_manifest_with_config(manifest, game_desc_rows, game_desc_provenance,
+                                 game_desc_csv_text, game_desc_schema_text,
+                                 server_list_rows, server_list_provenance,
+                                 server_list_csv_text, server_list_schema_text,
+                                 light_cfg_rows, light_cfg_provenance,
+                                 light_cfg_csv_text, light_cfg_schema_text):
+    """Add the three LXJ-662 client configuration files to the manifest (same entry shape)."""
+    manifest["game_desc"] = _config_manifest_entry(
+        GAME_DESC_TABLE_PATH, "Assets/Data/GameDesc.csv", game_desc_csv_text,
+        "Assets/Data/game_desc_schema.json", game_desc_schema_text,
+        GAME_DESC_CSV_COLUMNS, len(game_desc_rows), GAME_DESC_NOTE, game_desc_provenance)
+    manifest["server_list"] = _config_manifest_entry(
+        SERVER_LIST_TABLE_PATH, "Assets/Data/ServerList.csv", server_list_csv_text,
+        "Assets/Data/server_list_schema.json", server_list_schema_text,
+        SERVER_LIST_CSV_COLUMNS, len(server_list_rows), SERVER_LIST_NOTE,
+        server_list_provenance)
+    manifest["light_cfg"] = _config_manifest_entry(
+        LIGHT_CFG_TABLE_PATH, "Assets/Data/LightCfg.csv", light_cfg_csv_text,
+        "Assets/Data/light_cfg_schema.json", light_cfg_schema_text,
+        LIGHT_CFG_CSV_COLUMNS, len(light_cfg_rows), LIGHT_CFG_NOTE, light_cfg_provenance)
+    manifest["config_files"] = {
+        "note": ("LXJ-662 client configuration files: GameDesc.bin and ServerList.bin are "
+                 "CMHFile records decoded like the other authoritative tables; light.cfg is a "
+                 "plain UTF-8 text file outside the CMHFile container."),
+        "sources": [GAME_DESC_SOURCE, SERVER_LIST_SOURCE, LIGHT_CFG_SOURCE],
+    }
+    return manifest
+
+
+def import_game_desc_table():
+    return _import_small_table(GAME_DESC_TABLE_NAME, GAME_DESC_TABLE_PATH,
+        GAME_DESC_CSV_PATH, "LXJGameDescRow", GAME_DESC_ROWS,
+        [anchor[0] for anchor in GAME_DESC_ANCHORS])
+
+
+def import_server_list_table():
+    return _import_small_table(SERVER_LIST_TABLE_NAME, SERVER_LIST_TABLE_PATH,
+        SERVER_LIST_CSV_PATH, "LXJServerListRow", SERVER_LIST_ROWS,
+        [str(anchor[0]) for anchor in SERVER_LIST_ANCHORS])
+
+
+def import_light_cfg_table():
+    return _import_small_table(LIGHT_CFG_TABLE_NAME, LIGHT_CFG_TABLE_PATH,
+        LIGHT_CFG_CSV_PATH, "LXJLightCfgRow", LIGHT_CFG_ROWS,
+        [str(anchor[0]) for anchor in LIGHT_CFG_ANCHORS])
+
+
 def build_outputs():
     inventory = scan_resource()
     rows, provenance = load_level_exp()
@@ -20677,6 +21364,18 @@ def build_outputs():
     quest_script_schema_text = render_quest_script_schema(
         quest_scripts, quest_script_provenance, quest_script_csv_text,
         quest_script_stats)
+    game_descs, game_desc_provenance, game_desc_stats = load_game_desc()
+    game_desc_csv_text = render_game_desc_csv(game_descs)
+    game_desc_schema_text = render_game_desc_schema(
+        game_descs, game_desc_provenance, game_desc_csv_text, game_desc_stats)
+    server_lists, server_list_provenance, server_list_stats = load_server_list()
+    server_list_csv_text = render_server_list_csv(server_lists)
+    server_list_schema_text = render_server_list_schema(
+        server_lists, server_list_provenance, server_list_csv_text, server_list_stats)
+    light_cfgs, light_cfg_provenance, light_cfg_stats = load_light_cfg()
+    light_cfg_csv_text = render_light_cfg_csv(light_cfgs)
+    light_cfg_schema_text = render_light_cfg_schema(
+        light_cfgs, light_cfg_provenance, light_cfg_csv_text, light_cfg_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -20815,6 +21514,11 @@ def build_outputs():
                                newbie_guide_schema_text, quest_scripts,
                                quest_script_provenance, quest_script_csv_text,
                                quest_script_schema_text)
+    manifest = augment_manifest_with_config(
+        manifest, game_descs, game_desc_provenance, game_desc_csv_text,
+        game_desc_schema_text, server_lists, server_list_provenance,
+        server_list_csv_text, server_list_schema_text, light_cfgs,
+        light_cfg_provenance, light_cfg_csv_text, light_cfg_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -20968,6 +21672,12 @@ def build_outputs():
         NEWBIE_GUIDE_SCHEMA_PATH: newbie_guide_schema_text,
         QUEST_SCRIPT_CSV: quest_script_csv_text,
         QUEST_SCRIPT_SCHEMA_PATH: quest_script_schema_text,
+        GAME_DESC_CSV_PATH: game_desc_csv_text,
+        GAME_DESC_SCHEMA_PATH: game_desc_schema_text,
+        SERVER_LIST_CSV_PATH: server_list_csv_text,
+        SERVER_LIST_SCHEMA_PATH: server_list_schema_text,
+        LIGHT_CFG_CSV_PATH: light_cfg_csv_text,
+        LIGHT_CFG_SCHEMA_PATH: light_cfg_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -20987,7 +21697,7 @@ def build_outputs():
             item_randombox_ceilings, item_dragon_blessing_option_infos,
             motion_lists, sf_lists, tc_img_lists, default_motions,
             shadow_ghost_motions, tooltip_infos, filter_words, newbie_guides,
-            quest_scripts, manifest)
+            quest_scripts, game_descs, server_lists, light_cfgs, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -21008,7 +21718,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 item_randombox_ceilings, item_dragon_blessing_option_infos,
                 motion_lists, sf_lists, tc_img_lists, default_motions,
                 shadow_ghost_motions, tooltip_infos, filter_words,
-                newbie_guides, quest_scripts):
+                newbie_guides, quest_scripts, game_descs, server_lists, light_cfgs):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -21036,7 +21746,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             "motion_list_rows=%d sf_list_rows=%d tc_img_list_rows=%d "
             "default_motion_rows=%d shadow_ghost_motion_rows=%d "
             "tooltip_info_rows=%d filter_word_rows=%d newbie_guide_rows=%d "
-            "quest_script_rows=%d"
+            "quest_script_rows=%d game_desc_rows=%d server_list_rows=%d light_cfg_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -21062,7 +21772,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(item_dragon_blessing_option_infos), len(motion_lists),
                len(sf_lists), len(tc_img_lists), len(default_motions),
                len(shadow_ghost_motions), len(tooltip_infos), len(filter_words),
-               len(newbie_guides), len(quest_scripts)))
+               len(newbie_guides), len(quest_scripts), len(game_descs), len(server_lists),
+               len(light_cfgs)))
 
 
 def write_outputs(outputs):
@@ -21092,7 +21803,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   item_randombox_ceilings, item_dragon_blessing_option_infos,
                   motion_lists, sf_lists, tc_img_lists, default_motions,
                   shadow_ghost_motions, tooltip_infos, filter_words,
-                  newbie_guides, quest_scripts):
+                  newbie_guides, quest_scripts, game_descs, server_lists, light_cfgs):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -21647,7 +22358,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                     item_dragon_blessing_option_infos, motion_lists, sf_lists,
                     tc_img_lists, default_motions, shadow_ghost_motions,
                     tooltip_infos, filter_words, newbie_guides,
-                    quest_scripts))
+                    quest_scripts, game_descs, server_lists, light_cfgs))
     return 0
 
 
@@ -23043,7 +23754,8 @@ def main(argv):
      hide_item_locks, effect_lists, kyung_gong_infos, item_randombox_ceilings,
      item_dragon_blessing_option_infos, motion_lists, sf_lists, tc_img_lists,
      default_motions, shadow_ghost_motions, tooltip_infos, filter_words,
-     newbie_guides, quest_scripts, _manifest) = build_outputs()
+     newbie_guides, quest_scripts, game_descs, server_lists, light_cfgs,
+     _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
@@ -23068,7 +23780,8 @@ def main(argv):
                              item_dragon_blessing_option_infos, motion_lists,
                              sf_lists, tc_img_lists, default_motions,
                              shadow_ghost_motions, tooltip_infos, filter_words,
-                             newbie_guides, quest_scripts)
+                             newbie_guides, quest_scripts, game_descs, server_lists,
+                             light_cfgs)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
@@ -23090,7 +23803,7 @@ def main(argv):
                     item_dragon_blessing_option_infos, motion_lists, sf_lists,
                     tc_img_lists, default_motions, shadow_ghost_motions,
                     tooltip_infos, filter_words, newbie_guides,
-                    quest_scripts))
+                    quest_scripts, game_descs, server_lists, light_cfgs))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s"
@@ -23133,7 +23846,9 @@ def main(argv):
                  TC_IMG_LIST_TABLE_PATH, DEFAULT_MOTION_TABLE_PATH,
                  SHADOW_GHOST_MOTION_TABLE_PATH, TOOLTIP_INFO_TABLE_PATH,
                  FILTER_WORD_TABLE_PATH, NEWBIE_GUIDE_TABLE_PATH,
-                 QUEST_SCRIPT_TABLE_PATH))))
+                 QUEST_SCRIPT_TABLE_PATH,
+                 GAME_DESC_TABLE_PATH, SERVER_LIST_TABLE_PATH,
+                 LIGHT_CFG_TABLE_PATH))))
         return 0
     code = import_level_exp_table()
     if code:
@@ -23345,6 +24060,15 @@ def main(argv):
     if code:
         return code
     code = import_quest_script_table()
+    if code:
+        return code
+    code = import_game_desc_table()
+    if code:
+        return code
+    code = import_server_list_table()
+    if code:
+        return code
+    code = import_light_cfg_table()
     if code:
         return code
     return import_physique_hair_list_table()
