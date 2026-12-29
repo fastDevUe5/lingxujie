@@ -21382,3 +21382,32 @@ LXJ-656 完成：最后四张已解码权威表接入（第 72–75 张）Toolti
 - `gameplay_integration`：先立反编译消费方/公式证据再接（本轮已核：`GameResourceManager.cpp` 的 `LoadSMonsterList` 是怪物定义文件索引不是刷怪点；`LoadPlayerxMonsterPoint` 读 `Resource/Server/`，client 无该目录；原型技能/法术与 `DT_Skill` 151 列无已验证公式）。
 - `data_tables`：75 张已解码权威表全部接入；35 张 blocked 表（version_base 15042016 未知 AES 密钥）保持 blocked 不猜。
 - `verification`：本轮已把 Shipping 重烤并真启动复验；下次改 C++/Content 后再按 `check_package_freshness.py` → 重烤 → `VerifyPackage.ps1` 复验。
+
+## 704. LXJ-662 完成：GameDesc/ServerList/light.cfg 接入权威表（78 张表，2026-12-29）
+
+**结论**：`Ini/GameDesc.bin`（16 条 directive）、`Ini/ServerList.bin`（3 行）、`Resource/Client/light.cfg`（16 行 × 4 整数）接入权威表管线：CSV + schema + manifest、`/Game/Data/DT_GameDesc`(16) / `DT_ServerList`(3) / `DT_LightCfg`(16)、只读 C++ 层 3 组、6 条自动化测试。`--check` PASS（末行 `... game_desc_rows=16 server_list_rows=3 light_cfg_rows=16`）、`run_tests.sh` completed=169 failed=0、`log_scan.sh` RESULT: 0、全部门禁通过。不改玩法。
+
+**实测证据**
+
+| 步骤 | 命令 | 结果 |
+| --- | --- | --- |
+| 开工门禁 | `py Tools/preflight.py` / `py Tools/editor_restart.py --status` / `EditorGuard.ps1 -Action check` | `PREFLIGHT: ready`；60 分钟内 1 次 close（限流 3）；editor pid 16576 running、mcp=True、healthy |
+| 建卡+指针 | `Docs/tasks/LXJ-662-config-tables.md`、`Docs/workflow/current.json` | 卡状态 `in_progress` 与 current.json 一致；start 提交 `f5a7d7fc` |
+| 工具补丁 | `Saved/AgentScratch/lxj662_patch_tool.py` → `Tools/authoritative_tables.py` | 3 组常量/loader/render/manifest/import + `--check` + `main` 调用；`py Tools/authoritative_tables.py --check` → PASS（`game_desc_rows=16 server_list_rows=3 light_cfg_rows=16`） |
+| 关编辑器（类布局） | `py Tools/editor_restart.py --action close --reason "LXJ-662 add new USTRUCT/UPROPERTY table row structs (class layout change), rebuild C++"` | `editor: closed`；recorded close |
+| 编译 | `bash Tools/build_all.sh --skip-level` | `Result: Succeeded`；`build exit code: 0`；module 19:04:33；level untouched |
+| 重启+布局 | `EditorGuard.ps1 -Action restart` → `SetupLayout.ps1` | MCP listening 127.0.0.1:8000（19:04:57）；layout applied |
+| 生成+导入 | `bash Tools/uepy.sh Tools/authoritative_tables.py` | `AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 ...`；`AUTHORITATIVE_TABLE_IMPORT: PASS` 全部（log 中 78 条），含 `DT_GameDesc rows=16`、`DT_ServerList rows=3`、`DT_LightCfg rows=16` |
+| 自动化测试 | `bash Tools/run_tests.sh` | `completed=169 failed=0`；`[19:06:36] ALL TESTS PASSED`；tests.log 含 `LingXuJie.GameDesc.Table/Reader`、`ServerList.Table/Reader`、`LightCfg.Table/Reader` 6 条 `Result={Success}` |
+| 收尾门禁 | `log_scan.sh` / `audit_tooling.sh` / `audit_data.py` / `harvest_skill.py --check` / `retro.py check` / `preflight.py` | `RESULT: 0`；`RESULT: clean`；`skill doc : matches FIXED_PAYLOAD_17`；`class register is up to date`；`RESULT: OK`；`PREFLIGHT: ready` |
+
+**改动文件**：`Tools/authoritative_tables.py`；`Assets/Data/{GameDesc,ServerList,LightCfg}.csv` + `{game_desc,server_list,light_cfg}_schema.json` + `authoritative_manifest.json`；`Source/LingXuJie/LXJ{GameDesc,ServerList,LightCfg}Table.h` + `LXJ{GameDesc,ServerList,LightCfg}.h/.cpp` + `Private/Tests/LXJ662ConfigTablesTests.cpp`；`Docs/AUTHORITATIVE-TABLES.md`、`Docs/tasks/LXJ-662-config-tables.md`、`Docs/reports/LXJ-662-config-tables.md`。
+
+**偏差 / 盲区**：三表均无原型玩法读取（`not_interpreted`）；`light.cfg` 的 Value1..Value4 未找到反编译读取方、语义未解释；GameDesc 的 6 个 reader-only 指令不在文件中；ServerList 端点仅数据登记、原型不连接；未重烤 Shipping / 未跑 PIE（无视觉改动）；新增 3 个 DT 后 Shipping 相对新内容 STALE，下次验证块按 `check_package_freshness.py` → 重烤 → `VerifyPackage.ps1` 复验。`status_line` 追加 3 个行数（仅打印，输出经 `--check` 一致）。
+
+**证据范围**：`Docs/reports/LXJ-662-config-tables.md`、`Docs/tasks/LXJ-662-config-tables.md`、`Saved/Logs/LingXuJie.log`、`Saved/Logs/tests.log`。
+
+**下一步候选**
+- `verification`：本轮新增 3 个 `Content/Data/DT_*` 与 C++；Shipping 已 STALE，按 `check_package_freshness.py` → 关编辑器重烤 → `VerifyPackage.ps1` 复验（注意 60 分钟限流 3 次 close）。
+- `data_tables`：75 个 CMHFile 解码表 + 3 个配置项（78 张）已全部接入；35 张 blocked 表（version_base 15042016 未知 AES 密钥）保持 blocked 不猜。
+- `gameplay_integration`：先在研究区/反编译消费方找到公式证据再接，不猜。
