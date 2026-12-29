@@ -20892,3 +20892,46 @@ LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd
 
 - 从未接入的已解码表里挑下一张开卡（候选：`TitanBreakList.bin`（1 行，带尾 CRLF）、`ModList_M.bin` / `ModList_W.bin`（857 行、855 个 .mod 条目）等）。
 - 仍只做权威表只读数据层；接回原型玩法需另立证据并单独开卡；Shipping 重烤与启动器复验单独排期。
+
+## 689. LXJ-647 完成：ModList_M/W/T.bin → DT_ModListM/W/T（855/855/42 行；测试 105/105）（2026-12-29）
+
+## 任务
+
+- 承接 `Docs/workflow/current.json`（LXJ-646 done，40 张）与 `Docs/tasks/LXJ-647-mod-list.md`（本卡）。
+- 唯一目标：把固定 CN2025 客户端 `client/Resource/Client/ModList_M.bin`、`ModList_W.bin`、`ModList_T.bin` 三份模型文件顺序表冻结为 `Assets/Data/ModListM.csv`、`ModListW.csv`、`ModListT.csv` + `Assets/Data/mod_list_m_schema.json`、`mod_list_w_schema.json`、`mod_list_t_schema.json`，导入官方 `UDataTable` `/Game/Data/DT_ModListM`、`DT_ModListW`、`DT_ModListT`（共享 `FLXJModListRow : FTableRowBase`，855 / 855 / 42 行），并提供只读 C++ `LXJModLists::All(ELXJModListKind)` / `FindByIndex(ELXJModListKind, int32)`（`ELXJModListKind { Male, Female, Titan }`）。不改玩法数值、HUD、关卡。
+
+## 做到哪（第 41–43 张权威表）
+
+- 源（measured，`Saved/AgentScratch/lxj647_probe.txt`、`lxj647_probe2.txt`、`lxj647_anchors.txt`）：M/W 为 `client/Resource/Client/ModList_M.bin` / `ModList_W.bin`，CMHFile version base `20230131`，`aes-256-ecb-zero-key`：M 源 13310 B（sha256 `9fb6e67701007ae52407c580bcf4950da9549f07b7230b971060a9aee9a81434`）→ 解码 13290 B（sha256 `9958d4e773fd5ebf1734a5890dd913f7e68dba748708553b101a4f84c28222c8`）；W 源 13710 B（sha256 `1426a36f283ae87ade367d3e52aa8fa41ff252192c366edd8d92b9b3d3cff05a`）→ 解码 13681 B（sha256 `37aa045e82c1ec348d9a0afe47f96a8cc8c2393c1cb9724fb487754c2d294bdc`）。T 为 `ModList_T.bin`，base `20040308`，`simple`，源 660 B（sha256 `525e189a93402d875bc650a38c52c42af8d4f3c6e3a2c59df8f2eaeb4f981634`）→ 解码 646 B（sha256 `78b934564d9bd4785684ea5058c515c537e3b868297a539115952cb4c58e0989`）。三份严格 CP949 重编码相等，无空条目/无空格/无制表符。
+- 结构：M/W 各 857 行 = 头行 `man.chx`/`woman.chx` + 声明数 `855` + 855 条目（CRLF × 856，无尾换行）；T 43 行 = 头行 `titan_a1.chx` + 声明数 `42` + 42 条目（CRLF × 42）。头行与声明数不落表，记入 schema `header`/`declared_count` 与 provenance。
+- CSV 3 列 `Name,EntryIndex,ModFile`；行名 = 十进制 0 基 `EntryIndex`（M/W 为 `0..854`，T 为 `0..41`）。M `ModFile` 长度 5..32；T 全 `.MOD`、长度 11..18。M/W 重复组 9 个（38 行，最大 16：`local` 384..399；`260.mod`/`w260.mod` 260..266 共 7 次；`chrong_M.MOD`/`chrong_W.MOD` 367/546/547 共 3 次；余 6 组各 2 次）；T 无重复 42 distinct。M 扩展名 `.mod` 457 / `.MOD` 333 / `.chr` 16 / `.chx` 33 / 无 16；W 444 / 346 / 16 / 33 / 16；T `.MOD` 42。distinct exact = distinct lower = 826（M、W）。锚点行（M/W 0/1/7/260/367/384/399/622/679/847/854，T 0/1/4/7/34/41）全字段入 schema `anchor_rows`。列语义、消费方全部 `not_interpreted`（xref 扫描 client + `.scratch/lunaref_utf8` 5147 文件 / 2525423033 B：`ModList_M`/`ModList_W`/`ModList_T` 0 命中；`ModList` 仅 1 处命中 `_Client_LUNA_MHMap.cpp.txt` 的 `m_ModFileList[RaceType_Elf][GENDER_MALE]`、`ModFile[PartModelNum]`，无 `MOD_LIST` 定义/加载代码）。
+- 工具：`Tools/authoritative_tables.py` 新增 `MOD_LIST_*` 常量（三份 spec）、`load_mod_list(spec)`、`render_mod_list_csv/schema(spec, ...)`，接入 `render_manifest` / `build_outputs` / `status_line` / `check_outputs` / `import_mod_list_table(spec)` / `main`。
+- 冻结产物：`Assets/Data/ModListM.csv`（19067 B，sha256 `019fb79b302fa0a7307abbb5447175e17acaee28f98751770870aef877da665f`）、`ModListW.csv`（19456 B，sha256 `17d86dc005df6d4abc48923bda3c18f7a3cd414b0be0bf19bd0750fa14958448`）、`ModListT.csv`（844 B，sha256 `cdd74918b0bb840cc5238336ab33b479084faa44312b69a7ca47f057c8862959`）、`mod_list_m_schema.json`（6788 B，sha256 `672d31513950edaafd0b038df42a382b724635ce85f2f01cafbe445acfd9c4a4`）、`mod_list_w_schema.json`（6802 B，sha256 `5be09ae056b368dc16b6b0d4b461c8312fed17384ed08a9ff4974935aee235ba`）、`mod_list_t_schema.json`（5361 B，sha256 `99a6c38a4d995398a1cb53dcd3a9789b2a4d676c5d60a86fd464a0782dcf2f70`）、`Assets/Data/authoritative_manifest.json`（80301 B，sha256 `18e36532d2241492fc4557c7bb5fbde4e56b121ee6c69e51b10f6382e0c6f103`，含 `mod_list_m`/`mod_list_w`/`mod_list_t` 段）。
+- 官方资产：`/Game/Data/DT_ModListM`（855 行，`Content/Data/DT_ModListM.uasset` 88092 B sha256 `0e8baada3991cdb7c98ce4f13ea9c6b28a78361f58398a003769b973dded6534`）、`/Game/Data/DT_ModListW`（855 行，88481 B sha256 `62bccea57f1187e20e223e10b423c6849e4eb08d2f95fe033f96489fde23ac12`）、`/Game/Data/DT_ModListT`（42 行，6397 B sha256 `e61f0720c4051151ee5e22c5555b0d5c5134803a47caafa009ad27ac44d119c2`），均官方 `UDataTable`，不入 git。
+- C++：`Source/LingXuJie/LXJModListTable.h`（`FLXJModListRow`：`int32 EntryIndex` + `FString ModFile`）、`LXJModList.h/.cpp`（`ELXJModListKind { Male, Female, Titan }`；弱缓存懒加载 3 张表，缺表报一次错误返回空；`All(Kind)` 按 EntryIndex 升序；`FindByIndex(Kind, int32)` 精确查找；未知 kind 返回空）、`Source/LingXuJie/Private/Tests/LXJModListTests.cpp`（`LingXuJie.ModList.Table` / `.Reader`）。
+- 文档：`Docs/AUTHORITATIVE-TABLES.md` 更新为已接入四十三张 + 复现命令 + 表行（删旧「未接入」行）+ 覆盖/盲区增量；新建 `Docs/reports/LXJ-647-mod-list.md`。
+
+## 怎么验证的
+
+1. `py Tools/authoritative_tables.py --check` → `ModListM : 855 rows, EntryIndex 0..854, head man.chx, 9 duplicate groups (38 rows), extensions .mod=457 .MOD=333 .chr=16 .chx=33 none=16`（W/T 类似）；`AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 ... flag_npc_info_rows=2 pet_speech_list_rows=689 mod_list_m_rows=855 mod_list_w_rows=855 mod_list_t_rows=42`（exit 0）。
+2. `py Tools/editor_restart.py --action close --reason "LXJ-647 class layout: new FLXJModListRow USTRUCT for DT_ModListM/W/T"`（09:23:43，窗口第 3 次）→ `bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（09:24:02）→ `powershell Tools\EditorGuard.ps1 -Action restart`（MCP listening 09:24:24）→ `Tools\SetupLayout.ps1`（layout applied）。
+3. `bash Tools/uepy.sh Tools/authoritative_tables.py` → 43 条 `AUTHORITATIVE_TABLE_IMPORT: PASS`（含 `DT_ModListM rows=855`、`DT_ModListW rows=855`、`DT_ModListT rows=42`）。
+4. 首次 `bash Tools/run_tests.sh` → `completed=105 failed=1`（仅 `LingXuJie.ModList.Table` Fail：`extension '.mod' count to be 457, but it was 790`，W 同；根因是测试用默认忽略大小写的 `TMap`/`TSet<FString>` 把 `.mod`/`.MOD` 合并，790=457+333 / 444+346）。改测试为显式 `Equals(..., ESearchCase::CaseSensitive)` 线性比较；`live_compile.ps1` 报 `Live coding succeeded`（09:26:33）但 `run_tests.sh` 仍失败（第二只 `UnrealEditor-Cmd.exe` 读磁盘 DLL，内存补丁不可见）。
+5. 等 08:30 记录滚出 60 分钟窗口（09:30:41 状态 2 次）→ 09:30:52 `editor_restart.py --action close`（磁盘重建）→ `bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（09:31:01）→ `EditorGuard.ps1 -Action restart`（MCP 09:31:24）→ `SetupLayout.ps1`（layout applied 09:31:57）→ `uepy.sh` 43/43 PASS → `bash Tools/run_tests.sh` → `completed=105 failed=0` / `ALL TESTS PASSED`（`LingXuJie.ModList.Table` 与 `.Reader` 均 Success，09:32:30）。
+6. `bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`。
+7. 门禁：`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+8. 工作提交见下方指针提交（本地）。
+
+## 偏差与盲区
+
+- 偏差：首次测试失败为测试代码自身大小写比较 bug（`TMap`/`TSet<FString>` 默认忽略大小写），已改显式 `ESearchCase::CaseSensitive`；`run_tests.sh` 无法看到 Live Coding 内存补丁，最终走磁盘重建后通过。
+- 盲区：
+  - 没有找到读取 `ModList_M/W/T.bin` 的消费方源码/文档（client 与 `lunaref_utf8` 5147 文件 / 2525423033 B 扫描 `ModList_M`/`ModList_W`/`ModList_T` 0 命中；`ModList` 仅 1 处命中 `_Client_LUNA_MHMap.cpp.txt` 的使用点，无定义/加载代码）；`EntryIndex`/`ModFile` 的运行时语义、单位、磁盘文件存在性、与 `ItemList.col32`（`DT_Item.ModelIndex`）的映射全部未证（旧口径 954 不回退，本表实测 855）；未接玩法/角色装配/武器模型加载/UI。
+  - 扩展名大小写（`.mod`/`.MOD`/`.chr`/`.chx`/无扩展）只按源字面统计，不做语义断言也不改写大小写。
+  - 未重烤 Shipping、未跑 PIE（本卡无视觉改动）。
+  - 编辑器重启：本窗口 close 09:03:24、09:23:43、09:30:52 共 3 次（08:30 已滚出窗口）；下一次 close 需等 09:03 记录滚出。
+
+## 下一步
+
+- 从未接入的已解码表里挑下一张开卡（候选：`TitanBreakList.bin`（1 行，带尾 CRLF）等）。
+- 仍只做权威表只读数据层；接回原型玩法需另立证据并单独开卡；Shipping 重烤与启动器复验单独排期。
