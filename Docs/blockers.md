@@ -112,3 +112,12 @@ py Saved\scratch\lxj674_weight_diag.py
 
   关键期望：`H5_FULL ... weight_sum_issues=2 ... binding_failures=0 ... failures_total=1`、`EXPECTED_MATCH: True`、`VERDICT: hypothesis_only`；诊断输出 `WEIGHT_SUM_FAILURES: 2`，两处 `weights=[0.0, 0.0]` / `weight_sum=0.0` / `vertex_index=1313, 2582` / `object_name=Costume_Wing_15`。
 - 其他只读证据：camera / camera_target 各 8 行/8 实例存在；冻结 3 个文件（`Map.pak#1935:login_bgall.mod`、`Character.pak#6667:w_face08.mod`、`NPC.pak#295:n002.mod`）的 H1–H3/H7 均 `verified`、`frame_issues=0`；H8 累计 63 个 physique mesh（≥50、预注册 ≥60）`verified`。研究区 `git status --short` 为空；报告：`Docs/recon/mod-camera-h5-coverage.md`。
+
+### LXJ-675 P0 追加观察（2026-12-29，只读）
+
+- **状态**：BLK-002 保持 **open**；BLK-001 未变，仍 open。本卡没有修改研究区、期望哈希或权重容差。
+- **面索引编码（结构层）**：全量 5,107 个 `.mod` / 27,630 mesh / 36,040 face group 的 `faces×6` 字节按小端 uint16×3 解释，7,228,032 个索引 `out_of_range=0`、`degenerate=0`；`max_index=9701`，与 `faces×3` 严格一致（`INDEX_ENCODING: uint16_triples_le ... out_of_range=0 degenerate=0`）。这是结构层支持，不是运行时证明。
+- **目标两顶点**：`Character.pak#1074:costume_wing_15.mod` 的 `Costume_Wing_15`（2,965 顶点）中，vertex 1313 被面引用 **2** 次、vertex 2582 被面引用 **1** 次；两者仍是 `bone_count=2`、`p_bones=[22,15]`、`weights=[0.0,0.0]`、`weight_sum=0.0`。该 mesh 2,965 个顶点全部被面引用（未引用 0）。
+- **全量相关性**：3,281 个 physique mesh / 1,137,164 strip 中，零权重 strip 共 **2** 条，均被面引用、0 条未引用（`FULL: ZERO_WEIGHT_STRIPS=2 REFERENCED=2 UNREFERENCED=0`，`CORRELATION: all_referenced`）；`weight_sum_issues=2` 与这两条完全重合。全量 physique mesh 另有 221 个未引用顶点，但零权重 strip 不在其中。
+- **解释边界**：这否定了“零权重顶点 = 未被面引用的孤立顶点”的假设；但不能判定 `[0.0, 0.0]` 是否合法未绑定顶点或加载器/蒙皮如何处理，仍需反汇编 `SS3D+ForMuk.dll` 或运行时观察。H5 全量仍 `hypothesis_only`，0.001 容差未改。
+- **复现**（只读）：`py Saved\scratch\lxj675_zero_weight_refs.py`（期望含上述 INDEX_ENCODING / TARGET / ZERO_WEIGHT_VERTEX_* / FULL / CORRELATION 行，`READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`）；报告：`Docs/recon/mod-zero-weight-vertex-refs.md`。
