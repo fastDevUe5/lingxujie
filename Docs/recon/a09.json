@@ -1,0 +1,237 @@
+{
+  "task_id": "A09",
+  "status": "hypothesis_only",
+  "status_detail": "verified_partial: HFL tile word -> (slot 0..0x3fff, direction 0..3) -> 0x60-byte record -> 4 parity sublists, HFL texture table (0x82-byte entries, name at +2) = renderer tile palette (0xc-byte texture objects per slot, loaded by name), and a generic palette-slot draw helper. NOT located/proven: ground UV coordinate generation, texture UV sampling, layer count, blending (no multi-layer mixing found), per-direction UV rotation. The tile->slot/dir binding is direct static evidence; the material/UV stage remains a gap and must not be replaced by a procedural material in the replica.",
+  "scope": "Static only: no-window Ghidra 12.2 headless decompilation of C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DGeometryForMuk.dll and SS3DRendererForMuk.dll; cross-checked with read-only research reports Reports/ghidra-mod-hfl-layout.json and Reports/hfl-scale.json; no client run, no network, no anti-cheat interaction.",
+  "dlls": [
+    {
+      "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DGeometryForMuk.dll",
+      "sha256": "8d97819b1a5380ee40c534e9ea4c859576dbee65f82943a249b5e6a78a10579f",
+      "image_base": "0x63000000"
+    },
+    {
+      "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DRendererForMuk.dll",
+      "sha256": "75d65e76f5a21b0c06e3bcb485927e5c88c8cd75d5c64fbf1ef78b43ec91ff70",
+      "image_base": "0x64000000"
+    }
+  ],
+  "conclusion": "HFL ground tiles are consumed as follows (static): tile word at *(param_1+0x54) is 16-bit, low 14 bits word&0x3fff = tile-palette slot, high 2 bits word>>0xe = direction 0..3; FUN_630130f0 builds one linked list per (slot*4+dir) of 12-byte grid cells {x,y,next}, then emits one 0x60-byte record per non-empty (slot,dir) with the tile coordinate pairs, and splits every record's cells into 4 sublists keyed by (x&1)|((y&1)<<1). Geometry forwards the HFL texture-name table via interface vtable+0x1c (FUN_6300c1f0) to Renderer FUN_64007b00, which allocates one 0xc-byte texture object per slot (this+0x4fc) and loads each 0x82-byte entry's name at entry+2 (error string 'Fail to Load TilePalette, TextureFile Not Found %s'); single-slot updates go via vtable+0x20 -> FUN_64007c80. Renderer FUN_64008130 (vtable+0x30) binds palette[slot] via FUN_64007930 and draws a vertex batch. The pixel/material stage (UV coordinates, sampling, blending, layer count) was NOT located in the decompiled functions; the record '+0x3c parity sublists' mechanism is statically verified but its purpose is not proven. Therefore A09 as a whole is hypothesis_only (UV/material stage unproven), while the tile->slot/dir and slot->texture-name bindings are verified sub-claims.",
+  "claims": [
+    {
+      "id": "A09-C1",
+      "status": "verified",
+      "claim": "HFL tile word = low 14 bits slot index, high 2 bits direction; bucket index = (word>>14) + (word&0x3fff)*4; buckets per slot = 0x30 bytes (4 x 12-byte entry with code slot|dir<<14).",
+      "dll": "SS3DGeometryForMuk.dll",
+      "va": "0x630130f0",
+      "rva": "0x130f0"
+    },
+    {
+      "id": "A09-C2",
+      "status": "verified",
+      "claim": "Each non-empty (slot,direction) bucket becomes a 0x60-byte record in this+8; records carry code (slot|dir<<14) at +0, tile count at +0x24, x,y pairs at +0x14, and 4 parity sublists at +0x3c (start u16) / +0x3e (count u16) selected by (x&1)|((y&1)<<1).",
+      "dll": "SS3DGeometryForMuk.dll",
+      "va": "0x630130f0",
+      "rva": "0x130f0"
+    },
+    {
+      "id": "A09-C3",
+      "status": "verified",
+      "claim": "HFL texture table (+0x40 pointer, +0x44 count, 0x82-byte entries, name at +2) is copied and forwarded through interface vtable+0x1c to Renderer FUN_64007b00; per-slot name updates go via vtable+0x20 to FUN_64007c80.",
+      "dll": "SS3DGeometryForMuk.dll",
+      "va": "0x6300c1f0 / 0x6300c260",
+      "rva": "0xc1f0 / 0xc260"
+    },
+    {
+      "id": "A09-C4",
+      "status": "verified",
+      "claim": "Renderer tile palette holds one 0xc-byte texture object per slot at this+0x4fc; names come from the 0x82-byte entries at name offset +2; loaded by FUN_64013aa0 (name normalization + texture object cache); failure prints 'Fail to Load TilePalette, TextureFile Not Found %s'.",
+      "dll": "SS3DRendererForMuk.dll",
+      "va": "0x64007b00 / 0x64007c80 / 0x64013aa0",
+      "rva": "0x7b00 / 0x7c80 / 0x13aa0"
+    },
+    {
+      "id": "A09-C5",
+      "status": "verified",
+      "claim": "Renderer FUN_64007930 returns the 0xc-byte palette entry for a slot index and a texture/surface key ((entry.dw0+8) & entry.dw1); FUN_64008130 (vtable+0x30) binds that entry and draws a vertex batch (param_2 = float buffer). Generic draw helper; its HFL-ground use is not proven.",
+      "dll": "SS3DRendererForMuk.dll",
+      "va": "0x64007930 / 0x64008130",
+      "rva": "0x7930 / 0x8130"
+    },
+    {
+      "id": "A09-C6",
+      "status": "hypothesis_only",
+      "claim": "Geometry FUN_630127e0 turns record tile-coordinate lists into a shared vertex/index grid (reads an occupancy grid from the renderer context) and re-splits quads by parity; UV derivation and vertex layout not decoded line by line.",
+      "dll": "SS3DGeometryForMuk.dll",
+      "va": "0x630127e0",
+      "rva": "0x127e0"
+    },
+    {
+      "id": "A09-C7",
+      "status": "blocked",
+      "claim": "Ground UV sampling / texture coordinates / layer count / blending at the material stage: not located. No evidence of HFL terrain texture-coordinate generation or multi-layer blending was found in the decompiled functions (FUN_630130f0, 630127e0, 63011a50, 6300c1f0/6300c260, 64007b00/64007c80/64007930/64008130).",
+      "dll": "SS3DGeometryForMuk.dll; SS3DRendererForMuk.dll",
+      "va": "n/a"
+    }
+  ],
+  "evidence": [
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x630130f0",
+      "rva": "0x130f0",
+      "name": "FUN_630130f0",
+      "role": "HFL tile grid -> per (slot,direction) tile list -> per-(x&1,y&1) parity sublists; record array 0x60 bytes each handed to FUN_63011a50/FUN_630127e0",
+      "decompiled_excerpt": "// slot-count mask + per-slot bucket array of 0x30 bytes (4 dir entries x 12 bytes)\n  uVar13 = *(int *)(param_1 + 0x5c) * *(int *)(param_1 + 0x5c);\n  *(uint *)(param_1 + 0x2c) = *(uint *)(param_1 + 0x2c) & 0x3fff;\n  puVar6 = operator_new(uVar13 * 0xc);\n  puVar8 = puVar6;\n  for (uVar10 = uVar13 * 0xc >> 2; uVar10 != 0; uVar10 = uVar10 - 1) {\n    *puVar8 = 0;\n    puVar8 = puVar8 + 1;\n  }\n// initialise the 4 direction entries with code = slot | dir<<14\n      puVar11[-6] = uVar3 | 0x4000;\n      *puVar11 = uVar3 | 0x8000;\n      puVar11[-0xc] = uVar3;\n      puVar11[6] = uVar3 | 0xc000;\n      uVar10 = uVar10 + 1;\n      puVar11 = puVar11 + 0x18;\n    } while (uVar10 < *(uint *)(param_1 + 0x2c));\n  }\n// read tile word from table *(param_1+0x54), stride 2 bytes, width *(param_1+0x60), column base *(this), row base *(this+4)\n          uVar3 = *(ushort *)\n                   (*(int *)(param_1 + 0x54) +\n                   ((*(int *)((int)this + 4) + local_28) * *(int *)(param_1 + 0x60) + *(int *)this +\n                   uVar10) * 2);\n          puVar11 = (ushort *)(puVar7 + ((uint)(uVar3 >> 0xe) + (uVar3 & 0x3fff) * 4) * 3);\n          if (*(uint *)(puVar11 + 2) == 0) {\n            local_24 = (int *)((int)local_24 + 1);\n// split each (slot,dir) record into 4 sublists by cell parity (x&1)|((y&1)<<1) at record+0x3c (start ushort) / +0x3e (count ushort)\n        bVar4 = false;\n        local_18 = 0;\n        if (*puVar12 != 0) {\n          piVar9 = puVar8 + local_2c * 2;\n          local_24 = piVar9;\n          do {\n            if (((*(uint *)(puVar12[5] + 4 + iVar1) & 1) << 1 | *(uint *)(puVar12[5] + iVar1) & 1)\n                == uVar10) {\n              if (!bVar4) {\n                *(undefined2 *)(*(int *)((int)this + 8) + 0x3c + (local_20 + uVar10) * 4) =\n                     (undefined2)local_2c;\n                bVar4 = true;\n                piVar9 = local_24;\n              }\n              psVar2 = (short *)(*(int *)((int)this + 8) + 0x3e + (local_20 + uVar10) * 4);\n              *psVar2 = *psVar2 + 1;\n// hand records to renderer context and rebuild mesh\n  if ((this_00 != (void *)0x0) &&\n     (iVar5 = FUN_63011a50(this_00,(int)this + -4,*(ushort **)((int)this + 8),\n                           *(int *)((int)this + 0xc)), iVar5 != 0)) {\n    FUN_630127e0(this,param_1,0xffff,0);\n  }",
+      "status": "verified",
+      "fields": "param_1+0x54 tile table pointer, +0x5c grid dim (n*n), +0x60 tile width; this+0/ +4 origin; word&0x3fff slot, word>>14 dir; record 0x60 bytes; +0x3c+4k sublist start, +0x3e+4k count, +0x14 pointer to x,y pairs (8 bytes each), +0x24 pair count, +0x38 pointer"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x6300c1f0",
+      "rva": "0xc1f0",
+      "name": "FUN_6300c1f0",
+      "role": "HFL texture-name table copied to object+0x40/+0x44 and forwarded through interface vtable+0x1c (-> Renderer FUN_64007b00); slot count = param_3",
+      "decompiled_excerpt": "  if (*(int *)(param_1 + 0x14) != 0) {\n    if (*(void **)(param_1 + 0x40) != (void *)0x0) {\n      _free(*(void **)(param_1 + 0x40));\n    }\n    uVar4 = param_3 * 0x82;\n    *(int *)(param_1 + 0x44) = param_3;\n    puVar2 = operator_new(uVar4);\n    *(undefined4 **)(param_1 + 0x40) = puVar2;\n    puVar5 = param_2;\n    for (uVar3 = uVar4 >> 2; uVar3 != 0; uVar3 = uVar3 - 1) {\n      *puVar2 = *puVar5;\n      puVar5 = puVar5 + 1;\n      puVar2 = puVar2 + 1;\n    }\n    for (uVar4 = uVar4 & 3; uVar4 != 0; uVar4 = uVar4 - 1) {\n      *(undefined1 *)puVar2 = *(undefined1 *)puVar5;\n      puVar5 = (undefined4 *)((int)puVar5 + 1);\n      puVar2 = (undefined4 *)((int)puVar2 + 1);\n    }\n    uVar1 = (**(code **)(**(int **)(param_1 + 0x14) + 0x1c))\n                      (*(int **)(param_1 + 0x14),param_2,param_3);\n  }",
+      "status": "verified",
+      "fields": "entry stride 0x82; count param_3 at +0x44; pointer at +0x40; vtable call *(param_1+0x14)+0x1c"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x6300c260",
+      "rva": "0xc260",
+      "name": "FUN_6300c260",
+      "role": "slot index bounds check, clear 128-byte name at entry+2, store path-stripped name, forward to interface vtable+0x20 (-> Renderer FUN_64007c80)",
+      "decompiled_excerpt": "  if ((*(uint *)(param_1 + 0x44) <= param_3) || (*(int *)(param_1 + 0x40) == 0)) {\n    return 0;\n  }\n  puVar3 = (undefined4 *)(param_3 * 0x82 + 2 + *(int *)(param_1 + 0x40));\n  for (iVar2 = 0x20; iVar2 != 0; iVar2 = iVar2 + -1) {\n    *puVar3 = 0;\n    puVar3 = puVar3 + 1;\n  }\n  _GetNameRemovePath_8(param_3 * 0x82 + 2 + *(int *)(param_1 + 0x40),param_2);\n  uVar1 = (**(code **)(**(int **)(param_1 + 0x14) + 0x20))\n                    (*(int **)(param_1 + 0x14),param_2,param_3);\n  return uVar1;\n}",
+      "status": "verified",
+      "fields": "entry = param_3*0x82 + 2 + *(param_1+0x40); name field cleared 0x20 dwords = 128 bytes; vtable +0x20"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x63011a50",
+      "rva": "0x11a50",
+      "name": "FUN_63011a50",
+      "role": "per-(slot,direction) record: copy 3 dwords of renderer-context slot state (context+0x58, slot*0xc) into record +0x2c/+0x30/+0x34, then drop stale slot resources",
+      "decompiled_excerpt": "  if (*(int *)((int)this + 0x60) != 0) {\n    if (param_3 != 0) {\n      do {\n        iVar1 = (*param_2 & 0x3fff) * 0xc;\n        puVar3 = (undefined4 *)(*(int *)((int)this + 0x58) + iVar1);\n        if (*(int *)(*(int *)((int)this + 0x58) + iVar1) != 0) {\n          *(undefined4 *)(param_2 + 0x16) = *puVar3;\n          *(undefined4 *)(param_2 + 0x18) = puVar3[1];\n          *(undefined4 *)(param_2 + 0x1a) = puVar3[2];\n          local_4 = 1;\n          *(undefined4 *)(iVar1 + *(int *)((int)this + 0x58)) = 0;\n        }\n        param_2 = param_2 + 0x30;\n        param_3 = param_3 + -1;\n      } while (param_3 != 0);\n    }",
+      "status": "verified",
+      "fields": "slot = *param_2 & 0x3fff; context+0x58 array stride 0xc; record stride 0x30 ushort = 0x60 bytes; dst offsets param_2+0x16/0x18/0x1a (ushort*)"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x630119e0",
+      "rva": "0x119e0",
+      "name": "FUN_630119e0",
+      "role": "inverse save of old record slot state into renderer context before rebuild (called only from 630130f0)",
+      "decompiled_excerpt": "void __thiscall FUN_630119e0(void *this,undefined4 param_1,int param_2,int param_3)\n{\n  int iVar1;\n  int *piVar2;\n  int *piVar3;\n  if ((param_2 != 0) && (*(undefined4 *)((int)this + 0x60) = 0, param_3 != 0)) {\n    piVar2 = (int *)(param_2 + 0x2c);\n    do {\n      if (*piVar2 != 0) {\n        iVar1 = (*(ushort *)(piVar2 + -0xb) & 0x3fff) * 0xc;\n        piVar3 = (int *)(*(int *)((int)this + 0x58) + iVar1);\n        *piVar3 = *piVar2;\n        piVar3[1] = piVar2[1];\n        piVar3[2] = piVar2[2];",
+      "status": "verified"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x630127e0",
+      "rva": "0x127e0",
+      "name": "FUN_630127e0",
+      "role": "rebuilds the vertex/index grid from the per-record tile coordinate lists; reads renderer context occupancy grid via FUN_630114b0 and re-splits quads by parity; final UV/vertex output not decoded line by line",
+      "decompiled_excerpt": "undefined4 __thiscall FUN_630127e0(void *this,uint param_1,ushort param_2,int param_3)\n{\n  ushort *puVar1;\n  short *psVar2;\n  byte bVar3;\n  bool bVar4;\n  int iVar5;\n  uint uVar6;\n  int iVar7;\n  int iVar8;\n  undefined4 *puVar9;\n  void *this_00;\n  int iVar10;\n  int iVar11;\n  byte *pbVar12;",
+      "status": "hypothesis_only"
+    },
+    {
+      "dll": "SS3DRendererForMuk.dll",
+      "function_va": "0x64007b00",
+      "rva": "0x7b00",
+      "name": "FUN_64007b00",
+      "role": "TilePalette loader: allocates param_3 x 0xc-byte texture objects at this+0x4fc, walks 0x82-byte name entries (name at entry+2), loads each via FUN_64013aa0; error string 'Fail to Load TilePalette'",
+      "decompiled_excerpt": "  piVar2 = operator_new(param_3 * 0xc + 4);\n  local_c = 0;\n  if (piVar2 == (int *)0x0) {\n    piVar3 = (int *)0x0;\n  }\n  else {\n...\n    pCVar5 = (LPCSTR)(param_2 + 2);\n    local_128 = param_3;\n    do {\n      iVar4 = FUN_64013aa0(*(void **)(*(int *)(param_1 + 0x90) + 0x1c8),\n                           (void *)(*(int *)(param_1 + 0x4fc) + local_124),pCVar5,(int *)0x0,1,1,1);\n      if (iVar4 == 0) {\n...\n      if (iVar4 == 0) {\n        pCVar6 = local_120;\n        for (iVar4 = 0x40; iVar4 != 0; iVar4 = iVar4 + -1) {\n          pCVar6[0] = '\\0';\n          pCVar6[1] = '\\0';\n          pCVar6[2] = '\\0';",
+      "status": "verified",
+      "fields": "this+0x4fc palette object array (calls FUN_64006000 on old entries); this+0x3c raw names pointer; this+0x40 name count; param_3*0x14-ish entry stride 0xc; name stride 0x82 from param_2+2"
+    },
+    {
+      "dll": "SS3DRendererForMuk.dll",
+      "function_va": "0x64007c80",
+      "rva": "0x7c80",
+      "name": "FUN_64007c80",
+      "role": "single-slot palette reload: bounds check param_3 < this+0x40, load texture into local temp, then replace palette[slot]",
+      "decompiled_excerpt": "  if ((param_3 < *(uint *)(param_1 + 0x40)) &&\n     (iVar1 = FUN_64013aa0(*(void **)(*(int *)(param_1 + 0x90) + 0x1c8),local_18,param_2,(int *)0x0,\n                           1,1,1), iVar1 != 0)) {\n    FUN_64006000((undefined4 *)(*(int *)(param_1 + 0x4fc) + param_3 * 0xc));\n    FUN_64013aa0(*(void **)(*(int *)(param_1 + 0x90) + 0x1c8),\n                 (void *)(*(int *)(param_1 + 0x4fc) + param_3 * 0xc),param_2,(int *)0x0,1,1,1);\n  }\n  local_4 = 0xffffffff;\n  FUN_64006000(local_18);",
+      "status": "verified"
+    },
+    {
+      "dll": "SS3DRendererForMuk.dll",
+      "function_va": "0x64013aa0",
+      "rva": "0x13aa0",
+      "name": "FUN_64013aa0",
+      "role": "TEXTURE NAME -> texture object: lstrlenA, _GetNameRemovePath_8, _CharToSmallASCII_12, _VBHSelect_20 cache lookup, else FUN_64013670 create; stores via FUN_64006020; returns 1/0",
+      "decompiled_excerpt": "  iVar1 = lstrlenA(param_2);\n  if (iVar1 == 0) {\n    uVar2 = 0;\n  }\n  else {\n    _GetNameRemovePath_8(local_104,param_2);\n    iVar1 = lstrlenA(local_104);\n    _CharToSmallASCII_12(local_104,local_104,iVar1);\n    iVar1 = _VBHSelect_20(*(undefined4 *)((int)this + 8),&local_108,1,local_104,iVar1);\n    if (iVar1 == 0) {\n      local_108 = FUN_64013670(this,param_2,(uint *)0x0,1,param_3,param_4,param_5,param_6);\n    }\n    uVar2 = 0;\n    if (local_108 != (undefined4 *)0x0) {",
+      "status": "verified",
+      "note": "This resolves the texture object for a palette entry name. The actual pixel data decode is inside FUN_64013670 and was not required for the slot->texture binding claim."
+    },
+    {
+      "dll": "SS3DRendererForMuk.dll",
+      "function_va": "0x64007930",
+      "rva": "0x7930",
+      "name": "FUN_64007930",
+      "role": "lookup the 0xc-byte palette entry for a slot index (stack argument, Ghidra shows unaff_retaddr), call FUN_64005ff0(entry, *(this+0x94), param_1), return *param_2 = (entry.dw0+8) & entry.dw1 (texture/surface key); alternate path when flag&2",
+      "decompiled_excerpt": "  uVar2 = (**(code **)(**(int **)((int)this + 0x90) + 0x40))(*(int **)((int)this + 0x90));\n  if ((uVar2 & 2) == 0) {\n    iVar3 = unaff_retaddr * 0xc;\n    FUN_64005ff0((void *)(*(int *)((int)this + 0x4fc) + iVar3),*(int **)((int)this + 0x94),param_1);\n    iVar1 = *(int *)((int)this + 0x4fc);\n    *param_2 = *(int *)(iVar1 + iVar3) + 8U & *(uint *)(iVar1 + 4 + iVar3);\n    return (uint *)(iVar1 + iVar3);\n  }\n  FUN_64005ff0(*(void **)(*(int *)(*(int *)((int)this + 0x90) + 0x1cc) + 0x98),\n               *(int **)((int)this + 0x94),param_1);\n  *param_2 = 0;\n  return param_2;\n}",
+      "status": "verified",
+      "fields": "*(int*)(this+0x4fc)+slot*0xc; *(param_2) = *(int*)(entry)+8 & *(uint*)(entry+4)"
+    },
+    {
+      "dll": "SS3DRendererForMuk.dll",
+      "function_va": "0x64008130",
+      "rva": "0x8130",
+      "name": "FUN_64008130",
+      "role": "vtable+0x30 (table 6403f6ec): if param_3 < this+0x40, set render states, MatrixMultiply(FUN_6400ae90), bind texture with FUN_64007930(this,param_3,0), draw vertex batch via FUN_6400f6e0(*(this+0x90), param_2), restore state FUN_6400adc0",
+      "decompiled_excerpt": "  bVar1 = param_3 < *(uint *)((int)param_1 + 0x40);\n  if (bVar1) {\n    uStack_58 = 0x6400815a;\n    FUN_6400ae90(local_40,param_2);\n    piStack_5c = *(int **)((int)param_1 + 0x94);\n    uStack_58 = 0;\n    uStack_60 = 0x64008172;\n    (**(code **)(*piStack_5c + 0xfc))();\n...\n    FUN_64007930(param_1,param_3,(uint *)0x0);\n    FUN_6400f6e0(*(void **)((int)param_1 + 0x90),(int)param_2);\n    FUN_6400adc0(*(int **)((int)param_1 + 0x94));\n  }",
+      "status": "verified",
+      "note": "This is a generic palette-slot textured quad draw helper. Its callers in GeometryDLL by vtable+0x30 (FUN_63006670@6300684e, FUN_63008670@630086b8, FUN_6300d7c0@6300d8df, FUN_630111e0@6301126b, FUN_63017810@630179df) were not proven to be the HFL ground render path."
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x630130f0",
+      "rva": "0x130f0",
+      "name": "FUN_630130f0",
+      "role": "callers (xref): FUN_63013630@63013642 and FUN_630108d0@630108f8; the tile records are also consumed via FUN_630127e0 from FUN_63011c60@63011d5b and FUN_63012c80@63012df4",
+      "decompiled_excerpt": "Xref 630130f0: FROM 63013642 FUN_63013630 ; FROM 630108f8 FUN_630108d0\nXref 630127e0: FROM 630135a3 FUN_630130f0 ; FROM 63011d5b FUN_63011c60 ; FROM 63012df4 FUN_63012c80\nXref 63010d80: FROM 63013020 FUN_63012ff0 ; FROM 630130fb FUN_630130f0 ; FROM 63012804 FUN_630127fe ; FROM 63012ce8 FUN_63012c80 ; FROM 630130c7 FUN_63013060",
+      "status": "verified",
+      "source": "xref_geo2.txt (Xref.java headless)"
+    }
+  ],
+  "consumer_semantics": {
+    "hfl_tile_word": {
+      "width_bits": 16,
+      "slot": "word & 0x3fff (14 bits)",
+      "direction": "word >> 14 (2 bits, 0..3)",
+      "table": "*(param_1+0x54), 16-bit entries, row stride *(param_1+0x60) words, origin offset *(this) columns / *(this+4) rows",
+      "evidence": "SS3DGeometryForMuk.dll FUN_630130f0"
+    },
+    "slot_count": "*(param_1+0x2c) & 0x3fff in FUN_630130f0; palette count param_3 stored at renderer this+0x40 (FUN_64007b00)",
+    "per_slot_dir_record": {
+      "size": "0x60 bytes",
+      "code_u16_at": "+0x00",
+      "pair_count_at": "+0x24",
+      "x_y_pairs_at": "+0x14 pointer (8 bytes per pair: x u32, y u32)",
+      "sublists": "4 sublists at +0x3c/+0x3e + k*4, k = (x&1)|((y&1)<<1); start u16, count u16",
+      "slot_state": "+0x2c/+0x30/+0x34 = 3 dwords copied from renderer context slot state in FUN_63011a50"
+    },
+    "material_binding_chain": "HFL texture entry (0x82 bytes, name at +2) --[Geometry FUN_6300c1f0 -> interface vtable+0x1c]--> Renderer FUN_64007b00 palette[slot] 0xc-byte object --[FUN_64013aa0 name->texture object]--> slot texture; individual name update Geometry FUN_6300c260 -> vtable+0x20 -> Renderer FUN_64007c80. Draw: FUN_64008130(vtable+0x30) -> FUN_64007930(slot) -> FUN_6400f6e0 vertices.",
+    "not_proven": [
+      "UV coordinate generation for ground tiles",
+      "texture sampling state per layer",
+      "number of layers / any blend formula",
+      "relation of direction bits to UV rotation",
+      "purpose of the (x&1, y&1) parity sublists"
+    ],
+    "research_reports_cited": {
+      "ghidra-mod-hfl-layout.json": "texture list count +0x44 / pointer +0x40, entries 0x82 bytes (2-byte prefix + 128-byte name); FUN_6300c1f0 copies count*0x82; FUN_6300c260 checks slot and writes name at entry+2 then calls virtual +0x20; 'cell->material binding is NOT proven by this block' (this run supplies the binding chain)",
+      "hfl-scale.json": "tile 16x16 cells (1600 units) in 59 files, 8x8 (800 units) in 5; cell size 100.0; extent 51200/25600; texture_material_name_overlap 1 (name overlap is not identity)"
+    }
+  },
+  "limits": [
+    "Only static headless Ghidra decompilation; the client was never executed, so runtime values (actual palette names per map, actual texture contents, blend states) are unobserved.",
+    "The tile->slot/dir bit layout is proven at the instruction level, but which of the 4 directions maps to which world orientation is not proven.",
+    "UV generation/sampling/blending and the number of ground layers were not located; A09 cannot be marked fully verified.",
+    "Renderer FUN_64008130 is a generic palette-slot draw helper; no caller was proven to be the HFL ground draw.",
+    "The 3 dwords per slot in renderer context (context+0x58) are copied into records but their semantic type (vertex buffer/surface handles) is not proven."
+  ],
+  "next_step": [
+    "Decompile Geometry FUN_63013630, FUN_630108d0, FUN_63012ff0, FUN_63012c80, FUN_63011c60 and FUN_630108d0's callers to find the ground draw submission (who calls FUN_64008130-equivalent with tile vertex buffers and where UVs are written).",
+    "In Renderer, find the functions consuming the GPU vertex format that FUN_6400f6e0 emits (vertex shader/FVF) to prove the texture-coordinate source and any second texture stage / blending state.",
+    "Check whether the parity sublists are selected at draw time by camera/light direction or by tile quad diagonal; do not claim UV flip or blending until the draw function is located."
+  ]
+}

@@ -1,0 +1,147 @@
+{
+  "task_id": "A10",
+  "status": "verified",
+  "scope": "Static (no-window Ghidra 12.2 headless) verification in SS3DExecutiveForMuk.dll of CHX/CHR/MOD list-syntax parsing, per-model block reading, motion/material slot append order, and the slot bind/override/recompute consumer path. Only what is directly visible in decompiled code/disassembly is marked verified; roles inferred from call shape are labelled inferred.",
+  "dlls": [
+    {
+      "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DExecutiveForMuk.dll",
+      "sha256": "520b3752e744199e2c206c144a364b49547f6aa52d2d7960104ea0c5aae22439",
+      "image_base": "0x65000000",
+      "role": "decompiled source of all A10 evidence"
+    },
+    {
+      "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DGeometryForMuk.dll",
+      "sha256": "8d97819b1a5380ee40c534e9ea4c859576dbee65f82943a249b5e6a78a10579f",
+      "image_base": "0x63000000",
+      "role": "surface/token check only (.mod/.vch/.vcl/cSTM), NOT decompiled in this pass"
+    },
+    {
+      "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DRendererForMuk.dll",
+      "sha256": "75d65e76f5a21b0c06e3bcb485927e5c88c8cd75d5c64fbf1ef78b43ec91ff70",
+      "image_base": "0x64000000",
+      "role": "surface/token check only (.dds/.tga), NOT decompiled in this pass"
+    }
+  ],
+  "conclusion": "CHX/CHR/MOD consumption is a list-syntax layer inside SS3DExecutiveForMuk.dll. Extension dispatch in FUN_6500aa00: MOD/MOD-mod single-model record load; CHR/CHR-chr token scan honoring *MOD_FILE_NAME blocks; CHX/CHX-chx reads a count token and then iterates that many *MOD_FILE_NAME blocks. Each block is parsed by FUN_65007e80: model file loaded through loader-vtable slot +0x10, object id via object-vtable +0x18, then *MOTION_NUM and *MATERIAL_NUM blocks are appended in file token order through object-vtable +0x28/+0x2c (set count) and +0x34/+0x38 (append one name+sound/model id), and a following *MOD_FILE_NAME terminates the current block (return 2). Slots live in the Executive container as a flat array at this+0x3c, stride 8, count at this+0x7c. Slot replacement FUN_6500f390 first bounds-checks the slot index, accepts only CHX/CHX-chx (a composite model), loads a new record via FUN_6500aa00, runs old-slot teardown virtuals (+0xa4, +0xa8, +0x1c, +8), overwrites slot {object at +0x3c, model-id at +0x40}, calls new-object +0x14 with the container matrices/flags, then recomputes all slots (FUN_6500ec30) and detaches the replaced node (FUN_6500ee60). Merge/override is therefore last-write-wins per slot index; multi-part composition is per-slot object substitution, and the per-frame assembly order is slot index ascending 0..count-1. 88 declaration-count mismatches and 48 missing entries remain study-area facts, not re-counted here.",
+  "evidence": [
+    {
+      "dll": "SS3DExecutiveForMuk.dll",
+      "function_va": "0x6500aa00",
+      "rva": "0xaa00",
+      "name": "FUN_6500aa00",
+      "role": "CHX/CHR/MOD entry dispatcher; produces one {object,id} record per call",
+      "decompiled_excerpt": "if ((local_130 == DAT_6501a6cc) || (local_130 == DAT_6501a6c4)) { iVar1 = (**(code **)(**(int **)((int)this + 0x10) + 0x10))(..., local_108, param_3, 0); ... param_1[1] = iVar1; *param_1 = unaff_EBX; return 1; } if ((local_130 == DAT_6501a6bc) || (local_130 == DAT_6501a6b4)) { iVar1 = (**(code **)(*DAT_65022d30 + 0x44))(DAT_65022d30, param_3, 1); ... lstrcmpA(aCStack_110, \"*MOD_FILE_NAME\") ... FUN_65007e80(this, param_1, iVar1) ... } else { if ((local_130 != DAT_6501a6ac) && (local_130 != DAT_6501a6a4)) return 0; ... } // extension string table in .rdata at 0x6501a6a4: CHX, chx, CHR, chr, MOD, mod"
+    },
+    {
+      "dll": "SS3DExecutiveForMuk.dll",
+      "function_va": "0x65007e80",
+      "rva": "0x7e80",
+      "name": "FUN_65007e80",
+      "role": "per-model block parser: load model, read *MOTION_NUM / *MATERIAL_NUM counts and names, stop on next *MOD_FILE_NAME",
+      "decompiled_excerpt": "iVar1 = (**(code **)(*piVar4 + 0x10))(piVar4, piVar5, local_108, 0); ... iVar3 = (**(code **)(*piVar5 + 0x18))(piVar5); ... while (iVar1 != -1) { iVar1 = lstrcmpA(aCStack_118, \"*MOTION_NUM\"); if (iVar1 == 0) { ... (**(code **)(*unaff_EDI + 0x28))(unaff_EDI, unaff_EBX, iVar3); ... (**(code **)(*unaff_EDI + 0x34))(unaff_EDI, aCStack_118, iVar3, 0); ... } else { ... lstrcmpA(..., \"*MATERIAL_NUM\") ... (**(code **)(*unaff_EDI + 0x2c))(unaff_EDI, unaff_ESI, iVar3); ... (**(code **)(*unaff_EDI + 0x38))(unaff_EDI, aCStack_118, iVar3, 0); ... else lstrcmpA(..., \"*MOD_FILE_NAME\") -> unaff_EBP = 2; break; } } local_11c[1] = iVar3; *local_11c = unaff_EDI; return unaff_EBP;"
+    },
+    {
+      "dll": "SS3DExecutiveForMuk.dll",
+      "function_va": "0x650080d0",
+      "rva": "0x80d0",
+      "name": "FUN_650080d0",
+      "role": "second block scanner: validates model via loader-vtable +0xfc, then feeds *MOTION_NUM names to loader +0x100 and *MATERIAL_NUM names to loader +0x104 (no per-object vtable calls)",
+      "decompiled_excerpt": "iVar1 = (**(code **)(**(int **)((int)this + 0x10) + 0xfc))(*(int **)((int)this + 0x10), local_108); if (iVar1 != 0) { ... \"*MOTION_NUM\" ... (**(code **)(**(int **)((int)this + 0x10) + 0x100))(*(int **)((int)this + 0x10), aCStack_110); ... \"*MATERIAL_NUM\" ... (**(code **)(**(int **)((int)this + 0x10) + 0x104))(*(int **)((int)this + 0x10), aCStack_110); ... \"*MOD_FILE_NAME\" -> return 2;"
+    },
+    {
+      "dll": "SS3DExecutiveForMuk.dll",
+      "function_va": "0x6500f390",
+      "rva": "0xf390",
+      "name": "FUN_6500f390",
+      "role": "slot bind/override: bounds-check slot index, accept only CHX/CHX-chx, load new record, tear down old slot object, overwrite slot entry, init new object, recompute",
+      "decompiled_excerpt": "if (param_1 < *(uint *)((int)this + 0x7c)) { ... if (((iVar2 != 0) && (local_24[0] != DAT_6501a6ac)) && (local_24[0] != DAT_6501a6a4)) { iVar2 = FUN_6500aa00(*(void **)((int)this + 0x20), &local_2c, 1, param_2); ... piVar1 = *(int **)((int)this + param_1 * 8 + 0x3c); (**(code **)(*piVar1 + 0xa4))(...); ... (**(code **)(*piVar1 + 0xa8))(...); ... (**(code **)(*piVar1 + 0x1c))(...); ... (**(code **)(*piVar1 + 8))(...); *(int **)((int)this + param_1 * 8 + 0x3c) = unaff_EBX; *(int **)((int)this + param_1 * 8 + 0x40) = piVar3; (**(code **)(*unaff_EBX + 0x14))(unaff_EBX, piVar3, *(undefined4 *)((int)this + 0x140), (int)this + 0x80, *(undefined4 *)((int)this + 400), *(undefined4 *)((int)this + 0x194), *(uint *)((int)this + 0x14) | 0x10000000); FUN_6500ec30((int)this); FUN_6500ee60((int)this); return 1; } } return 0;"
+    },
+    {
+      "dll": "SS3DExecutiveForMuk.dll",
+      "function_va": "0x6500ec30",
+      "rva": "0xec30",
+      "name": "FUN_6500ec30",
+      "role": "per-frame multi-slot assembly: for each slot i<[this+0x7c] gather bounding data via slot-object vtable +0x10 (0x18 dwords), compute combined bounding mesh, multiply matrices, then call every slot-object +0x14 in ascending index order",
+      "decompiled_excerpt": "iVar1 = *(int *)(param_1 + 0x7c); ... puVar3 = (undefined4 *)(param_1 + 0x3c); do { ... (**(code **)(*piStack_47c + 0x10))(); ... } while (local_45c < *(uint *)(param_1 + 0x7c)); ... _CalcBoundingMesh_12(); ... _MatrixMultiply2_12(piVar4, param_1 + 0xc0, param_1 + 0x100); ... uVar7 = 0; if (iVar1 != 0) { puVar3 = (undefined4 *)(param_1 + 0x3c); do { (**(code **)(*(int *)*puVar3 + 0x14))((int *)*puVar3, puVar3[1], *(undefined4 *)(param_1 + 0x140), piVar4, *(undefined4 *)(param_1 + 400), *(undefined4 *)(param_1 + 0x194), *(uint *)(param_1 + 0x14) | 0x10000000); uVar7 = uVar7 + 1; puVar3 = puVar3 + 2; } while (uVar7 < *(uint *)(param_1 + 0x7c)); }"
+    },
+    {
+      "dll": "SS3DExecutiveForMuk.dll",
+      "function_va": "0x6500bd50",
+      "rva": "0xbd50",
+      "name": "FUN_6500bd50",
+      "role": "Executive container constructor: vtable 0x6501a6d8, zero-fills 0x58 dwords, seeds timers/counts and allocates 3 helper objects",
+      "decompiled_excerpt": "*param_1 = &PTR_LAB_6501a6d8; ... for (iVar3 = 0x58; puVar2 = puVar2 + 1, iVar3 != 0; iVar3 = iVar3 + -1) { *puVar2 = 0; } param_1[10] = 0x1e; param_1[9] = 0x21; param_1[6] = GetTickCount(); ... puVar2 = operator_new(0x350); *puVar2 = &PTR_LAB_6501a5bc; param_1[0x29] = puVar2; ... (0x154, PTR_LAB_6501a5dc) param_1[0x2a] = puVar2; (0x1c0, PTR_LAB_6501a5fc) param_1[0x2b] = puVar2;"
+    },
+    {
+      "dll": "SS3DExecutiveForMuk.dll",
+      "function_va": "0x6500ee60",
+      "rva": "0xee60",
+      "name": "FUN_6500ee60",
+      "role": "unlink/detach the replaced node from the container linked list (this+0x324/+0x348/+0x34c) and release it through loader FUN_65007d20",
+      "decompiled_excerpt": "if (*(int *)(param_1 + 0x324) != 0) { if (*(int *)(param_1 + 0x348) == 0) { *(undefined4 *)(*(int *)(param_1 + 0x324) + 8) = *(undefined4 *)(param_1 + 0x34c); } else { *(undefined4 *)(*(int *)(param_1 + 0x348) + 0x34c) = *(undefined4 *)(param_1 + 0x34c); } ... FUN_65007d20(*(void **)(param_1 + 0x20), *(int **)(param_1 + 0x324)); *(undefined4 *)(param_1 + 0x324) = 0; }"
+    },
+    {
+      "dll": "SS3DExecutiveForMuk.dll",
+      "function_va": "0x65009150",
+      "rva": "0x9150",
+      "name": "FUN_65009150",
+      "role": "map-script (GX_MAP) reader: STATIC_MODEL -> loader-vtable +0x118, HEIGHT_FIELD -> loader-vtable +0x11c, GX_OBJECT -> object load; shows loader-vtable dispatch beyond model blocks",
+      "decompiled_excerpt": "\"GX_MAP\" ... \"STATIC_MODEL\" ... (**(code **)(**(int **)(param_1 + 0x10) + 0x118))(*(int **)(param_1 + 0x10), auStack_88 + -8); ... \"HEIGHT_FIELD\" ... (**(code **)(**(int **)(param_1 + 0x10) + 0x11c))(*(int **)(param_1 + 0x10), auStack_88 + -8); ... \"GX_OBJECT\""
+    }
+  ],
+  "consumer_semantics": {
+    "container_layout": {
+      "vtable": "this+0x00 = 0x6501a6d8",
+      "slot_count": "this+0x7c (u32)",
+      "slot_array": "this+0x3c, stride 8 bytes: +0x00 slot object pointer, +0x04 model-id/slot payload; index i entry = this + 0x3c + i*8",
+      "loader_object": "this+0x20 used as loader argument to FUN_6500aa00; loader's own vtable is at *(this+0x10) for FUN_65007e80/0x80d0",
+      "flags": "this+0x14, OR-ed with 0x10000000 when passed to slot-object +0x14",
+      "matrices": "this+0x140 (matrix ptr passed to +0x14), this+0x80 (matrix destination / composed), this+0xc0 and this+0x100 multiplied into +0x80, bounding fields +0x1b8/+0x1bc/+0x1c0 copied to +0xb0/+0xb4/+0xb8",
+      "extra_args": "this+0x190 (400) and this+0x194 passed to slot-object +0x14",
+      "linked_list": "this+0x324 (node), node+8 (next), node+0x348/+0x34c pairing in FUN_6500ee60"
+    },
+    "format_dispatch": {
+      "MOD / mod": "single model record: loader vtable +0x10 loads file, then [newobj]+0x30 and [newobj]+0x18; returns {object,id} (FUN_6500aa00 first branch, ext pointers 0x6501a6c4/0x6501a6cc)",
+      "CHR / CHR-chr": "opens file via global [0x65022d30]+0x44, tokenizes via +0x48, iterates *MOD_FILE_NAME blocks calling FUN_65007e80 per block (ext pointers 0x6501a6b4/0x6501a6bc)",
+      "CHX / CHX-chx": "opens file, reads header token (&0x6501a54c) then a count token (&0x6501a57c), then iterates that many *MOD_FILE_NAME blocks calling FUN_65007e80 (ext pointers 0x6501a6a4/0x6501a6ac); FUN_6500f390 only accepts this extension"
+    },
+    "per_model_parse_order": [
+      "read *MOD_FILE_NAME token -> file name",
+      "loader-vtable [this+0x10]+0x10 -> create/load model object; object id from [object]+0x18 (if -1: release and fail)",
+      "on *MOTION_NUM: read count token type 0x6501a548, call [obj]+0x28(obj, count, id), then read that many name tokens and call [obj]+0x34(obj, name, id, 0)",
+      "on *MATERIAL_NUM: read count token, call [obj]+0x2c(obj, count, id), then read that many name tokens and call [obj]+0x38(obj, name, id, 0)",
+      "next *MOD_FILE_NAME token terminates the block (returns 2) so the caller can move to the next model; slots are appended in the order their count blocks appear in the file (not regrouped by category)"
+    ],
+    "slot_bind_override_order": [
+      "bounds: param slot index must be < [this+0x7c], else return 0",
+      "extension gate: only ext == 0x6501a6ac (chx) or 0x6501a6a4 (CHX) accepted",
+      "FUN_6500aa00(*(this+0x20), &rec, 1, filename) loads the composite record; failure or null record returns 0",
+      "new object hooks: [newobj]+0x6c(id), then tested against null",
+      "old slot object: [old]+0xa4, [old]+0xa8, [old]+0x1c, [old]+8 (teardown/release) before overwrite",
+      "overwrite: slot[i]+0x3c = new object; slot[i]+0x40 = new model-id",
+      "init: [newobj]+0x14(newobj, model-id, *(this+0x140), this+0x80, *(this+0x190), *(this+0x194), *(this+0x14)|0x10000000)",
+      "FUN_6500ec30 rebuilds all slots (ascending index order 0..[this+0x7c]-1) and FUN_6500ee60 unlinks the replaced node -> last bind per index wins"
+    ],
+    "slot_consumers_located": [
+      "slot object virtual +0x10 returns 0x18 dwords (bounding) per slot in FUN_6500ec30",
+      "slot object virtual +0x14 consumes the model-id and container transforms/flags in FUN_6500f390 and again for every slot in FUN_6500ec30",
+      "model object virtual +0x18/+0x28/+0x2c/+0x34/+0x38 receive id/motion-count/material-count/motion-name/material-name during parsing (FUN_65007e80)",
+      "loader vtable +0xfc/+0x100/+0x104 consume model/motion/material names in FUN_650080d0; loader +0x118/+0x11c consume STATIC_MODEL/HEIGHT_FIELD names in FUN_65009150"
+    ],
+    "call_convention_notes": "FUN_6500aa00, FUN_65007e80 and FUN_6500f390 are __thiscall functions whose decompiler output leaves unaff_EBX/EBP/EDI/ESI register aliases (the real arguments are passed in registers/stack by the caller); the data flow through the object/loader vtables and container fields is nevertheless explicit and is what is relied on here."
+  },
+  "limits": [
+    "Only the CHX/CHR/MOD list layer and slot orchestration in SS3DExecutiveForMuk.dll were decompiled. The implementations of the vtables (model object +0x18/+0x28/+0x2c/+0x34/+0x38, slot object +0x10/+0x14/+0xa4/+0xa8, loader +0x10/+0xfc/+0x100/+0x104) were not resolved to VA in this pass; the file only proves who calls them, with which arguments and in what order.",
+    "SS3DGeometryForMuk.dll and SS3DRendererForMuk.dll were only checked at token/import surface (module-surface.json: Geometry .mod/.vch/.vcl/cSTM, Renderer .dds/.tga); their internal model/material/motion-slot consumers were not decompiled.",
+    "The numeric count mismatch (88 CHX declaration records) and 48 missing entries are study-area facts recorded in moxiang-study/Docs/capability-report.md and were not re-counted or re-sampled here; no new sample conclusion is claimed.",
+    "Whether a *MOTION_NUM/*MATERIAL_NUM count of N actually returns N readable tokens, or what happens on negative/huge counts, was not tested at runtime; only the token-read call sites are statically visible.",
+    "The exact meaning of loader-vtable +0x100/+0x104 (FUN_650080d0) as preload/registration is inferred from call shape (no object created), not proven by a caller in this pass.",
+    "No client was executed and no network was used; all findings are static."
+  ],
+  "next_step": [
+    "Decompile the loader-object implementation at the vtable reached through *(this+0x10) and resolve +0x10/+0xfc/+0x100/+0x104, then the model-object vtable (+0x18/+0x28/+0x2c/+0x34/+0x38) to confirm whether motion/material slots are stored as arrays and in what slot order they are indexed.",
+    "Resolve the slot-object vtable (+0x10 bounding query, +0x14 update/consume, +0xa4/+0xa8 teardown hooks) to prove how per-slot geometry/transform is merged into the combined bounding mesh.",
+    "Cross-check a clean CHX sample's *MOD_FILE_NAME/*MOTION_NUM/*MATERIAL_NUM token order against FUN_65007e80 append order to confirm slot indices in data; defer anomalous-count samples (88/48) until the count-token reader at &0x6501a57c is resolved.",
+    "If per-frame runtime ordering is needed later, mark it hypothesis_only until the +0x14 consumer implementation is read."
+  ]
+}

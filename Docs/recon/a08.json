@@ -1,0 +1,66 @@
+{
+  "task_id": "A08",
+  "status": "verified",
+  "status_basis": "同 stem DDS 候选、大小写归一化、扩展名替换/分派均在 Renderer 反编译（A07 已核实）+ 本轮 FileStorage/Geometry 反编译中得到直接静态证据；但 HFL/地形、MTL/STM 的贴图名到 Renderer 的调用点，以及缺失贴图的终局回退行为，未追到直接证据，单列 hypothesis_only。",
+  "scope": {
+    "question": "同 stem DDS 候选、大小写差异、缺失贴图如何解析；在文件存储/材质/地形加载链找扩展名替换、大小写归一、fallback；区分静态有代码路径与 hypothesis_only。",
+    "target_files": ["SS3DRendererForMuk.dll", "SS3DFileStorage.dll", "SS3DGeometryForMuk.dll", "SS3DExecutiveForMuk.dll"],
+    "method": "Ghidra 12.2 headless 反编译 + A07 已核实的 Renderer 证据交叉引用；只读原始 DLL，未运行客户端/官方服、未联网；研究区 Reports/*.json 仅作候选统计旁证。"
+  },
+  "dlls": [
+    {"path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DExecutiveForMuk.dll", "sha256": "520B3752E744199E2C206C144A364B49547F6AA52D2D7960104EA0C5AAE22439", "image_base": "0x65000000"},
+    {"path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DGeometryForMuk.dll", "sha256": "8D97819B1A5380EE40C534E9EA4C859576DBEE65F82943A249B5E6A78A10579F", "image_base": "0x63000000"},
+    {"path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DRendererForMuk.dll", "sha256": "75D65E76F5A21B0C06E3BCB485927E5C88C8CD75D5C64FBF1EF78B43EC91FF70", "image_base": "0x64000000"},
+    {"path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DFileStorage.dll", "sha256": "2E5B92148916FE1E6932595FEBD9F06E811CF1BEC1763BD6BE8603F180E54EF3", "image_base": "0x67000000"}
+  ],
+  "claims": [
+    {"id": "A08-C1", "status": "verified", "claim": "贴图缓存查表：Renderer FUN_64013aa0 先把传入名字做去路径 + ASCII 小写归一化，再用 VBHSelect 查贴图缓存；未命中时调用 FUN_64013670(this, 原始名, ...)，即大小写/目录差异归并到同一个缓存键，但传给加载器的名字保持原始形式。", "evidence": ["A07 verified: FUN_64013aa0（贴图缓存入口）使用 _GetNameRemovePath_8 + _CharToSmallASCII + VBHSelect，miss -> FUN_64013670"]},
+    {"id": "A08-C2", "status": "verified", "claim": "同 stem DDS 候选优先：FUN_64013670 在按扩展名解码前先调用 FUN_64010fc0(...)；FUN_64010fc0 对名字小写化并拼接 '.dds' 做存在性检查，检查 'DDS ' magic 与 FourCC（DXT1..DXT5），成功则以 DDS 路径加载贴图，不论原请求扩展名。这就是 'foo.tga 请求 -> foo.dds 实际文件' 的代码路径（同 stem 仅替换扩展名，不换 basename）。", "evidence": ["A07 verified: FUN_64013670 先调 FUN_64010fc0；FUN_64010fc0: lowercased name + '.dds' 存在性检查、'DDS ' magic、FourCC DXT1-5", "A07-C1 原文: 'FUN_64013670: lstrcpyA((LPSTR)((int)&local_22c + (int)local_27c),'.tga'); FUN_64010fc0(...) first'"]},
+    {"id": "A08-C3", "status": "verified", "claim": "DDS 候选未命中后的扩展名分派：FUN_64013670 用大小写不敏感比较（lstrcmpA 对 .tga/.TGA、.tif/.TIF）分别调用 TGA 解码 FUN_6400bc10 与 TIF 解码 FUN_6400ba70；未知扩展名时把 '.tga' 追加到名字（lstrcpyA((LPSTR)((int)&local_22c + (int)local_27c),'.tga')）。说明原请求扩展名决定后续解码器，默认回退是 .tga。", "evidence": ["A07 verified: lstrcmpA .tga/.TGA -> FUN_6400bc10 TGA open; .tif/.TIF -> FUN_6400ba70 TIF; 未知扩展名 lstrcpyA(&local_22c + local_27c, '.tga')"]},
+    {"id": "A08-C4", "status": "verified", "claim": "FileStorage 层没有扩展名替换/大小写变体重试：OpenFile FUN_670017b0 只对 basename 去路径+ASCII 小写后查单张全局 VBH（this+0xc）；键含原扩展名，因此 'foo.tga' 在 pak 里不会命中 'foo.dds' 条目。同 stem DDS 替换只发生在 Renderer 层的名字处理（把名字换成 .dds 后另行查表），不是 FileStorage 的回退。", "evidence": ["SS3DFileStorage.dll 0x670017b0 FUN_670017b0: `uVar2 = FUN_67002a10(aCStack_100,param_2); iVar5 = _VBHSelect_20(*(param_1+0xc),&iStack_104,1,aCStack_100,uVar2);` 未命中走 LAB_670018b3 返回 0（无候选重试）", "SS3DFileStorage.dll 0x67002a10 FUN_67002a10: `_GetNameRemovePath_8(param_1,param_2); _CharToSmallASCIILen_8(param_1,param_1); lstrlenA(param_1);`"]},
+    {"id": "A08-C5", "status": "verified", "claim": "材质名链（Executive -> Geometry）：FUN_65007e80 解析 '*MATERIAL_NUM' 后逐个名字调用 Geometry 模型 vtable +0x38（槽位数据 0x630289d0 = FUN_63015cc0）；FUN_63015cc0 -> FUN_630091e0：以去路径+小写 basename 为键查缓存，miss 时 operator_new(0x9c) -> FUN_630184c0 ctor -> FUN_63018430 loader -> FUN_63001ae0（经 FileStorage vtable+0x44 打开文件，读 12 字节头，按 count 分配 0x230 步长记录）。该对象是材质定义文件还是材质表未在本任务内追明，不在结论中命名。", "evidence": ["FUN_65007e80: `lstrcmpA(...,\"*MATERIAL_NUM\") == 0 ... (**(code **)(*unaff_EDI + 0x38))(unaff_EDI,aCStack_118,iVar3,0)`", "FUN_63015cc0: `piVar2 = FUN_630091e0(*(void **)((int)param_1 + 0x60),param_2)`", "FUN_630091e0 decomp: `_GetNameRemovePath_8(local_10c,param_1); ... _CharToSmallASCII_12(local_10c,local_10c,iVar1); iVar2 = _VBHSelect_20(*(this + 4),...); if (iVar2 == 0) { puVar3 = operator_new(0x9c); ... FUN_630184c0(puVar3); iVar2 = FUN_63018430(this_00,param_1); ...`", "FUN_63001ae0 disasm: `CALL [ECX+0x44]` 打开 -> `CALL [ECX+0x4c]` 读 12 字节 -> `IMUL EAX,0x230` 分配 -> 循环 FUN_63005390 -> `CALL [ECX+0x54]` 关闭"]},
+    {"id": "A08-C6", "status": "hypothesis_only", "claim": "HFL/地形贴图缺失去向：Executive 中 GX_MAP/STATIC_MODEL/GX_OBJECT/HEIGHT_FIELD 等 token 的解析函数（0x65009150 等）未导出到 Renderer 贴图加载的调用链；研究区 Reports 的 HFL 缺 6,657 条中 5,754 条存在同 stem .dds 候选（candidate_resolved 5754, candidate_missing 903, cross_pak_unique 37, same_pak_path 5717）只是命名候选，不能证明客户端对 HFL 走 FUN_64013670 的 DDS sidecar 路径。", "evidence": ["研究区 Reports/terrain-material-texture-resolution.json: hfl_texture_refs 6657 hard_missing；同 stem DDS 候选 5754", "研究区 Docs 曾注明 DDS fallback 尚缺函数/数据引用证明；A08 本轮只拿到 Renderer 侧代码路径与 FileStorage 查表规则，未拿到 HFL 名字 -> Renderer 的函数引用"]},
+    {"id": "A08-C7", "status": "hypothesis_only", "claim": "缺失贴图的终局行为：DDS sidecar 与按扩展名解码都失败时 FUN_64013670/FUN_64010fc0 的返回值、调用方 FUN_64013aa0 是否重试/报错/回退默认贴图，未在本轮追完；只能证明它不会在 FileStorage 层偷偷换扩展名重试。", "evidence": ["A07 证据止于 FUN_64013670 的 DDS/TGA/TIF 分支入口；失败返回值与调用方行为未导出"]},
+    {"id": "A08-C8", "status": "blocked", "claim": "MTL/STM 中贴图名字段（65 个 MTL、1,519 个 STM 缺失）到 Renderer 贴图加载的调用点未定位：本任务在 Executive 中只证明了 CHX 的 *MATERIAL_NUM 名字进 Geometry 材质定义装载（A08-C5），没有找到把 MTL/STM 里的贴图文件名传给 FUN_64013aa0/FUN_64013670 的反编译片段。", "evidence": ["A08-C5 只覆盖材质定义文件装载；MTL/STM 解析函数体与贴图字段的消费点未反编译到"]}
+  ],
+  "conclusion": "静态已证（Renderer 侧，引用 A07 证据）：贴图查表先按 去路径+ASCII 小写 basename 归一化并入缓存，miss 后 FUN_64013670 先尝试同 stem .dds（FUN_64010fc0：小写名字拼 '.dds'、校验 'DDS ' magic 与 DXT1-5），命中则直接用 DDS、不依赖原扩展名；否则按原扩展名大小写不敏感分派 .tga/.TGA -> TGA 解码、.tif/.TIF -> TIF 解码，未知扩展名追加 '.tga'。FileStorage 层（SS3DFileStorage 0x670017b0）只做去路径+小写 basename 键查单表，键保留扩展名，没有扩展名替换或大小写变体重试，缺文件返回 0 并报 'File Not Found'（除非实例模式 this+0x2c==1 走磁盘回退）。材质定义文件装载（0x63015cc0 -> 0x630091e0）同样按 去路径+小写 basename 查缓存。仍为 hypothesis_only：HFL/地形贴图名是否走上述 Renderer DDS sidecar 路径；缺失贴图最终失败行为。blocked：MTL/STM 贴图字段到 Renderer 的调用点。",
+  "evidence": [
+    {"dll": "SS3DRendererForMuk.dll", "function_va": "0x64013aa0", "rva": "0x13aa0", "name": "FUN_64013aa0", "role": "贴图缓存入口：去路径+小写键 VBHSelect；miss -> FUN_64013670（来自 A07 verified 结论）", "decompiled_excerpt": "（A07 已核实）先 _GetNameRemovePath_8 + _CharToSmallASCII 得到键，再 _VBHSelect_20(this+4, key, 1, ...)；未命中转调 FUN_64013670(this, 名字, ...)。"},
+    {"dll": "SS3DRendererForMuk.dll", "function_va": "0x64013670", "rva": "0x13670", "name": "FUN_64013670", "role": "贴图装载主函数：DDS sidecar 优先；按扩展名分派 TGA/TIF；未知追加 '.tga'", "decompiled_excerpt": "（A07 verified）lstrcpyA((LPSTR)((int)&local_22c + (int)local_27c),'.tga')；先 FUN_64010fc0(...)；lstrcmpA 对 .tga/.TGA -> FUN_6400bc10(&local_260,local_228)；.tif/.TIF -> FUN_6400ba70(...,*(uint*)((int)this+0x1c))。"},
+    {"dll": "SS3DRendererForMuk.dll", "function_va": "0x64010fc0", "rva": "0x10fc0", "name": "FUN_64010fc0", "role": "DDS sidecar 尝试：名字小写化 + 拼 '.dds' 存在性检查 + 'DDS ' magic + FourCC DXT1-5", "decompiled_excerpt": "（A07 verified）lowercased name + '.dds' 存在性检查；读 'DDS ' magic；FourCC DXT1..DXT5 判别（具体常量见 A07 的 renderer 证据）。"},
+    {"dll": "SS3DFileStorage.dll", "function_va": "0x670017b0", "rva": "0x17b0", "name": "FUN_670017b0", "role": "OpenFile：仅 basename 小写查单一 VBH；无扩展名替换/大小写变体重试；缺失返回 0 并记录 File Not Found", "decompiled_excerpt": "uVar2 = FUN_67002a10(aCStack_100,param_2); iVar5 = _VBHSelect_20(*(undefined4 *)(param_1 + 0xc),&iStack_104,1,aCStack_100,uVar2); if (iVar5 != 0) { ... *puVar1 = 1; puVar1[4] = iStack_104; ... } if (*(int *)(param_1 + 0x2c) != 1) goto LAB_670018b3; ... LAB_670018b3: ... FUN_67003a16(..., s_File_Not_Found____s_6701504c, param_2); return 0;"},
+    {"dll": "SS3DFileStorage.dll", "function_va": "0x67002a10", "rva": "0x2a10", "name": "FUN_67002a10", "role": "路径键归一化：去路径 + ASCII 小写（不改扩展名）", "decompiled_excerpt": "_GetNameRemovePath_8(param_1,param_2); _CharToSmallASCIILen_8(param_1,param_1); lstrlenA(param_1);"},
+    {"dll": "SS3DGeometryForMuk.dll", "function_va": "0x63015cc0", "rva": "0x15cc0", "name": "FUN_63015cc0", "role": "vtable 槽 +0x38：*MATERIAL_NUM 名字 -> FUN_630091e0（材质定义装载）", "decompiled_excerpt": "piVar2 = FUN_630091e0(*(void **)((int)param_1 + 0x60),param_2); if (piVar2 == (int *)0x0) return 0xffffffff; uVar3 = FUN_630147c0(param_1,piVar2,param_3,param_4); if (uVar3 == 0xffffffff) (**(code **)(*piVar2 + 8))(piVar2); return uVar3;"},
+    {"dll": "SS3DGeometryForMuk.dll", "function_va": "0x630091e0", "rva": "0x91e0", "name": "FUN_630091e0", "role": "材质定义缓存：去路径+小写 basename 键；miss -> 0x9c 对象（630184c0 ctor，63018430 loader）", "decompiled_excerpt": "_GetNameRemovePath_8(local_10c,param_1); ... _CharToSmallASCII_12(local_10c,local_10c,iVar1); iVar2 = _VBHSelect_20(*(this + 4),&local_110,1,local_10c,iVar1); if (iVar2 == 0) { puVar3 = operator_new(0x9c); ... this_00 = FUN_630184c0(puVar3); iVar2 = FUN_63018430(this_00,param_1); ..."},
+    {"dll": "SS3DGeometryForMuk.dll", "function_va": "0x63001ae0", "rva": "0x1ae0", "name": "FUN_63001ae0", "role": "材质定义文件读取：FileStorage +0x44 打开，读 12 字节头，count*0x230 记录数组", "decompiled_excerpt": "（disasm）CALL [ECX+0x44] 打开；CALL [ECX+0x4c] 读 0xc 字节；IMUL EAX,0x230 分配；循环 CALL 0x63005390；CALL [ECX+0x54] 关闭"},
+    {"dll": "SS3DExecutiveForMuk.dll", "function_va": "0x65007e80", "rva": "0x7e80", "name": "FUN_65007e80", "role": "CHX 单模型块：*MATERIAL_NUM 计数与逐名调用 Geometry vtable+0x38", "decompiled_excerpt": "lstrcmpA(...,\"*MATERIAL_NUM\") == 0 ... (**(code **)(*unaff_EDI + 0x2c))(unaff_EDI,count); ... do { (**(code **)(*DAT_65022d30 + 0x48))(DAT_65022d30,param_2,&DAT_6501a54c,aCStack_118); (**(code **)(*unaff_EDI + 0x38))(unaff_EDI,aCStack_118,iVar3,0); } while (...);"}
+  ],
+  "consumer_semantics": {
+    "static_code_path": [
+      "贴图请求 -> FUN_64013aa0：名字去路径+ASCII 小写后查贴图缓存（同 key 归并大小写/目录差异）；miss -> FUN_64013670。",
+      "FUN_64013670 -> FUN_64010fc0 先试同 stem 的 .dds（名字小写化 + '.dds'；校验 'DDS ' magic 与 DXT1..DXT5）；成功即用 DDS，原扩展名被替换。",
+      "DDS 失败 -> 按原扩展名（大小写不敏感）分派：.tga/.TGA -> TGA 解码 FUN_6400bc10；.tif/.TIF -> TIF 解码 FUN_6400ba70；未知扩展名把 '.tga' 追加到名字再走 TGA。",
+      "名字查到文件这层（SS3DFileStorage 0x670017b0）：只按 去路径+ASCII 小写 basename 的精确键（含扩展名）查单张全局 VBH；不替换扩展名、不尝试大小写变体；未命中且模式非 1 则报 'File Not Found' 返回 0。",
+      "材质定义文件装载（Executive *MATERIAL_NUM -> Geometry +0x38 -> FUN_630091e0）：同名字规则去路径+小写 basename 查缓存，miss 时按名字经 FileStorage 打开（+0x44）读 12 字节头与 0x230 步长记录。"
+    ],
+    "hypothesis_only": [
+      "HFL/地形贴图名是否进入 FUN_64013670 的 DDS sidecar 路径（调用点未定位）。",
+      "缺失贴图在 DDS/TGA/TIF 全部失败后的终局（返回值/报错/默认贴图/是否重试）。",
+      "MTL/STM 中贴图字段的精确消费路径（未反编译到调用 Renderer 的片段）。"
+    ],
+    "fallback_rule_summary": "DDS 同 stem 替换在 Renderer 名字侧完成且优先于原扩展名解码；FileStorage 不做任何扩展名回退；未知扩展名默认追加 .tga。",
+    "counts_from_study_area": "研究区 Reports: terrain-material-texture-resolution.json hfl_texture_refs 6657 hard_missing、同 stem DDS 候选 5754、candidate_missing 903、cross_pak_unique 37、same_pak_path 5717；reference-closure.json STM 缺 1519、MTL 缺 65；texture-fallback-candidates.json 给出示例 M_AkPi.tga -> m_akpi.dds。"
+  },
+  "limits": [
+    "Renderer 的 FUN_64013aa0/FUN_64013670/FUN_64010fc0 细节转引 A07 verified 结论；本轮未重新反编译 Renderer（out/renderer 未生成新证据文件）。",
+    "HFL/地形：只证了命名候选统计，未找到 HFL 解析 -> 贴图加载的静态函数引用，因此首切片若依赖 'HFL 缺失贴图会被同 stem DDS 救回' 仍需先补调用链证据。",
+    "缺失贴图的最终行为（是否 crash/用默认纹理/忽略）未追。",
+    "材质定义装载的 0x9c 对象对应 MTL 还是其他表未证明；材质的贴图名后续如何进入 Renderer 未追。",
+    "未做运行时验证（无窗口静态分析边界），所有结论止于代码路径。"
+  ],
+  "next_step": [
+    "追 MTL/STM 解析函数（Executive 或 Geometry 中读取材质/场景表的函数），确认贴图名字符串如何传至 FUN_64013aa0；若找到调用，则把 A08-C6/C8 从 hypothesis_only/blocked 升为 verified。",
+    "追 FUN_64013670 的失败返回值与调用方 FUN_64013aa0 的后续分支，补 A08-C7 终局行为。",
+    "用研究区 map/terrain 报告的 HFL 名字在 Executive 反编译中检索字符串引用，建立 HFL -> Renderer 的直接证据。"
+  ]
+}

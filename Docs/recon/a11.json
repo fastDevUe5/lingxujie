@@ -1,0 +1,858 @@
+{
+  "task_id": "A11",
+  "status": "hypothesis_only",
+  "status_detail": "Core payload decode is verified for the full corpus: 220/220 InterfaceScript .bin decode to plain text with the research codec (AES-256-ECB with per-version bases; 0 failures), yielding 310 top-level dialog blocks over 196 distinct dialog names, 9405 block instances of 227 distinct block types, 1459 text-ID tokens (min 2, max 1444, distinct 665), 225 distinct property names. The renderer-side font/glyph path is statically verified at the device/object level (GDI font creation, DrawText/DIB rasterization, texture upload hooks). Widget rectangle/anchor semantics, nine-slice, window layering/order and events are NOT proven by static code -> hypothesis_only; visual styles and runtime events remain B-class (need running client / screenshots), not claimed.",
+  "scope": "A11 static: (1) reproducible full-corpus decode and syntactic parse of moxiang-study/client/Image/InterfaceScript/*.bin (220 files) via the research codec mhfile_codec.py (read-only); (2) headless Ghidra 12.2 decompilation of SS3DRendererForMuk.dll for the text/font device path. No client run, no network, no GUI.",
+  "dlls": [
+    {
+      "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DRendererForMuk.dll",
+      "sha256": "75d65e76f5a21b0c06e3bcb485927e5c88c8cd75d5c64fbf1ef78b43ec91ff70",
+      "image_base": "0x64000000"
+    },
+    {
+      "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DGeometryForMuk.dll",
+      "sha256": "8d97819b1a5380ee40c534e9ea4c859576dbee65f82943a249b5e6a78a10579f",
+      "image_base": "0x63000000",
+      "role": "not the UI renderer; listed only because it was also surveyed"
+    }
+  ],
+  "conclusion": "InterfaceScript (220 payloads) fully decodes under a version base selected by the record header: 20150413 x130 and 20230131 x12 (AES-256-ECB zero key), 15042016 x65 (AES-256-ECB retail recovered key), 20040308 x13 (simple byte transform of the oldest layer per codec BASE_SIMPLE); every file passes the codec crc check; text is CRLF text with '$DIALOG { ... }' syntax, encoded cp949 (191 files) or utf-8 (29 files) after decrypt. Syntactic parse gives 310 top-level dialog blocks (196 distinct names), 9405 block instances of 227 block types, 225 property names (#POINT appears 6069 times as a rect-like 'x y cx cy' tuple, #FONTIDX 1576 times), 185 FUNC names, text IDs 2..1444. This corrects the earlier C02 'partial / ui_widget_semantics blocked' state for InterfaceScript: the payload decoding is complete (220/220), while widget semantics (anchors, nine-slice, layering, events) remain hypothesis_only / B-class. Renderer side: the static font path is Renderer DLL (d3d8): FUN_6400dc50 creates the device, FUN_64002f00 creates a 'CreateFontCache' font object (0x19 = 25), FUN_64010a40 caches LOGFONTA-keyed font objects ('CreateFont'), FUN_64003a20/FUN_64019ffc build default LOGFONTA and CreateFontIndirectA, FUN_640259a5 draws/measures text into a GDI DIB and uploads to texture, FUN_64011280 allocates 2 or 4 bytes per pixel for format 0x15 vs others. All findings are static; no runtime UI state was observed.",
+  "claims": [
+    {
+      "id": "A11-C1",
+      "status": "verified",
+      "claim": "220/220 InterfaceScript payloads decode to plaintext; version bases recorded by the codec: 15042016 x65, 20040308 x13, 20150413 x130, 20230131 x12. No decode failures, no leftover ciphertext.",
+      "dll": "moxiang-study/Tools/mhfile_codec.py",
+      "va": "decode_record",
+      "rva": "n/a"
+    },
+    {
+      "id": "A11-C2",
+      "status": "verified",
+      "claim": "Decoded text is CRLF block syntax '$<DIALOGNAME> { #KEY value ... }'; charset distribution cp949 191 / utf-8 29; 227 distinct '#BLOCKNAME' tokens instantiate 9405 block instances; 310 top-level dialogs with 196 distinct names.",
+      "dll": "Saved/AgentScratch/a-ui-terrain/{decode_ui,ui_parse,ui_tree}.py",
+      "va": "n/a",
+      "rva": "n/a"
+    },
+    {
+      "id": "A11-C3",
+      "status": "verified",
+      "claim": "Property vocabulary is directly observed: 225 distinct '#PROP' names; #POINT 6069, #BASICIMAGE 3342, #ID 2913, #HYPERLINK 2810, #PAGEINFO 2767, #DIALOGUE 2561; text-ID-like tokens 1459 (range 2..1444, 665 distinct); #FONTIDX 1576 with values {0:1390, 1:2, 2:173, 3:11} plus one '#FONTINDEX' spelling variant.",
+      "dll": "Saved/AgentScratch/a-ui-terrain/ui_tree_summary.json",
+      "va": "n/a",
+      "rva": "n/a"
+    },
+    {
+      "id": "A11-C4",
+      "status": "hypothesis_only",
+      "claim": "#POINT tuples ('x y w h'-like integers) are widget rectangles in pixels relative to parent, #SCREENBASE/#WINDOWBASE are anchors/layer selectors, nine-slice comes from #BASICIMAGE/#OVERIMAGE/#PRESSIMAGE; candidate from property names, not proven by executable code (no UI layout engine function located).",
+      "dll": "n/a (payload candidate)",
+      "va": "n/a"
+    },
+    {
+      "id": "A11-C5",
+      "status": "verified",
+      "claim": "Renderer text/font device path: device creation FUN_6400dc50 (Direct3DCreate8(0xdc), 'Fail to Create D3DDevice') calls FUN_64002f00 which creates compatible DC and font object FUN_64010990(..., 0x19, 1, ...) named 'CreateFontCache'; FUN_64010a40 is a LOGFONTA-keyed font-object cache ('CreateFont'); FUN_64019ffc and FUN_64003a20 call CreateFontIndirectA; FUN_640259a5 rasterizes text via DrawTextA/W into a CreateDIBSection buffer and uploads to texture.",
+      "dll": "SS3DRendererForMuk.dll",
+      "va": "0x6400dc50 / 0x64002f00 / 0x64010a40 / 0x64019ffc / 0x64003a20 / 0x640259a5",
+      "rva": "0xdc50 / 0x2f00 / 0x10a40 / 0x19ffc / 0x3a20 / 0x259a5"
+    },
+    {
+      "id": "A11-C6",
+      "status": "hypothesis_only",
+      "claim": "FUN_64011280 allocates 4 bytes/pixel when format id == 0x15 else 2 bytes/pixel; exact pixel formats (ARGB32/RGB565/A4R4G4B4) are candidates only. FUN_6400f1a0 prints renderer counters including font count at this+0x458.",
+      "dll": "SS3DRendererForMuk.dll",
+      "va": "0x64011280 / 0x6400f1a0",
+      "rva": "0x11280 / 0xf1a0"
+    },
+    {
+      "id": "A11-C7",
+      "status": "blocked",
+      "claim": "Window layering/z-order rules, modal/child clipping, input event dispatch and runtime state changes were not located in the decompiled static functions -> B-class (requires running client / instrumentation), not claimed.",
+      "dll": "n/a",
+      "va": "n/a"
+    }
+  ],
+  "evidence": [
+    {
+      "dll": "moxiang-study/Tools/mhfile_codec.py",
+      "function_va": "0",
+      "rva": "n/a",
+      "name": "decode_record / BASE_AES_*",
+      "role": "Research decoder (read-only dependency): record header inspection + AES-256-ECB trial per version base + crc check; all 220 InterfaceScript .bin decoded.",
+      "decompiled_excerpt": "BASE_AES_STANDARD = 20090506\nBASE_AES_ZERO = (20150413, 20230131)\nBASE_AES_MOYOI = 15042016\nKEY_STANDARD_HEX = \"E76B2413958B00E193A1\"\nKEY_MOYOI_HEX = \"590A34E294F093234CEA\"\n...\nBASE_AES_ZERO = (20150413, 20230131)\nBASE_AES_MOYOI = 15042016\nKEY_STANDARD_HEX = \"E76B2413958B00E193A1\"\nKEY_MOYOI_HEX = \"590A34E294F093234CEA\"\n\n...\ndef decode_record(data: bytes):\n    \"\"\"Decode one CMHFile record.\n\n    Returns ``(status, reason, info, decoded)`` where status is ``decoded`` or\n    ``blocked``.  Structural corruption of a known version raises MhFileError.\n...\n    1 byte crc1\n    payload bytes (simple) or ceil(payload_size/16)*16 AES-ECB bytes (AES)\n    1 byte crc2 (always the last byte)\n\nFor the simple (version base 20040308) layer, each byte is decoded by",
+      "status": "verified",
+      "file": "moxiang-study\\Tools\\mhfile_codec.py",
+      "sha256": "3d4399a255556469384f9a1ed4b03b2ea38d3f416d5beb7dc525ade80e1f9ed6"
+    },
+    {
+      "dll": "Saved/AgentScratch/a-ui-terrain/decode_ui.py + ui_parse.py + ui_tree.py",
+      "function_va": "0",
+      "rva": "n/a",
+      "name": "decode_ui.py, ui_parse.py, ui_tree.py",
+      "role": "Reproducible pipeline: decode 220 .bin via mhfile_codec.decode_record -> ui_decoded/*.dec + ui_decoded_summary.json; decode text with encoding fallback utf-8 -> cp949 -> gbk -> latin-1 -> ui_text/*.txt + ui_text_summary.json; parse '$BLOCK { #PROPERTY ... }' text into block tree -> ui_tree_summary.json",
+      "decompiled_excerpt": "py decode_ui.py\npy ui_parse.py\npy ui_tree.py\n# run from Saved/AgentScratch/a-ui-terrain (set PYTHONIOENCODING=utf-8 on a GBK console)",
+      "status": "verified",
+      "scripts_sha256": {
+        "decode_ui.py": "a1e5ded11b4a894d3303570da4f01d7ef87600cb5ff14bf2de372a297b168270",
+        "ui_parse.py": "cced74ce2ab785b291516f592d1fe7d5631827bc5fe13d5360aef38847dceabb",
+        "ui_tree.py": "17a8ef9789d3569fee5c166303350e514e947b25bc4b0e8548399810e2d02849"
+      }
+    },
+    {
+      "dll": "SS3DRendererForMuk.dll",
+      "function_va": "0x640259a5",
+      "rva": "0x259a5",
+      "name": "FUN_640259a5",
+      "role": "Text measurement + draw: SelectObject(font) into a GDI DC, DrawTextA/W into a DIB section, upload to texture, restore state; entry receives (this, font/hdc state, text, len, rect/handle, flags, ?, param_7)",
+      "decompiled_excerpt": "    pvVar2 = SelectObject(*(HDC *)((int)this + 0x6c),param_1);\n    if (*(int *)((int)this + 0xa8) == 0) {\n      *(int *)((int)this + 0xa8) = (int)pvVar2;\n    }\n    if (param_7 == (CHAR *)0x0) {\n      param_1 = (uint *)DrawTextA(*(HDC *)((int)this + 0x6c),(LPCSTR)param_2,param_3,&local_20,\n                                  param_5 | 0x400);\n    }\n    else {\n      param_1 = (uint *)DrawTextW(*(HDC *)((int)this + 0x6c),param_2,param_3,&local_20,\n                                  param_5 | 0x400);\n    }\n...\n      h = CreateDIBSection(*(HDC *)((int)this + 0x6c),&local_70,0,&param_1,(HANDLE)0x0,0);\n      if (h == (HBITMAP)0x0) goto LAB_64025bc8;\n      local_70.bmiHeader.biHeight = -local_70.bmiHeader.biHeight;\n      SelectObject(*(HDC *)((int)this + 0x6c),h);\n      DeleteObject(*(HGDIOBJ *)((int)this + 0x98));\n      *(uint **)((int)this + 0xa0) = param_1;\n      *(LONG *)((int)this + 0x74) = local_70.bmiHeader.biWidth;\n      *(HBITMAP *)((int)this + 0x98) = h;",
+      "status": "verified",
+      "note": "Callers FUN_6401a0c2 and FUN_6401a0e8 pass param_7=0/1 from *(void**)(param_1+0x48) and *(uint**)(param_1+8); full per-argument types not fully resolved."
+    },
+    {
+      "dll": "SS3DRendererForMuk.dll",
+      "function_va": "0x64002f00",
+      "rva": "0x2f00",
+      "name": "FUN_64002f00",
+      "role": "D3D8 device-side creation (called from FUN_6400dc50 device init after Direct3DCreate8(0xdc)): creates a compatible DC and a font object FUN_64010990(...,0x19=25,1,...) called 'CreateFontCache' via FUN_6400b130, then FUN_640036f0(this+4, ..., 0x100)",
+      "decompiled_excerpt": "  pHVar6 = CreateCompatibleDC(pHVar6);\n  *(HDC *)((int)this + 0xe4) = pHVar6;\n  pHVar7 = CreateSolidBrush(0xff000000);\n  iVar4 = iStack_2c;\n  uVar10 = iStack_2c * iStack_28;\n  uVar11 = uVar10 * 2;\n...\n        FUN_6400b130(*(undefined4 *)((int)this + 0x50),iVar9,\"CreateFontCache\");\n        return 0;\n      }\n      puVar8 = (undefined4 *)puVar8[4];",
+      "status": "verified"
+    },
+    {
+      "dll": "SS3DRendererForMuk.dll",
+      "function_va": "0x64010a40",
+      "rva": "0x10a40",
+      "name": "FUN_64010a40",
+      "role": "Font object cache: _LALAlloc_4(this+0x14), lookup via FUN_6401865a(*(this+4), LOGFONTA*, param_2); on miss store {1=0, 1=8, 2=2, ...} insert with _QBHInsert_12 into this+0x10, store handle at [3]; on hit FUN_6400b130(..., 'CreateFont')",
+      "decompiled_excerpt": "  puVar1 = (undefined4 *)_LALAlloc_4(*(undefined4 *)((int)this + 0x14));\n  if (puVar1 == (undefined4 *)0x0) {\n    return param_2;\n  }\n  puVar2 = (undefined4 *)FUN_6401865a(*(int **)((int)this + 4),param_1,param_2);\n  if (puVar2 == (undefined4 *)0x0) {\n    puVar1[2] = 2;\n    uVar3 = *param_2;\n...\n  FUN_6400b130(*(undefined4 *)this,(int)puVar2,\"CreateFont\");\n  return puVar2;\n}",
+      "status": "verified",
+      "note": "called by FUN_64002a10; FUN_6401865a (font creation/lookup) not expanded."
+    },
+    {
+      "dll": "SS3DRendererForMuk.dll",
+      "function_va": "0x64019ffc",
+      "rva": "0x19ffc",
+      "name": "FUN_64019ffc",
+      "role": "CreateFontIndirectA(LOGFONTA) into *(HFONT*)(this+8); copies 0xf dwords of param_1 into this+0xc; failure returns -0x7ff8fff2, empty param returns -0x7789f794",
+      "decompiled_excerpt": "      pHVar2 = CreateFontIndirectA(param_2);\n      *(HFONT *)((int)this + 8) = pHVar2;\n      if (pHVar2 == (HFONT)0x0) {\n        iVar1 = -0x7ff8fff2;\n      }\n      else {",
+      "status": "verified"
+    },
+    {
+      "dll": "SS3DRendererForMuk.dll",
+      "function_va": "0x64003a20",
+      "rva": "0x3a20",
+      "name": "FUN_64003a20",
+      "role": "Default LOGFONTA template: lfHeight=-0xc, lfWidth=0, lfWeight=700, lfCharSet=1, lfQuality=2, lfFaceName from 0x6403f57c; stores face ptr this+0x10, HFONT this+0x1c = CreateFontIndirectA(param_3)",
+      "decompiled_excerpt": "    local_40.lfHeight = -0xc;\n    local_40.lfWidth = 0;\n    local_40.lfEscapement = 0;\n    local_40.lfOrientation = 0;\n    local_40.lfWeight = 700;\n    local_40.lfItalic = '\\0';\n    local_40.lfUnderline = '\\0';\n    local_40.lfStrikeOut = '\\0';\n    local_40.lfCharSet = '\\x01';\n    local_40.lfOutPrecision = '\\0';\n    local_40.lfClipPrecision = '\\0';\n    local_40.lfQuality = '\\x02';\n    local_40.lfPitchAndFamily = '\\0';\n    lstrcpyA(local_40.lfFaceName,&DAT_6403f57c);",
+      "status": "verified"
+    },
+    {
+      "dll": "SS3DRendererForMuk.dll",
+      "function_va": "0x64011280",
+      "rva": "0x11280",
+      "name": "FUN_64011280",
+      "role": "Texture/bitmap buffer allocation: iVar4 = 2; if (param_3 == 0x15) iVar4 = 4; uVar5 = iVar4 * param_6 * param_7; operator_new(uVar5) then zero -> format 0x15 uses 4 bytes/pixel, others 2 bytes/pixel (candidate ARGB32 vs RGB565/16-bit)",
+      "decompiled_excerpt": "  if (param_3 == 0x15) {\n    iVar4 = 4;\n  }\n  uVar5 = iVar4 * (int)param_6 * (int)param_7;\n  _Memory = operator_new(uVar5);\n  puVar7 = _Memory;\n  for (uVar3 = uVar5 >> 2; uVar3 != 0; uVar3 = uVar3 - 1) {\n    *puVar7 = 0;\n    puVar7 = puVar7 + 1;\n  }\n  for (uVar5 = uVar5 & 3; uVar5 != 0; uVar5 = uVar5 - 1) {\n    *(undefined1 *)puVar7 = 0;",
+      "status": "hypothesis_only",
+      "note": "byte width per pixel is proven; exact pixel format (ARGB32/RGB565) is a candidate only."
+    },
+    {
+      "dll": "SS3DRendererForMuk.dll",
+      "function_va": "0x6400f1a0",
+      "rva": "0xf1a0",
+      "name": "FUN_6400f1a0",
+      "role": "Renderer statistics string: 'f:%u obj:%u spr:%u font:%u P:%u V:%u LF:%u SF:%u %s %d %d' with font counter at this+0x458",
+      "decompiled_excerpt": "    wsprintfA((LPSTR)(param_1 + 0x9d48),\"f:%u obj:%u spr:%u font:%u P:%u V:%u LF:%u SF:%u %s %d %d\",\n              *(undefined4 *)(param_1 + 0x9838),*(undefined4 *)(param_1 + 0x450),\n              *(undefined4 *)(param_1 + 0x454),*(undefined4 *)(param_1 + 0x458),",
+      "status": "verified"
+    },
+    {
+      "dll": "SS3DRendererForMuk.dll",
+      "function_va": "0x6400dc50",
+      "rva": "0xdc50",
+      "name": "FUN_6400dc50",
+      "role": "Renderer device creation (starts from Direct3DCreate8(0xdc), 'Fail to Create D3DDevice' MessageBoxA); calls FUN_64002f00 at the font-cache setup point",
+      "decompiled_excerpt": "      }\n      DStack_b0.dmPanningHeight = 0xffffffff;\n      param_1[0x56] = (int)puVar3;\n      FUN_64002f00(puVar3,(int)param_1);\n      iVar1 = (**(code **)(*param_1 + 0x20))(param_1,0,0);\n      param_1[0x71] = iVar1;",
+      "status": "verified"
+    },
+    {
+      "dll": "SS3DRendererForMuk.dll",
+      "function_va": "strings",
+      "rva": "n/a",
+      "name": "string literals",
+      "role": "observed literals in the decompiled functions/literals table: 'CreateFontCache' (64002f00), 'CreateFont' (64010a40), 'Fail to Create D3DDevice' (6400dc50), 'TilePalette' (6403f682, palette error path in 64007b00)",
+      "decompiled_excerpt": "CreateFontCache\nCreateFont\nFail to Create D3DDevice\nTilePalette",
+      "status": "verified"
+    }
+  ],
+  "ui_decode_statistics": {
+    "source": "moxiang-study/client/Image/InterfaceScript/*.bin",
+    "source_files": 220,
+    "decoded_ok": 220,
+    "decode_failed": 0,
+    "total_declared_payload_bytes": 1365117,
+    "total_raw_bytes": 1369677,
+    "payload_bytes_total": 1365117,
+    "min_payload": 101,
+    "max_payload": 256184,
+    "decode_mode": {
+      "aes-256-ecb": 207,
+      "simple": 13
+    },
+    "mode_by_base": {
+      "15042016": "aes-256-ecb",
+      "20230131": "aes-256-ecb",
+      "20150413": "aes-256-ecb",
+      "20040308": "simple"
+    },
+    "version_base_counts": {
+      "15042016": 65,
+      "20040308": 13,
+      "20150413": 130,
+      "20230131": 12
+    },
+    "version_base_detail": {
+      "15042016": {
+        "files": 65,
+        "version_min": 15042210,
+        "version_max": 15310143,
+        "example": "10.bin"
+      },
+      "20230131": {
+        "files": 12,
+        "version_min": 20231432,
+        "version_max": 20272810,
+        "example": "11_N.bin"
+      },
+      "20150413": {
+        "files": 130,
+        "version_min": 20150683,
+        "version_max": 20175052,
+        "example": "14.bin"
+      },
+      "20040308": {
+        "files": 13,
+        "version_min": 20040451,
+        "version_max": 20051609,
+        "example": "29.bin"
+      }
+    },
+    "version_field_range": [
+      15042210,
+      20272810
+    ],
+    "decoded_text_encodings": {
+      "cp949": 191,
+      "utf-8": 29
+    },
+    "keywords_distinct": 113,
+    "keyword_total": 43435,
+    "keywords_top": [
+      [
+        "POINT",
+        6231
+      ],
+      [
+        "BASICIMAGE",
+        3592
+      ],
+      [
+        "ID",
+        3070
+      ],
+      [
+        "HYPERLINK",
+        2816
+      ],
+      [
+        "PAGEINFO",
+        2768
+      ],
+      [
+        "DIALOGUE",
+        2562
+      ],
+      [
+        "PRESSIMAGE",
+        1845
+      ],
+      [
+        "FGCOLOR",
+        1790
+      ],
+      [
+        "OVERIMAGE",
+        1723
+      ],
+      [
+        "FONTIDX",
+        1608
+      ],
+      [
+        "TEXT",
+        1500
+      ],
+      [
+        "TEXTALIGN",
+        1269
+      ],
+      [
+        "FUNC",
+        1244
+      ],
+      [
+        "TEXTXY",
+        1013
+      ],
+      [
+        "ACTIVE",
+        733
+      ],
+      [
+        "BTNTEXT",
+        633
+      ],
+      [
+        "CHECKIMAGE",
+        476
+      ],
+      [
+        "CHECKBOXIMAGE",
+        476
+      ],
+      [
+        "SETCHECK",
+        464
+      ],
+      [
+        "SHADOWTEXTXY",
+        428
+      ]
+    ],
+    "blocknames_distinct": 227,
+    "blockname_instances": 9405,
+    "top_blocks": 310,
+    "dialog_names_count": 196,
+    "block_types_count": 227,
+    "block_types_top": [
+      [
+        "PAGE",
+        2769
+      ],
+      [
+        "STATIC",
+        2687
+      ],
+      [
+        "BTN",
+        1498
+      ],
+      [
+        "CHECKBOX",
+        461
+      ],
+      [
+        "PUSHUPBTN",
+        315
+      ],
+      [
+        "SPIN",
+        315
+      ],
+      [
+        "NPC",
+        254
+      ],
+      [
+        "GUAGEBAR",
+        87
+      ],
+      [
+        "TEXTAREA",
+        81
+      ],
+      [
+        "ICONGRIDDLG",
+        76
+      ],
+      [
+        "DLG",
+        69
+      ],
+      [
+        "LISTDLG",
+        64
+      ],
+      [
+        "EDITBOX",
+        46
+      ],
+      [
+        "GUAGENE",
+        43
+      ],
+      [
+        "ICONDLG",
+        39
+      ]
+    ],
+    "property_names_distinct": 225,
+    "property_counts_top": [
+      [
+        "#POINT",
+        6069
+      ],
+      [
+        "#BASICIMAGE",
+        3342
+      ],
+      [
+        "#ID",
+        2913
+      ],
+      [
+        "#HYPERLINK",
+        2810
+      ],
+      [
+        "#PAGEINFO",
+        2767
+      ],
+      [
+        "#DIALOGUE",
+        2561
+      ],
+      [
+        "#PRESSIMAGE",
+        1760
+      ],
+      [
+        "#FGCOLOR",
+        1752
+      ],
+      [
+        "#OVERIMAGE",
+        1610
+      ],
+      [
+        "#FONTIDX",
+        1576
+      ],
+      [
+        "#TEXT",
+        1465
+      ],
+      [
+        "#TEXTALIGN",
+        1259
+      ],
+      [
+        "#FUNC",
+        1217
+      ],
+      [
+        "#TEXTXY",
+        971
+      ],
+      [
+        "#ACTIVE",
+        715
+      ],
+      [
+        "#BTNTEXT",
+        611
+      ],
+      [
+        "#CHECKIMAGE",
+        461
+      ],
+      [
+        "#CHECKBOXIMAGE",
+        461
+      ],
+      [
+        "#SETCHECK",
+        448
+      ],
+      [
+        "#SHADOWTEXTXY",
+        402
+      ],
+      [
+        "#SHADOW",
+        397
+      ],
+      [
+        "#SHADOWCOLOR",
+        397
+      ],
+      [
+        "#READONLY",
+        391
+      ],
+      [
+        "#TEXTCOLOR",
+        362
+      ]
+    ],
+    "func_names_distinct": 185,
+    "text_id_min": 2,
+    "text_id_max": 1444,
+    "text_id_count": 1459,
+    "text_id_distinct": 665,
+    "fontidx": {
+      "#FONTIDX 0": 1390,
+      "#FONTIDX 1": 2,
+      "#FONTIDX 2": 173,
+      "#FONTIDX 3": 11,
+      "#FONTINDEX 1": 1
+    },
+    "parse_problems_total": 31,
+    "files_with_problems": [
+      {
+        "file": "17",
+        "tops": [
+          "MINIMAPDLG"
+        ],
+        "problems": 1,
+        "sample_problems": [
+          [
+            51,
+            "unparsed: OVERIMAGE\t\t( 0\t\t587 368 597 378 )"
+          ]
+        ]
+      },
+      {
+        "file": "barInfo",
+        "tops": [],
+        "problems": 14,
+        "sample_problems": [
+          [
+            1,
+            "unparsed: 13"
+          ],
+          [
+            3,
+            "unparsed: 1 12 0 155"
+          ],
+          [
+            5,
+            "unparsed: 1 0 1 1274"
+          ]
+        ]
+      },
+      {
+        "file": "CharChange",
+        "tops": [
+          "CHARCHANGEEDLG"
+        ],
+        "problems": 2,
+        "sample_problems": [
+          [
+            309,
+            "unparsed: {\t#BASICIMAGE     ( 0\t\t791 152 847 171 )"
+          ],
+          [
+            0,
+            "unclosed blocks 1"
+          ]
+        ]
+      },
+      {
+        "file": "CharMakeNewDlg",
+        "tops": [
+          "CHARMAKEDLG"
+        ],
+        "problems": 1,
+        "sample_problems": [
+          [
+            525,
+            "unparsed: {\t#BASICIMAGE     ( 0\t\t791 152 847 171 )"
+          ]
+        ]
+      },
+      {
+        "file": "CharSelectDlg",
+        "tops": [
+          "DLG"
+        ],
+        "problems": 1,
+        "sample_problems": [
+          [
+            0,
+            "unclosed blocks 1"
+          ]
+        ]
+      },
+      {
+        "file": "InsDGMissionInfoDlg",
+        "tops": [
+          "INSDG_MISSIONINFO_DLG"
+        ],
+        "problems": 1,
+        "sample_problems": [
+          [
+            0,
+            "unclosed blocks 1"
+          ]
+        ]
+      },
+      {
+        "file": "Npc_Script",
+        "tops": [
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC",
+          "NPC"
+        ],
+        "problems": 1,
+        "sample_problems": [
+          [
+            0,
+            "unclosed blocks 1"
+          ]
+        ]
+      },
+      {
+        "file": "PartyCreate",
+        "tops": [
+          "PA_CREATEDLG"
+        ],
+        "problems": 1,
+        "sample_problems": [
+          [
+            0,
+            "unclosed blocks 1"
+          ]
+        ]
+      },
+      {
+        "file": "QuestTotal",
+        "tops": [
+          "QUESTTOTALDLG"
+        ],
+        "problems": 2,
+        "sample_problems": [
+          [
+            263,
+            "unparsed: ;#ICONCELLBGIMAGE\t( 0\t\t85 772 129 816 )"
+          ],
+          [
+            265,
+            "unparsed: ;#DRAGOVERBGIMAGE\t( 0\t\t52 818 96 862 )"
+          ]
+        ]
+      },
+      {
+        "file": "Titan_inventory",
+        "tops": [
+          "TITAN_INVENTORY_DLG"
+        ],
+        "problems": 1,
+        "sample_problems": [
+          [
+            0,
+            "unclosed blocks 1"
+          ]
+        ]
+      },
+      {
+        "file": "Titanmix",
+        "tops": [
+          "TITANMIX_DLG"
+        ],
+        "problems": 5,
+        "sample_problems": [
+          [
+            715,
+            "unparsed: ;\t$STATIC @ 연료_마력 수치박스 이미지"
+          ],
+          [
+            717,
+            "unparsed: ;\t{"
+          ],
+          [
+            719,
+            "unparsed: ;\t\t#POINT\t\t171 321 0 0"
+          ]
+        ]
+      },
+      {
+        "file": "TitanPartsChangePreview",
+        "tops": [
+          "TITANPARTSCHANGEPREVIEW_DLG"
+        ],
+        "problems": 1,
+        "sample_problems": [
+          [
+            0,
+            "unclosed blocks 1"
+          ]
+        ]
+      }
+    ],
+    "keywords_are_prefixed": "#"
+  },
+  "ui_corpus_repro": {
+    "scripts_dir": "Saved\\AgentScratch\\a-ui-terrain",
+    "source_glob": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\Image\\InterfaceScript\\*.bin",
+    "commands": [
+      "py decode_ui.py",
+      "py ui_parse.py",
+      "py ui_tree.py"
+    ],
+    "expected_stdout_head": [
+      "files 220 ok 220",
+      "blocknames 227",
+      "top blocks 310 distinct dialog tops 196",
+      "text ids 1459 2 1444 distinct 665"
+    ],
+    "outputs": [
+      "ui_decoded/*.dec (220 files)",
+      "ui_decoded_summary.json",
+      "ui_text/*.txt (220 files)",
+      "ui_text_summary.json",
+      "ui_tree_summary.json"
+    ],
+    "decoder": "moxiang-study\\Tools\\mhfile_codec.py (decode_record), read-only import",
+    "version_base_rule": "Codec bases: BASE_SIMPLE=20040308 (simple byte transform), BASE_AES_STANDARD=20090506 (standard key), BASE_AES_ZERO=(20150413, 20230131) (empty key), BASE_AES_MOYOI=15042016 (recovered retail key). Observed in InterfaceScript: 20040308 x13, 20150413 x130, 15042016 x65, 20230131 x12 (20090506 does not occur). The base that yields crc1==crc2 is recorded as info['version_base']; key material lives only in the research codec and is not reproduced here.",
+    "notes": [
+      "Console encoding: set PYTHONIOENCODING=utf-8 if stdout shows garbled characters (GBK console).",
+      "ui_tree parser leaves 31 diagnostic lines across 12 files (e.g. 17.bin OVERIMAGE parenthesised tuple, barInfo numeric table) - these are parse diagnostics, not decode failures; decoded payloads themselves are complete."
+    ]
+  },
+  "consumer_semantics": {
+    "payload_format": "AES-256-ECB record (13-byte header: version/type/payload_size + crc fields) -> plaintext CRLF text file starting with '$<NAME>' followed by '{ ... }' blocks",
+    "syntax": {
+      "dialog_open": "$NAME {",
+      "property": "#KEY<whitespace>value (value may be tuple in parentheses or bare tokens)",
+      "block": "BLOCKNAME { ... }",
+      "close": "}"
+    },
+    "observed_property_examples": [
+      "#POINT\\t140 0 251 520",
+      "#SCREENBASE\\t2",
+      "#WINDOWBASE ...",
+      "#ID\\tMI_MAINDLG",
+      "#FUNC\\tMI_DlgFunc",
+      "#FONTIDX\\t0",
+      "#TEXT\\t...",
+      "#BASICIMAGE\\t( x y x2 y2 )",
+      "#OVERIMAGE ..."
+    ],
+    "widget_semantics_status": {
+      "rect": "hypothesis_only: #POINT looks like 'x y w h' integers (e.g. 140 0 251 520; 701 210 251 390) but no layout-code proof",
+      "anchor": "hypothesis_only: #SCREENBASE values 0..n and #WINDOWBASE appear to select anchoring/layer class",
+      "text_id": "hypothesis_only: 1459 integer tokens in 2..1444 distinct 665 are candidates for text resource IDs; their mapping to a text table was not proven here",
+      "font": "hypothesis_only: #FONTIDX 0..3 selects one of the renderer's font objects; mapping index->LOGFONTA not proven",
+      "nine_slice": "hypothesis_only: image properties #BASICIMAGE/#OVERIMAGE/#PRESSIMAGE tuples (4-5 ints) are the only candidate sources; no sprite renderer slicing code located",
+      "layering": "B-class (unproven)"
+    },
+    "renderer_font_path": "UI renderer = SS3DRendererForMuk.dll (D3D8; Direct3DCreate8(0xdc), imports d3d8.dll, exports DllCanUnloadNow etc. only). Device/present/text path: FUN_6400dc50 device init -> FUN_64002f00 DC + 'CreateFontCache' font object (size 0x19) -> FUN_64010a40 LOGFONTA cache -> FUN_64019ffc CreateFontIndirectA -> FUN_640259a5 SelectObject + DrawTextA/W + CreateDIBSection + upload -> FUN_64011280 byte allocation (4 if fmt==0x15 else 2).",
+    "b_class_explicit": [
+      "visual appearance of the UI (fonts, colors, textures as displayed)",
+      "runtime window layering/stacking behavior",
+      "input/mouse event dispatch and script VM execution",
+      "actual text-ID -> displayed-string mapping"
+    ]
+  },
+  "limits": [
+    "UI geometry/anchor/nine-slice/layering/event semantics are payload-level candidates only; no client execution or UI layout engine decompilation was performed for them.",
+    "Renderer evidence is at the function/API level; the exact rasterization flags, DIB pixel format and texture upload function bodies were not fully decoded.",
+    "The 31 parse diagnostic lines (12 files: 17, barInfo, CharChange, CharMakeNewDlg, CharSelectDlg, ...) remain unparsed structurally; they do not affect decode completeness.",
+    "Font index -> LOGFONTA/face mapping and text-ID -> text resource mapping were not traced end to end.",
+    "All UI appearance and runtime behavior are B-class and remain unverified until a sanctioned runtime observation."
+  ],
+  "next_step": [
+    "Decompile the UI script interpreter that consumes the 0x2c/0x84/etc. UI objects in Renderer/Executive (search for the '#POINT'/'#SCREENBASE'/'#TEXT' string readers) to convert #POINT/#SCREENBASE hypotheses into proven field offsets and rectangle/anchor rules.",
+    "Trace FUN_6401a0c2/FUN_6401a0e8 (callers of FUN_640259a5) to recover text draw arguments (font index, alignment, color, DIB format) and the text-ID lookup table.",
+    "Expand FUN_6401865a (font creation/lookup) and FUN_64013670 (texture create from file) for the exact glyph/atlas and pixel-format claims."
+  ]
+}

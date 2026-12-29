@@ -1,0 +1,204 @@
+{
+  "task_id": "A04",
+  "status": "verified",
+  "status_basis": "Direct static evidence (Ghidra headless decompile + disassembly) for: (1) the three Geometry sampler functions and their unsigned clamp/search/lerp arithmetic; (2) the BST insert/search comparators; (3) header load mapping including ticks/speed/first/last/key_step; (4) key_step's only located consumer; (5) the Executive per-slot clamp. Scope-limited: the located code proves what the consumer arithmetic does with a uint frame/time argument. It does NOT locate the producer that converts wall-clock/tick time (GetTickCount etc.) into that argument, so a FPS value or frame = f(elapsed) formula is NOT verified and is listed as hypothesis_only/blocked. No code special-cases header first_frame for sampling; its purpose is unlocated.",
+  "scope": {
+    "dll_functions": [
+      "FUN_63013770 (loader)",
+      "FUN_63014260 (block loader)",
+      "FUN_63013cc0 (tree build)",
+      "FUN_63006060 (BST insert)",
+      "FUN_630060d0 (BST bracket search)",
+      "FUN_630140d0 (rot sampler)",
+      "FUN_63013a80 (pos sampler)",
+      "FUN_63013ba0 (scale sampler)",
+      "FUN_63013730 + FUN_63007150 (key_step consumer)",
+      "FUN_63016480 (Executive clamp)"
+    ],
+    "claims": [
+      {
+        "claim": "Samplers take a uint frame/time param and clamp it to the first/last FRAME FIELD of the key record array (not the header).",
+        "status": "verified"
+      },
+      {
+        "claim": "pos/scale interpolate linearly (ratio = (t - f_lo)/(f_hi - f_lo)); rot uses quaternion slerp with the same ratio.",
+        "status": "verified"
+      },
+      {
+        "claim": "Comparators are unsigned (CMP/JBE/JC on 32-bit) in Executive; samplers use unsigned < in decompiled C.",
+        "status": "verified"
+      },
+      {
+        "claim": "No loop/wrap-around logic exists in the located samplers or the Executive clamp; only clamping to endpoints.",
+        "status": "verified"
+      },
+      {
+        "claim": "No code multiplies or divides by key_step when sampling; key_step is loaded to block+0xa8 and only forwarded through FUN_63013730 to FUN_63007150 (bit test + indirect call + clear flag, no numeric use). 2/3/5 behave identically in the located path.",
+        "status": "verified"
+      },
+      {
+        "claim": "Header ticks(160), speed(30), first_frame are stored on animObj but no located sampler/clamp reads animObj+0x04, +0x08, +0x10; time->frame conversion and loop playback driver are NOT located.",
+        "status": "blocked"
+      },
+      {
+        "claim": "FPS=30 / frame = floor(elapsed*30) etc.",
+        "status": "hypothesis_only"
+      }
+    ],
+    "files_checked": [
+      "Pet\\p_tigerbaby_01.anm (first=1)",
+      "Character\\capple_wing.anm (first=0, normal)",
+      "Effect\\bok.anm (key_step=2)",
+      "Map\\108_birda.anm (key_step=2)",
+      "Effect\\w_kwon+10.anm (key_step=2, anim-only)",
+      "Map\\20_horse_01.anm (key_step=3)",
+      "Pet\\p001_a_06.anm (key_step=5)"
+    ],
+    "method": "Ghidra 12.2 headless decompile (scripts in Saved/AgentScratch/a-anim/), objdump-free raw PE read; structure parse via Saved/AgentScratch/a-anim/anm_check.py, dupcheck.py, struct_stats.py. No client run, no network, no visible GUI."
+  },
+  "dlls": [
+    {
+      "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DGeometryForMuk.dll",
+      "sha256": "8D97819B1A5380EE40C534E9EA4C859576DBEE65F82943A249B5E6A78A10579F",
+      "image_base": "0x63000000"
+    },
+    {
+      "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DRendererForMuk.dll",
+      "sha256": "75D65E76F5A21B0C06E3BCB485927E5C88C8CD75D5C64FBF1EF78B43EC91FF70",
+      "image_base": "0x64000000"
+    },
+    {
+      "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DExecutiveForMuk.dll",
+      "sha256": "520B3752E744199E2C206C144A364B49547F6AA52D2D7960104EA0C5AAE22439",
+      "image_base": "0x65000000"
+    }
+  ],
+  "conclusion": "ANM playback consumption in the located code: caller passes a 32-bit unsigned frame index t. Position sampler FUN_63013a80, rotation FUN_630140d0, scale FUN_63013ba0 each (a) read first/last key frame from the key record array (record+4 of element 0 and element count-1), (b) clamp t downward to >= firstKey and <= lastKey using unsigned comparisons, (c) look up t in a prebuilt BST (keys = record frame field at record+4, insertion ties to the left), (d) exact match -> use the record directly; miss -> two bracketing records lo/hi with frames flo/fhi and ratio r = float(t - flo)/(float(fhi - flo)) (mod-2^32-corrected signed diff before cast), then pos = A + (B-A)*r (TranslateMatrix), scale = A + (B-A)*r (SetScaleMatrix), rot = slerp(qA,qB,r) (QuaternionSlerp then MatrixFromQuaternion). No integer division, no FPS multiplication inside the samplers. Executive FUN_63016480 is the up-stream clamp: t = min(t, slotDesc[1]) (unsigned CMP/JBE) and t = min(t, animObj[0xc] = header last_frame) (CMP/JC), then passes t with slot index and animObj to a virtual call; there is no lower clamp there and no loop. Header first_frame (animObj+8), ticks (animObj+4), speed (animObj+0x10) have no located reader in the animation path. key_step (animObj+0x18 -> block+0xa8) is consumed only by FUN_63013730 -> FUN_63007150, which indexes a table by key_step and releases a flagged slot; no arithmetic influence. Structural check: files already carry frame numbers consistent with their header last_frame and key_step is a per-file stride hint only: p_tigerbaby_01 (first=1) has distinct frames 1..117 exactly; capple_wing (normal) 0..29; bok (key_step=2) has frames spanning 0..148/0..149 with 75/76 distinct values per channel (every other frame across blocks, not every frame) and w_kwon+10 (key_step=2) has only anim records; 108_birda key_step=2 has pos frames 0..268 (135 distinct) and rot 0..269 (136 distinct); 20_horse_01 key_step=3 has 34 distinct frames 0..99; p001_a_06 key_step=5 has 12 distinct frames 0..55. So the 'odd' key_step values do appear as sparse keyframe sets inside the files; the consumer formula is agnostic to key_step.",
+  "evidence": [
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x63013770",
+      "rva": "0x13770",
+      "name": "FUN_63013770",
+      "role": "ANM file loader (file object via DAT_6302f0cc vtable +0x44 open, +0x4c read). Reads 0xa0-byte header then per-slot records. Disasm 0x630137d8-0x63013804 shows buffered header dwords at buf+4..buf+0x18 loaded into EAX/ECX/EDX then stored: +4, +0x10, +8, +0xc, +0x18, +0x14. Key_step (header+0x18) is later copied to each slot block (+0xa8).",
+      "decompiled_excerpt": "  pCStack_cc = (LPCSTR)0xa0;\n  puStack_d0 = &uStack_ac;\n  (**(code **)(*DAT_6302f0cc + 0x4c))(DAT_6302f0cc,iVar1);\n  *(undefined4 *)((int)this + 4) = unaff_ESI;\n  *(undefined4 *)((int)this + 0x10) = uStack_ac;\n  *(undefined4 *)((int)this + 8) = unaff_EBP;\n  *(undefined4 *)((int)this + 0xc) = unaff_EBX;\n  *(undefined4 *)((int)this + 0x18) = uStack_a4;\n  *(uint *)((int)this + 0x14) = uStack_a8;\n  lstrcpyA((LPSTR)((int)this + 0x20),param_1);\n  ...\n      (**(code **)(*DAT_6302f0cc + 0x4c))(DAT_6302f0cc,iVar1,&pCStack_c4,4);\n      this_00 = (void *)FUN_630136a0((int)this);\n      (**(code **)(*DAT_6302f0cc + 0x4c))(DAT_6302f0cc,iVar1,&puStack_d0,4);\n      FUN_63014260(this_00,iVar1);\n      *(undefined4 *)((int)this_00 + 0xa8) = *(undefined4 *)((int)this + 0x18);"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x63013cc0",
+      "rva": "0x13cc0",
+      "name": "FUN_63013cc0",
+      "role": "Builds four lookup trees: rot tree at this+0xac over array this+0x98 count this+4 stride 0x18; pos tree at this+0xbc over this+0x9c count this+8 stride 0x14; scale tree at this+0xcc over this+0xa0 count this+0xc stride 0x24; anim tree this+0xdc over this+0xa4 count this+0x10 stride 0x18. Inserts indices descending from count/2 down to 0 then from count-1 down to count/2; key = *(u32*)(record+4) = frame field. Raw arrays are not rewritten.",
+      "decompiled_excerpt": "  uVar2 = *(uint *)(param_1 + 4);\n  if (uVar2 != 0) {\n    pvVar1 = (void *)(param_1 + 0xac);\n    iVar3 = (int)uVar2 / 2;\n    FUN_63006020(pvVar1,uVar2);\n    if (-1 < iVar3) {\n      local_4 = iVar3 + 1;\n      iVar4 = iVar3 * 0x18;\n      do {\n        FUN_63006060(pvVar1,*(uint *)(*(int *)(param_1 + 0x98) + 4 + iVar4),\n                     *(int *)(param_1 + 0x98) + iVar4);\n        iVar4 = iVar4 + -0x18;\n        local_4 = local_4 + -1;\n      } while (local_4 != 0);\n    }\n    ...\n  }\n  uVar2 = *(uint *)(param_1 + 8);\n  if (uVar2 != 0) {\n    pvVar1 = (void *)(param_1 + 0xbc);\n    iVar3 = (int)uVar2 / 2;\n    FUN_63006020(pvVar1,uVar2);\n    ...\n        FUN_63006060(pvVar1,*(uint *)(*(int *)(param_1 + 0x9c) + 4 + iVar4),\n                     *(int *)(param_1 + 0x9c) + iVar4);"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x63006060",
+      "rva": "0x6060",
+      "name": "FUN_63006060",
+      "role": "BST insert: node = pool + count*0x10 with [0]=key([record frame]), [1]=left, [2]=right, [3]=data(pointer to record). Unsigned compare: if *node < key go right else go left -> equal keys go LEFT (duplicates preserved, original-leftmost rule).",
+      "decompiled_excerpt": "  if (*(uint *)((int)this + 4) <= *(uint *)((int)this + 0xc)) {\n    return 0;\n  }\n  puVar3 = (uint *)(*(uint *)((int)this + 0xc) * 0x10 + *(int *)((int)this + 8));\n  puVar3[1] = 0;\n  puVar3[2] = 0;\n  *(int *)((int)this + 0xc) = *(int *)((int)this + 0xc) + 1;\n  *puVar3 = param_1;\n  puVar3[3] = param_2;\n  puVar2 = *(uint **)this;\n  if (puVar2 == (uint *)0x0) {\n    *(uint **)this = puVar3;\n    return 1;\n  }\n  do {\n    if (*puVar2 < param_1) {\n      puVar1 = (uint *)puVar2[2];\n      if ((uint *)puVar2[2] == (uint *)0x0) {\n        puVar2[2] = (uint)puVar3;\n        return 1;\n      }\n    }\n    else {\n      puVar1 = (uint *)puVar2[1];\n      if ((uint *)puVar2[1] == (uint *)0x0) {\n        puVar2[1] = (uint)puVar3;\n        return 1;\n      }\n    }\n    puVar2 = puVar1;\n  } while( true );"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x630060d0",
+      "rva": "0x60d0",
+      "name": "FUN_630060d0",
+      "role": "BST bracket search(this, outA, outB, t): returns 0 with *outB=data on exact key hit (outA=0); returns 1 with *outA=data of greatest key < t and *outB=data of least key > t when t falls between keys; returns 0xffffffff with *outB = max node when t exceeds all. 'param_3 < uVar1' is unsigned.",
+      "decompiled_excerpt": "  puVar3 = *(uint **)this;\n  *param_2 = 0;\n  *param_1 = 0;\n  uVar1 = *puVar3;\n  puVar4 = (uint *)0x0;\n  do {\n    puVar2 = puVar3;\n    if (param_3 == uVar1) {\n      *param_2 = puVar2[3];\n      return 0;\n    }\n    if (param_3 < uVar1) {\n      puVar3 = (uint *)puVar2[1];\n      if (puVar3 == (uint *)0x0) {\n        puVar4 = *(uint **)this;\nLAB_630060fb:\n        if (puVar4 == (uint *)0x0) {\n          *param_2 = puVar2[3];\n          return 0xffffffff;\n        }\n        puVar3 = puVar2;\n        if (*puVar2 < *puVar4) {\n          puVar3 = puVar4;\n          puVar4 = puVar2;\n        }\n        *param_2 = puVar3[3];\n        *param_1 = puVar4[3];\n        return 1;\n      }\n    }\n    else if ((param_3 <= uVar1) || (puVar3 = (uint *)puVar2[2], puVar3 == (uint *)0x0))\n    goto LAB_630060fb;\n    uVar1 = *puVar3;\n    puVar4 = puVar2;\n  } while( true );"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x630140d0",
+      "rva": "0x140d0",
+      "name": "FUN_630140d0",
+      "role": "Rotation sampler. firstKeyFrame = *(u32*)(*(block+0x98)+4); lastKeyFrame = *(u32*)(*(block+0x98)-0x14+count*0x18); if (t < first) t=first; if (last < t) t=last; search tree at block+0xac via FUN_630060d0(tree, outA=&local_1c, outB=&param_3, t). If outA(local_1c)!=0 the key was bracketed: lo=local_1c, hi=param_3(record from outB); r = (float)(t - lo.frame)/(float)(hi.frame - lo.frame) with +4294967296.0f fixup when signed diff <0; slerp quats; if outA==0 exact hit: param_3 holds the record and MatrixFromQuaternion(param_1, param_3+8) is used.",
+      "decompiled_excerpt": "  if (*(int *)((int)this + 4) != 0) {\n    uVar1 = *(uint *)(*(int *)((int)this + 0x98) + 4);\n    uVar3 = param_3;\n    if (param_3 < uVar1) {\n      uVar3 = uVar1;\n    }\n    uVar1 = *(uint *)(*(int *)((int)this + 0x98) + -0x14 + *(int *)((int)this + 4) * 0x18);\n    if (uVar1 < uVar3) {\n      uVar3 = uVar1;\n    }\n    FUN_630060d0((void *)((int)this + 0xac),&local_1c,&param_3,uVar3);\n    if (local_1c != 0) {\n      iVar4 = uVar3 - *(int *)(local_1c + 4);\n      local_18 = (float)iVar4;\n      if (iVar4 < 0) {\n        local_18 = local_18 + _DAT_630284b8;\n      }\n      iVar4 = *(int *)(param_3 + 4) - *(int *)(local_1c + 4);\n      local_14 = (float)iVar4;\n      if (iVar4 < 0) {\n        local_14 = local_14 + _DAT_630284b8;\n      }\n      local_14 = local_18 / local_14;\n      _QuaternionSlerp_16(&local_10,local_1c + 8,param_3 + 8,local_14);\n      _MatrixFromQuaternion_8(param_1,&local_10);\n      return 1;\n    }\n    _MatrixFromQuaternion_8(param_1,param_3 + 8);\n    uVar2 = 1;\n  }\n  return uVar2;"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x63013a80",
+      "rva": "0x13a80",
+      "name": "FUN_63013a80",
+      "role": "Position sampler. first/last key frame read from key array at block+0x9c; clamp; search tree block+0xbc via FUN_630060d0(tree, outA=&param_3, outB=&local_18, t). If param_3(outA)!=0 the key was bracketed: lo=param_3, hi=local_18; r=(t-lo.frame)/(hi.frame-lo.frame) (with +4294967296.0f fixup); vec = lo.vec + (hi.vec-lo.vec)*r; TranslateMatrix. If outA==0 (param_3==0) exact hit: local_18(outB) is the record; TranslateMatrix(matrix, local_18+8).",
+      "decompiled_excerpt": "  if (*(int *)((int)this + 8) != 0) {\n    uVar1 = *(uint *)(*(int *)((int)this + 0x9c) + 4);\n    uVar3 = param_3;\n    if (param_3 < uVar1) {\n      uVar3 = uVar1;\n    }\n    uVar1 = *(uint *)(*(int *)((int)this + 0x9c) + -0x10 + *(int *)((int)this + 8) * 0x14);\n    if (uVar1 < uVar3) {\n      uVar3 = uVar1;\n    }\n    FUN_630060d0((void *)((int)this + 0xbc),&param_3,&local_18,uVar3);\n    if (param_3 != 0) {\n      iVar4 = uVar3 - *(int *)(param_3 + 4);\n      local_14 = (float)iVar4;\n      if (iVar4 < 0) {\n        local_14 = local_14 + _DAT_630284b8;\n      }\n      iVar4 = *(int *)(local_18 + 4) - *(int *)(param_3 + 4);\n      local_10 = (float)iVar4;\n      if (iVar4 < 0) {\n        local_10 = local_10 + _DAT_630284b8;\n      }\n      local_10 = local_14 / local_10;\n      _VECTOR3_SUB_VECTOR3_12(local_c,local_18 + 8,param_3 + 8);\n      _VECTOR3_MUL_FLOAT_12(local_c,local_c,local_10);\n      _VECTOR3_ADD_VECTOR3_12(local_c,param_3 + 8,local_c);\n      _TranslateMatrix_8(param_1,local_c);\n      return 1;\n    }\n    _TranslateMatrix_8(param_1,local_18 + 8);\n    uVar2 = 1;\n  }\n  return uVar2;"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x63013ba0",
+      "rva": "0x13ba0",
+      "name": "FUN_63013ba0",
+      "role": "Scale sampler. Same pattern as position: array block+0xa0 (stride 0x24), first at *(block+0xa0)+4, last at *(block+0xa0)-0x20+count*0x24, search tree block+0xcc via FUN_630060d0(tree, outA=&param_3, outB=&local_18, t); param_3!=0 -> bracket lo=param_3 hi=local_18 -> lerp; exact -> use local_18+8; output via SetScaleMatrix. For p_tigerbaby_07 count=block[0xc]=0 so no scale is produced.",
+      "decompiled_excerpt": "  if (*(int *)((int)this + 0xc) != 0) {\n    uVar1 = *(uint *)(*(int *)((int)this + 0xa0) + 4);\n    uVar3 = param_3;\n    if (param_3 < uVar1) {\n      uVar3 = uVar1;\n    }\n    uVar1 = *(uint *)(*(int *)((int)this + 0xa0) + -0x20 + *(int *)((int)this + 0xc) * 0x24);\n    if (uVar1 < uVar3) {\n      uVar3 = uVar1;\n    }\n    FUN_630060d0((void *)((int)this + 0xcc),&param_3,&local_18,uVar3);\n    if (param_3 != 0) {\n      ...\n      _VECTOR3_SUB_VECTOR3_12(local_c,local_18 + 8,param_3 + 8);\n      _VECTOR3_MUL_FLOAT_12(local_c,local_c,local_10);\n      _VECTOR3_ADD_VECTOR3_12(local_c,param_3 + 8,local_c);\n      _SetScaleMatrix_8(param_1,local_c);\n      return 1;\n    }\n    _SetScaleMatrix_8(param_1,local_18 + 8);\n    uVar2 = 1;\n  }\n  return uVar2;"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x63013730",
+      "rva": "0x13730",
+      "name": "FUN_63013730",
+      "role": "The ONLY reader of block+0xa8 (key_step): if key_step != 0 and animArray != 0, calls FUN_63007150(animArray, key_step). Called from per-object iteration in FUN_63014650 for each slot.",
+      "decompiled_excerpt": "undefined4 __fastcall FUN_63013730(int param_1)\n{\n  undefined4 uVar1;\n  uVar1 = 0;\n  if ((*(void **)(param_1 + 0xa4) != (void *)0x0) && (*(int *)(param_1 + 0xa8) != 0)) {\n    uVar1 = FUN_63007150(*(void **)(param_1 + 0xa4),*(int *)(param_1 + 0xa8));\n  }\n  return uVar1;\n}"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x63007150",
+      "rva": "0x7150",
+      "name": "FUN_63007150",
+      "role": "key_step consumer body: computes i = key_step*0x10; tests bit0 of byte at [table+8+i]; if set, frees/clears the pointer at [table+4+i] via virtual call +8 and zeroes the flag. Purely a per-parameter resource release, no frame sampling arithmetic. (Interpretation as 'release' is hypothesis; the absence of numeric use of key_step is verified.)",
+      "decompiled_excerpt": "undefined4 __thiscall FUN_63007150(void *this,int param_1)\n{\n  int *piVar1;\n  undefined4 uVar2;\n  int iVar3;\n  iVar3 = param_1 * 0x10;\n  uVar2 = 0;\n  if ((*(byte *)(*(int *)((int)this + 8) + 8 + iVar3) & 1) != 0) {\n    if (*(int *)(*(int *)((int)this + 8) + iVar3 + 4) != 0) {\n      piVar1 = *(int **)(*(int *)((int)this + 8) + 4 + iVar3);\n      (**(code **)(*piVar1 + 8))(piVar1);\n    }\n    *(undefined4 *)(*(int *)((int)this + 8) + 8 + iVar3) = 0;\n    uVar2 = 1;\n  }\n  return uVar2;\n}"
+    },
+    {
+      "dll": "SS3DExecutiveForMuk.dll",
+      "function_va": "0x63016480",
+      "rva": "0x-1fe9b80",
+      "name": "FUN_63016480",
+      "role": "Executive per-slot frame/time clamp (disassembly; decompiled body in out/geom_all.c). Loads slot time [ESP+0x214], compares unsigned with slotDesc[1]; if time > cap -> time = cap. Then (if cap != 0) selects animObj = [slotDesc[8] + time*4]; if non-null reads animObj[0xc] (header last_frame); compares unsigned time vs last; if time >= last -> time = last. Stores out[0]=time, out[4]=slot, out[0x14]=animObj and calls 0x63009b20 (array lookup, not de-virtualised). No read of animObj+8/first, no loop.",
+      "decompiled_excerpt": "630164be  MOV ESI,dword ptr [ESP + 0x214]        ; time/frame index\n630164c6  MOV EDI,dword ptr [ESP + 0x54]         ; slot descriptor\n630164ca  MOV EAX,dword ptr [EDI + 0x4]\n630164d1  CMP ESI,EAX\n630164d3  JBE 0x630164de                          ; unsigned: time <= cap -> keep\n630164d5  MOV dword ptr [ESP + 0x218],EAX         ; else time = cap\n630164dc  MOV ESI,EAX\n630164de  TEST EAX,EAX\n630164e0  JZ 0x630164fa\n630164e2  MOV ECX,dword ptr [EDI + 0x8]\n630164e5  MOV ECX,dword ptr [ECX + ESI*0x4]\n630164e8  TEST ECX,ECX\n630164ea  JZ 0x630164fa\n630164ec  MOV EDX,dword ptr [ECX + 0xc]          ; animObj + 0xc = header last_frame\n630164ef  MOV EDI,dword ptr [ESP + 0x214]\n630164f6  CMP EDI,EDX\n630164f8  JC 0x63016503                           ; unsigned: time < last -> keep\n630164fa  MOV dword ptr [ESP + 0x214],EDX         ; else time = last_frame\n63016501  MOV EDI,EDX\n63016503  ...\n6301650f  MOV dword ptr [EAX],EDI                 ; out+0x00 = clamped time\n63016511  MOV dword ptr [EAX + 0x4],ESI           ; out+0x04 = slot index\n63016514  MOV dword ptr [EAX + 0x14],ECX          ; out+0x14 = animObj\n"
+    }
+  ],
+  "consumer_semantics": {
+    "animObj_layout": {
+      "+0x04": "header+0x04 (ticks field; all samples 160)",
+      "+0x08": "header+0x08 first_frame (no reader located)",
+      "+0x0c": "header+0x0c last_frame (Executive clamp cap)",
+      "+0x10": "header+0x10 speed/fps (all samples 30; no reader located in animation code)",
+      "+0x14": "header+0x14 object_num",
+      "+0x18": "header+0x18 key_step",
+      "+0x04..": "loader mapping confirmed by disasm 0x630137d8-0x63013804"
+    },
+    "block_layout": {
+      "+0x00": "u32 rotation key count",
+      "+0x04": "u32 pos key count",
+      "+0x08": "u32 scale key count",
+      "+0x0c": "u32 anim record count",
+      "+0x10": "rot array ptr (stride 0x18: +0?, +4 frame, +8 quat xyzw)",
+      "+0x9c": "pos array ptr (stride 0x14: +4 frame, +8 vec3)",
+      "+0xa0": "scale array ptr (stride 0x24: +4 frame, +8 vec3)",
+      "+0xa4": "anim array ptr (stride 0x18+)",
+      "+0xa8": "key_step copy",
+      "+0xac": "rot BST",
+      "+0xbc": "pos BST",
+      "+0xcc": "scale BST",
+      "+0xdc": "anim BST"
+    },
+    "query_order": "Executive clamp (t <= slot cap; t < animObj.last_frame kept, == clamped) -> sampler(animObj, matrix_out, ?, t): first/last key clamp then BST bracket then formula.",
+    "formulas": {
+      "ratio": "r = float((t - flo) mod 2^32 as signed-if-negative corrected) / float((fhi - flo) mod 2^32 corrected); in C: i4 = t - loFrame; if (i4<0) f += 4294967296.0f",
+      "pos": "P = P_lo + (P_hi - P_lo) * r",
+      "scale": "S = S_lo + (S_hi - S_lo) * r",
+      "rot": "Q = slerp(Q_lo, Q_hi, r)",
+      "exact": "t equals a key frame -> that key's value is used directly, no interpolation"
+    },
+    "fps_ticks": "header+0x10 = 30 is stored but no located consumer multiplies time by it or by ticks(160). The time->frame producer is not located (renderer/animation driver not in these three DLLs' located code); therefore 'FPS=30' remains hypothesis_only.",
+    "loop": "no wrap/loop in samplers or Executive clamp; the only loop control is upper clamping. Loop scheduling must live elsewhere (not located)."
+  },
+  "limits": [
+    "No dynamic confirmation: not allowed to run client/server; all conclusions are static.",
+    "FPS/ticks -> frame/time conversion not located: animations may play at a rate defined in Exec/Render code outside the located functions, so the real-time mapping is hypothesis_only.",
+    "Reader of animObj+8 (first_frame), animObj+4 (ticks), animObj+0x10 (speed) not located in animation functions; negative result limited to decompiled functions in the three DLLs. It is possible those fields are consumed in code not decompiled (e.g. Exec/Render callbacks outside the located function set).",
+    "FUN_63016480's virtual call 0x63009b20 target and the caller that supplies [ESP+0x214] time were not traced; the time unit passed there is not proven.",
+    "key_step semantics (interpretation of FUN_63007150 as release) is hypothesis; only the absence of numeric use in the located code is verified.",
+    "Structure check covers 7 files; full corpus stats are in research anm-native-validation.json; file list limited to examples in assignment."
+  ],
+  "next_step": "If runtime confirmation is ever allowed: log the uint time argument entering FUN_63016480/FUN_63013a80 for a few frames and compare with elapsed ticks to identify the producer. Static continuation: locate the animation driver that fills [ESP+0x214] / calls the sampler (callers of FUN_63016480 and of the vtable methods) to pin down FPS usage and loop scheduling. No further action in this scope."
+}

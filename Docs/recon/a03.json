@@ -1,0 +1,134 @@
+{
+  "task_id": "A03",
+  "status": "verified",
+  "status_basis": "Static: the (mesh_flag & 0xF)==3 branch was located in the MOD mesh loader, and its parse layout was proven from the loader itself and cross-checked against the matching serializer. Zero corpus samples exist, so no asset-level positive/negative test was performed; field-name semantics beyond the structural scan are labelled hypothesis_only and listed separately.",
+  "verified_scope": "Branch location, trigger condition, parser allocation/read sequence, record size and serializer-confirmed on-disk layout, absence of validation, and the +0x5c post-load zeroing. Semantics of individual dwords (what the records mean physically) are hypothesis_only.",
+  "scope": "SS3DGeometryForMuk.dll, function FUN_63003470 (MOD mesh loader) and the plane-branch struct helpers FUN_63005cb0 / FUN_63004060 / FUN_630040d0 / FUN_63004110 / FUN_63004140 / FUN_63004200 / FUN_6300ab10 / FUN_6300ab90 / FUN_63004750 / FUN_630048f0 / FUN_63004880 / FUN_630049b0. Corpus: 0 of 5,107 MOD files hit (mesh_flag & 0xF)==3, so no sample was fabricated.",
+  "dlls": [
+    {
+      "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DGeometryForMuk.dll",
+      "sha256": "8D97819B1A5380EE40C534E9EA4C859576DBEE65F82943A249B5E6A78A10579F",
+      "image_base": "0x63000000"
+    },
+    {
+      "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DGFunc.dll",
+      "sha256": "2DA3028A88B60A2328FE682BFE4FFC4A67EAB6489D35E4A5080E1587C0F1540A",
+      "image_base": "0x68000000"
+    },
+    {
+      "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DRendererForMuk.dll",
+      "sha256": "75D65E76F5A21B0C06E3BCB485927E5C88C8CD75D5C64FBF1EF78B43EC91FF70",
+      "image_base": "0x64000000"
+    },
+    {
+      "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DExecutiveForMuk.dll",
+      "sha256": "520B3752E744199E2C206C144A364B49547F6AA52D2D7960104EA0C5AAE22439",
+      "image_base": "0x65000000"
+    }
+  ],
+  "conclusion": "The plane branch is real client code, not a missing feature: after parsing the standard mesh chunks, the loader reads the 32-bit flags dword at mesh+0x18c, takes its low byte bVar2, and when (bVar2 & 0xF)==3 allocates a 24-byte (0x18) control struct, zeroes its 6 dwords, stores it at mesh+0x1bc, and calls FUN_63004060 to read the branch payload. The payload is a 12-byte header (count at +0 and two more dwords at +4/+8) followed by count x 100-byte (0x64) records, read in raw via the stream vtable slot +0x4c; operator_new(count*100) is done without any upper-bound, sanity or version check. After reading, every record's +0x5c dword is forced to 0 (deferred pointer, not a file field). The matching serializer FUN_630040d0 writes exactly the same 12-byte header + count*100 layout, confirming the on-disk format. (bVar2 & 0xF0)==0x30 with low nibble != 3 is an early-return variant, and other low nibbles take the ordinary vertex path (array of vertex_count*0xc at mesh+0x1ac). No corpus file exercises (flag&0xF)==3 (0/5,107), so this remains a static reading of the code path, not an observed parse.",
+  "evidence": [
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x63003470",
+      "rva": "0x3470",
+      "name": "FUN_63003470",
+      "role": "MOD mesh loader. Trigger: flag dword at this+0x18c, low nibble == 3. Then alloc 0x18 (24 bytes), call ctor FUN_63005cb0, store at this+0x1bc, call loader FUN_63004060. The alternative 0x30 high-nibble path returns early; all other low nibbles stream-read vertex_count*0xc into this+0x1ac.",
+      "decompiled_excerpt": "  bVar2 = (byte)*(undefined4 *)((int)this + 0x18c);\n  if ((bVar2 & 0xf) == 3) {\n    puStack_8 = operator_new(0x18);\n    if (puStack_8 == (undefined4 *)0x0) {\n      pvVar5 = (void *)0x0;\n    }\n    else {\n      pvVar5 = (void *)FUN_63005cb0(puStack_8);\n    }\n    *(void **)((int)this + 0x1bc) = pvVar5;\n    iVar4 = FUN_63004060(pvVar5,param_1);\n  }\n  else {\n    if ((bVar2 & 0xf0) == 0x30) {\n      ExceptionList = unaff_EDI;\n      return iVar3 + iVar6;\n    }\n    pvVar5 = operator_new(*(int *)((int)this + 0x174) * 0xc);\n    *(void **)((int)this + 0x1ac) = pvVar5;\n    iVar4 = (**(code **)(*DAT_6302f0cc + 0x4c))(DAT_6302f0cc,param_1,pvVar5,*(int *)((int)this + 0x174) * 0xc);\n  }\n  return iVar3 + iVar6 + iVar4;"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x63005cb0",
+      "rva": "0x5cb0",
+      "name": "FUN_63005cb0",
+      "role": "Plane control-struct constructor: zeroes all six dwords of the 24-byte struct.",
+      "decompiled_excerpt": "void __fastcall FUN_63005cb0(undefined4 *param_1)\n{\n  *param_1 = 0; param_1[1] = 0; param_1[2] = 0; param_1[3] = 0; param_1[4] = 0; param_1[5] = 0;\n  return;\n}"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x63004060",
+      "rva": "0x4060",
+      "name": "FUN_63004060",
+      "role": "Plane payload parser: stream-reads 12 bytes into the control struct (header: +0 count), operator_new(count*100) into struct+0xc, stream-reads count*100 raw record bytes, then zeroes rec+0x5c for every record. No validation of count, no magic/version check.",
+      "decompiled_excerpt": "int __thiscall FUN_63004060(void *this,undefined4 param_1)\n{\n  iVar1 = (**(code **)(*DAT_6302f0cc + 0x4c))(DAT_6302f0cc,param_1,this,0xc);\n  pvVar2 = operator_new(*(int *)this * 100);\n  *(void **)((int)this + 0xc) = pvVar2;\n  iVar3 = (**(code **)(*DAT_6302f0cc + 0x4c))(DAT_6302f0cc,param_1,pvVar2,*(int *)this * 100);\n  uVar4 = 0;\n  if (*(int *)this != 0) {\n    iVar5 = 0;\n    do {\n      *(undefined4 *)(iVar5 + 0x5c + *(int *)((int)this + 0xc)) = 0;\n      uVar4 = uVar4 + 1;\n      iVar5 = iVar5 + 100;\n    } while (uVar4 < *(uint *)this);\n  }\n  return iVar1 + iVar3;\n}"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x630040d0",
+      "rva": "0x40d0",
+      "name": "FUN_630040d0",
+      "role": "Serializer of the same struct: writes 12-byte header then count x 100 bytes. Confirms on-disk layout = 0xc + count*0x64.",
+      "decompiled_excerpt": "int __thiscall FUN_630040d0(void *this,FILE *param_1)\n{\n  lVar1 = _ftell(param_1);\n  _fwrite(this,0xc,1,param_1);\n  _fwrite(*(void **)((int)this + 0xc),100,*(size_t *)this,param_1);\n  lVar2 = _ftell(param_1);\n  return lVar2 - lVar1;\n}"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x63004110",
+      "rva": "0x4110",
+      "name": "FUN_63004110",
+      "role": "Accessor/export of the plane struct: returns 6 dwords (records pointer, count, +4, +8, type tag 2, +0x10). Shows the 24-byte control struct is a 5-register + tag interface object.",
+      "decompiled_excerpt": "undefined4 __thiscall FUN_63004110(void *this,undefined4 *param_1)\n{\n  *param_1 = *(undefined4 *)((int)this + 0xc);\n  param_1[1] = *(undefined4 *)this;\n  param_1[2] = *(undefined4 *)((int)this + 4);\n  param_1[3] = *(undefined4 *)((int)this + 8);\n  param_1[5] = *(undefined4 *)((int)this + 0x10);\n  param_1[4] = 2;\n  return 1;\n}"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x6300ab10",
+      "rva": "0xab10",
+      "name": "FUN_6300ab10",
+      "role": "Per-frame consumer hook: if this+0x1bc != null, calls FUN_63004140(planeStruct, param_2, 0) then FUN_63002700(this, param_2). Confirms the struct is updated per frame.",
+      "decompiled_excerpt": "  if (*(void **)((int)this + 0x1bc) != (void *)0x0) {\n    FUN_63004140(*(void **)((int)this + 0x1bc),param_2,0);\n    FUN_63002700(this,param_2);"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x6300ab90",
+      "rva": "0xab90",
+      "name": "FUN_6300ab90",
+      "role": "Second consumer hook (render/query with extra args): if this+0x1bc != null, calls FUN_63004200(planeStruct, param_3..param_6) then FUN_63002730(...).",
+      "decompiled_excerpt": "  if (*(void **)((int)this + 0x1bc) != (void *)0x0) {\n    FUN_63004200(*(void **)((int)this + 0x1bc),param_3,param_4,param_5,param_6);\n    FUN_63002730(this,param_3,param_4,param_5,param_6);"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x630037d0",
+      "rva": "0x37d0",
+      "name": "FUN_630037d0",
+      "role": "Teardown: fetches this+0x1bc, calls FUN_630048f0(struct) to free records and per-record +0x5c sub-arrays, then clears this+0x1bc.",
+      "decompiled_excerpt": "  _Memory = *(uint **)(param_1 + 0x1bc);\n  if (_Memory != (uint *)0x0) {\n    FUN_630048f0(_Memory);\n    *(undefined4 *)(param_1 + 0x1bc) = 0;\n    ... vtable +0x24 release ...\n  }"
+    }
+  ],
+  "consumer_semantics": {
+    "trigger": "bVar2 = (byte)*(uint32*)(mesh + 0x18c); branch taken iff (bVar2 & 0xF) == 3.",
+    "flag_other_nibbles": "(bVar2 & 0xF0) == 0x30 with low nibble != 3 -> early return, no extra chunk. Any other low nibble -> ordinary vertex chunk of vertex_count*0xc bytes into mesh+0x1ac.",
+    "control_struct_pointer": "mesh + 0x1bc -> 24-byte heap struct allocated with operator_new(0x18), zeroed by FUN_63005cb0.",
+    "control_struct_fields_structural": {
+      "+0x00": "int32 recordCount (read from first 12-byte header dword; used as operator_new size multiplier and serializer count)",
+      "+0x04": "int32 header dword 2 (retained, exported by FUN_63004110; meaning hypothesis_only)",
+      "+0x08": "int32 header dword 3 (retained, exported; meaning hypothesis_only)",
+      "+0x0c": "record array pointer (operator_new(count*100))",
+      "+0x10": "int32 header/context dword (retained; exported as param_1[5]; meaning hypothesis_only)",
+      "+0x14": "not written/used by loader/serializer (stays 0)"
+    },
+    "on_disk_layout": "12-byte header = {int32 count, int32 unkA, int32 unkB}, then count records of 100 (0x64) bytes each, all read raw from the current stream position. Total payload = 0xc + count*0x64 bytes, matching the serializer FUN_630040d0. No separate file header/magic/version guard exists inside this branch payload.",
+    "validation": "none: no count bound, no negative/overflow check, no magic/version check, no per-record validation. Only implicit check is operator_new(ptr==0) handled by storing a null struct pointer (then FUN_63004060 is still called with null -> would fault, statically).",
+    "loader_side_effects": "for every record, dword at rec+0x5c is set to 0 after the read (deferred pointer, not file data).",
+    "record_size": "100 bytes (0x64) in memory and on disk.",
+    "record_field_layout_structural_from_consumers": {
+      "note": "observed offsets from FUN_63004140 / FUN_63004200 / FUN_63004750 / FUN_630049b0 decompiles; physical meaning is hypothesis_only",
+      "+0x0c..+0x44": "float vectors observed at +0xc, +0x18, +0x30 (likely bounding/plane basis vectors)",
+      "+0x44": "4 floats passed to _ComparePlane_8 as a plane equation candidate",
+      "+0x58": "int32 sub-record count",
+      "+0x5c": "pointer to sub-record array (zeroed at load; filled later by other helper, not yet located)",
+      "+0x60": "int32/float divisor-like field",
+      "sub_record_stride": "0x24 bytes; fields observed at sub+0x14,+0x18,+0x1c,+0x20 (colour/param style values in FUN_63004200 param_2==1 mode)"
+    },
+    "consumers": "FUN_6300ab10 (per-frame update via FUN_63004140) and FUN_6300ab90 (render/query via FUN_63004200) both null-check this+0x1bc; teardown FUN_630037d0 -> FUN_630048f0; accessor FUN_63004110 exports {records, count, +4, +8, tag=2, +0x10}. FUN_63004750 is a deep copy (copies records and, if non-null, +0x5c sub-arrays). FUN_630049b0 builds an n x n sub-grid over sub-records.",
+    "corpus_coverage": "0 of 5,107 MOD files have (mesh_flag & 0xF)==3, so no file exercises this branch; layout was proven only from code and serializer, not from a sample."
+  },
+  "limits": [
+    "Static analysis only; no original client run, no GUI, no sample.",
+    "0 corpus samples hit this branch, so the layout is proven by code/serializer only; no round-trip parse of a real file exists and none was fabricated.",
+    "Physical meaning of header dwords +4/+8/+0x10 and of the 100-byte record fields (vectors, plane equation at +0x44, subcount +0x58, divisor +0x60, +0x5c sub-array) is inferred from accesses in FUN_63004140/63004200/63004750/630049b0; those names are hypothesis_only. Only offsets, sizes, read/write order and the zeroing are verified.",
+    "Who populates record+0x5c and its sub-array after load (not by FUN_63004060, which zeroes it) was not located: FUN_63004750 only copies it if non-null, and FUN_630049b0 builds an n x n grid from records. Whether the shipped client ever fills it, and from what data, is an open gap.",
+    "The stream vtable +0x4c is the generic stream read; the exact file/container offset of the plane chunk is governed by the surrounding mesh loader (FUN_63003470) and was not tied to a byte offset in a concrete file because no sample exists.",
+    "Renderer (SS3DRendererForMuk.dll) dump has no reference to plane struct offsets +0x1bc or FUN_63004060; whether the plane data reaches rendering through the exported accessor was not traced. Executive's 0x1bc hits were not attributed to this Geometry object and are not used as evidence.",
+    "Ghidra renders a few register-passed arguments as artifacts (e.g. '(int)piVar4 * 0x2c' in FUN_63005dd0; 'puStack_8' reused for the version compare in FUN_63003470); the excerpts keep them verbatim rather than silently fixing them."
+  ],
+  "next_step": "Mark (mesh_flag & 0xF)==3 as out of current slice scope: no corpus file exists, so do not synthesise one. If a later sample appears, run an offline round-trip (FUN_63004060 read then FUN_630040d0 write) and locate the writer of record+0x5c to settle the remaining hypothesis_only field semantics."
+}

@@ -1,0 +1,65 @@
+{
+  "status": "partial",
+  "acceptance": "model-local raw vertex bbox and camera-node structural candidates; runtime camera activation/projection and scale unit blocked",
+  "models": {
+    "m_donew.mod": {
+      "identity": "pak:Character.pak#675:m_donew.mod",
+      "sha256": "324400b6128b93e5b8b9785e982269ff31feba19ab6e8afa0ca3d816f088598c",
+      "status": "verified_local_vertex_bbox",
+      "bbox_min": [
+        -18.829391479492188,
+        -10.786542892456055,
+        -28.845897674560547
+      ],
+      "bbox_max": [
+        42.4109992980957,
+        117.59681701660156,
+        32.41679382324219
+      ],
+      "extents": [
+        61.24039077758789,
+        128.38335990905762,
+        61.262691497802734
+      ],
+      "meshes_with_positions": 7,
+      "bbox_basis": "raw mesh-local vertex positions summed over mesh objects; NODE_TM and skeleton/animation transforms are NOT applied, so this is not a runtime world AABB or height"
+    },
+    "boss_01.mod": {
+      "identity": "pak:monster.pak#3143:boss_01.mod",
+      "sha256": "6de13b1571e9b8760ff7a99de40ba57f958c5ee41d0b4d6f87f01c42d5268ef2",
+      "status": "verified_local_vertex_bbox",
+      "bbox_min": [
+        -597.2667846679688,
+        -116.36724090576172,
+        -306.3645324707031
+      ],
+      "bbox_max": [
+        320.6325988769531,
+        1092.0377197265625,
+        133.71958923339844
+      ],
+      "extents": [
+        917.8993835449219,
+        1208.4049606323242,
+        440.08412170410156
+      ],
+      "meshes_with_positions": 16,
+      "bbox_basis": "raw mesh-local vertex positions summed over mesh objects; NODE_TM and skeleton/animation transforms are NOT applied, so this is not a runtime world AABB or height"
+    }
+  },
+  "camera_candidates": {
+    "status": "reference_structure_only",
+    "source": "Docs/recon/mod-camera-full-coverage.md",
+    "client_wide_camera_objects": 8,
+    "client_wide_camera_target_objects": 8,
+    "selected_models_camera_objects": {
+      "m_donew.mod": 0,
+      "boss_01.mod": 0
+    },
+    "reason": "8 camera MODs exist client-wide structurally, but no verified evidence binds an active map camera, FOV, projection, or view offset to the first-person/third-person client at this location. needs runtime observation."
+  },
+  "limits": [
+    "raw local vertex bbox ignores NODE_TM and skinning; compare models only as diagnostic extents, not as validated character scale",
+    "no map camera field exists in map-transform ledger (cam matches were camel substrings; actual camera count 0)"
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "task_id": "A02",
+  "status": "verified",
+  "status_basis": "Static: the MOD physique loader and the GFunc skinning transform were both located and decompiled. The transform computes an unnormalised weighted sum of per-bone 4x4-transformed positions with no zero-weight/zero-sum branch, no clamp, no division, and no error path. Direct static evidence; runtime output not observed (no client executed).",
+  "scope": "SS3DGeometryForMuk.dll (MOD mesh loader, physique field parsing/binding) and SS3DGFunc.dll (weighted position transform). Target BLK-002: costume_wing_15.mod (Character.pak#1074), mesh Costume_Wing_15, vertices 1313 and 2582 with bone_count=2, weights=[0.0, 0.0], sum=0.0. Note mesh_flag=16 (0x10), so this mesh does not take the (flags & 0xF)==3 plane branch.",
+  "dlls": [
+    {
+      "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DGeometryForMuk.dll",
+      "sha256": "8D97819B1A5380EE40C534E9EA4C859576DBEE65F82943A249B5E6A78A10579F",
+      "image_base": "0x63000000"
+    },
+    {
+      "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DGFunc.dll",
+      "sha256": "2DA3028A88B60A2328FE682BFE4FFC4A67EAB6489D35E4A5080E1587C0F1540A",
+      "image_base": "0x68000000"
+    },
+    {
+      "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DRendererForMuk.dll",
+      "sha256": "75D65E76F5A21B0C06E3BCB485927E5C88C8CD75D5C64FBF1EF78B43EC91FF70",
+      "image_base": "0x64000000"
+    },
+    {
+      "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DExecutiveForMuk.dll",
+      "sha256": "520B3752E744199E2C206C144A364B49547F6AA52D2D7960104EA0C5AAE22439",
+      "image_base": "0x65000000"
+    }
+  ],
+  "conclusion": "MOD weights are read as raw IEEE-754 floats with no normalisation, validation, clamp, sibling-sum check, or zero handling. At skinning, every vertex strip entry is consumed unconditionally: pos = sum_i weight_i * (matrix[bone_i] * localpos_i). With the two weights both 0.0 the loop still runs twice and each term is multiplied by 0.0, so the output position is exactly (0,0,0) (model space; the renderer's model matrix would place it at the object's pivot). Nothing is skipped, clamped, divided or errored: this is a silent collapse to the model-space origin, i.e. 'other'. The 0.001 weight-sum tolerance is unrelated to the client and was not changed.",
+  "evidence": [
+    {
+      "dll": "SS3DGFunc.dll",
+      "function_va": "0x680044b0",
+      "rva": "0x44b0",
+      "name": "_PhysiqueTransformPosAndWriteUV_24",
+      "role": "Skinning consumer (the one called by the Geometry mesh path via FUN_630028a0). Reads each 5-byte strip entry {u8 count; int32* records}; each record is 0x2c bytes with layout {int32 boneIndex@0; float weight@4; float localX@8; float localY@0xc; float localZ@0x10; ...}. It does not check weight or sum.",
+      "decompiled_excerpt": "void _PhysiqueTransformPosAndWriteUV_24(undefined8 *param_1,byte *param_2,undefined4 *param_3,int param_4,int param_5,int param_6)\n{\n  if (param_4 != 0) {\n    while( true ) {\n      fVar8 = 0.0; fVar9 = 0.0; fVar10 = 0.0;\n      uVar6 = (uint)*param_2;\n      piVar5 = *(int **)(param_2 + 1);\n      do {\n        fVar2 = (float)piVar5[2]; fVar3 = (float)piVar5[3]; fVar4 = (float)piVar5[4];\n        pfVar7 = (float *)(*piVar5 * 0x40 + param_6);\n        fVar1 = (float)piVar5[1];\n        fVar8 = fVar8 + (fVar2 * *pfVar7 + fVar3 * pfVar7[4] + fVar4 * pfVar7[8] + pfVar7[0xc]) * fVar1;\n        fVar9 = fVar9 + (fVar2 * pfVar7[1] + fVar3 * pfVar7[5] + fVar4 * pfVar7[9] + pfVar7[0xd]) * fVar1;\n        fVar10 = fVar10 + (fVar2 * pfVar7[2] + fVar3 * pfVar7[6] + fVar4 * pfVar7[10] + pfVar7[0xe]) * fVar1;\n        piVar5 = piVar5 + 0xb;\n        uVar6 = uVar6 - 1;\n      } while (uVar6 != 0);\n      *param_1 = CONCAT44(fVar9,fVar8);\n      *(float *)(param_1 + 1) = fVar10;\n      *(undefined4 *)(param_1 + 3) = *param_3;\n      *(undefined4 *)((int)param_1 + 0x1c) = param_3[1];\n      param_4 = param_4 + -1;\n      if (param_4 == 0) break;\n      param_3 = param_3 + 2; param_2 = param_2 + 5;\n      param_1 = (undefined8 *)((int)param_1 + param_5);\n    }\n  }\n  return;\n}"
+    },
+    {
+      "dll": "SS3DGFunc.dll",
+      "function_va": "0x68004420",
+      "rva": "0x4420",
+      "name": "_PhysiqueTransform_20",
+      "role": "Position-only variant of the same weighted-sum loop (same record layout and same absence of weight handling).",
+      "decompiled_excerpt": "void _PhysiqueTransform_20(undefined8 *param_1,byte *param_2,int param_3,int param_4,int param_5)\n{\n  if (param_3 != 0) {\n    while( true ) {\n      fVar8 = 0.0; fVar9 = 0.0; fVar10 = 0.0;\n      uVar6 = (uint)*param_2;\n      piVar5 = *(int **)(param_2 + 1);\n      do {\n        ...\n        fVar1 = (float)piVar5[1];\n        fVar8 = fVar8 + (fVar2 * *pfVar7 + fVar3 * pfVar7[4] + fVar4 * pfVar7[8] + pfVar7[0xc]) * fVar1;\n        ... piVar5 = piVar5 + 0xb; uVar6 = uVar6 - 1;\n      } while (uVar6 != 0);\n      *param_1 = CONCAT44(fVar9,fVar8);\n      *(float *)(param_1 + 1) = fVar10;\n      ...\n    }\n  }\n  return;\n}"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x630028a0",
+      "rva": "0x28a0",
+      "name": "FUN_630028a0",
+      "role": "Geometry-side thunk that forwards the physique structure (this) to the GFunc export: strip table at this+0xc, vertex count at this+0, output/uv buffers and matrix base forwarded. Establishes that the mesh path actually uses _PhysiqueTransformPosAndWriteUV_24.",
+      "decompiled_excerpt": "void __thiscall FUN_630028a0(void *this,undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)\n{\n  _PhysiqueTransformPosAndWriteUV_24(param_1,*(undefined4 *)((int)this + 0xc),param_2,*(undefined4 *)this,param_3,param_4);\n  return;\n}"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x63005cd0",
+      "rva": "0x5cd0",
+      "name": "FUN_63005cd0",
+      "role": "Allocates the physique structure: this+0 = nStrips, this+4 = nRecords, this+0xc = nStrips*5-byte strip table (zeroed), this+0x10 = nRecords*0x2c record array (zeroed).",
+      "decompiled_excerpt": "undefined4 __thiscall FUN_63005cd0(void *this,int param_1,int param_2)\n{\n  uVar3 = param_1 * 5;\n  *(int *)this = param_1;\n  puVar1 = operator_new(uVar3);\n  *(undefined4 **)((int)this + 0xc) = puVar1;\n  ... zero fill ...\n  *(int *)((int)this + 4) = param_2;\n  puVar1 = operator_new(param_2 * 0x2c);\n  *(undefined4 **)((int)this + 0x10) = puVar1;\n  ... zero fill ...\n  return 1;\n}"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x63005e50",
+      "rva": "0x5e50",
+      "name": "FUN_63005e50",
+      "role": "Physique deserializer for the '<2' mesh-version branch: reads a 12-byte header, reads nStrips*5 raw strip bytes, reads nRecords*0x20 raw record bytes and copies the first 8 dwords of each into the 0x2c runtime record (rest left zero). No validation or normalisation of weight fields.",
+      "decompiled_excerpt": "int __thiscall FUN_63005e50(void *this,int param_1)\n{\n  iVar1 = (**(code **)(*DAT_6302f0cc + 0x4c))(DAT_6302f0cc,param_1,local_c,0xc);\n  if (unaff_ESI != 0) {\n    _Memory = operator_new(unaff_EBP << 5);\n    FUN_63005cd0(this,unaff_ESI,unaff_EBP);\n    uVar7 = *(uint *)((int)this + 0xc);\n    iVar2 = (**(code **)(*DAT_6302f0cc + 0x4c))(DAT_6302f0cc,param_1,uVar7,unaff_ESI * 5);\n    iVar3 = (**(code **)(*DAT_6302f0cc + 0x4c))(DAT_6302f0cc,param_1,_Memory,iVar3 << 5);\n    ... copy 8 dwords per record into this+0x10 at 0x2c stride ...\n    _free(_Memory);\n  }\n  return iVar1;\n}"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x63005dd0",
+      "rva": "0x5dd0",
+      "name": "FUN_63005dd0",
+      "role": "Physique deserializer for the other (>=2) branch: stream read of 12-byte header, then 0x3c bytes into the strip table, then nRecords*0x2c bytes into the record array. Weight fields are raw stream data; no normalisation/validation code present. (Ghidra shows register-arg artifacts in the count expression.)",
+      "decompiled_excerpt": "int __thiscall FUN_63005dd0(void *this,undefined4 param_1)\n{\n  iVar1 = (**(code **)(*DAT_6302f0cc + 0x4c))(DAT_6302f0cc,param_1,local_c);\n  FUN_63005cd0(this,0xc,unaff_EDI);\n  iVar2 = (**(code **)(*DAT_6302f0cc + 0x4c))(DAT_6302f0cc,param_1,*(undefined4 *)((int)this + 0xc),0x3c);\n  iVar3 = (**(code **)(*DAT_6302f0cc + 0x4c))(DAT_6302f0cc,param_1,*(undefined4 *)((int)this + 0x10),(int)piVar4 * 0x2c);\n  return iVar1 + iVar2 + iVar3;\n}"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x63005f70",
+      "rva": "0x5f70",
+      "name": "FUN_63005f70",
+      "role": "Post-load binding: rewrites record+0 (bone id -> bone object -> bone index at +8), and converts strip table int32 fields from record indices to record pointers. Never reads or rewrites record+4 (the weight).",
+      "decompiled_excerpt": "undefined4 __thiscall FUN_63005f70(void *this,void *param_1)\n{\n  if (*(int *)this != 0) {\n    ... uVar1 = FUN_63014cd0(param_1,*(uint *)(iVar3 + *(int *)((int)this + 0x10)));\n        *(undefined4 *)(iVar3 + *(int *)((int)this + 0x10)) = uVar1;  /* stride 0x2c */\n    ... *(int *)(*(int *)((int)this + 0xc) + 1 + iVar3) =\n             *(int *)(*(int *)((int)this + 0xc) + 1 + iVar3) * 0x2c + *(int *)((int)this + 0x10);  /* stride 5 */\n    ... *(undefined4 *)(*(int *)((int)this + 0x10) + iVar3) =\n             *(undefined4 *)(*(int *)(*(int *)((int)this + 0x10) + iVar3) + 8);  /* stride 0x2c */\n    uVar1 = 1;\n  }\n  return uVar1;\n}"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x63005d30",
+      "rva": "0x5d30",
+      "name": "FUN_63005d30",
+      "role": "Serializer confirming the on-disk physique layout: 12-byte header, then nStrips x 5-byte {u8 count; int32 recordIndex}, then nRecords x 0x2c raw records (weights included verbatim).",
+      "decompiled_excerpt": "int __thiscall FUN_63005d30(void *this,FILE *param_1)\n{\n  _fwrite(this,0xc,1,param_1);\n  ... local_8 = *(undefined1 *)(*(int *)((int)this + 0xc) + iVar3);\n      local_7 = (*(int *)(*(int *)((int)this + 0xc) + iVar3 + 1) - *(int *)((int)this + 0x10)) / 0x2c;\n      _fwrite(&local_8,5,1,param_1);\n  _fwrite(*(void **)((int)this + 0x10),0x2c,*(size_t *)((int)this + 4),param_1);\n}"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x63003470",
+      "rva": "0x3470",
+      "name": "FUN_63003470",
+      "role": "MOD mesh loader: parses mesh header/arrays, then selects the physique reader (FUN_63005e50 or FUN_63005dd0 per a version compare Ghidra displays as 'puStack_8 < 2'), then dispatches on the low nibble of the dword at this+0x18c for the plane branch.",
+      "decompiled_excerpt": "  if (puStack_8 < (undefined1 *)0x2) {\n    iVar6 = FUN_63005e50((void *)((int)this + 0x1d0),param_1);\n  }\n  else {\n    iVar6 = FUN_63005dd0((void *)((int)this + 0x1d0),param_1);\n  }\n  bVar2 = (byte)*(undefined4 *)((int)this + 0x18c);\n  if ((bVar2 & 0xf) == 3) { ... }\n  else {\n    if ((bVar2 & 0xf0) == 0x30) { return iVar3 + iVar6; }\n    ... allocate this+0x174 count * 0xc at this+0x1ac and stream read ...\n  }"
+    }
+  ],
+  "consumer_semantics": {
+    "weight_field": "record+4, IEEE-754 float, raw value deserialized from MOD and not modified by binding (FUN_63005f70 only touches record+0).",
+    "bone_field": "record+0 -> bone index; transform indexes matrix table at index*0x40 (64-byte float matrix per bone).",
+    "local_position": "record+8..+0x14 (x,y,z floats at dwords 2,3,4).",
+    "strip_entry": "5 bytes {u8 boneCount; int32 recordPtr} in memory; on disk int32 is record index.",
+    "formula": "outPos = sum_{k=0..count-1} weight_k * ( M[bone_k] * localPos_k )   (affine 4x4 with translation at matrix[0xc], [0xd], [0xe]).",
+    "normalisation": "none observed anywhere in loader, binder, or transform.",
+    "clamp_or_tolerance": "none.",
+    "division": "none in the weight path (no divide by weight sum or count).",
+    "zero_weight_handling": "none: count loop runs unconditionally; weight 0.0 just contributes 0.0 to the sum.",
+    "error_path": "no error branch/return code for weight sums; transform returns void.",
+    "BLK-002_outcome": "vertices 1313 and 2582 (strip count=2, weights [0.0, 0.0], bones [22,15]) produce outPos=(0.0,0.0,0.0) in model space, deterministically, with no skip/clamp/divzero/error. Renderer-stage model transform is expected to place this at the object's pivot, but that last placement was not traced in Renderer and is hypothesis only.",
+    "tolerance_unchanged": "0.001 weight-sum tolerance untouched; no relaxation justified by this finding."
+  },
+  "limits": [
+    "Static analysis only: no original client run, no runtime sample, no GUI.",
+    "Two deserializer variants exist (FUN_63005e50 for '<2' and FUN_63005dd0 for '>=2'); Ghidra renders the version test as a reused stack slot ('puStack_8 < 2'), so which variant the shipped MOD version uses was not conclusively resolved. Both variants copy weights raw with no validation, so the A02 conclusion does not depend on it.",
+    "Geometry imports the GFunc transforms; SS3DGFunc.dll, SS3DGFuncN.dll and SS3DGFuncSSE.dll all contain PhysiqueTransform strings. Which GFunc variant a shipping client loads was not runtime-verified; the decompiled SS3DGFunc.dll body is the evidenced one.",
+    "PE import-table parsing for the exact IAT slot failed (imp2.py: section mapping returned None for one descriptor); symbol resolution is taken from Ghidra's decompile of Geometry, not from the raw IAT.",
+    "The Renderer dump contains no reference to PhysiqueTransform; the final model/world matrix multiply that positions a (0,0,0) skinned vertex at the object's pivot was not traced, so 'pivot placement' is hypothesis_only. What is verified is the skinned output position itself.",
+    "Only vertices 1313 and 2582 of costume_wing_15.mod are in scope; no claim is made about other meshes/files."
+  ],
+  "next_step": "If an end-to-end claim about where the two vertices land on screen is required, trace the Renderer's consumption of the output position buffer (model matrix multiply) or, failing that, request an authorised runtime observation of costume_wing_15.mod as a hold-out. Otherwise treat 0.0 weights as legal-on-disk but collapsing to model-space origin; keep the 0.001 tolerance unchanged."
+}

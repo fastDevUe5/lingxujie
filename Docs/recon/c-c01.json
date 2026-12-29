@@ -1,0 +1,1292 @@
+{
+  "status": "partial",
+  "acceptance": "selected roots recursive identity closure, extracted file hashes, and explicit missing leaves",
+  "roots": {
+    "pak:Map.pak#1040:3.map": {
+      "label": "3.map",
+      "reachable_identity_count": 49,
+      "reference_edge_occurrences": 180,
+      "resolved_occurrences": 65,
+      "unresolved_or_ambiguous_occurrences": 115,
+      "identity_resolution_complete": false,
+      "root_hash_verified_against_manifest": true,
+      "extracted_file_hash_failures": [],
+      "missing_references_top": [
+        {
+          "reference": "jp_pillar02.tga",
+          "status": "missing",
+          "occurrences": 3
+        },
+        {
+          "reference": "jp_roof00.tga",
+          "status": "missing",
+          "occurrences": 2
+        },
+        {
+          "reference": "store_02.tga",
+          "status": "missing",
+          "occurrences": 2
+        },
+        {
+          "reference": "jp_tent00.tga",
+          "status": "missing",
+          "occurrences": 2
+        },
+        {
+          "reference": "jp_pillar00.tga",
+          "status": "missing",
+          "occurrences": 2
+        },
+        {
+          "reference": "store_01.tga",
+          "status": "missing",
+          "occurrences": 2
+        },
+        {
+          "reference": "jp_01_pillar01.tga",
+          "status": "missing",
+          "occurrences": 2
+        },
+        {
+          "reference": "jp_roof04.tga",
+          "status": "missing",
+          "occurrences": 2
+        },
+        {
+          "reference": "jp_office00.tga",
+          "status": "missing",
+          "occurrences": 1
+        },
+        {
+          "reference": "jp_tent01.tga",
+          "status": "missing",
+          "occurrences": 1
+        },
+        {
+          "reference": "jp_wall09.tga",
+          "status": "missing",
+          "occurrences": 1
+        },
+        {
+          "reference": "jp_wall07.tga",
+          "status": "missing",
+          "occurrences": 1
+        },
+        {
+          "reference": "jp_roof03.tga",
+          "status": "missing",
+          "occurrences": 1
+        },
+        {
+          "reference": "jp_wall00-3.tga",
+          "status": "missing",
+          "occurrences": 1
+        },
+        {
+          "reference": "jp_wall04.tga",
+          "status": "missing",
+          "occurrences": 1
+        },
+        {
+          "reference": "fire_lamp_01.tga",
+          "status": "missing",
+          "occurrences": 1
+        },
+        {
+          "reference": "jp_pillar01.tga",
+          "status": "missing",
+          "occurrences": 1
+        },
+        {
+          "reference": "jp_wall08.tga",
+          "status": "missing",
+          "occurrences": 1
+        },
+        {
+          "reference": "jp_case00.tga",
+          "status": "missing",
+          "occurrences": 1
+        },
+        {
+          "reference": "jp_roof02.tga",
+          "status": "missing",
+          "occurrences": 1
+        }
+      ],
+      "required_nodes": [
+        {
+          "identity": "pak:Map.pak#1038:3.hfl",
+          "name": "3.hfl",
+          "logical_path": "extracted/Map/3.hfl",
+          "size": 1189592,
+          "sha256": "b9ae0e18d49ba8a54e1cdfe433d46cfe7edf1d538b6a1ac3c6eaaf6b308a6bbe",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1040:3.map",
+          "name": "3.map",
+          "logical_path": "extracted/Map/3.map",
+          "size": 4360,
+          "sha256": "3ece993730ded6e9a69bfc581277a68ae06fba2a5ebffbd9d660e43266befa31",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1041:3.stm",
+          "name": "3.stm",
+          "logical_path": "extracted/Map/3.stm",
+          "size": 4925328,
+          "sha256": "1aab0721d39fe711e78835bdf52f00a65b1ac0acb2499086bd1aa6b86dd4762b",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1114:54_nanju_arm00.tif",
+          "name": "54_nanju_arm00.tif",
+          "logical_path": "extracted/Map/54_nanju_arm00.tif",
+          "size": 268636,
+          "sha256": "fc7771caa7e823ffab38f40b7ebb3e0b9765e43c99a2cb34b12d1af8fc4678e7",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1116:54_nanju_fl01.tif",
+          "name": "54_nanju_fl01.tif",
+          "logical_path": "extracted/Map/54_nanju_fl01.tif",
+          "size": 275612,
+          "sha256": "b5f50a11cae32763e189763b7b2cdd7fadbf4f79b5b417ef7bd1e711fcb82a28",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1117:54_nanju_fl02.tif",
+          "name": "54_nanju_fl02.tif",
+          "logical_path": "extracted/Map/54_nanju_fl02.tif",
+          "size": 274648,
+          "sha256": "e35b08c0e636a39418f5ad7afdf2a78971c8df4f8626fc897b185ea80e030022",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1127:54_nanju_tree01.tif",
+          "name": "54_nanju_tree01.tif",
+          "logical_path": "extracted/Map/54_nanju_tree01.tif",
+          "size": 268636,
+          "sha256": "b927a9471a935c76a71263feec2051d7a3dc807934f0e240062d86c1b05adc52",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1128:54_nanju_tree03.tif",
+          "name": "54_nanju_tree03.tif",
+          "logical_path": "extracted/Map/54_nanju_tree03.tif",
+          "size": 268636,
+          "sha256": "ca073f703c11b0a9f4b5c763fd758373a36d00470da6ee4c331e3bfdce2b5f72",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1129:54_nanju_tree04.tif",
+          "name": "54_nanju_tree04.tif",
+          "logical_path": "extracted/Map/54_nanju_tree04.tif",
+          "size": 268636,
+          "sha256": "810e2a4a67cbd1fa2dfb656a607f01a9d2331d06e1ee895945a4d062e31f887d",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1137:54_nanju_water00.tif",
+          "name": "54_nanju_water00.tif",
+          "logical_path": "extracted/Map/54_nanju_water00.tif",
+          "size": 72028,
+          "sha256": "2b20680299177dba0f400c48a253e02b06f5f5705e3cede1f919e755e0ae0ec7",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1465:bukkeung_tree.tif",
+          "name": "bukkeung_tree.tif",
+          "logical_path": "extracted/Map/bukkeung_tree.tif",
+          "size": 532156,
+          "sha256": "a850b3cf57d845434d8ed36c678bd23ee7324262fcca9b9f6269337c8d3bf918",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1467:bukkeung_tree_leaves.tif",
+          "name": "bukkeung_tree_leaves.tif",
+          "logical_path": "extracted/Map/bukkeung_tree_leaves.tif",
+          "size": 274964,
+          "sha256": "c79216b39151dc5820ea7aae39412d4ea7b40881c94af6b36df3cdf7c62eadc7",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1607:fire.anm",
+          "name": "fire.anm",
+          "logical_path": "extracted/Map/fire.anm",
+          "size": 1216,
+          "sha256": "ba02223b39f099cb771afd93489c776a6c514fe30f823dad5965e715b7665b8c",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1608:fire.chr",
+          "name": "fire.chr",
+          "logical_path": "extracted/Map/fire.chr",
+          "size": 67,
+          "sha256": "fb371102d009a6d585b34f6705e61b9669ef915977c82a1b6b50e6664635f3fd",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1609:fire.mod",
+          "name": "fire.mod",
+          "logical_path": "extracted/Map/fire.mod",
+          "size": 1992,
+          "sha256": "1f49b1726f2c6f7e48fa651f502814698c240993b3f32b006ca4a80bbc973063",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1742:huang_tree.tif",
+          "name": "huang_tree.tif",
+          "logical_path": "extracted/Map/huang_tree.tif",
+          "size": 532160,
+          "sha256": "c65dae8ba41768f723a6dfde2ae8d668801228a66e5c7d769df0d9c2126ce34b",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1823:jp03_an.anm",
+          "name": "jp03_an.anm",
+          "logical_path": "extracted/Map/jp03_an.anm",
+          "size": 8640,
+          "sha256": "99d83b084e885b2057af9601105f5d1427117d0fc29316ed823a7c30f744669e",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1824:jp03_an.chr",
+          "name": "jp03_an.chr",
+          "logical_path": "extracted/Map/jp03_an.chr",
+          "size": 73,
+          "sha256": "eea1887206840b18322e5d409bb9f04f67b8d93af24b7d4d70451c426dd41af8",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1825:jp03_an.mod",
+          "name": "jp03_an.mod",
+          "logical_path": "extracted/Map/jp03_an.mod",
+          "size": 14564,
+          "sha256": "1021834da9dea8839de5cb835718f6d82fd9b39e5ed7b0306bdcd03813c39518",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1826:jp03_cld.anm",
+          "name": "jp03_cld.anm",
+          "logical_path": "extracted/Map/jp03_cld.anm",
+          "size": 8320,
+          "sha256": "d0d57059bb9df032c6899eb4bda1f4b7df82bad929d8b1e8dd612f46fc4c6bd2",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1827:jp03_cld.chr",
+          "name": "jp03_cld.chr",
+          "logical_path": "extracted/Map/jp03_cld.chr",
+          "size": 75,
+          "sha256": "8be96173add73959c12e971d47cd0ddef0b2c924c4649ca9c66bf95275039212",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1828:jp03_cld.mod",
+          "name": "jp03_cld.mod",
+          "logical_path": "extracted/Map/jp03_cld.mod",
+          "size": 8036,
+          "sha256": "0173296cf35243655858a616d56ce2a05ac92956a63ea38c0c84737928c780bb",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1829:jp03_dht.anm",
+          "name": "jp03_dht.anm",
+          "logical_path": "extracted/Map/jp03_dht.anm",
+          "size": 30240,
+          "sha256": "8bd5488e3514fd1d8cd0167cbc3fe7cd689d8e35a3cb8af8762e4abe053be9c7",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1830:jp03_dht.chr",
+          "name": "jp03_dht.chr",
+          "logical_path": "extracted/Map/jp03_dht.chr",
+          "size": 75,
+          "sha256": "0f790b5e9f96827834f47a242e777d77f7e529147c7d6b7766ac4770306160fc",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1831:jp03_dht.mod",
+          "name": "jp03_dht.mod",
+          "logical_path": "extracted/Map/jp03_dht.mod",
+          "size": 34098,
+          "sha256": "1bde61bf8572e10c688be3531718b6d0a4e6f8a7e5462c8f199f4ca18eb6b739",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1833:jp03_dht00.chr",
+          "name": "jp03_dht00.chr",
+          "logical_path": "extracted/Map/jp03_dht00.chr",
+          "size": 64,
+          "sha256": "4e1c398f1e29e687c68fc7a22a915c2af686aec5b268f8eda7008954beebd12d",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1834:jp03_dht00.mod",
+          "name": "jp03_dht00.mod",
+          "logical_path": "extracted/Map/jp03_dht00.mod",
+          "size": 5156,
+          "sha256": "18d3c233016abedeccbea963e1d91af282fd760e4c22767b48555035f2af4627",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1835:jp03_dht01.anm",
+          "name": "jp03_dht01.anm",
+          "logical_path": "extracted/Map/jp03_dht01.anm",
+          "size": 24480,
+          "sha256": "8d7b168d5b7fb90901bb66cc80cca5e30472d6137368e562d00c3097252e6b61",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1836:jp03_dht01.chr",
+          "name": "jp03_dht01.chr",
+          "logical_path": "extracted/Map/jp03_dht01.chr",
+          "size": 79,
+          "sha256": "33c54a412f251a91f9de21cf228d062d0a27cb3320f65e65dc3a82ebecc1c4ab",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1837:jp03_dht01.mod",
+          "name": "jp03_dht01.mod",
+          "logical_path": "extracted/Map/jp03_dht01.mod",
+          "size": 36142,
+          "sha256": "4562eec2b196fced4deba59137ece76d0a4c002985246de64f3f4e103007e713",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1838:jp03_dir.anm",
+          "name": "jp03_dir.anm",
+          "logical_path": "extracted/Map/jp03_dir.anm",
+          "size": 3360,
+          "sha256": "c9e0477079b43d10a1e1ce8e5dd9d85f6626457bee87901552687591fb8377e2",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1839:jp03_dir.chr",
+          "name": "jp03_dir.chr",
+          "logical_path": "extracted/Map/jp03_dir.chr",
+          "size": 75,
+          "sha256": "6cdaa5c6ee2bfe8cd3c2458f87851fd45f8e3424d3eded14954aff329b7a9c10",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1840:jp03_dir.mod",
+          "name": "jp03_dir.mod",
+          "logical_path": "extracted/Map/jp03_dir.mod",
+          "size": 10772,
+          "sha256": "a963316c1ae1758ba728927d7323f7c6e02d396cd10a945838cab505898d6a34",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1841:jp03_dus.anm",
+          "name": "jp03_dus.anm",
+          "logical_path": "extracted/Map/jp03_dus.anm",
+          "size": 3360,
+          "sha256": "4b44bae564e479ec7fdab027fe37fde10bd2aeb842bd98010c560e16f4bf6f59",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1842:jp03_dus.chr",
+          "name": "jp03_dus.chr",
+          "logical_path": "extracted/Map/jp03_dus.chr",
+          "size": 79,
+          "sha256": "987dac1d297da2c470672a012badd58cda53078cb3265cbafe32a9b5cdfb1321",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1843:jp03_dus.mod",
+          "name": "jp03_dus.mod",
+          "logical_path": "extracted/Map/jp03_dus.mod",
+          "size": 10772,
+          "sha256": "6cc1ebb45d273a417741d7250205be6a0af4be97b526244a0f6a31df375cd968",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1844:jp03_rhks.anm",
+          "name": "jp03_rhks.anm",
+          "logical_path": "extracted/Map/jp03_rhks.anm",
+          "size": 8640,
+          "sha256": "1b25c2e2455298789d8e49d38eff868dbc2da087346ca226ff37e86b393621ce",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1845:jp03_rhks.chr",
+          "name": "jp03_rhks.chr",
+          "logical_path": "extracted/Map/jp03_rhks.chr",
+          "size": 77,
+          "sha256": "ff758adaacab0b0af6a05eb57cf076d32e64ccc84bf05d9e075b860e24dbfccb",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1846:jp03_rhks.mod",
+          "name": "jp03_rhks.mod",
+          "logical_path": "extracted/Map/jp03_rhks.mod",
+          "size": 13232,
+          "sha256": "87c0dfe68d792d815b0effa615385933ab318e195fb50b8e80ca1f4b420ddd9f",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1851:jp_arms00.tif",
+          "name": "jp_arms00.tif",
+          "logical_path": "extracted/Map/jp_arms00.tif",
+          "size": 273492,
+          "sha256": "66b0e12114b60cab60b42dc4836135bb27a9736d9257a3aa7bb250abec3c8b5f",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1856:jp_flag01.tif",
+          "name": "jp_flag01.tif",
+          "logical_path": "extracted/Map/jp_flag01.tif",
+          "size": 269324,
+          "sha256": "39f142bf183e44e4c4c10b3003da3fa8aa0d640f02627d431417837505507643",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1860:jp_light00.tif",
+          "name": "jp_light00.tif",
+          "logical_path": "extracted/Map/jp_light00.tif",
+          "size": 294128,
+          "sha256": "7ebfb3191375b19833e9f03f18b2864e3f624701039e80bab22fcc57896a8074",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#2070:n_grass_001.tif",
+          "name": "n_grass_001.tif",
+          "logical_path": "extracted/Map/n_grass_001.tif",
+          "size": 1061480,
+          "sha256": "34bd5fe23e0687a7ef2d3b87cac01957a40800753883e8d7dd8794aa79fdb7c8",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#2072:n_grass_002.tif",
+          "name": "n_grass_002.tif",
+          "logical_path": "extracted/Map/n_grass_002.tif",
+          "size": 1060784,
+          "sha256": "baacdb51850ee042177c503ddbf73d09ea204637d9eae86fd98255c0cf6e3a47",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#2078:n_tree_002.tif",
+          "name": "n_tree_002.tif",
+          "logical_path": "extracted/Map/n_tree_002.tif",
+          "size": 1060780,
+          "sha256": "6beb2138d97bd189890cdf861d0b35538d6a925b19fd5f31d4ae605ba3932e32",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#2245:store_11.tif",
+          "name": "store_11.tif",
+          "logical_path": "extracted/Map/store_11.tif",
+          "size": 275896,
+          "sha256": "61093d231d4333cc17c5fd13d6a0e09f397e606a2c5ca51f97f33386cc2eddeb",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#2249:store_13.tif",
+          "name": "store_13.tif",
+          "logical_path": "extracted/Map/store_13.tif",
+          "size": 27284,
+          "sha256": "554e6f808504e517453dae96d4d35e088bbb763fdae2e593d37a2ce0b7b48b0d",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#4234:type3.tif",
+          "name": "type3.tif",
+          "logical_path": "extracted/Map/type3.tif",
+          "size": 440140,
+          "sha256": "43237333573a22a27aae732a1c5314a3882d631b415b8e378be280a503fce2bd",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#4358:younmu_bamboo_04.tif",
+          "name": "younmu_bamboo_04.tif",
+          "logical_path": "extracted/Map/younmu_bamboo_04.tif",
+          "size": 268644,
+          "sha256": "2b053883d67090f109c0a515b09d2ad097bff5e7bd17ca8f29d7e572fa9c8d42",
+          "hash_ok": true
+        }
+      ],
+      "status": "partial",
+      "reason": "root hash is verified but recursive closure contains missing/ambiguous references; missing nodes are not imported or substituted"
+    },
+    "pak:Map.pak#141:17.map": {
+      "label": "17.map",
+      "reachable_identity_count": 37,
+      "reference_edge_occurrences": 303,
+      "resolved_occurrences": 157,
+      "unresolved_or_ambiguous_occurrences": 146,
+      "identity_resolution_complete": false,
+      "root_hash_verified_against_manifest": true,
+      "extracted_file_hash_failures": [],
+      "missing_references_top": [
+        {
+          "reference": "jp_pillar00.tga",
+          "status": "missing",
+          "occurrences": 2
+        },
+        {
+          "reference": "jp_roof00.tga",
+          "status": "missing",
+          "occurrences": 2
+        },
+        {
+          "reference": "jp_roof03.tga",
+          "status": "missing",
+          "occurrences": 2
+        },
+        {
+          "reference": "jp_tent00.tga",
+          "status": "missing",
+          "occurrences": 2
+        },
+        {
+          "reference": "store_02.tga",
+          "status": "missing",
+          "occurrences": 2
+        },
+        {
+          "reference": "tx_101_ntree01.tga",
+          "status": "missing",
+          "occurrences": 2
+        },
+        {
+          "reference": "17_stoneb01.tga",
+          "status": "missing",
+          "occurrences": 2
+        },
+        {
+          "reference": "store_01.tga",
+          "status": "missing",
+          "occurrences": 2
+        },
+        {
+          "reference": "jp_pillar02.tga",
+          "status": "missing",
+          "occurrences": 2
+        },
+        {
+          "reference": "jp_roof02.tga",
+          "status": "missing",
+          "occurrences": 1
+        },
+        {
+          "reference": "jp_wall00.tga",
+          "status": "missing",
+          "occurrences": 1
+        },
+        {
+          "reference": "jp_floor03.tga",
+          "status": "missing",
+          "occurrences": 1
+        },
+        {
+          "reference": "jp_office02.tga",
+          "status": "missing",
+          "occurrences": 1
+        },
+        {
+          "reference": "jp_office01.tga",
+          "status": "missing",
+          "occurrences": 1
+        },
+        {
+          "reference": "jp_01_wall02.tga",
+          "status": "missing",
+          "occurrences": 1
+        },
+        {
+          "reference": "jp_01_pillar01.tga",
+          "status": "missing",
+          "occurrences": 1
+        },
+        {
+          "reference": "jp_roof04.tga",
+          "status": "missing",
+          "occurrences": 1
+        },
+        {
+          "reference": "jp_wall00-3.tga",
+          "status": "missing",
+          "occurrences": 1
+        },
+        {
+          "reference": "jp_wall07.tga",
+          "status": "missing",
+          "occurrences": 1
+        },
+        {
+          "reference": "jp_wall09.tga",
+          "status": "missing",
+          "occurrences": 1
+        }
+      ],
+      "required_nodes": [
+        {
+          "identity": "pak:Map.pak#100:baboo_03.mod",
+          "name": "baboo_03.mod",
+          "logical_path": "extracted/Map/baboo_03.mod",
+          "size": 31401,
+          "sha256": "eb2032fb18e0f70d6b149fc82ab3b24159d4e6afe70ea764b443f61a14513c0b",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#101:baboo_02.mod",
+          "name": "baboo_02.mod",
+          "logical_path": "extracted/Map/baboo_02.mod",
+          "size": 71687,
+          "sha256": "14a4cb33fd1751abe1413694408302c3adc1de3c1e6f41fdbac03fd60adf4e8e",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#102:baboo_01.mod",
+          "name": "baboo_01.mod",
+          "logical_path": "extracted/Map/baboo_01.mod",
+          "size": 43873,
+          "sha256": "4dd2d7270745fc3fa6760d50a792df04cf14d3bbf3cfb7d8e8c1e935b4c796df",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1114:54_nanju_arm00.tif",
+          "name": "54_nanju_arm00.tif",
+          "logical_path": "extracted/Map/54_nanju_arm00.tif",
+          "size": 268636,
+          "sha256": "fc7771caa7e823ffab38f40b7ebb3e0b9765e43c99a2cb34b12d1af8fc4678e7",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1137:54_nanju_water00.tif",
+          "name": "54_nanju_water00.tif",
+          "logical_path": "extracted/Map/54_nanju_water00.tif",
+          "size": 72028,
+          "sha256": "2b20680299177dba0f400c48a253e02b06f5f5705e3cede1f919e755e0ae0ec7",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#140:17.stm",
+          "name": "17.stm",
+          "logical_path": "extracted/Map/17.stm",
+          "size": 4293910,
+          "sha256": "86b9a29a423b4bbce2a013e20660941014fcafb3fd2ee12d67c853105a383701",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#141:17.map",
+          "name": "17.map",
+          "logical_path": "extracted/Map/17.map",
+          "size": 22040,
+          "sha256": "2f2a2ff8f092a9592696e6b906ca02bafc52801c8dff4318e6407c333f66cbfe",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#143:17.hfl",
+          "name": "17.hfl",
+          "logical_path": "extracted/Map/17.hfl",
+          "size": 1192972,
+          "sha256": "2cd9795b1d85715c1c68461b13347ab720c73793b12a41dc78d3cb07a415e5b8",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1607:fire.anm",
+          "name": "fire.anm",
+          "logical_path": "extracted/Map/fire.anm",
+          "size": 1216,
+          "sha256": "ba02223b39f099cb771afd93489c776a6c514fe30f823dad5965e715b7665b8c",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1608:fire.chr",
+          "name": "fire.chr",
+          "logical_path": "extracted/Map/fire.chr",
+          "size": 67,
+          "sha256": "fb371102d009a6d585b34f6705e61b9669ef915977c82a1b6b50e6664635f3fd",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1609:fire.mod",
+          "name": "fire.mod",
+          "logical_path": "extracted/Map/fire.mod",
+          "size": 1992,
+          "sha256": "1f49b1726f2c6f7e48fa651f502814698c240993b3f32b006ca4a80bbc973063",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#169:101-10_soongsan_door.tga",
+          "name": "101-10_soongsan_door.tga",
+          "logical_path": "extracted/Map/101-10_soongsan_door.tga",
+          "size": 786476,
+          "sha256": "a3e2409bde2e7e806c4fc809b3d8d823b3133e02255121d7c458a992854e6e76",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1851:jp_arms00.tif",
+          "name": "jp_arms00.tif",
+          "logical_path": "extracted/Map/jp_arms00.tif",
+          "size": 273492,
+          "sha256": "66b0e12114b60cab60b42dc4836135bb27a9736d9257a3aa7bb250abec3c8b5f",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1856:jp_flag01.tif",
+          "name": "jp_flag01.tif",
+          "logical_path": "extracted/Map/jp_flag01.tif",
+          "size": 269324,
+          "sha256": "39f142bf183e44e4c4c10b3003da3fa8aa0d640f02627d431417837505507643",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#1860:jp_light00.tif",
+          "name": "jp_light00.tif",
+          "logical_path": "extracted/Map/jp_light00.tif",
+          "size": 294128,
+          "sha256": "7ebfb3191375b19833e9f03f18b2864e3f624701039e80bab22fcc57896a8074",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#2072:n_grass_002.tif",
+          "name": "n_grass_002.tif",
+          "logical_path": "extracted/Map/n_grass_002.tif",
+          "size": 1060784,
+          "sha256": "baacdb51850ee042177c503ddbf73d09ea204637d9eae86fd98255c0cf6e3a47",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#2245:store_11.tif",
+          "name": "store_11.tif",
+          "logical_path": "extracted/Map/store_11.tif",
+          "size": 275896,
+          "sha256": "61093d231d4333cc17c5fd13d6a0e09f397e606a2c5ca51f97f33386cc2eddeb",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#24:map_17_redtree.mod",
+          "name": "map_17_redtree.mod",
+          "logical_path": "extracted/Map/map_17_redtree.mod",
+          "size": 2746312,
+          "sha256": "cadf0296317382e0eb4be05d9cabf9ac06c0842b6e5912506b584d1056419583",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#25:map_17_redbush.mod",
+          "name": "map_17_redbush.mod",
+          "logical_path": "extracted/Map/map_17_redbush.mod",
+          "size": 1353476,
+          "sha256": "9d88eb116dba150e640dff2d050f39a7299fdcc1ea0fb7d1bb4944458a57dae0",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#26:map_17_greentree.mod",
+          "name": "map_17_greentree.mod",
+          "logical_path": "extracted/Map/map_17_greentree.mod",
+          "size": 2062776,
+          "sha256": "4a9b9c61f6675ac967c26af5e6715cb16aae3611d57f665977c74b3a14d3f63f",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#27:map_17_greenbush.mod",
+          "name": "map_17_greenbush.mod",
+          "logical_path": "extracted/Map/map_17_greenbush.mod",
+          "size": 1289552,
+          "sha256": "7cc12f3f644d5622bf18d3e670042a5f8451c847302acb0a265f4d6214929aca",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#39:basic_tree_04.mod",
+          "name": "basic_tree_04.mod",
+          "logical_path": "extracted/Map/basic_tree_04.mod",
+          "size": 141752,
+          "sha256": "949196ad71a47871aa0b9ff0f812ffa4cca155dfaa2c3acce19b851f01ce4f29",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#4166:titan_smoke.anm",
+          "name": "titan_smoke.anm",
+          "logical_path": "extracted/Map/titan_smoke.anm",
+          "size": 2872,
+          "sha256": "ccbafd526306828c36c02e27fd59f3e6f5bd19f3e32500c5a48a15fcca9f9cab",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#4167:titan_smoke.chr",
+          "name": "titan_smoke.chr",
+          "logical_path": "extracted/Map/titan_smoke.chr",
+          "size": 81,
+          "sha256": "64674a5e3a1254be9453ea6d20dabea1e5efc5f6d4e802e5e9cc1e484ac8d8ac",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#4168:titan_smoke.mod",
+          "name": "titan_smoke.mod",
+          "logical_path": "extracted/Map/titan_smoke.mod",
+          "size": 2180,
+          "sha256": "78ea847bdbdf34d24d6bee79c1e46e983cc5d22296cc545e73de11ae4711ff1c",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#4191:tx_101_ntree02.tif",
+          "name": "tx_101_ntree02.tif",
+          "logical_path": "extracted/Map/tx_101_ntree02.tif",
+          "size": 203856,
+          "sha256": "95fac36aeec2c444f31c8343d7a77a7ccfc65901e3021b296102193788b28ece",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#4234:type3.tif",
+          "name": "type3.tif",
+          "logical_path": "extracted/Map/type3.tif",
+          "size": 440140,
+          "sha256": "43237333573a22a27aae732a1c5314a3882d631b415b8e378be280a503fce2bd",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#48:basic_tree_01.mod",
+          "name": "basic_tree_01.mod",
+          "logical_path": "extracted/Map/basic_tree_01.mod",
+          "size": 132372,
+          "sha256": "0757299dde2bd3f077d407aff36231767056e50f4659ba7d77dc5d43b87ec1f5",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#58:basic_grass_02.mod",
+          "name": "basic_grass_02.mod",
+          "logical_path": "extracted/Map/basic_grass_02.mod",
+          "size": 34260,
+          "sha256": "cd00fcadac24603002a83f6e6f96aec682e582bdf89de82f6260a12c7d8f81af",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#60:basic_grass_01.mod",
+          "name": "basic_grass_01.mod",
+          "logical_path": "extracted/Map/basic_grass_01.mod",
+          "size": 34260,
+          "sha256": "6e5ea0d77390fbec5224281b33aaef6c5dbe1ac20d7c1d157f2f1921e9c8e5a2",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#657:17_floor_01.tif",
+          "name": "17_floor_01.tif",
+          "logical_path": "extracted/Map/17_floor_01.tif",
+          "size": 79504,
+          "sha256": "864c8b18bae2bda5271fcdf78f78580e46b041833f2af962655b8db2c2584e45",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#658:17_floor_02.tif",
+          "name": "17_floor_02.tif",
+          "logical_path": "extracted/Map/17_floor_02.tif",
+          "size": 145424,
+          "sha256": "d3617c50703bc5e5583fac656a82b29d10fc29dd0ab4b195cdc6a2444021cede",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#660:17_re_tree03.tif",
+          "name": "17_re_tree03.tif",
+          "logical_path": "extracted/Map/17_re_tree03.tif",
+          "size": 393600,
+          "sha256": "9e3adf4ea2483d56e2a8ab1fd7f61faf65791060d878c3997f701dffd6205cb4",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#666:17_tx_map101_altardoor.tif",
+          "name": "17_tx_map101_altardoor.tif",
+          "logical_path": "extracted/Map/17_tx_map101_altardoor.tif",
+          "size": 1066880,
+          "sha256": "6b78e5ca26981a76b168ef85cdbfc969e596cac2f3c14ffe199cf10a2221d578",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#83:basic_bush_02.mod",
+          "name": "basic_bush_02.mod",
+          "logical_path": "extracted/Map/basic_bush_02.mod",
+          "size": 173280,
+          "sha256": "9b8bf1260835dfa8057e5513c20b328791f8c318e20214bde40b7a1370d67314",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#85:basic_bush_01.mod",
+          "name": "basic_bush_01.mod",
+          "logical_path": "extracted/Map/basic_bush_01.mod",
+          "size": 173280,
+          "sha256": "49847bfe1364372b7b7095268c683207de4121668803cc78c68fa83c194dd2c6",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Map.pak#99:baboo_04.mod",
+          "name": "baboo_04.mod",
+          "logical_path": "extracted/Map/baboo_04.mod",
+          "size": 42044,
+          "sha256": "6cc18815cef558e7ea93e32fa943fdf071390fef6b9ad58176db69cfb0e6a69d",
+          "hash_ok": true
+        }
+      ],
+      "status": "partial",
+      "reason": "root hash is verified but recursive closure contains missing/ambiguous references; missing nodes are not imported or substituted"
+    },
+    "pak:monster.pak#3158:boss01.chx": {
+      "label": "boss01.chx",
+      "reachable_identity_count": 16,
+      "reference_edge_occurrences": 21,
+      "resolved_occurrences": 21,
+      "unresolved_or_ambiguous_occurrences": 0,
+      "identity_resolution_complete": true,
+      "root_hash_verified_against_manifest": true,
+      "extracted_file_hash_failures": [],
+      "missing_references_top": [],
+      "required_nodes": [
+        {
+          "identity": "pak:monster.pak#3143:boss_01.mod",
+          "name": "boss_01.mod",
+          "logical_path": "extracted/monster/boss_01.mod",
+          "size": 199275,
+          "sha256": "6de13b1571e9b8760ff7a99de40ba57f958c5ee41d0b4d6f87f01c42d5268ef2",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:monster.pak#3144:boss01_turn.anm",
+          "name": "boss01_turn.anm",
+          "logical_path": "extracted/monster/boss01_turn.anm",
+          "size": 88960,
+          "sha256": "341b3c5cad80595bf0add147f57412a0609361e8a979f94ec51c48d5a402596e",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:monster.pak#3145:boss01_summon.anm",
+          "name": "boss01_summon.anm",
+          "logical_path": "extracted/monster/boss01_summon.anm",
+          "size": 112480,
+          "sha256": "e7e2dc9b4ac969c532148d13d2fbdb9db84b482f7e6eb00423d50357c576268c",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:monster.pak#3146:boss01_step.anm",
+          "name": "boss01_step.anm",
+          "logical_path": "extracted/monster/boss01_step.anm",
+          "size": 65120,
+          "sha256": "4a3d4352004b9ea60853e818fa6cf80db3668903beed1a0fd94ede66b7b4d4dc",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:monster.pak#3147:boss01_stand.anm",
+          "name": "boss01_stand.anm",
+          "logical_path": "extracted/monster/boss01_stand.anm",
+          "size": 92880,
+          "sha256": "9a84ac3acc8937b99676f92be5dff79c0c46b9598c359be6a409943480088320",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:monster.pak#3148:boss01_regen.anm",
+          "name": "boss01_regen.anm",
+          "logical_path": "extracted/monster/boss01_regen.anm",
+          "size": 228960,
+          "sha256": "73827784a12b2d10b1a2c38b7c97d435a01d3d81be94ac30ae1394aed5c4268f",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:monster.pak#3149:boss01_move.anm",
+          "name": "boss01_move.anm",
+          "logical_path": "extracted/monster/boss01_move.anm",
+          "size": 52480,
+          "sha256": "d1b825a31211a28fd4f34ad2c7f18fb3c6d3309a4d2f827bb09e80a91cd0bcdb",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:monster.pak#3150:boss01_diestop.anm",
+          "name": "boss01_diestop.anm",
+          "logical_path": "extracted/monster/boss01_diestop.anm",
+          "size": 15944,
+          "sha256": "859fe519d61d27e7c2f33ac74803c31d348fa47073bb5f89430891863fbf735a",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:monster.pak#3151:boss01_die.anm",
+          "name": "boss01_die.anm",
+          "logical_path": "extracted/monster/boss01_die.anm",
+          "size": 404560,
+          "sha256": "2138869936760e6e8c09674f48aaeb01c6fc43480d5643a2ca11226cc235221f",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:monster.pak#3152:boss01_cry.anm",
+          "name": "boss01_cry.anm",
+          "logical_path": "extracted/monster/boss01_cry.anm",
+          "size": 367216,
+          "sha256": "307a165284871e94f4e476a62b693dee0f9077824cf65f77d1fcb0b5e66cc4f6",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:monster.pak#3153:boss01_attack05.anm",
+          "name": "boss01_attack05.anm",
+          "logical_path": "extracted/monster/boss01_attack05.anm",
+          "size": 140960,
+          "sha256": "b25970f2d6f8b9e7c18e9119024cab7d4f678b13aa0cffc4c2d6e9e400aa8e90",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:monster.pak#3154:boss01_attack04.anm",
+          "name": "boss01_attack04.anm",
+          "logical_path": "extracted/monster/boss01_attack04.anm",
+          "size": 229440,
+          "sha256": "e79db91ff5375be0c2cddbd9e0790e7f60d8867abad3d366f814837aff62ecde",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:monster.pak#3155:boss01_attack03.anm",
+          "name": "boss01_attack03.anm",
+          "logical_path": "extracted/monster/boss01_attack03.anm",
+          "size": 220640,
+          "sha256": "996899a57b3bd1cb54ba93d8be60fd921439c51e543f67d9e4d502d80a0a240f",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:monster.pak#3156:boss01_attack02.anm",
+          "name": "boss01_attack02.anm",
+          "logical_path": "extracted/monster/boss01_attack02.anm",
+          "size": 305280,
+          "sha256": "1cc076ffe55f3af64ade1f3f506c3e071f97a722348be30ca49cedde882169e4",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:monster.pak#3157:boss01_attack01.anm",
+          "name": "boss01_attack01.anm",
+          "logical_path": "extracted/monster/boss01_attack01.anm",
+          "size": 375120,
+          "sha256": "8891419160990a8c6de71e0da2ed1e6325eb7c1657998f3be8a6c0d0a78e4003",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:monster.pak#3158:boss01.chx",
+          "name": "boss01.chx",
+          "logical_path": "extracted/monster/boss01.chx",
+          "size": 458,
+          "sha256": "b8372f025f7abaab8c0c734500d4e716e6b08baa6dba8487f5b965b53e47a424",
+          "hash_ok": true
+        }
+      ],
+      "status": "verified",
+      "reason": "root hash and full recursive closure extracted"
+    },
+    "pak:Character.pak#676:m_donew.chx": {
+      "label": "m_donew.chx",
+      "reachable_identity_count": 5,
+      "reference_edge_occurrences": 4,
+      "resolved_occurrences": 4,
+      "unresolved_or_ambiguous_occurrences": 0,
+      "identity_resolution_complete": true,
+      "root_hash_verified_against_manifest": true,
+      "extracted_file_hash_failures": [],
+      "missing_references_top": [],
+      "required_nodes": [
+        {
+          "identity": "pak:Character.pak#1031:ef_broadsword001.mod",
+          "name": "ef_broadsword001.mod",
+          "logical_path": "extracted/Character/ef_broadsword001.mod",
+          "size": 7756,
+          "sha256": "698fc742415f30696bab85c9cd2532bafc40579575475acf8b39235dae97124e",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Character.pak#1032:ef_broadsword001.anm",
+          "name": "ef_broadsword001.anm",
+          "logical_path": "extracted/Character/ef_broadsword001.anm",
+          "size": 5296,
+          "sha256": "8fd12ef189018ede38764c501f8cdd610a5342b28fbaa1bb81f6ab84d2290c80",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Character.pak#675:m_donew.mod",
+          "name": "m_donew.mod",
+          "logical_path": "extracted/Character/m_donew.mod",
+          "size": 21264,
+          "sha256": "324400b6128b93e5b8b9785e982269ff31feba19ab6e8afa0ca3d816f088598c",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Character.pak#676:m_donew.chx",
+          "name": "m_donew.chx",
+          "logical_path": "extracted/Character/m_donew.chx",
+          "size": 154,
+          "sha256": "9c306ebbbc2a2e599b85c0350d02497feff7e22083089b3304f53c53f2f959e1",
+          "hash_ok": true
+        },
+        {
+          "identity": "pak:Character.pak#677:m_donew.anm",
+          "name": "m_donew.anm",
+          "logical_path": "extracted/Character/m_donew.anm",
+          "size": 195424,
+          "sha256": "a92ba6de2a9268afc7fb04c7293e1e8f4297656f853b1162e0a350cece45a906",
+          "hash_ok": true
+        }
+      ],
+      "status": "verified",
+      "reason": "root hash and full recursive closure extracted"
+    }
+  },
+  "global_summary": {
+    "source_manifest_sha256": "e4435753c20b1254298311b520b776c4a0448b19b808615a74240772e1ad335b",
+    "payload_records": 22783,
+    "source_records": {
+      "discovered": 1759,
+      "fully_resolved": 1521,
+      "no_references": 1,
+      "partially_unresolved": 237,
+      "with_syntax_issues": 166
+    },
+    "references": {
+      "discovered": 36053,
+      "resolved": 27715,
+      "missing": 8337,
+      "ambiguous": 0,
+      "unsupported": 1,
+      "by_section": {
+        "height_field": {
+          "discovered": 63,
+          "resolved": 63
+        },
+        "hfl_texture": {
+          "discovered": 6657,
+          "missing": 6657
+        },
+        "materials": {
+          "discovered": 108,
+          "resolved": 108
+        },
+        "mod": {
+          "discovered": 1652,
+          "missing": 17,
+          "resolved": 1635
+        },
+        "motions": {
+          "discovered": 22217,
+          "missing": 57,
+          "resolved": 22160
+        },
+        "object": {
+          "discovered": 3091,
+          "missing": 22,
+          "resolved": 3069
+        },
+        "static_model": {
+          "discovered": 72,
+          "resolved": 72
+        },
+        "stm_material": {
+          "discovered": 2082,
+          "missing": 1519,
+          "resolved": 562,
+          "unsupported": 1
+        },
+        "texture": {
+          "discovered": 111,
+          "missing": 65,
+          "resolved": 46
+        }
+      },
+      "by_resolution_scope": {
+        "cross_pak_unique": 9832,
+        "global_missing": 8337,
+        "same_pak_path": 17883,
+        "unsupported_texture_extension": 1
+      },
+      "null_named_motion_occurrences": 12194,
+      "null_named_motion_by_status": {
+        "resolved": 12194,
+        "missing": 0,
+        "ambiguous": 0,
+        "unsupported": 0
+      }
+    },
+    "identity_resolution_ratio": "27715/36053",
+    "maps": {
+      "status": "partial",
+      "level": "exact_direct_map_reference_identity",
+      "runtime_binding": "not_run",
+      "records": 72,
+      "explicit_na_height_fields": 9,
+      "source_syntax_issue_counts": {
+        "light_count_mismatch": 2
+      },
+      "direct_references": {
+        "discovered": 3226,
+        "missing": 22,
+        "resolved": 3204
+      },
+      "by_section": {
+        "static_model": {
+          "discovered": 72,
+          "resolved": 72
+        },
+        "height_field": {
+          "discovered": 63,
+          "resolved": 63
+        },
+        "object": {
+          "discovered": 3091,
+          "missing": 22,
+          "resolved": 3069
+        }
+      },
+      "by_target_extension": {
+        ".chr": {
+          "discovered": 2506,
+          "missing": 14,
+          "resolved": 2492
+        },
+        ".hfl": {
+          "discovered": 63,
+          "resolved": 63
+        },
+        ".mod": {
+          "discovered": 585,
+          "missing": 8,
+          "resolved": 577
+        },
+        ".stm": {
+          "discovered": 72,
+          "resolved": 72
+        }
+      }
+    },
+    "texture_closure": {
+      "status": "partial",
+      "level": "exact_direct_texture_identity_plus_separate_dds_candidate_observations",
+      "direct_references": {
+        "discovered": 111,
+        "missing": 65,
+        "resolved": 46
+      },
+      "by_extension": {
+        ".tga": {
+          "discovered": 71,
+          "missing": 65,
+          "resolved": 6
+        },
+        ".tif": {
+          "discovered": 40,
+          "resolved": 40
+        }
+      },
+      "by_slot": {
+        "0:b": {
+          "discovered": 108,
+          "missing": 65,
+          "resolved": 43
+        },
+        "3:a": {
+          "discovered": 3,
+          "resolved": 3
+        }
+      },
+      "dds_fallback": {
+        "candidate_resolved": 65,
+        "observations": 65,
+        "acceptance": "candidate_only_not_identity_resolution",
+        "runtime_binding": "not_run"
+      }
+    },
+    "global_unresolved_reference_count": 3245
+  },
+  "limitations": [
+    "identity closure is not original loader runtime binding",
+    "a resolved identity is never proof of animation/material slot interpretation"
+  ]
+}

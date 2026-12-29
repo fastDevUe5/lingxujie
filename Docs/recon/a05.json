@@ -1,0 +1,136 @@
+{
+  "task_id": "A05",
+  "status": "verified",
+  "status_basis": "Direct static evidence for p_tigerbaby_07.anm (header first=0xFFFFFFFF, last=74, ticks=160, speed=30, object_num=45, key_step=1). Located consumers: (a) Executive FUN_63016480 performs unsigned upper clamps only (time <= slotDesc[1], then time clamped to animObj[0xc] = 74); it never reads animObj+8 (header first); (b) the three Geometry samplers clamp against the FRAME FIELD OF THE KEY ARRAYS (record+4), first record 0 and last record 74 for this file; (c) BST search compares uint keys (frame fields 0..74) and cannot see header first; (d) no code in the located animation path compares any value with 0xFFFFFFFF, and no wrap/loop exists. Structural check confirms records actually span 0..74 (pos distinct 75 0..74, rot distinct 75 0..74, scale none). Therefore header first=0xFFFFFFFF does not collapse or underflow the sampling domain, and 'looks like -1' is NOT used as evidence. What cannot be proven: whether any non-located consumer (outside the located animation functions / outside these DLLs' decompiled set) reads header first; that is stated as a limit, not as support.",
+  "scope": {
+    "target_file": "C:\\Users\\tk\\Desktop\\moxiang-study\\extracted\\Pet\\p_tigerbaby_07.anm",
+    "header": {
+      "version": 1,
+      "ticks": 160,
+      "first": "0xFFFFFFFF",
+      "last": 74,
+      "speed": 30,
+      "object_num": 45,
+      "key_step": 1
+    },
+    "claims": [
+      {
+        "claim": "No sentinel special-case for 0xFFFFFFFF exists in the located consumers (Executive FUN_63016480, Geometry samplers, BST).",
+        "status": "verified"
+      },
+      {
+        "claim": "Header first_frame is stored at animObj+8 but never read by the located consumers; clamping uses key-array endpoints and last_frame.",
+        "status": "verified"
+      },
+      {
+        "claim": "Unsigned boundary behaviour: Executive clamps time to <= slot cap and to <= last_frame (74); samplers clamp to >= first key frame (0) and <= last key frame (74). Equality at 74 is clamped/kept to 74, not wrapped.",
+        "status": "verified"
+      },
+      {
+        "claim": "No truncation of key array, no loop/wrap in located code; any truncation must come from elsewhere (not located).",
+        "status": "verified"
+      },
+      {
+        "claim": "Sampling t=0 or t in [0,74] produces the key value / interpolation within keys 0..74; exact key hit returns that key directly; duplicate frame 0 keys resolve via BST tie rule (verified structure of the rule, not dynamic).",
+        "status": "verified"
+      },
+      {
+        "claim": "Header first=0xFFFFFFFF would be interpreted by some consumer as -1 / 'uninitialized' sentinel; or causes underflow.",
+        "status": "hypothesis_only"
+      }
+    ]
+  },
+  "dlls": [
+    {
+      "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DGeometryForMuk.dll",
+      "sha256": "8D97819B1A5380EE40C534E9EA4C859576DBEE65F82943A249B5E6A78A10579F",
+      "image_base": "0x63000000"
+    },
+    {
+      "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DRendererForMuk.dll",
+      "sha256": "75D65E76F5A21B0C06E3BCB485927E5C88C8CD75D5C64FBF1EF78B43EC91FF70",
+      "image_base": "0x64000000"
+    },
+    {
+      "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DExecutiveForMuk.dll",
+      "sha256": "520B3752E744199E2C206C144A364B49547F6AA52D2D7960104EA0C5AAE22439",
+      "image_base": "0x65000000"
+    }
+  ],
+  "conclusion": "For p_tigerbaby_07.anm the 0xFFFFFFFF first_frame header value is inert at the located consumers. Executive FUN_63016480 is a pure upper clamp: unsigned CMP ESI,EAX / JBE keep (time <= [slotDesc+4]) else time=cap; then loads animObj from the slot array and CMP EDI,EDX / JC keep else time=EDX where EDX=animObj[0xc]=last_frame(74). It never touches animObj[8] (first). Geometry samplers each read firstKeyFrame=*(u32*)(array[0]+4)=0 and lastKeyFrame=*(u32*)(array[count-1]+4)=74, clamp unsigned (t<0 -> 0; t>74 -> 74), then bracket with the BST over keys 0..74 and interpolate. No code compares against 0xFFFFFFFF in the animation path; the 0xffffffff occurrences there are SEH local_4 initialisers (630136a0, 63013f10, 63014050) or an unrelated slot-chain marker at slotEntry+200 in 63016310. So: no 'looks like -1' special handling; header first simply has no located reader; there is no wrap and no underflow; time beyond 74 clamps to 74 (hold last key), time below 0 clamps to 0 in samplers. Structural facts consistent: pos records 1064 distinct frames 0..74, rot 2432 distinct 0..74, scale 0 records; all header last=74 endpoints present.",
+  "evidence": [
+    {
+      "dll": "SS3DExecutiveForMuk.dll",
+      "function_va": "0x63016480",
+      "rva": "0x-1fe9b80",
+      "name": "FUN_63016480",
+      "role": "Executive per-slot clamp with unsigned compares. Reads animObj+0xc (last_frame=74) for the second clamp; no read of animObj+8 (first_frame); no comparison against 0xFFFFFFFF; no loop.",
+      "decompiled_excerpt": "630164be  MOV ESI,dword ptr [ESP + 0x214]        ; time/frame index\n630164c6  MOV EDI,dword ptr [ESP + 0x54]         ; slot descriptor\n630164ca  MOV EAX,dword ptr [EDI + 0x4]\n630164d1  CMP ESI,EAX\n630164d3  JBE 0x630164de                          ; unsigned: time <= cap -> keep\n630164d5  MOV dword ptr [ESP + 0x218],EAX         ; else time = cap\n630164dc  MOV ESI,EAX\n630164de  TEST EAX,EAX\n630164e0  JZ 0x630164fa\n630164e2  MOV ECX,dword ptr [EDI + 0x8]\n630164e5  MOV ECX,dword ptr [ECX + ESI*0x4]\n630164e8  TEST ECX,ECX\n630164ea  JZ 0x630164fa\n630164ec  MOV EDX,dword ptr [ECX + 0xc]          ; animObj + 0xc = header last_frame\n630164ef  MOV EDI,dword ptr [ESP + 0x214]\n630164f6  CMP EDI,EDX\n630164f8  JC 0x63016503                           ; unsigned: time < last -> keep\n630164fa  MOV dword ptr [ESP + 0x214],EDX         ; else time = last_frame\n63016501  MOV EDI,EDX\n63016503  ...\n6301650f  MOV dword ptr [EAX],EDI                 ; out+0x00 = clamped time\n63016511  MOV dword ptr [EAX + 0x4],ESI           ; out+0x04 = slot index\n63016514  MOV dword ptr [EAX + 0x14],ECX          ; out+0x14 = animObj\n"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x63013a80",
+      "rva": "0x13a80",
+      "name": "FUN_63013a80",
+      "role": "Pos sampler: clamps t to [*(u32*)(*(block+0x9c)+4), *(u32*)(*(block+0x9c)-0x10+count*0x14)] = [record0.frame, recordN-1.frame] = [0,74] for this file; unsigned compares; bracket+lerp.",
+      "decompiled_excerpt": "  if (*(int *)((int)this + 8) != 0) {\n    uVar1 = *(uint *)(*(int *)((int)this + 0x9c) + 4);\n    uVar3 = param_3;\n    if (param_3 < uVar1) {\n      uVar3 = uVar1;\n    }\n    uVar1 = *(uint *)(*(int *)((int)this + 0x9c) + -0x10 + *(int *)((int)this + 8) * 0x14);\n    if (uVar1 < uVar3) {\n      uVar3 = uVar1;\n    }\n    FUN_630060d0((void *)((int)this + 0xbc),&param_3,&local_18,uVar3);\n    if (param_3 != 0) {\n      iVar4 = uVar3 - *(int *)(param_3 + 4);\n      local_14 = (float)iVar4;\n      if (iVar4 < 0) {\n        local_14 = local_14 + _DAT_630284b8;\n      }\n      iVar4 = *(int *)(local_18 + 4) - *(int *)(param_3 + 4);\n      local_10 = (float)iVar4;\n      if (iVar4 < 0) {\n        local_10 = local_10 + _DAT_630284b8;\n      }\n      local_10 = local_14 / local_10;\n      _VECTOR3_SUB_VECTOR3_12(local_c,local_18 + 8,param_3 + 8);\n      _VECTOR3_MUL_FLOAT_12(local_c,local_c,local_10);\n      _VECTOR3_ADD_VECTOR3_12(local_c,param_3 + 8,local_c);\n      _TranslateMatrix_8(param_1,local_c);\n      return 1;\n    }\n    _TranslateMatrix_8(param_1,local_18 + 8);\n    uVar2 = 1;\n  }\n  return uVar2;"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x630140d0",
+      "rva": "0x140d0",
+      "name": "FUN_630140d0",
+      "role": "Rot sampler: (block+0x98) array, last at -0x14+count*0x18; clamp [0,74]; slerp.",
+      "decompiled_excerpt": "  if (*(int *)((int)this + 4) != 0) {\n    uVar1 = *(uint *)(*(int *)((int)this + 0x98) + 4);\n    uVar3 = param_3;\n    if (param_3 < uVar1) {\n      uVar3 = uVar1;\n    }\n    uVar1 = *(uint *)(*(int *)((int)this + 0x98) + -0x14 + *(int *)((int)this + 4) * 0x18);\n    if (uVar1 < uVar3) {\n      uVar3 = uVar1;\n    }\n    FUN_630060d0((void *)((int)this + 0xac),&local_1c,&param_3,uVar3);\n    if (local_1c != 0) {\n      iVar4 = uVar3 - *(int *)(local_1c + 4);\n      local_18 = (float)iVar4;\n      if (iVar4 < 0) {\n        local_18 = local_18 + _DAT_630284b8;\n      }\n      iVar4 = *(int *)(param_3 + 4) - *(int *)(local_1c + 4);\n      local_14 = (float)iVar4;\n      if (iVar4 < 0) {\n        local_14 = local_14 + _DAT_630284b8;\n      }\n      local_14 = local_18 / local_14;\n      _QuaternionSlerp_16(&local_10,local_1c + 8,param_3 + 8,local_14);\n      _MatrixFromQuaternion_8(param_1,&local_10);\n      return 1;\n    }\n    _MatrixFromQuaternion_8(param_1,param_3 + 8);\n    uVar2 = 1;\n  }\n  return uVar2;"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x63013ba0",
+      "rva": "0x13ba0",
+      "name": "FUN_63013ba0",
+      "role": "Scale sampler: (block+0xa0) array, last at -0x20+count*0x24; count=animObj+0xc=0 for this file so returns 0 (no scale channel).",
+      "decompiled_excerpt": "  if (*(int *)((int)this + 0xc) != 0) {\n    uVar1 = *(uint *)(*(int *)((int)this + 0xa0) + 4);\n    uVar3 = param_3;\n    if (param_3 < uVar1) {\n      uVar3 = uVar1;\n    }\n    uVar1 = *(uint *)(*(int *)((int)this + 0xa0) + -0x20 + *(int *)((int)this + 0xc) * 0x24);\n    if (uVar1 < uVar3) {\n      uVar3 = uVar1;\n    }\n    FUN_630060d0((void *)((int)this + 0xcc),&param_3,&local_18,uVar3);\n    if (param_3 != 0) {\n      ...\n      _VECTOR3_SUB_VECTOR3_12(local_c,local_18 + 8,param_3 + 8);\n      _VECTOR3_MUL_FLOAT_12(local_c,local_c,local_10);\n      _VECTOR3_ADD_VECTOR3_12(local_c,param_3 + 8,local_c);\n      _SetScaleMatrix_8(param_1,local_c);\n      return 1;\n    }\n    _SetScaleMatrix_8(param_1,local_18 + 8);\n    uVar2 = 1;\n  }\n  return uVar2;"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x63013770",
+      "rva": "0x13770",
+      "name": "FUN_63013770",
+      "role": "Loader stores header+8 (first_frame) into animObj+8 and header+0xc (last_frame) into animObj+0xc. Only store site; header first is never normalized/sanitised while loading.",
+      "decompiled_excerpt": "  pCStack_cc = (LPCSTR)0xa0;\n  puStack_d0 = &uStack_ac;\n  (**(code **)(*DAT_6302f0cc + 0x4c))(DAT_6302f0cc,iVar1);\n  *(undefined4 *)((int)this + 4) = unaff_ESI;\n  *(undefined4 *)((int)this + 0x10) = uStack_ac;\n  *(undefined4 *)((int)this + 8) = unaff_EBP;\n  *(undefined4 *)((int)this + 0xc) = unaff_EBX;\n  *(undefined4 *)((int)this + 0x18) = uStack_a4;\n  *(uint *)((int)this + 0x14) = uStack_a8;\n  lstrcpyA((LPSTR)((int)this + 0x20),param_1);\n  ...\n      (**(code **)(*DAT_6302f0cc + 0x4c))(DAT_6302f0cc,iVar1,&pCStack_c4,4);\n      this_00 = (void *)FUN_630136a0((int)this);\n      (**(code **)(*DAT_6302f0cc + 0x4c))(DAT_6302f0cc,iVar1,&puStack_d0,4);\n      FUN_63014260(this_00,iVar1);\n      *(undefined4 *)((int)this_00 + 0xa8) = *(undefined4 *)((int)this + 0x18);"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x63006060",
+      "rva": "0x6060",
+      "name": "FUN_63006060",
+      "role": "BST insert uses the record frame field as unsigned key; equality goes left. Not affected by header first.",
+      "decompiled_excerpt": "  if (*(uint *)((int)this + 4) <= *(uint *)((int)this + 0xc)) {\n    return 0;\n  }\n  puVar3 = (uint *)(*(uint *)((int)this + 0xc) * 0x10 + *(int *)((int)this + 8));\n  puVar3[1] = 0;\n  puVar3[2] = 0;\n  *(int *)((int)this + 0xc) = *(int *)((int)this + 0xc) + 1;\n  *puVar3 = param_1;\n  puVar3[3] = param_2;\n  puVar2 = *(uint **)this;\n  if (puVar2 == (uint *)0x0) {\n    *(uint **)this = puVar3;\n    return 1;\n  }\n  do {\n    if (*puVar2 < param_1) {\n      puVar1 = (uint *)puVar2[2];\n      if ((uint *)puVar2[2] == (uint *)0x0) {\n        puVar2[2] = (uint)puVar3;\n        return 1;\n      }\n    }\n    else {\n      puVar1 = (uint *)puVar2[1];\n      if ((uint *)puVar2[1] == (uint *)0x0) {\n        puVar2[1] = (uint)puVar3;\n        return 1;\n      }\n    }\n    puVar2 = puVar1;\n  } while( true );"
+    },
+    {
+      "dll": "SS3DGeometryForMuk.dll",
+      "function_va": "0x630060d0",
+      "rva": "0x60d0",
+      "name": "FUN_630060d0",
+      "role": "BST bracket search compares the query to record frame fields (0..74), never to header first. Exact hit returns the record; out-of-range would return neighbor/0xffffffff but samplers pre-clamped t into [0,74], so 0xffffffff return is unreachable for this file with clamp applied.",
+      "decompiled_excerpt": "  puVar3 = *(uint **)this;\n  *param_2 = 0;\n  *param_1 = 0;\n  uVar1 = *puVar3;\n  puVar4 = (uint *)0x0;\n  do {\n    puVar2 = puVar3;\n    if (param_3 == uVar1) {\n      *param_2 = puVar2[3];\n      return 0;\n    }\n    if (param_3 < uVar1) {\n      puVar3 = (uint *)puVar2[1];\n      if (puVar3 == (uint *)0x0) {\n        puVar4 = *(uint **)this;\nLAB_630060fb:\n        if (puVar4 == (uint *)0x0) {\n          *param_2 = puVar2[3];\n          return 0xffffffff;\n        }\n        puVar3 = puVar2;\n        if (*puVar2 < *puVar4) {\n          puVar3 = puVar4;\n          puVar4 = puVar2;\n        }\n        *param_2 = puVar3[3];\n        *param_1 = puVar4[3];\n        return 1;\n      }\n    }\n    else if ((param_3 <= uVar1) || (puVar3 = (uint *)puVar2[2], puVar3 == (uint *)0x0))\n    goto LAB_630060fb;\n    uVar1 = *puVar3;\n    puVar4 = puVar2;\n  } while( true );"
+    }
+  ],
+  "consumer_semantics": {
+    "effective_sampling_domain": "pos/rot: [0,74] (key-array endpoints; header last=74 matches). scale: channel absent (count 0).",
+    "header_first": "stored animObj+8, no located reader. Not part of any clamp/comparison/BST key.",
+    "header_last": "animObj+0xc; used by Executive clamp and by loader only; samplers use key-array endpoint instead (equal 74 here).",
+    "time_beyond_last": "Executive: t > 74 -> 74; t == 74 kept (JC only when t < 74; t>=74 sets t=74). Samplers: t > 74 -> 74 → last key held. No wrap, no error return.",
+    "time_before_first": "samplers: t < 0 (unsigned) impossible; for key array first=0 nothing to clamp. (For a file with header/first key 1 the sampler clamps to 1.) Executive has no lower clamp.",
+    "exact_hit_duplicates": "keys 0..74; frame-0 record duplicates exist (75 distinct frames over 1064/2432 records). BST tie rule 'equal goes left' fixes which duplicate is returned on the exact-hit branch; both share frame 0 so the time progress is unchanged (would need dynamic or single-case trace to pin the exact record).",
+    "loop": "none in located code; playback loop must be scheduled outside located functions."
+  },
+  "limits": [
+    "Static only; no client/server run performed.",
+    "Scope of the negative search: decompiled functions of the three DLLs (SS3DGeometryForMuk, SS3DRendererForMuk, SS3DExecutiveForMuk) and specifically the located animation functions; a consumer of header first outside this set (e.g. higher-level state machines, other DLLs' modules) cannot be excluded.",
+    "The time argument origin ([ESP+0x214]) and the virtual call at 0x63009b20 were not traced; unit of time (frame vs tick) is not proven here.",
+    "Duplicate-key choice on exact hit and the timing impact were not executed; stated structurally (insertion order and tie rule verified in code).",
+    "The 0xffffffff occurrence scan is textual over Ghidra C decompilation plus disasm; not an exhaustive data-flow proof across all threads/modules."
+  ],
+  "next_step": "If a stronger guarantee about header first is needed, trace callers of the animObj constructor/loader (FUN_630136a0 / FUN_63013770) and grep the remaining non-located modules for reads of animObj+8; or a one-off runtime watch (needs owner approval, not performed). Otherwise note in the replica spec: ignore header first for sampling, use key-array frame fields, clamp to last, hold last frame when time exceeds; no sentinel treatment needed."
+}

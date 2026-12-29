@@ -1,0 +1,201 @@
+{
+  "task_id": "A12",
+  "status": "verified",
+  "scope": "Static (no-window Ghidra 12.2 headless) verification in SoundLib.dll and SS3DAudio_muk.dll of what the client code itself does with loop flags, 3D distances, volume and stream/sample start; plus what can and cannot be proven about SoundList/BEFF/UI/action-event binding and event IDs. Verified = directly visible in decompiled code/disassembly. Runtime timing, event-ID-to-sound binding and anything requiring execution are marked hypothesis_only or blocked.",
+  "subtasks": [
+    {
+      "id": "A12-loop-volume-distance",
+      "status": "verified",
+      "summary": "SoundLib.dll (Miles/SS3D wrapper) statically handles loop flag, volume clamp and 3D min/max distance fields and passes them to mss32 AIL_* imports."
+    },
+    {
+      "id": "A12-event-id-binding",
+      "status": "blocked",
+      "summary": "No direct static chain from BEFF #SOUNDNUM / SoundList SNDIDX / UI scripts to SoundLib.dll calls was located. SS3DAudio_muk.dll contains no SoundList/BEFF string tokens and the SoundLib.dll name token appears only inside SoundLib.dll itself. Its CoAudio::Play/Stop/CreateSoundObject bodies are MSVC SEH frames whose real bodies are reached through a hidden exception thunk table and were not recovered."
+    },
+    {
+      "id": "A12-event-timing",
+      "status": "hypothesis_only",
+      "summary": "Exact play timing, A/V sync, per-event coalescing and fade behavior require runtime and were not run; nothing about them is claimed."
+    }
+  ],
+  "dlls": [
+    {
+      "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SoundLib.dll",
+      "sha256": "067770704c83d27fe71a555b365da4c38989887db04a131deb78cc4002009555",
+      "image_base": "0x10000000",
+      "role": "Miles-based sound library; all verified loop/volume/distance evidence"
+    },
+    {
+      "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\SS3DAudio_muk.dll",
+      "sha256": "e8bb93f99a4f4c1adf8c918c2ec41777caa6a4944f93a93ab4d582fd853cf927",
+      "image_base": "0x66000000",
+      "role": "3DSound Engine Component COM wrapper (I4DyuchiAudio / CoAudio); exports DllCreateInstance/DllRegisterServer, virtual methods Initialize/CreateSoundObject/Play/Stop; bodies partly SEH-obscured"
+    },
+    {
+      "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\client\\Sound\\Miles\\mss32.dll",
+      "sha256": "7855b8fbae917cb8449f2d4361ab61b5ecec4df0a11130d797cb0aa99b4260ea",
+      "image_base": "0x21100000",
+      "role": "Miles Sound System import provider (34 imports from SoundLib.dll including AIL loop/start/volume/distance); not decompiled itself"
+    }
+  ],
+  "conclusion": "Verified part: SoundLib.dll implements the playback parameter handling in its own layer. +0x68 holds BGM volume (constructor default 0x3f000000 = 0.5f); SetBGMVolume (FUN_10002400) accepts 0..1 and calls AIL_set_stream_volume_pan(stream, vol, 0x3f000000). PlayBGM (FUN_10002270) opens the stream, sets AIL_set_stream_loop_count(stream, 0) which is infinite loop (always), sets volume via virtual +0x1c and starts it with AIL_start_stream; returns 0 on success, 7 after AIL_last_error on open failure. 3D sample play (FUN_100039e0) stores loopFlag at +0x2c and calls AIL_set_3D_sample_loop_count(handle, loopFlag!=0 ? 0 : 1): nonzero = infinite, zero = play once; then AIL_start_3D_sample(handle). 3D distances: FUN_10003b70 stores max at +0x24, min at +0x28 (range check 0 <= min <= max) and calls AIL_set_3D_sample_distances(handle, max, min). 3D volume: FUN_10003d60 requires 0 <= v <= 1, stores +0x10, calls AIL_set_3D_sample_volume(handle, v). Blocked part: no static call chain from BEFF #SOUNDNUM / SoundList SNDIDX / UI or action scripts into these SoundLib virtuals was located; SS3DAudio_muk.dll's CoAudio::Play/Stop/CreateSoundObject are SEH-garbled in decompilation, so event-ID dispatch and trigger ordering are not statically proven. Exact per-event timing remains hypothesis_only (needs runtime). Study-area facts (not re-run here): SoundList.bin 1675 SNDIDX rows, 5844 #SOUNDNUM references over 399 IDs, 267 missing source files, 490 resolved (476 wav/14 mp3).",
+  "evidence": [
+    {
+      "dll": "SoundLib.dll",
+      "function_va": "0x100011c0",
+      "rva": "0x11c0",
+      "name": "FUN_100011c0",
+      "role": "SoundLib constructor: sets vtable 0x1001f3d0, zeroes fields, default BGM volume +0x68 = 0.5f, publishes singleton _DAT_10025fc0",
+      "decompiled_excerpt": "FUN_10001340(param_1); *local_c = &PTR_FUN_1001f3d0; local_c[0x17] = 0; local_c[0x18] = 0; local_c[0x19] = 0; local_c[0x1a] = 0x3f000000; local_c[0x1b] = 0; local_c[0x1c] = 0; ... _DAT_10025fc0 = local_c;"
+    },
+    {
+      "dll": "SoundLib.dll",
+      "function_va": "0x10004480",
+      "rva": "0x4480",
+      "name": "CreateSoundLib",
+      "role": "exported factory: operator_new(0xb4) + FUN_100011c0 ctor; vtable is 0x1001f3d0",
+      "decompiled_excerpt": "exported CreateSoundLib; vtable slot list confirmed by dumping 0x1001f3d0: +0x14=0x10002270 (PlayBGM), +0x18=0x100023a0 (StopBGM), +0x1c=0x10002400 (SetBGMVolume), +0x50=0x100012e0 (deleting dtor)."
+    },
+    {
+      "dll": "SoundLib.dll",
+      "function_va": "0x10002270",
+      "rva": "0x2270",
+      "name": "FUN_10002270",
+      "role": "PlayBGM(this, char* path): open stream on digital driver [this+0x60], stream handle in [this+0x64]; loop count 0 (infinite); set volume [this+0x68] via virtual +0x1c; start stream",
+      "decompiled_excerpt": "raw disasm 10002314..10002376: [this+0x64] = EAX; if ([this+0x64]==0) call [0x1001f244]=AIL_last_error, return 7; push 0; push [this+0x64]; call [0x1001f220]=AIL_set_stream_loop_count(stream,0); virtual [vtable+0x1c](this, [this+0x68]); push [this+0x64]; call [0x1001f224]=AIL_start_stream; return 0."
+    },
+    {
+      "dll": "SoundLib.dll",
+      "function_va": "0x10002400",
+      "rva": "0x2400",
+      "name": "FUN_10002400",
+      "role": "SetBGMVolume(this, float v): accepts v in [DAT_1001f604, DAT_1001f848] (0..1); stores +0x68; AIL_set_stream_volume_pan(stream, v, 0x3f000000); debug string on out-of-range",
+      "decompiled_excerpt": "if ((param_2 <= _DAT_1001f848) && (_DAT_1001f604 <= param_2)) { if (*(int *)(param_1 + 100) == 0) { *(float *)(param_1 + 0x68) = param_2; } *(float *)(param_1 + 0x68) = param_2; _AIL_set_stream_volume_pan_12(*(undefined4 *)(param_1 + 100), param_2, 0x3f000000); } OutputDebugStringA(\"CMilesSoundLib::SetBGMVolume() over hit the max volume.\\n\");"
+    },
+    {
+      "dll": "SoundLib.dll",
+      "function_va": "0x100023a0",
+      "rva": "0x23a0",
+      "name": "FUN_100023a0",
+      "role": "StopBGM: AIL_close_stream on [this+0x64]",
+      "decompiled_excerpt": "vtable +0x18 -> 0x100023a0; decompiled body calls AIL_close_stream(*(undefined4 *)(param_1 + 0x64))."
+    },
+    {
+      "dll": "SoundLib.dll",
+      "function_va": "0x100039e0",
+      "rva": "0x39e0",
+      "name": "FUN_100039e0",
+      "role": "Play3D(this, int loopFlag): applies [this+0x28]/[this+0x24] distances and [this+0x10] volume via virtuals, stores loopFlag at +0x2c, sets mss32 3D loop count 0 if loopFlag!=0 else 1, starts 3D sample",
+      "decompiled_excerpt": "10003a98 MOV dword ptr [EAX + 0x2c],ECX ; 10003a9e CMP dword ptr [EAX + 0x2c],0x0 ; 10003aaf CALL dword ptr [0x1001f1f0] (=_AIL_set_3D_sample_loop_count@8) ; 10003ac9 CALL dword ptr [0x1001f1f0] ; 10003adb MOV ECX,dword ptr [EAX + 0x18] ; 10003adf CALL dword ptr [0x1001f1f4] (=_AIL_start_3D_sample@4)"
+    },
+    {
+      "dll": "SoundLib.dll",
+      "function_va": "0x10003b70",
+      "rva": "0x3b70",
+      "name": "FUN_10003b70",
+      "role": "SetDistances(this, float max=param_2, float min=param_3): range check 0 <= min <= max; stores max at +0x24 and min at +0x28; AIL_set_3D_sample_distances(handle, max, min)",
+      "decompiled_excerpt": "if ((_DAT_1001f9a0 <= param_3) && (param_3 <= param_2)) { if (*(int *)(param_1 + 0x18) == 0) { *(float *)(param_1 + 0x24) = param_2; *(float *)(param_1 + 0x28) = param_3; } _AIL_set_3D_sample_distances_12(*(undefined4 *)(param_1 + 0x18), param_2, param_3); }"
+    },
+    {
+      "dll": "SoundLib.dll",
+      "function_va": "0x10003d60",
+      "rva": "0x3d60",
+      "name": "FUN_10003d60",
+      "role": "SetVolume(this, float v): rejects v<DAT_1001f9a0 or v>DAT_1001f848 (0..1); stores +0x10; AIL_set_3D_sample_volume(handle, v)",
+      "decompiled_excerpt": "if (param_2 < _DAT_1001f9a0) { ... } if (_DAT_1001f848 < param_2) { ... } *(float *)(param_1 + 0x10) = param_2; ... _AIL_set_3D_sample_volume_8(*(undefined4 *)(param_1 + 0x18), *(undefined4 *)(param_1 + 0x10));"
+    },
+    {
+      "dll": "SoundLib.dll",
+      "function_va": "0x10003ec0",
+      "rva": "0x3ec0",
+      "name": "FUN_10003ec0",
+      "role": "3D sample load path: calls AIL_set_3D_sample_file at 0x10003f26",
+      "decompiled_excerpt": "importrefs: 1001f1dc REF 10003f26 COMPUTED_CALL in FUN_10003ec0 (_AIL_set_3D_sample_file@8); 1001f1e0 REF 10003dc2 COMPUTED_CALL in FUN_10003d60."
+    },
+    {
+      "dll": "SS3DAudio_muk.dll",
+      "function_va": "0x66001650",
+      "rva": "0x1650",
+      "name": "DllCreateInstance",
+      "role": "exported COM instance factory: operator_new(0x28) -> FUN_660010a0, calls virtual [*obj+4](obj), returns HRESULT 0 (or 0x8007000e on failure)",
+      "decompiled_excerpt": "puVar1 = operator_new(0x28); ... piVar2 = FUN_660010a0(puVar1); if (piVar2 != (int *)0x0) { (**(code **)(*piVar2 + 4))(piVar2); *unaff_retaddr = piVar2; return 0; } return 0x8007000e;"
+    },
+    {
+      "dll": "SS3DAudio_muk.dll",
+      "function_va": "0x66002180",
+      "rva": "0x2180",
+      "name": "CoAudio::CreateSoundObject",
+      "role": "virtual wrapper over a hidden SEH thunk table (FUN_66003151 [0x1a]); body not recoverable with Ghidra default analysis -> blocked for event-ID chain",
+      "decompiled_excerpt": "pDVar1 = FUN_66003151(); (*(code *)pDVar1[0x1a])(uVar2, iVar3); ... WARNING: SEH frame (ExceptionList setup, local_11c etc.)"
+    },
+    {
+      "dll": "SS3DAudio_muk.dll",
+      "function_va": "0x66002300",
+      "rva": "0x2300",
+      "name": "CoAudio::Play",
+      "role": "garbled: body decompiled as RtlUnwind (MSVC SEH exception registration) -> cannot prove which SoundLib/event call it makes",
+      "decompiled_excerpt": "int CoAudio::Play(void *param_1, ulong param_2) { RtlUnwind(*(PVOID *)(unaff_EBP + 8), unaff_retaddr, param_1, (PVOID)param_2); return extraout_EAX; }"
+    },
+    {
+      "dll": "SS3DAudio_muk.dll",
+      "function_va": "0x66002320",
+      "rva": "0x2320",
+      "name": "CoAudio::Stop",
+      "role": "garbled body (SEH) -> cannot prove stop semantics statically",
+      "decompiled_excerpt": "int CoAudio::Stop(void *param_1) { ... if (!in_ZF) { *in_stack_00000010 = in_stack_00000008; in_EAX = 3; } return in_EAX; }"
+    },
+    {
+      "dll": "SS3DAudio_muk.dll",
+      "function_va": "0x66002273",
+      "rva": "0x2273",
+      "name": "FUN_66002273",
+      "role": "range/interval lookup over array (this+0x10 entries, stride 0x14) by comparing entry+4 < key <= entry+8; role inferred as sound-id range lookup, not proven as SoundList",
+      "decompiled_excerpt": "if (((*(int *)(iVar1 + 4 + uVar3 * 0x14) < param_3) && (param_3 <= *(int *)(iVar1 + uVar3 * 0x14 + 8))) || (uVar3 == 0xffffffff)) { ... return iVar1 + uVar3 * 0x14; }"
+    }
+  ],
+  "consumer_semantics": {
+    "soundlib_layout": {
+      "object_size": "0xb4 bytes (operator_new in CreateSoundLib)",
+      "vtable": "+0x00 = 0x1001f3d0",
+      "position_3d": "+0x04/+0x08/+0x0c",
+      "volume_3d": "+0x10 (float)",
+      "sample_handle": "+0x18",
+      "distances": "+0x24 max_distance, +0x28 min_distance (stored by FUN_10003b70)",
+      "loop_flag": "+0x2c (stored by FUN_100039e0)",
+      "digital_driver": "+0x60",
+      "stream_handle": "+0x64",
+      "bgm_volume": "+0x68 (default 0x3f000000 = 0.5f)",
+      "singleton": "_DAT_10025fc0"
+    },
+    "loop_semantics": {
+      "3d_sample": "FUN_100039e0: loopFlag (param_2) != 0 -> AIL_set_3D_sample_loop_count(handle, 0) = infinite; loopFlag == 0 -> loop count 1 = once; then AIL_start_3D_sample(handle).",
+      "bgm_stream": "FUN_10002270: AIL_set_stream_loop_count(stream, 0) always infinite, no once-mode path in PlayBGM."
+    },
+    "volume_semantics": {
+      "bgm": "vtable +0x1c FUN_10002400: valid range [DAT_1001f604(0.0), DAT_1001f848(1.0)]; stores +0x68 and AIL_set_stream_volume_pan(stream, v, 0x3f000000); out-of-range value is not stored but the debug string is still emitted.",
+      "3d": "FUN_10003d60: v < 0.0 or v > 1.0 triggers int3/assert path (swi(3)); otherwise stores +0x10 and calls AIL_set_3D_sample_volume(handle, v)."
+    },
+    "distance_semantics": "FUN_10003b70(this, max, min): requires 0 <= min <= max; stores max at +0x24, min at +0x28; passes (handle, max, min) to AIL_set_3D_sample_distances (Miles signature max_distance, min_distance).",
+    "event_id_and_soundlist": {
+      "verified": "Nothing in the client code statically links BEFF #SOUNDNUM / SoundList SNDIDX to SoundLib calls in this pass. module-surface.json target_token_modules for SoundList/.beff/BEFF/BEFL is empty for all 11 game engine modules; only SoundLib.dll contains the token 'SoundLib.dll' and it is not referenced by name from SS3DAudio_muk.dll. SS3DAudio_muk.dll strings are DirectSound/DirectMusic GUIDs and 'DLL 3DSound Engine Component - by yuchi'; it imports mss32 indirectly through SoundLib only per study surface.",
+      "blocked": "CoAudio::Play/Stop/CreateSoundObject bodies are SEH frames; real bodies live behind hidden thunk tables, so the calls they make (and hence any event-ID-to-SoundLib path) cannot be quoted. SoundList.bin decoding (1675 SNDIDX rows; 5844 #SOUNDNUM references over 399 unique IDs; named 757; null placeholder 918; missing 267; resolved 488 by path + 2 by basename) is a study-area fact from Reports/audio-event-map.json, not re-run here.",
+      "hypothesis_only": "That SS3DAudio_muk.dll routes through SoundLib.dll (and therefore that SoundList loop/min_distance/max_distance/volume columns reach FUN_100039e0/FUN_10003b70/FUN_10003d60/FUN_10002400) is inferred from module roles and the shared settings layout, not from a recovered call site."
+    },
+    "timing": "Exact event timing (when a BEFF #SOUNDNUM fires relative to animation/UI frames), mixing and A/V sync are not statically derivable here -> hypothesis_only; would require runtime or full recovery of the SEH-obscured bodies."
+  },
+  "limits": [
+    "Client was not run, no network, no GUI; everything is static analysis in headless Ghidra 12.2 plus the existing study reports.",
+    "SS3DAudio_muk.dll decompilation of CoAudio::Initialize/CreateSoundObject/Play/Stop is SEH-garbled; only structure (export table, vtables, strings, imports) is reliable there. The routing from CoAudio to SoundLib.dll is therefore hypothesis_only, not verified.",
+    "No SoundList/BEFF format parser was re-run; the numbers cited come from moxiang-study/Reports/audio-event-map.json and audio-validation.json (status pass) and are study-area facts.",
+    "Sound domain constants DAT_1001f9a0/DAT_1001f604 (compared as lower bounds) and DAT_1001f848 (1.0f) were read from comparison structure, not individually dumped; the exact lower-bound value is inferred as 0.0f.",
+    "mss32.dll itself was not decompiled; AIL_* semantics (loop count 0 = infinite, distance argument order) follow the Miles import names and the call-site argument order visible in SoundLib.dll.",
+    "mp3/wav PCM decode facts (467 WAV decodable of 469, 12 MP3 CBR, durations) are study-area outputs and were not verified or re-run here.",
+    "Event-ID precise temporal mapping to BEFF/UI/action events is not established; only loop/volume/distance handling inside SoundLib.dll is verified."
+  ],
+  "next_step": [
+    "Recover the SEH-obscured bodies of CoAudio::CreateSoundObject/Play/Stop by resolving the FUN_66003151 thunk table (index 0x1a etc.) or by disassembling the real code regions, then trace which SoundLib export/vtable entries they call.",
+    "Once a call chain into SoundLib is recovered (e.g. CreateSoundLib/obj vtable +0x14..+0x2c, Play, SetVolume, SetDistances), verify whether SoundList.bin columns loop/min_distance/max_distance/volume map to the SoundLib fields +0x2c/+0x24/+0x28/+0x10.",
+    "Keep all event timing/A-V sync claims hypothesis_only until a runtime observation or a complete static dispatch proof exists; do not upgrade them without direct evidence."
+  ]
+}

@@ -1,0 +1,4804 @@
+{
+  "status": "partial",
+  "acceptance": "selected CHX/model/action lists and selected map object transforms; UI rect/anchor/text-ID and full pet corpus remain blocked",
+  "characters_and_monsters": {
+    "boss01.chx": {
+      "identity": "pak:monster.pak#3158:boss01.chx",
+      "sha256": "b8372f025f7abaab8c0c734500d4e716e6b08baa6dba8487f5b965b53e47a424",
+      "coverage_state": "decoded",
+      "structure_state": "decoded",
+      "declared_model_count": 1,
+      "models": [
+        {
+          "name": "boss_01.MOD",
+          "motions": {
+            "declared": 20,
+            "parsed": 20,
+            "references": [
+              "boss01_stand.ANM",
+              "boss01_move.ANM",
+              "boss01_attack01.ANM",
+              "boss01_attack02.ANM",
+              "boss01_stand.ANM",
+              "boss01_stand.ANM",
+              "boss01_stand.ANM",
+              "boss01_die.ANM",
+              "boss01_die.ANM",
+              "boss01_diestop.ANM",
+              "boss01_diestop.ANM",
+              "boss01_move.ANM",
+              "boss01_cry.ANM",
+              "boss01_summon.ANM",
+              "boss01_step.ANM",
+              "boss01_turn.ANM",
+              "boss01_attack03.ANM",
+              "boss01_attack04.ANM",
+              "boss01_attack05.ANM",
+              "boss01_regen.ANM"
+            ]
+          },
+          "materials": null
+        }
+      ],
+      "issues": [],
+      "status": "verified_structure",
+      "limitations": [
+        "CHX lists MOD/ANM/MTL reference names; it does not bind action names to animation time or prove a runtime fallback"
+      ]
+    },
+    "m_donew.chx": {
+      "identity": "pak:Character.pak#676:m_donew.chx",
+      "sha256": "9c306ebbbc2a2e599b85c0350d02497feff7e22083089b3304f53c53f2f959e1",
+      "coverage_state": "decoded",
+      "structure_state": "decoded",
+      "declared_model_count": 2,
+      "models": [
+        {
+          "name": "Ef_BroadSword001.MOD",
+          "motions": {
+            "declared": 1,
+            "parsed": 1,
+            "references": [
+              "Ef_BroadSword001.ANM"
+            ]
+          },
+          "materials": null
+        },
+        {
+          "name": "m_donew.MOD",
+          "motions": {
+            "declared": 1,
+            "parsed": 1,
+            "references": [
+              "m_donew.ANM"
+            ]
+          },
+          "materials": null
+        }
+      ],
+      "issues": [],
+      "status": "verified_structure",
+      "limitations": [
+        "CHX lists MOD/ANM/MTL reference names; it does not bind action names to animation time or prove a runtime fallback"
+      ]
+    }
+  },
+  "pet_components": {
+    "status": "blocked",
+    "reason": "55 pet CHX are only a corpus count in prior research; no verified per-pet component/action binding has been produced in this run. Do not claim pet data semantics."
+  },
+  "map_placements": {
+    "3.map": {
+      "object_rows": 26,
+      "distinct_source_names": 9,
+      "translation_min": [
+        3888.136963,
+        3486.039307,
+        4696.665039
+      ],
+      "translation_max": [
+        12251.042969,
+        4041.949951,
+        13637.700195
+      ],
+      "scale_min": [
+        0.6797,
+        0.392697,
+        1.0
+      ],
+      "scale_max": [
+        1.284125,
+        1.0,
+        1.616151
+      ],
+      "source_name_examples": [
+        "fire.chr",
+        "jp03_an.chr",
+        "jp03_cld.chr",
+        "jp03_dht.chr",
+        "jp03_dht00.chr",
+        "jp03_dht01.chr",
+        "jp03_dir.chr",
+        "jp03_dus.chr",
+        "jp03_rhks.chr"
+      ],
+      "rows": [
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "jp03_rhks.chr",
+          "line": 13,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            10670.5,
+            3486.040039,
+            9461.070313
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "jp03_rhks.chr",
+          "line": 14,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            10682.900391,
+            3486.199951,
+            8803.320313
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "jp03_an.chr",
+          "line": 15,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            4432.950195,
+            3486.039307,
+            8406.519531
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            1.56
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 1.56,
+          "quaternion_norm": 1.852997572,
+          "quaternion_unit": false
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "jp03_cld.chr",
+          "line": 16,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            8112.759766,
+            4041.949951,
+            4698.75
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            3.15
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 3.15,
+          "quaternion_norm": 3.304920574,
+          "quaternion_unit": false
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "jp03_cld.chr",
+          "line": 17,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            7881.950195,
+            4041.0,
+            4699.850098
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            3.15
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 3.15,
+          "quaternion_norm": 3.304920574,
+          "quaternion_unit": false
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "jp03_dir.chr",
+          "line": 18,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            10080.599609,
+            3747.492188,
+            5850.319824
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            -3.06
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": -3.06,
+          "quaternion_norm": 3.219254572,
+          "quaternion_unit": false
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "jp03_dir.chr",
+          "line": 19,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            11995.231445,
+            3747.05542,
+            5860.626953
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            -3.06
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": -3.06,
+          "quaternion_norm": 3.219254572,
+          "quaternion_unit": false
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "jp03_dht00.chr",
+          "line": 20,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            11990.053711,
+            3549.303467,
+            12384.137695
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "jp03_dus.chr",
+          "line": 21,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            3894.128906,
+            3835.620117,
+            12523.276367
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            1.509999
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 1.509999,
+          "quaternion_norm": 1.811103802,
+          "quaternion_unit": false
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "jp03_dus.chr",
+          "line": 22,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            3888.136963,
+            3835.600098,
+            13434.375
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            1.589999
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 1.589999,
+          "quaternion_norm": 1.878322874,
+          "quaternion_unit": false
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "jp03_dus.chr",
+          "line": 23,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            4018.040283,
+            3835.610107,
+            11610.885742
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            1.59
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 1.59,
+          "quaternion_norm": 1.878323721,
+          "quaternion_unit": false
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "jp03_dus.chr",
+          "line": 24,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            4791.294922,
+            3835.610107,
+            11099.030273
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            1.57
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 1.57,
+          "quaternion_norm": 1.861424186,
+          "quaternion_unit": false
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "jp03_dus.chr",
+          "line": 25,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            5080.410156,
+            3835.610107,
+            11092.700195
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            1.57
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 1.57,
+          "quaternion_norm": 1.861424186,
+          "quaternion_unit": false
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "jp03_dus.chr",
+          "line": 26,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            5356.919922,
+            3835.610107,
+            11095.599609
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            1.57
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 1.57,
+          "quaternion_norm": 1.861424186,
+          "quaternion_unit": false
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "jp03_dus.chr",
+          "line": 27,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            6121.259766,
+            3835.620117,
+            11583.0
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            -1.54
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": -1.54,
+          "quaternion_norm": 1.836191711,
+          "quaternion_unit": false
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "jp03_dht01.chr",
+          "line": 28,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            12251.042969,
+            3486.040039,
+            11811.985352
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "jp03_dht.chr",
+          "line": 29,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            10520.099609,
+            3486.040039,
+            13274.299805
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "jp03_dus.chr",
+          "line": 30,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            6265.061035,
+            3835.620117,
+            12494.734375
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            -1.54
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": -1.54,
+          "quaternion_norm": 1.836191711,
+          "quaternion_unit": false
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "fire.chr",
+          "line": 31,
+          "id": 4294967280,
+          "scale_3": [
+            1.284125,
+            0.601212,
+            1.001081
+          ],
+          "translation_3": [
+            4876.220215,
+            3884.629883,
+            13634.599609
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "fire.chr",
+          "line": 32,
+          "id": 4294967280,
+          "scale_3": [
+            1.284125,
+            0.601212,
+            1.001081
+          ],
+          "translation_3": [
+            5278.080078,
+            3884.629883,
+            13637.700195
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "fire.chr",
+          "line": 33,
+          "id": 4294967280,
+          "scale_3": [
+            1.284125,
+            0.601212,
+            1.001081
+          ],
+          "translation_3": [
+            10517.150391,
+            3538.620117,
+            9363.87793
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "fire.chr",
+          "line": 34,
+          "id": 4294967280,
+          "scale_3": [
+            1.284125,
+            0.601212,
+            1.001081
+          ],
+          "translation_3": [
+            10518.200195,
+            3545.48999,
+            8893.639648
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "fire.chr",
+          "line": 35,
+          "id": 4294967280,
+          "scale_3": [
+            1.284125,
+            0.601212,
+            1.001081
+          ],
+          "translation_3": [
+            7783.427246,
+            3801.580078,
+            4696.665039
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "fire.chr",
+          "line": 36,
+          "id": 4294967280,
+          "scale_3": [
+            1.284125,
+            0.601212,
+            1.001081
+          ],
+          "translation_3": [
+            8207.900391,
+            3801.580078,
+            4698.060059
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "fire.chr",
+          "line": 37,
+          "id": 4294967280,
+          "scale_3": [
+            0.6797,
+            0.392697,
+            1.616151
+          ],
+          "translation_3": [
+            4230.173828,
+            3580.834473,
+            7770.084473
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#1040:3.map",
+          "source_name": "fire.chr",
+          "line": 38,
+          "id": 4294967280,
+          "scale_3": [
+            1.17525,
+            0.433026,
+            1.252014
+          ],
+          "translation_3": [
+            4213.734375,
+            3580.584473,
+            7785.425781
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        }
+      ]
+    },
+    "17.map": {
+      "object_rows": 137,
+      "distinct_source_names": 16,
+      "translation_min": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "translation_max": [
+        44949.300781,
+        4727.950195,
+        44626.898438
+      ],
+      "scale_min": [
+        0.7,
+        0.7,
+        0.7
+      ],
+      "scale_max": [
+        2.0,
+        2.0,
+        2.0
+      ],
+      "source_name_examples": [
+        "Baboo_01.MOD",
+        "Baboo_02.MOD",
+        "Baboo_03.MOD",
+        "Baboo_04.MOD",
+        "Basic_Bush_01.MOD",
+        "Basic_Bush_02.MOD",
+        "Basic_Grass_01.MOD",
+        "Basic_Grass_02.MOD",
+        "Basic_Tree_01.MOD",
+        "Basic_Tree_04.MOD",
+        "Map_17_GreenBush.MOD",
+        "Map_17_GreenTree.MOD"
+      ],
+      "rows": [
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_01.MOD",
+          "line": 13,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            6098.830078,
+            3498.529053,
+            8695.730469
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 14,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            5290.459961,
+            3485.073242,
+            7383.890137
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_01.MOD",
+          "line": 15,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            10717.0,
+            3486.905273,
+            8305.209961
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 16,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            10598.0,
+            3492.913818,
+            7830.109863
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 17,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            10405.0,
+            3493.356689,
+            8244.650391
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_04.MOD",
+          "line": 18,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            10635.299805,
+            3488.304443,
+            8399.830078
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_04.MOD",
+          "line": 19,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            12201.599609,
+            3745.510742,
+            5597.509766
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Map_17_GreenBush.MOD",
+          "line": 20,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Map_17_GreenTree.MOD",
+          "line": 21,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Map_17_RedBush.MOD",
+          "line": 22,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 23,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            24077.857422,
+            3816.198975,
+            26794.574219
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 24,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            7284.939941,
+            3745.510742,
+            5775.419922
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_04.MOD",
+          "line": 25,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            7285.507324,
+            3745.510742,
+            5850.918945
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 26,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            9849.69043,
+            3745.510742,
+            5549.069824
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 27,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            10724.599609,
+            3470.648438,
+            9797.009766
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 28,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            12251.009766,
+            3484.195801,
+            10663.805664
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 29,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            10760.5,
+            3484.195801,
+            13384.400391
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_02.MOD",
+          "line": 30,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            10626.099609,
+            3471.372803,
+            9816.179688
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.91
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.91,
+          "quaternion_norm": 1.352072483,
+          "quaternion_unit": false
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_02.MOD",
+          "line": 31,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            10534.799805,
+            3489.387207,
+            8335.849609
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.99
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.99,
+          "quaternion_norm": 1.407160261,
+          "quaternion_unit": false
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 32,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            21313.099609,
+            3065.288818,
+            6552.830078
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_02.MOD",
+          "line": 33,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            21229.900391,
+            3068.997803,
+            6639.080078
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 34,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            28729.699219,
+            2708.51123,
+            7232.700195
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 35,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            28312.900391,
+            4224.524414,
+            20030.900391
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 36,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            14279.0,
+            866.090881,
+            31002.0
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_01.MOD",
+          "line": 37,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            18467.900391,
+            1353.312622,
+            34506.199219
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 38,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            11012.0,
+            2948.437012,
+            21575.199219
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 39,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            15681.0,
+            3114.365234,
+            20355.0
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 40,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            15155.700195,
+            3104.766846,
+            41817.101563
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 41,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            26627.599609,
+            2643.989502,
+            36813.699219
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 42,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            30681.099609,
+            3003.843994,
+            38188.300781
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_04.MOD",
+          "line": 43,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            40767.101563,
+            4186.285156,
+            38710.199219
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 44,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            37746.898438,
+            4279.658203,
+            41931.0
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 45,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            37517.699219,
+            4279.08252,
+            41631.601563
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_04.MOD",
+          "line": 46,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            38099.300781,
+            4277.810059,
+            41851.800781
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_02.MOD",
+          "line": 47,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            37718.699219,
+            4280.008301,
+            42128.5
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_02.MOD",
+          "line": 48,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            39375.699219,
+            4309.943359,
+            44447.699219
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Bush_01.MOD",
+          "line": 49,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            38696.601563,
+            4264.055664,
+            40178.101563
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Bush_02.MOD",
+          "line": 50,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            38716.300781,
+            4282.892578,
+            39567.5
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Bush_02.MOD",
+          "line": 51,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            42778.0,
+            4311.692383,
+            41117.601563
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Bush_01.MOD",
+          "line": 52,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            43580.398438,
+            4351.216797,
+            39092.5
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Bush_01.MOD",
+          "line": 53,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            38182.0,
+            3163.524902,
+            37412.800781
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 54,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            35596.898438,
+            2841.915527,
+            37571.601563
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 55,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            24653.085938,
+            4150.62793,
+            28467.166016
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Map_17_RedTree.MOD",
+          "line": 56,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Bush_01.MOD",
+          "line": 57,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            24149.5,
+            4121.591797,
+            26810.099609
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Bush_02.MOD",
+          "line": 58,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            25108.800781,
+            4140.486328,
+            22548.0
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Bush_02.MOD",
+          "line": 59,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            22258.400391,
+            2987.636963,
+            9770.740234
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 60,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            16239.700195,
+            3024.675049,
+            16783.599609
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 61,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            11901.099609,
+            3145.789307,
+            19253.5
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 62,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            15542.799805,
+            3100.394531,
+            19604.099609
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_04.MOD",
+          "line": 63,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            20372.199219,
+            3098.765625,
+            8054.200195
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_04.MOD",
+          "line": 64,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            11028.700195,
+            2948.353516,
+            20944.400391
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 65,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            24792.900391,
+            2349.6521,
+            38338.398438
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 66,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            33095.0,
+            2771.069092,
+            41105.199219
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_01.MOD",
+          "line": 67,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            34448.800781,
+            2744.816895,
+            41092.300781
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_01.MOD",
+          "line": 68,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            32736.300781,
+            2675.260254,
+            40410.5
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_02.MOD",
+          "line": 69,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            30465.800781,
+            2995.271484,
+            38355.101563
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_02.MOD",
+          "line": 70,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            29767.300781,
+            2508.029785,
+            43001.199219
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_02.MOD",
+          "line": 71,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            26442.199219,
+            2596.267822,
+            36605.199219
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_02.MOD",
+          "line": 72,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            14320.900391,
+            853.276611,
+            30898.900391
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_02.MOD",
+          "line": 73,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            10924.5,
+            2954.904541,
+            21455.699219
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_02.MOD",
+          "line": 74,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            20684.699219,
+            3115.080566,
+            8079.240234
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_02.MOD",
+          "line": 75,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            16439.0,
+            3092.227051,
+            9701.700195
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_02.MOD",
+          "line": 76,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            28838.099609,
+            2707.596924,
+            7373.160156
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_02.MOD",
+          "line": 77,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            30699.199219,
+            4143.253418,
+            11660.700195
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 78,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            30779.300781,
+            4152.412598,
+            12021.400391
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 79,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            19357.099609,
+            3106.200928,
+            9329.259766
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 80,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            19103.699219,
+            3035.084229,
+            12982.900391
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 81,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            15097.599609,
+            1411.624146,
+            33065.0
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 82,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            8017.310059,
+            4182.585938,
+            42902.398438
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 83,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            44075.898438,
+            3284.488037,
+            29701.099609
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_02.MOD",
+          "line": 84,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            44165.101563,
+            3247.606445,
+            29425.599609
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_01.MOD",
+          "line": 85,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            42416.199219,
+            4290.458008,
+            40432.699219
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_01.MOD",
+          "line": 86,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            22359.0,
+            3037.379395,
+            8139.890137
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Bush_01.MOD",
+          "line": 87,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            28619.5,
+            4190.385254,
+            24692.0
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Bush_01.MOD",
+          "line": 88,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            22333.199219,
+            2925.286377,
+            10504.5
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Bush_01.MOD",
+          "line": 89,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            14178.599609,
+            3034.049805,
+            20653.300781
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Tree_04.MOD",
+          "line": 90,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            9886.669922,
+            1344.598877,
+            30035.599609
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 91,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            11612.099609,
+            2879.239014,
+            35755.800781
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Bush_02.MOD",
+          "line": 92,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            17092.314453,
+            3104.766846,
+            42847.210938
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 93,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            29906.599609,
+            2538.522217,
+            42548.800781
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Bush_02.MOD",
+          "line": 94,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            38384.699219,
+            4077.450439,
+            44626.898438
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Bush_02.MOD",
+          "line": 95,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            44186.800781,
+            4088.830078,
+            34615.601563
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Bush_02.MOD",
+          "line": 96,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            37913.601563,
+            3550.290039,
+            38376.0
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 97,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            24943.900391,
+            4137.482422,
+            24500.300781
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 98,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            27098.800781,
+            4154.16748,
+            24309.800781
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_01.MOD",
+          "line": 99,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            31695.900391,
+            4192.935547,
+            15176.900391
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Bush_01.MOD",
+          "line": 100,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            27420.46875,
+            4115.842285,
+            14430.710938
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Bush_01.MOD",
+          "line": 101,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            29420.099609,
+            2480.832031,
+            42516.101563
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Tree_04.MOD",
+          "line": 102,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            35853.199219,
+            2805.22583,
+            39222.601563
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_02.MOD",
+          "line": 103,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            40522.699219,
+            4187.165039,
+            38358.800781
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_02.MOD",
+          "line": 104,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            17984.400391,
+            3079.078369,
+            11601.599609
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_02.MOD",
+          "line": 105,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            15966.702148,
+            3068.57373,
+            16252.485352
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_01.MOD",
+          "line": 106,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            18746.878906,
+            2941.541992,
+            14794.791016
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_02.MOD",
+          "line": 107,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            18119.599609,
+            1336.261719,
+            34479.398438
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 108,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            5930.180176,
+            3832.615723,
+            11036.200195
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Bush_02.MOD",
+          "line": 109,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            12462.599609,
+            3745.510742,
+            4989.180176
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Bush_01.MOD",
+          "line": 110,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            12989.0,
+            3602.13208,
+            4342.939941
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_02.MOD",
+          "line": 111,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            12311.799805,
+            3743.998047,
+            5716.879883
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_02.MOD",
+          "line": 112,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            9624.469727,
+            3745.510742,
+            5624.120117
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_04.MOD",
+          "line": 113,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            10960.625,
+            3470.292969,
+            10687.30957
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_04.MOD",
+          "line": 114,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            12331.0,
+            3484.195801,
+            7889.509766
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_04.MOD",
+          "line": 115,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            8138.47998,
+            3484.195801,
+            14259.799805
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Bush_01.MOD",
+          "line": 116,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            5420.509766,
+            3484.195801,
+            15443.599609
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 117,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            12837.299805,
+            3091.733398,
+            16774.800781
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Grass_02.MOD",
+          "line": 118,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            11839.200195,
+            3092.023682,
+            17540.199219
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Tree_01.MOD",
+          "line": 119,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            16691.800781,
+            3140.0,
+            3872.330078
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Bush_02.MOD",
+          "line": 120,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            43222.898438,
+            4727.950195,
+            37092.0
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 121,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            39031.199219,
+            3403.310547,
+            33055.699219
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 122,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            40803.898438,
+            4191.157227,
+            38984.601563
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 123,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            13448.400391,
+            1213.475708,
+            26634.400391
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 124,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            35017.898438,
+            3637.031982,
+            32953.199219
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 125,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            8956.521484,
+            1148.671997,
+            38095.515625
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 126,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            13952.5,
+            3086.242676,
+            38452.0
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 127,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            10562.900391,
+            3431.318604,
+            38842.101563
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Tree_01.MOD",
+          "line": 128,
+          "id": 4294967280,
+          "scale_3": [
+            1.5,
+            1.5,
+            1.5
+          ],
+          "translation_3": [
+            43577.601563,
+            4311.692383,
+            40391.101563
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Basic_Tree_01.MOD",
+          "line": 129,
+          "id": 4294967280,
+          "scale_3": [
+            2.0,
+            2.0,
+            2.0
+          ],
+          "translation_3": [
+            44254.300781,
+            4300.710938,
+            39475.898438
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "titan_smoke.chr",
+          "line": 130,
+          "id": 4294967280,
+          "scale_3": [
+            0.7,
+            0.7,
+            0.7
+          ],
+          "translation_3": [
+            10395.400391,
+            3918.850098,
+            4573.899902
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "fire.chr",
+          "line": 131,
+          "id": 4294967280,
+          "scale_3": [
+            0.7,
+            0.7,
+            0.7
+          ],
+          "translation_3": [
+            10514.799805,
+            3536.330078,
+            9362.719727
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "fire.chr",
+          "line": 132,
+          "id": 4294967280,
+          "scale_3": [
+            0.7,
+            0.7,
+            0.7
+          ],
+          "translation_3": [
+            10520.099609,
+            3546.540039,
+            8892.19043
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "fire.chr",
+          "line": 133,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            11826.554688,
+            3670.817383,
+            9052.650391
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "fire.chr",
+          "line": 134,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            11828.513672,
+            3670.583496,
+            8682.866211
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "fire.chr",
+          "line": 135,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            11892.583984,
+            3672.767822,
+            10437.375977
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "fire.chr",
+          "line": 136,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            11632.976563,
+            3670.290527,
+            10434.033203
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "fire.chr",
+          "line": 137,
+          "id": 4294967280,
+          "scale_3": [
+            0.7,
+            0.7,
+            0.7
+          ],
+          "translation_3": [
+            8210.320313,
+            3798.909912,
+            4698.470215
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "fire.chr",
+          "line": 138,
+          "id": 4294967280,
+          "scale_3": [
+            0.7,
+            0.7,
+            0.7
+          ],
+          "translation_3": [
+            7783.220215,
+            3798.899902,
+            4695.009766
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "fire.chr",
+          "line": 139,
+          "id": 4294967280,
+          "scale_3": [
+            0.7,
+            0.7,
+            0.7
+          ],
+          "translation_3": [
+            4875.47998,
+            3883.820068,
+            13637.599609
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "fire.chr",
+          "line": 140,
+          "id": 4294967280,
+          "scale_3": [
+            0.7,
+            0.7,
+            0.7
+          ],
+          "translation_3": [
+            5277.129883,
+            3884.439941,
+            13635.900391
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "titan_smoke.chr",
+          "line": 141,
+          "id": 4294967280,
+          "scale_3": [
+            0.7,
+            0.7,
+            0.7
+          ],
+          "translation_3": [
+            11535.900391,
+            3856.790039,
+            5376.209961
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 142,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            42524.5,
+            4562.953125,
+            19249.5
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 143,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            35507.601563,
+            4333.326172,
+            9405.69043
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 144,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            44949.300781,
+            4249.508789,
+            21898.699219
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 145,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            43298.800781,
+            3436.047119,
+            34279.898438
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_01.MOD",
+          "line": 146,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            37711.0,
+            3293.998291,
+            35459.199219
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_02.MOD",
+          "line": 147,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            39199.199219,
+            4251.138184,
+            40487.800781
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 148,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            15145.599609,
+            1337.652588,
+            28704.300781
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        },
+        {
+          "map": "pak:Map.pak#141:17.map",
+          "source_name": "Baboo_03.MOD",
+          "line": 149,
+          "id": 4294967280,
+          "scale_3": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "translation_3": [
+            25855.300781,
+            3412.581543,
+            12871.299805
+          ],
+          "rotation_4": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "rotation_class": "axis_angle_unit_axis",
+          "axis_norm": 1.0,
+          "angle": 0.0,
+          "quaternion_norm": 1.0,
+          "quaternion_unit": true
+        }
+      ]
+    }
+  },
+  "ui_widget_semantics": {
+    "status": "blocked",
+    "summary": {
+      "records": 877,
+      "roles": [
+        [
+          "ui_image",
+          539
+        ],
+        [
+          "interface_script",
+          220
+        ],
+        [
+          "minimap_metadata",
+          54
+        ],
+        [
+          "ui_data_table",
+          37
+        ],
+        [
+          "mouse_cursor",
+          10
+        ],
+        [
+          "patcher_asset",
+          8
+        ],
+        [
+          "patcher_text",
+          5
+        ],
+        [
+          "launcher_config",
+          2
+        ],
+        [
+          "launcher_icon",
+          1
+        ],
+        [
+          "launcher_config_opaque",
+          1
+        ]
+      ],
+      "coverage_states": [
+        [
+          "decoded",
+          565
+        ],
+        [
+          "partial",
+          312
+        ]
+      ],
+      "interface_script_records": 220,
+      "interface_script_examples": [
+        {
+          "identity": "loose:Image/InterfaceScript/10.bin",
+          "logical_path": "Image/InterfaceScript/10.bin",
+          "coverage_state": "partial",
+          "detail_keys": [
+            "field_a",
+            "padding_bytes",
+            "payload_bytes",
+            "payload_entropy",
+            "payload_semantics",
+            "trailer_hex"
+          ]
+        },
+        {
+          "identity": "loose:Image/InterfaceScript/11.bin",
+          "logical_path": "Image/InterfaceScript/11.bin",
+          "coverage_state": "partial",
+          "detail_keys": [
+            "field_a",
+            "padding_bytes",
+            "payload_bytes",
+            "payload_entropy",
+            "payload_semantics",
+            "trailer_hex"
+          ]
+        },
+        {
+          "identity": "loose:Image/InterfaceScript/11_N.bin",
+          "logical_path": "Image/InterfaceScript/11_N.bin",
+          "coverage_state": "partial",
+          "detail_keys": [
+            "field_a",
+            "padding_bytes",
+            "payload_bytes",
+            "payload_entropy",
+            "payload_semantics",
+            "trailer_hex"
+          ]
+        },
+        {
+          "identity": "loose:Image/InterfaceScript/14.bin",
+          "logical_path": "Image/InterfaceScript/14.bin",
+          "coverage_state": "partial",
+          "detail_keys": [
+            "field_a",
+            "padding_bytes",
+            "payload_bytes",
+            "payload_entropy",
+            "payload_semantics",
+            "trailer_hex"
+          ]
+        },
+        {
+          "identity": "loose:Image/InterfaceScript/15.bin",
+          "logical_path": "Image/InterfaceScript/15.bin",
+          "coverage_state": "partial",
+          "detail_keys": [
+            "field_a",
+            "padding_bytes",
+            "payload_bytes",
+            "payload_entropy",
+            "payload_semantics",
+            "trailer_hex"
+          ]
+        }
+      ]
+    },
+    "reason": "UI record ledger only establishes container/coverage facts and interface_script payloads have no decoded control rectangles, anchors, or text IDs in this static pack. needs semantic decoder / runtime observation."
+  },
+  "payload_extension_counts_written": [
+    [
+      ".dds",
+      5316
+    ],
+    [
+      ".mod",
+      5107
+    ],
+    [
+      ".anm",
+      4053
+    ],
+    [
+      ".chx",
+      1207
+    ],
+    [
+      ".tif",
+      917
+    ],
+    [
+      ".tga",
+      355
+    ],
+    [
+      ".chr",
+      236
+    ],
+    [
+      ".mtl",
+      108
+    ],
+    [
+      ".lm",
+      73
+    ],
+    [
+      ".vcl",
+      73
+    ],
+    [
+      ".map",
+      72
+    ],
+    [
+      ".stm",
+      72
+    ],
+    [
+      ".hfl",
+      64
+    ],
+    [
+      ".vch",
+      64
+    ],
+    [
+      ".am2",
+      11
+    ],
+    [
+      ".uvw",
+      6
+    ],
+    [
+      ".ttb",
+      4
+    ],
+    [
+      ".lfg",
+      3
+    ],
+    [
+      ".ofg",
+      3
+    ],
+    [
+      ".chi",
+      2
+    ],
+    [
+      ".tst",
+      2
+    ],
+    [
+      ".tmp",
+      1
+    ],
+    [
+      ".pal",
+      1
+    ],
+    [
+      ".db",
+      1
+    ],
+    [
+      ".cht",
+      1
+    ]
+  ],
+  "limits": [
+    "map object rotation field is retained verbatim from research; its runtime application to CHX/STM is not established",
+    "no UE import was executed by this script",
+    "no frame/unit scale constant is asserted"
+  ]
+}
