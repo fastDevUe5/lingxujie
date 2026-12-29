@@ -21120,3 +21120,38 @@ LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd
 ## 下一步（候选，未选定）
 
 - 剩余 18 张已解码未接入表（`Assets/Data/authoritative_inventory.json`）：`Client/BRTList_N.bin`、`Client/EffectList.bin`、`Client/IllusionMaterial.bin`、`Client/SFList.bin`、`Client/TCImgList.bin`、`Client/Tooltipinfo.bin`、`Client/WeatherEffect.bin`、`Client/default.bin`、`Client/motionList.bin`、`Client/shadowGhost.bin`、`FilterWord.bin`、`ItemRandomboxCeiling.bin`、`Item_DragonBlessingOptionInfo.bin`、`KyungGongInfo.bin`、`PyogukListInfo.bin`、`QuestScript/NewbieGuide.bin`、`QuestScript/QuestScript.bin`、`hideitemlock.bin`；逐张开卡接入只读数据层。关编辑器前先查 `py Tools/editor_restart.py --status`（60 分钟限流 3 次）。35 张 blocked 表保持 blocked 不改。
+
+## 695. LXJ-653 完成：五张极小权威表 → DT_*（62 张；测试 135/135）（2026-12-29）
+
+## 任务
+
+- 承接 `Docs/workflow/current.json`（LXJ-652 done，57 张）与 `Docs/tasks/LXJ-653-five-small-tables.md`（本卡）。
+- 唯一目标：把五张已解码、无消费方证据的极小权威表（第 58–62 张）`Resource/Client/BRTList_N.bin`（5 行）、`Resource/Client/WeatherEffect.bin`（2 行）、`Resource/Client/IllusionMaterial.bin`（2 行 × 6 列）、`Resource/PyogukListInfo.bin`（5 行双整数）、`Resource/hideitemlock.bin`（22 行）冻结为 CSV + schema + `/Game/Data/DT_*` 官方 UDataTable，C++ 只读层五组 + 10 条测试。不改玩法。
+
+## 做到哪（第 58–62 张权威表，全部完成）
+
+- 源（measured；详见 `Docs/reports/LXJ-653-five-small-tables.md`）：BRTList_N base 20150413 aes-256-ecb-zero-key 46→28 B，仅严格 GBK（UTF-8/CP949 严格解码 FAIL），CRLF×4，5 行标签 `材料/恢复/商城/装备/其它`；WeatherEffect base 20040308 simple 34→20 B，UTF-8，CRLF×1，`Snow.chx`/`flower.chx`；IllusionMaterial base 20040308 simple 101→87 B，UTF-8，CRLF×1，2 行 × 6 列（`arrow_red.tga`/`arrow_blue.tga`、`255 255 255 255`、`ADDITIVE`，Empty2/Empty4 空串）；PyogukListInfo base 20150413 aes-256-ecb-zero-key 94→72 B，UTF-8，单空格分隔 5 行双整数（Value1 10000000..4000000000，Value2 10000/100000/0×3）；hideitemlock base 20040308 simple 166→152 B，UTF-8，CRLF×21，22 个升序 ItemId（35001..55903）。
+- CSV/schema：`Assets/Data/BRTList_N.csv`（77 B，`38a1b141…`）、`WeatherEffect.csv`（55 B，`736b0cad…`）、`IllusionMaterial.csv`（150 B，`d36ddbf1…`）、`PyogukListInfo.csv`（138 B，`67ce55f5…`）、`HideItemLock.csv`（276 B，`58a50484…`）；五份 schema 均含 fields/anchor_rows/provenance/cross_reference/not_interpreted；`authoritative_manifest.json` 111145 B（`7bfdac07…`）。
+- 工具：`Tools/authoritative_tables.py`（20124 行）追加五表常量/`_load_small_table_text`/五个 loader/十组 CSV+schema 渲染/manifest/build_outputs/status_line/check_outputs/五个 import 函数/main 全部接线；补丁脚本 `Saved/AgentScratch/lxj653_patch_tool.py`。
+- 消费方证据：五表名对 client + `Saved/scratch/original_render_audit` 5079 文件 / 2528557553 B 扫描 0 命中；`Snow.chx`/`flower.chx`/`arrow_red.tga`/`arrow_blue.tga` 不在 client；`ModelRefManager.cpp:93 InitializeIllusionEffect` 不读该表；`hideitemlock` 仅 35001/35002 命中 ItemList（小呆呆/雷族后裔），其余 20 个缺失。语义全部 `not_interpreted`。
+- 官方资产与 C++：`/Game/Data/DT_BRTList_N`（5 行，2706 B）、`DT_WeatherEffect`（2 行，2487 B）、`DT_IllusionMaterial`（2 行，2869 B）、`DT_PyogukListInfo`（5 行，2782 B）、`DT_HideItemLock`（22 行，3545 B）；`Source/LingXuJie/LXJBRTListNTable.h`/`LXJWeatherEffectTable.h`/`LXJIllusionMaterialTable.h`/`LXJPyogukListInfoTable.h`/`LXJHideItemLockTable.h`（`FLXJ*Row : FTableRowBase`）+ `LXJBRTListN.h/.cpp`（`FindByEntryIndex`）、`LXJWeatherEffect.h/.cpp`（`FindByEntryIndex`）、`LXJIllusionMaterial.h/.cpp`（`FindByEntryId`）、`LXJPyogukListInfo.h/.cpp`（`FindByValue1(int64)`）、`LXJHideItemLock.h/.cpp`（`FindByItemId(int32)`）；`Source/LingXuJie/Private/Tests/LXJ653TablesTests.cpp`（426 行，10 条 `LingXuJie.<Name>.Table/.Reader`）。
+
+## 怎么验证的（实测 2026-12-29）
+
+- 开工前 `py Tools/preflight.py` → `PREFLIGHT: ready`；关编辑器前 `py Tools/editor_restart.py --status` 60 分钟内 2 次（限 3）；`bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（11:55:16–11:55:32，一次通过）；`Tools\EditorGuard.ps1 -Action restart` → MCP 8000 就绪，`Tools\SetupLayout.ps1` 布局应用。
+- `py Tools/authoritative_tables.py --check` → `AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 … brt_list_n_rows=5 weather_effect_rows=2 illusion_material_rows=2 pyoguk_list_info_rows=5 hide_item_lock_rows=22`。
+- `bash Tools/uepy.sh Tools/authoritative_tables.py` → 62/62 张表 `AUTHORITATIVE_TABLE_IMPORT: PASS`（含五张新表 rows=5/2/2/5/22）。
+- `bash Tools/run_tests.sh` → `completed=135 failed=0` / `ALL TESTS PASSED`（基线 125 + 新 10 条）。
+- `bash Tools/log_scan.sh` → `RESULT: 0`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+- 工作提交 `6e8ec625`（LXJ-653: five small authoritative tables），指针提交由 handoff 完成。
+
+## 盲区与风险
+
+- 五表反编译消费方 0 命中，运行时语义全部 `not_interpreted`；未接玩法/数值/界面。
+- `WeatherEffect`/`IllusionMaterial` 引用的 `.chx`/`.tga` 不在 client 目录；`IllusionMaterial` 的 Empty2/Empty4 源为空串；`hideitemlock` 20/22 个 ItemId 未在 ItemList 命中。
+- 反编译扫描只覆盖已解出文本与反编译源码目录，未覆盖加密/压缩资源与运行时内存使用。
+- 未重烤 Shipping；未跑 PIE 截图（本卡无视觉改动）。
+
+## 下一步（候选，未选定）
+
+- 剩余 13 张已解码未接入表（`Assets/Data/authoritative_inventory.json`）：`Client/EffectList.bin`、`Client/SFList.bin`、`Client/TCImgList.bin`、`Client/Tooltipinfo.bin`、`Client/default.bin`、`Client/motionList.bin`、`Client/shadowGhost.bin`、`FilterWord.bin`、`ItemRandomboxCeiling.bin`、`Item_DragonBlessingOptionInfo.bin`、`KyungGongInfo.bin`、`QuestScript/NewbieGuide.bin`、`QuestScript/QuestScript.bin`；逐张开卡接入只读数据层。关编辑器前先查 `py Tools/editor_restart.py --status`（60 分钟限流 3 次）。35 张 blocked 表保持 blocked 不改。
