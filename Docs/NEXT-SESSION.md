@@ -21272,3 +21272,26 @@ LXJ-656 完成：最后四张已解码权威表接入（第 72–75 张）Toolti
 **下一步**
 - 75 张已解码权威表已全部接入；35 张 blocked 表保持 blocked。
 - 候选：① gameplay_integration（把 DT_* 接回原型玩法，需另开卡并先立消费方证据）；② verification（关编辑器重烤 Shipping 并启动器复验）；③ 研究区继续寻找 35 张 blocked 表的 AES 密钥（不猜密钥）。
+
+## 700. LXJ-658 完成：重烤 Shipping 并真启动打包客户端复验（2026-12-29）
+
+## LXJ-658 完成：重烤 Shipping 并真启动打包客户端复验（2026-12-29）
+
+**做到哪**
+- 目标：验证最新只读数据层（75 张权威表，含 LXJ-657 的 `DT_Monster` 67 列）在启动器包里生效（候选 ② verification）。未改 `Source/`、`Content/`、`Config/`、`Tools/`、`Assets/`。
+- 开工前 `py Tools/check_package_freshness.py`：`PACKAGE STALE`（包 2026-12-28 13:27:46，最新输入 `Content/Data/DT_PhysiqueHairList.uasset` 16:37:13，差 1629.5 min）。
+- `py Tools/editor_restart.py --action close --reason "LXJ-658 re-cook Shipping (75 tables incl. LXJ-657 DT_Monster 67 cols)"` → `powershell -ExecutionPolicy Bypass -File Tools\Package.ps1 -Config Shipping`（exit 0；`LingXuJie-Win64-Shipping.exe` 165.1 MB；MSVC VC145 CRT 打包）。
+- 烤后 `check_package_freshness.py`：`PACKAGE FRESH: the Shipping paks are newer than all scanned inputs (by 28.7 min)`、`INTEGRITY: workspace/launcher/client mandatory labels are not Low (ok)`；`Saved/Logs/package_cook.log`：FULL COOK `Cooked packages 2167 Total 2167`、`BUILD SUCCESSFUL`、ExitCode=0、无 `Error: / Fatal error / LogCook: Error` 行。
+- `EditorGuard.ps1 -Action restart`（MCP 8000 listening 17:06:34）→ `Tools\SetupLayout.ps1`（layout applied）→ `VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30`：pid=14124、window=36111938、`screenshot: True`、`alive_after_sequence=True`、`exit code: 0`、`DONE`。
+- 截图 `Saved/Screenshots/Pkg_Run.png`（1296×759，2,102,014 B，启动器服务器列表 UI，非黑屏）。`Tools\Status.ps1`：editor pid 12720 running、MCP listening、level L_Character、camera 8950,-6200,3900 yaw 0 pitch -2（default view: yes）、windows none、git dirty 0。
+- 报告 `Docs/reports/LXJ-658-shipping-reverify.md`；任务卡 `Docs/tasks/LXJ-658-shipping-reverify.md` 已改 done。
+
+**怎么验证的（实测 2026-12-29）**
+- `py Tools/check_package_freshness.py` → `PACKAGE FRESH ... (by 28.7 min)`、`INTEGRITY ... (ok)`。
+- `powershell -ExecutionPolicy Bypass -File Tools\Package.ps1 -Config Shipping` → exit 0（后台作业 `pwsh-beacc5ab6d6a4f96`）。
+- `powershell -ExecutionPolicy Bypass -File Tools\VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30` → `screenshot: True`、`alive_after_sequence=True`、`exit code: 0`、`DONE`。
+- 偏差：`WARNING: no packaged log found`（Shipping 不落日志文件），"日志无 hard error"未用打包客户端运行日志验证，以 cook 日志（0 错误行）+ 退出码/存活代替 → 盲区已写入报告。
+- 工作提交 `da54abed`（`LXJ-658: Shipping re-cook verified (PACKAGE FRESH, packaged client runs, screenshot non-black)`）。
+
+**下一步**
+- 候选：① gameplay_integration（把已接入 DT_* 表接回原型玩法，需另开卡并先立消费方证据）；② data_tables（75 张已接入、35 张 blocked 表保持不猜密钥）；③ 研究区继续寻找 35 张 blocked 表的 AES 密钥。
