@@ -22182,3 +22182,41 @@ py Saved\scratch\lxj676_camera_full_coverage.py
 
 - **「可验证的复刻就绪」目标的全部完成条件已满足**：`.mod`/`.anm`/`.tga` 各 1 个冻结样本只读导出 + 独立工具验证 + 尺寸/帧数/哈希与报告一致；两项未决各给出最终定性（`hypothesis_only` / `verified`）；`BLK-001`/`BLK-002` 保持 open 未修；每张卡完成报告/卡/`current.json`/`NEXT-SESSION` 后停止。
 - **停止**：不自动进入批量提取、不运行游戏/编辑器。`BLK-001`/`BLK-002` 仍为 open，不关闭。后续新任务须由 owner 明确给出。
+
+## 731. LXJ-687 逆向进度客观盘点（status-audit 表格报告；2026-12-30）
+
+**状态**：`done`。**scope**：`research_recon`（只读盘点，不改研究区、不改源数据；BLK-001/BLK-002 保持 open）。
+
+**做到哪**
+
+- 新增盘点报告 `Docs/recon/status-audit-2026-12-30.md`（12 节全部以 Markdown 表格呈现，不写总体百分比、不用自评词）：
+  1. 基线层（本工程 `1f12e58c`、研究区 `17779c2`/4AF、工作区 clean）；
+  2. 基础 census 分母（`coverage.json`：22,783 条 = decoded 2,373 / partial 13,275 / blocked 0 / unsupported 0 / unclassified 7,135，全部是 DDS 5,539 / TGA 521 / TIF 1,075；parse_errors 0；有效字节 4,399,769,938），逐格式 40 行表；
+  3. 有效覆盖（22,519 decoded / 264 partial，域表 14 行：character 7,102、monster 3,235、effect 4,996、map 4,604、ui 878 等）；
+  4. 行为域语义边界（blocked 域：network_protocol、effect_content、ui_layout_events、data_tables）；
+  5. 引用闭包与原生证据（36,053 refs / resolved 27,715 / missing 8,337 / unsupported 1；HFL slots 14,663、DDS 候选 5,754/6,657；35 ranges/155 assertions/10 unknowns）；
+  6. 本工程 LXJ-678–686 判定矩阵（聚合 10 verified / 2 hypothesis_only / 0 blocked；三样本 MOD/TGA/ANM 验证 PASS）；
+  7. 未决/开放项定性（对象 A `0xFFFFFFFF` = hypothesis_only；对象 B CHX 88 = verified：87 model + 1 motions）；
+  8. 阻断与派工门禁（ready 7 个 scope、blocked 4 个 scope；研究块 4Y/4Z/4AA 仍 blocked）；
+  9. 复刻就绪五项条件核对；
+  10. 盲区/未运行项（未重跑研究区全量验收器、未运行原作/UE/编辑器、未做运行时/语义/UE 导入层验证、每格式仅 1 样本、未重算 `extracted/`）；
+  11. 复现命令与期望输出；
+  12. 产物指针与逐节核对表。
+- 登记口径差异：研究区 `capability-report.md:53` 把 AVI 基础状态写成 decoded，而 `coverage.json` 基础为 1 partial（decoded 0）；报告以机器台账 `coverage.json` 为准（AVI 1 partial；decoded 2,373、合计 22,783 与其第 64 行一致）。
+- 新增任务卡 `Docs/tasks/LXJ-687-status-audit.md`（`done`，基线 `1f12e58c`）。
+
+**怎么验证的**
+
+- 只读重算脚本 `Saved/AgentScratch/status_audit_extract.py`（不入库）重跑 exit 0：`format_census.totals` decoded 2,373 / discovered 22,783 / parse_errors 0 / partial 13,275 / unclassified 7,135；`effective_format_census.totals` decoded 22,519 / partial 264；`project_recon_md_count: 20`、`project_task_card_count: 241`。
+- 四个只读验证器重跑均 PASS（exit 0）：`lxj683_verify_mod.py` → `MOD_VERIFY: PASS`；`lxj684_verify_tga.py` → `TGA_VERIFY: PASS`；`node lxj685_verify_anm.js` → `ANM_VERIFY: PASS`（keyframes 735 = translation 210 + rotation 525，21 帧，ticks 160..3360）；`lxj686_recheck.py` → `LXJ686_RECHECK: PASS`（chx_files 1,207 / parse_errors 0 / models 1,416 / files_with_issue 88 / issues_total 88 / issues_by_code motions 1 + model 87 / `detail_set_equal_680: true` / `READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`）。
+- `py Tools/preflight.py` → `PREFLIGHT: ready`（log/workflow/retro/handoff/kb 问题均 0）。
+- 工作提交 `b891582b`（报告 + 卡）；研究区 `git status --porcelain` 为空（未改动研究区）。
+
+**未做 / 边界（按 owner 要求停止）**
+
+- 不改研究区、不改源数据、不关闭 BLK-001/BLK-002、不写盘解包原载荷、不进入批量提取、不运行原作/游戏/UE 编辑器。
+- 本次盘点未重跑研究区全量验收器与语义层/UE 导入层，相关结论以研究区报告记录为准并已在报告盲区一节列明。
+
+**下一步**
+
+- 无承接卡（`status: done`、`next_task: null`）。后续工作须由 owner 明确给出；若要推进，建议优先级见报告第 8 节：先把 blocked 的 4 个 scope（effect_content/ui_layout_events/data_tables/network_protocol）做派工拆解，或为已 ready 的 7 个 scope 领卡；BLK-001/BLK-002 在处理 blocker 前不动。

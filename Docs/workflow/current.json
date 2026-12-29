@@ -3,16 +3,16 @@
   "project": "LingXuJie",
   "updated": "2026-12-30",
   "status": "done",
-  "phase": "original_client_recon: replica-ready verification (read-only); LXJ-683 .mod, LXJ-684 .tga and LXJ-685 .anm frozen sample exports + independent verification complete; final verdicts (LXJ-686) pending; BLK-001/002 remain open and untouched",
+  "phase": "original_client_recon: objective status audit (read-only; Markdown table report); LXJ-683/684/685 sample exports + LXJ-686 verdicts remain valid; BLK-001/002 remain open and untouched",
   "last_completed": {
-    "id": "LXJ-686",
-    "file": "Docs/tasks/LXJ-686-final-verdicts.md",
-    "commit": "c8eaa935",
-    "summary": "LXJ-686 完成：两项未决最终定性——p_tigerbaby_07.anm 的 0xFFFFFFFF 哨兵解释为 hypothesis_only（结构 fact verified：45 块/3,496 条/帧 0..74/u32 越界 3,496/s32 越界 0/全语料唯一；外层 reader 135 条指令无边读比较，但无消费端运行时证据）；CHX 88 条声明不一致为 verified（1,207 .chx 重跑：87 model + 1 motions，与 LXJ-680 明细集一致，92 vs 88 口径已澄清）。汇总 LXJ-683/684/685 三样本导出（7 个文件哈希一致，MOD/TGA/ANM 验证器 PASS），BLK-001/BLK-002 保持 open。",
-    "verified": "lxj686_recheck.py → LXJ686_RECHECK: PASS (exit 0; ANM_SAMPLE first=4294967295 last=74 records=3496 out_of_range_u32=3496 out_of_range_s32=0 parsed_bytes=87008; CHX_RECHECK chx_files=1207 parse_errors=0 files_with_issue=88 issues_total=88 detail_set_equal_680=true); 三项独立验证器重跑：MOD_VERIFY: PASS、TGA_VERIFY: PASS、ANM_VERIFY: PASS (exit 0); preflight: PREFLIGHT: ready; log_scan.sh: RESULT: 0; audit_tooling.sh: RESULT: clean; 工作提交 c8eaa935。"
+    "id": "LXJ-687",
+    "file": "Docs/tasks/LXJ-687-status-audit.md",
+    "commit": "b891582b",
+    "summary": "LXJ-687 完成：新增 Docs/recon/status-audit-2026-12-30.md（12 节全表格盘点：基线 1f12e58c / 研究区 17779c2 4AF；基础 census 22,783 = decoded 2,373 / partial 13,275 / unclassified 7,135（全为 DDS/TGA/TIF）/ blocked 0 / unsupported 0，parse_errors 0，有效字节 4,399,769,938；有效覆盖 22,519 decoded / 264 partial；引用闭包 36,053 refs（resolved 27,715 / missing 8,337 / unsupported 1）；LXJ-678–682 聚合 10 verified / 2 hypothesis_only / 0 blocked；LXJ-683/684/685 三样本 PASS；LXJ-686 对象 A 0xFFFFFFFF = hypothesis_only、对象 B CHX 88 = verified（87 model + 1 motions）；ready 7 / blocked 4 scope；BLK-001/002 保持 open），无总体百分比、无自评词；登记 capability-report.md:53 与 coverage.json 的 AVI 口径差异（以 coverage.json 为准）。新增 Docs/tasks/LXJ-687-status-audit.md（done）。",
+    "verified": "status_audit_extract.py 只读重算 exit 0：format_census.totals decoded 2373/discovered 22783/parse_errors 0/partial 13275/unclassified 7135；effective_format_census.totals decoded 22519/partial 264；project_recon_md_count 20、project_task_card_count 241；MOD_VERIFY: PASS、TGA_VERIFY: PASS、ANM_VERIFY: PASS、LXJ686_RECHECK: PASS（exit 0）；py Tools/preflight.py → PREFLIGHT: ready；工作提交 b891582b（报告+卡）；研究区未改动。"
   },
   "next_task": null,
   "next_candidates": [],
   "blocked": null,
-  "owner_instruction": "goal 全部完成条件已满足；按 owner 要求每张卡收尾后停止，不自动进入批量提取、不运行游戏/编辑器；BLK-001/BLK-002 保持 open，不修；后续新任务须由 owner 明确给出。"
+  "owner_instruction": "owner 本轮只要客观盘点（Markdown 表格报告 + 更新 current.json 与 NEXT-SESSION.md）；不给总体百分比、不用自评词。完成后停止，不自动进入批量提取、不运行游戏/编辑器、不改研究区/源数据、不关闭 BLK-001/BLK-002。后续工作须由 owner 明确给出。"
 }
