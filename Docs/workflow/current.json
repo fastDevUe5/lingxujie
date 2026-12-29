@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "original_client_recon / LXJ-670 done: read-only payload format sampling (.chx 5: ASCII script/config text; .tga 6: header/size/depth consistent with census; .mod 3 / .anm 3: first-128B hex + unverified hypotheses only). No payload extraction or on-disk unpacking; report at Docs/recon/payload-format-sampling.md; extraction NOT started.",
+  "status": "in_progress",
+  "phase": "original_client_recon / LXJ-671 in_progress: read-only .mod P0 hypothesis validation on the 3 LXJ-670 samples (no extraction, no on-disk unpacking, no .anm); plus read-only source trace of Docs/replica-manifest.json hash mismatch (record only in Docs/blockers.md).",
   "last_completed": {
     "id": "LXJ-670",
     "file": "Docs/tasks/LXJ-670-payload-format-sampling.md",
@@ -11,7 +11,11 @@
     "summary": "只读载荷格式采样：.chx 5/5 为严格 ASCII、CRLF、制表符行式脚本/配置文本（parse_chx_chr issues=0，声明/解析计数一致；*MOD_FILE_NUM/*MOD_FILE_NAME/*MOTION_NUM 的 .MOD→.ANM 引用清单，无材料段）；.tga 6/6 通过既有 parse_tga 头解析（24 位 BGR24、pixel_size=W×H×3、18+像素+26B TRUEVISION-XFILE footer、census 全字段/size/sha256 一致）；.mod 3 与 .anm 3 只读首 128B，输出 hexdump/u32/ASCII 观察与未验证假设，不作格式或语义结论。只读：0 载荷文件落盘、未运行原程序、未改研究区、未进入提取。报告 Docs/recon/payload-format-sampling.md。",
     "verified": "py Saved\\scratch\\payload_format_sampling.py → CHX: samples=5 ascii=5 parse_ok=5 issues_total=0; TGA: samples=6 parse_ok=6 size_depth_consistent=6 census_match=6; MOD: samples=3 head128=3; ANM: samples=3 head128=3; PAYLOAD_FILES_WRITTEN: 0（脚本自检声明；另以源码两次 write_text、scratch 文件清单、研究区 git status --short -- client Tools Reports 为空复核）；bash Tools/log_scan.sh RESULT:0；bash Tools/audit_tooling.sh RESULT:clean；py Tools/harvest_skill.py --check up to date；py Tools/retro.py check RESULT:OK；py Tools/audit_data.py skill doc matches FIXED_PAYLOAD_17（既存 1 input hash mismatch：Docs/replica-manifest.json，非本卡引入，退出码 1）；py Tools/preflight.py 在 handoff 后复核 PREFLIGHT:ready。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-671",
+    "file": "Docs/tasks/LXJ-671-mod-p0-hypotheses.md",
+    "objective": "只读验证 2–3 个 .mod 结构假设（基于 LXJ-670 的 3 个样本，逐项 verified/hypothesis_only/blocked + 可复现命令/输出摘要）；只记录 replica-manifest.json 哈希不匹配来源到 Docs/blockers.md；不做提取/写盘解包、不修 manifest、不进入 .anm。"
+  },
   "next_candidates": [
     {
       "scope": "research_recon",
