@@ -2,34 +2,30 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "in_progress",
-  "phase": "gameplay_integration: LXJ-659 binding DT_Monster Life + AttackPhysicalMin/Max into ALXJMonster; 6 prototype spawns get monster_id; 75 tables wired, 35 blocked.",
+  "status": "done",
+  "phase": "gameplay_integration: DT_Monster Life + AttackPhysicalMin/Max wired into ALXJMonster (MonsterId binding; test LingXuJie.Monsters.AuthoritativeStats; run_tests 163/163; PIE 6 bound monsters verified). 75 tables wired, 35 blocked. Map rebuild still MANIFEST LOST=138 (MX_LIGHT 17, MX_OBJ 121) after frozen-ledger fallbacks; Content/Maps/LingXuJie.umap restored to HEAD 307-actor version (sha256 ada4652...).",
   "last_completed": {
-    "id": "LXJ-658",
-    "file": "Docs/tasks/LXJ-658-shipping-reverify.md",
-    "commit": "da54abed",
-    "summary": "LXJ-658：重烤 Shipping 并真启动打包客户端复验最新只读数据层（75 张表，含 LXJ-657 DT_Monster 67 列）：Package.ps1 exit 0、FULL COOK 2167 包成功无错误行、check_package_freshness -> PACKAGE FRESH (28.7 min) + INTEGRITY ok、VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30 exit 0 + screenshot True (Pkg_Run.png 1296x759) + alive_after_sequence=True；编辑器重启并恢复布局与默认视角 L_Character。未改 Source/Content/Config/Tools/Assets。偏差：Shipping 不落日志文件，VerifyPackage 报 no packaged log found，日志错误行未验证。",
-    "verified": "py Tools/check_package_freshness.py（开工前）-> PACKAGE STALE（2026-12-28 13:27 vs 16:37）；py Tools/editor_restart.py --action close --reason 'LXJ-658 re-cook Shipping (75 tables incl. LXJ-657 DT_Monster 67 cols)'（记录）-> Tools/Package.ps1 -Config Shipping -> exit 0、LingXuJie-Win64-Shipping.exe 165.1 MB；Saved/Logs/package_cook.log FULL COOK 2167 packages、BUILD SUCCESSFUL、ExitCode=0、0 Error lines；check_package_freshness.py -> PACKAGE FRESH (by 28.7 min)、INTEGRITY ok；EditorGuard.ps1 -Action restart（MCP 8000 listening 17:06:34）-> SetupLayout layout applied；VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30 -> launched pid=14124、screenshot True（Saved/Screenshots/Pkg_Run.png 1296x759 2102014 B）、alive_after_sequence=True、exit code 0、DONE、WARNING: no packaged log found；Status.ps1 -> editor pid 12720 running、MCP listening、level L_Character、camera 8950,-6200,3900 yaw 0 pitch -2 default view yes、windows none、git dirty 0。"
-  },
-  "next_task": {
     "id": "LXJ-659",
     "file": "Docs/tasks/LXJ-659-monster-authoritative-stats.md",
-    "objective": "把 DT_Monster 的 Life 与 AttackPhysicalMin/Max 接到 ALXJMonster：BeginPlay 应用权威数值、PerformAttack 按区间随机伤害；build_level.py 给 6 个 spawn 写 monster_id；未绑定/未知 id 保持原型数值。"
+    "commit": "a57750ba",
+    "summary": "LXJ-659：DT_Monster 的 Life 与 AttackPhysicalMin/Max 接入 ALXJMonster（ApplyAuthoritativeStats/RollAttackDamage/HasAuthoritativeStats/GetAttackDamageMin/Max；近战与 EvilCultivator 弹道均按区间随机）；build_level.py 的 6 个原型 spawn 写 monster_id 12/9/14（该函数不可达，当前关卡无怪物 actor）；新测试 LingXuJie.Monsters.AuthoritativeStats；run_tests 163/163；PIE 临时编辑器 actor 日志 6 行 bound=1 hp=254 atk=52..62 等。同时修复 Tools/build_fx.py、build_moxiang_map.py、place_objects.py 的冻结台账回退（研究区 tables/terrain 缺失），但整关卡重建仍 MANIFEST LOST=138，umap 已 git checkout 恢复 HEAD 307-actor 版。",
+    "verified": "bash Tools/build_all.sh --skip-level -> Result: Succeeded (17:38:08); bash Tools/uepy.sh Tools/authoritative_tables.py -> 75/75 PASS; bash Tools/run_tests.sh -> completed=163 failed=0 ALL TESTS PASSED, LingXuJie.Monsters.AuthoritativeStats Success (17:39:35); bash Tools/log_scan.sh -> RESULT: 0 problem(s); bash Tools/audit_tooling.sh -> RESULT: clean; py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17; py Tools/harvest_skill.py --check -> class register is up to date; py Tools/retro.py check -> RESULT: OK; py Tools/preflight.py -> PREFLIGHT: ready; PIE temp actors (lxj659_temp_spawn.py -> StartPIE -> lxj659_pie_check.py -> StopPIE -> lxj659_temp_cleanup.py) -> 6 lines Monster bound=1 (id=12 hp=254 atk=52..62; id=9 hp=214 atk=49..59; id=14 hp=300 atk=54..65), temp actors now=0; git checkout -- Content/Maps/LingXuJie.umap -> 498799 B sha256 ada465231894...c215e8c0, git status clean."
   },
+  "next_task": null,
   "next_candidates": [
     {
-      "scope": "data_tables",
-      "reason": "75 张已解码权威表全部接入；35 张 blocked 表（version_base 15042016 未知 AES 密钥）保持 blocked 不猜；只读数据层工作清零。"
+      "scope": "map_rebuild",
+      "reason": "研究区 tables/terrain 缺失后新增的冻结台账回退会让整关卡重建跑完但 MANIFEST LOST=138（MX_LIGHT 17、MX_OBJ 121，307→169 actor）；先查清并修到 LOST=0 再允许重建（否则会丢 actor）。"
     },
     {
       "scope": "gameplay_integration",
-      "reason": "把已接入 DT_* 表接回原型玩法需另开卡并先立消费方证据（xref 目前只命中同名符号，无直接读取证据）；当前只做只读访问层。"
+      "reason": "LXJ-659 已接 Life + AttackPhysicalMin/Max；PhysicalDefense/AttribResist/ExpPoint/WalkMove/SearchRange/Skill1/2 需先立反编译消费方与公式证据再接。"
     },
     {
-      "scope": "verification",
-      "reason": "Shipping 重烤与启动器复验已完成（LXJ-658，PACKAGE FRESH）；Shipping 无日志文件，若需日志可另想办法（改 bUseLoggingInShipping 需另开卡）。"
+      "scope": "data_tables",
+      "reason": "75 张已解码权威表全部接入；35 张 blocked 表（version_base 15042016 未知 AES 密钥）保持 blocked 不猜；只读数据层工作清零。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "LXJ-659（in_progress）：把 DT_Monster 的 Life 与 AttackPhysicalMin/Max 接到 ALXJMonster（BeginPlay ApplyAuthoritativeStats，PerformAttack RollAttackDamage），build_level.py 给 6 个 spawn 写 monster_id；未绑定/未知 id 保持原型；防御/经验/速度/技能不接。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）。"
+  "owner_instruction": "LXJ-659 完成：DT_Monster 的 Life + AttackPhysicalMin/Max 已接入 ALXJMonster（run_tests 163/163、PIE 6 个绑定怪物日志验证），但整关卡重建在冻结台账回退下仍 MANIFEST LOST=138（MX_LIGHT 17、MX_OBJ 121），umap 已恢复 HEAD 307-actor 版。下一步候选：map_rebuild（查清并修回退，LOST=0 前不要重建关卡）、gameplay_integration（先立证据再接防御/经验/速度/技能）、data_tables（35 张 blocked 不猜密钥）。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）。"
 }

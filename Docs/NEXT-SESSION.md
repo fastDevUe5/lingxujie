@@ -21295,3 +21295,35 @@ LXJ-656 完成：最后四张已解码权威表接入（第 72–75 张）Toolti
 
 **下一步**
 - 候选：① gameplay_integration（把已接入 DT_* 表接回原型玩法，需另开卡并先立消费方证据）；② data_tables（75 张已接入、35 张 blocked 表保持不猜密钥）；③ 研究区继续寻找 35 张 blocked 表的 AES 密钥。
+
+## 701. LXJ-659 完成：DT_Monster 的 Life / AttackPhysicalMin/Max 接入 ALXJMonster（2026-12-29）
+
+## LXJ-659 完成：DT_Monster 的 Life / AttackPhysicalMin/Max 接入 ALXJMonster（玩法接入第一步）
+
+**目标**：把官方客户端权威表 `MonsterList.bin`（`/Game/Data/DT_Monster`，659 行）的 `Life` 与 `AttackPhysicalMin/Max` 落实到原型怪物行为；未绑定（`MonsterId == 0`）、未知 id、缺表/缺行保持原型数值。
+
+**消费方证据**：反编译参考客户端 `Saved/scratch/original_render_audit/GameResourceManager.cpp:1859-1877` 的 `CGameResourceManager::GetMonsterStats`：`Attack1OccurProportion = AttackRate[0]`、`PhysicalAttackMin1/Max1 = AttackPhysicalMin/Max`、`PhysicalDefense`、`AttributeResist`（攻击 2 字段被注释掉）。本次只接 `Life` + `AttackPhysicalMin/Max`。
+
+**交付**
+- `Source/LingXuJie/LXJMonster.h/.cpp`：`ApplyAuthoritativeStats()`（`BeginPlay` 调用：`Health->MaxHealth = max(1, Life)` + `ResetHealth()`；`AttackPhysicalMin/Max` → `BoundAttackDamageMin/Max`，`Max > 0` 才启用）、`RollAttackDamage()`、`HasAuthoritativeStats()`、`GetAttackDamageMin/Max()`；`PerformAttack` 与 `LXJEvilCultivator.cpp` 弹道统一走 `RollAttackDamage()`；`BeginPlay` 日志扩展 `bound=<0|1> hp=<..> atk=<min>..<max>`。
+- `Tools/build_level.py` 的 `build_monsters()` 给 6 个原型 spawn 写 `monster_id`：`SpiritBeast_0/1`→12 毒蜘蛛（HP254 攻52-62）、`SpiritBeast_Village_0/1`→9 捣蛋鬼（HP214 攻49-59）、`EvilCultivator_0/1`→14 投石捣蛋鬼（HP300 攻54-65）。**该函数位于 `main()` 之后不可达，当前关卡没有怪物 actor**（`Saved/level_manifest_after.json` 无 `LXJMonster` 类），所以 `monster_id` 目前只随生成器源码存在，没有进入已有关卡。
+- 新测试 `Source/LingXuJie/Private/Tests/LXJMonsterAuthoritativeStatsTests.cpp`（`LingXuJie.Monsters.AuthoritativeStats`）：未绑定基类 240/18/18；`ALXJSpiritBeast` 原型 240/22/22、`ALXJEvilCultivator` 原型 190/16/16；id12 → MaxHealth/Health 254、攻 52/62、显示名「毒蜘蛛」、256 次随机都在 [52,62] 且覆盖两侧；未知 id 99999 → 240/22 不绑定；id14 → 300/54/65/「投石捣蛋鬼」；id 改回 0 再 Apply → 清除绑定回 22。
+
+**验证（实测）**
+- `bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（关编辑器走 UBT，17:38:08）。
+- `bash Tools/uepy.sh Tools/authoritative_tables.py` → 75/75 PASS（本次无表结构改动）。
+- `bash Tools/run_tests.sh` → `completed=163 failed=0`、`ALL TESTS PASSED`、`AuthoritativeStats` Success（17:39:35）。
+- `bash Tools/log_scan.sh` → `RESULT: 0 problem(s)`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+- PIE 临时编辑器 actor（不保存）：`bash Tools/uepy.sh Saved/AgentScratch/lxj659_temp_spawn.py` → MCP StartPIE → `lxj659_pie_check.py` → MCP StopPIE → `lxj659_temp_cleanup.py`；实测 6 行 `[LingXuJie] Monster ... id=12 name=毒蜘蛛 bound=1 hp=254 atk=52..62` 等（12/9/14 各两行）；清理后 `L659_TMP: editor world temp actors now=0`，PIE 期间 umap sha256 未变（未保存临时 actor）。
+
+**偏差与风险**
+- 整关卡重建仍不可用：研究区 `tables/`、`terrain/` 自 2026-12-10 重建后不存在（LXJ-547），本次给 `Tools/build_fx.py`（`table_rows` ← 冻结 `Saved/ReplicaMap/17/map_objects.jsonl`）、`Tools/build_moxiang_map.py`（`light_specs` ← `lights.jsonl`；`terrain_height` ← 解析 `moxiang-study/extracted/Map/17.hfl`）、`Tools/place_objects.py`（缺 CSV 时读 `map_objects.jsonl` 的 `translation_3`/`source_name`）加了回退，重建能跑完，但 `MANIFEST LOST=138`（MX_LIGHT 17、MX_OBJ 121，`level_manifest_before.json` 307 actor → `after` 169 actor）——回退字段与旧 CSV 不完全等价。**已 `git checkout -- Content/Maps/LingXuJie.umap` 恢复 HEAD 的 307-actor 版本（498799 B、sha256 `ada465231894…c215e8c0`）**；查清 138 个 actor 前不要再跑整关卡重建。
+- 防御（`PhysicalDefense` 只证入 `monster_stats`，无减伤公式）、`AttribResist`、`ExpPoint`（分布与原型等级经验非 1:1）、移动速度、索敌、技能未接。
+- `monster_id` 12/9/14 是按等级/角色挑的原型示例，不是官方关卡刷怪表；随机用 `FMath::FRandRange`，客户端实际分布/取整未证。
+- 未重烤 Shipping（LXJ-658 的包不含本次 C++ 改动）。
+- 完整证据：`Docs/reports/LXJ-659-monster-authoritative-stats.md`；提交 `a57750ba`。
+
+**下一步**
+- `map_rebuild`：查清冻结台账回退与旧 CSV 的差异，修到 `MANIFEST LOST=0` 后再允许重建关卡（否则 138 个 MX_LIGHT/MX_OBJ 会丢）。
+- `gameplay_integration`：在找到原始公式/消费路径后再接 `PhysicalDefense`/`ExpPoint`/速度/技能（先立证据）。
+- `data_tables`：75 张已解码权威表全部接入；35 张 blocked 表（version_base 15042016 未知 AES 密钥）保持 blocked，不猜。
