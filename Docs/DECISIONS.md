@@ -121,3 +121,10 @@ NO_V_FLIP = set(NO_V_FLIP_REASONS)
 | --- | --- | --- |
 | D30 | **LXJNewClient 原型的边界**：独立模块 `Source/LXJNewClient/`、独立内容 `/Game/NewClient/`、独立源 `SourceArt/NewClient/`；不复刻旧 `LingXuJie` 玩法、不联网原客户端、不做逐字节还原。默认运维路径是 `Tools/newclient/` 下的可重复命令与 headless 自测 | 把“可玩闭环 + 可重复资产管线”先做成可验证原型，避免把旧图/旧玩法/联网问题混进验收 |
 | D31 | **新客户端技术选型**：`ACharacter` + 官方 `UCharacterMovementComponent`；输入用 Enhanced Input（`UInputAction` + `UInputMappingContext` + `UEnhancedInputComponent`）；HUD 用 C++ 构造的 UMG `UUserWidget`；存档用 `USaveGame` 槽位 `NXJ_Prototype_Save` + `UGameInstanceSubsystem`；战斗/生命拆成普通组件与委托，不引入 GAS；自测走 `-game -nullrhi -NoSound -NXJSelfTest`。glTF 源按米、UE 厘米，生成器固定 `cm * 0.01`；网格导入用官方 Interchange 配置 `use_source_name_for_asset=True`、禁用子目录/材质导入，避免嵌套路径 | 全部遵循官方推荐机制，不增加影响验收的依赖；headless 日志断言使闭环可复现、可交给下个会话验证（文档与报告见 `Docs/NEW-CLIENT-MINIMAL-PROTOTYPE.md`、`Docs/NEW-ASSET-PIPELINE.md`、`Docs/reports/LXJ-693-new-client-playable.md`） |
+
+## 8. 复刻路线纠正（2026-12-30，LXJ-694，owner m00001/m00101/m00178）
+
+| # | 决策 | 理由 |
+| --- | --- | --- |
+| D32 | **目标与实际资产路线纠正**：本轮要的是“原作客户端复刻”，不是方块占位的最小工程原型；原版文件 `.mod/.anm/.tga/.chx/.bin` 是唯一资产真源，直接经确定性导入生成 UE 官方原生资产并由客户端消费，不使用自产美术/UI/动画替换。原“全新自产资产管线/先占位后替换”的路线作废、不用于本轮复刻。`LXJ-693` 与 `/Game/NewClient` 22 条占位资产只保留工程验证身份，不计入复刻交付。 | owner 2026-12-30 明确纠正；以原版客户端为表现/流程/行为参考，必须先复刻客户端再把它当原型使用。 |
+| D33 | **复刻交付边界与证据分类**：方块场景/占位美术从交付与常规启动路径退场（清理列为后续 P0 卡，本轮仅规划）；运行原客户端做行为对照必须另行申请，不联网、不运行官方服、不绕过反作弊；消费端语义按 A=静态反汇编未加壳 `SS3D*ForMuk.dll` 模块族、B=原客户端运行时观察（需单独申请）、C=静态数据推断（不等于运行时已验证）分类，受保护主程序/服务端不在静态反汇编范围。存档只做本地离线适配，不能冒充原版服务器持久化。 | 结构可解码不等于消费端行为正确；BLK-002、ANM 哨兵、材质/动画绑定等缺口必须逐项取得证据；保持合规与如实披露。 |

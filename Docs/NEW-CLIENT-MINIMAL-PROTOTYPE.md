@@ -1,5 +1,7 @@
 # 新客户端最小原型设计（2026-12-30）
 
+> **路线已作废（2026-12-30，D32/LXJ-694）**：本文件记录的“原创占位资产 + 全新自产资产管线”路线不再用于本轮复刻。当前路线是以原版 `.mod/.anm/.tga/.chx/.bin` 为唯一资产真源直接消费，不使用自产资产替换；本文仅作 LXJ-692/693 工程验证历史记录，不得作为复刻交付或验收依据。见 `Docs/reports/LXJ-694-original-client-replica-route.md`。
+
 > 性质：**设计文档（含实施状态更新）**。LXJ-692 完成静态骨架；LXJ-693 在 owner 本次明确授权下完成最小可玩原型闭环（编译、headless 运行、本地存档、可重复资产管线）。
 > 依据：owner 2026-12-30 原决定（只走复刻客户端路线 A；先做新客户端最小原型与全新资产管线）；随后 owner 在总目标中明确授权补齐运行时与存档闭环，并要求全部验收完成前持续执行。
 > 配套：[`FORMAT-BEHAVIOR-REFERENCE.md`](FORMAT-BEHAVIOR-REFERENCE.md)（格式与行为参考规范）、[`NEW-ASSET-PIPELINE.md`](NEW-ASSET-PIPELINE.md)（全新资产管线）。

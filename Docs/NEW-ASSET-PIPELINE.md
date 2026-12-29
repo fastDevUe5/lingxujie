@@ -1,5 +1,7 @@
 # 全新资产管线设计（2026-12-30）
 
+> **路线已作废（2026-12-30，D32/LXJ-694）**：本文件记录的“全新自产资产管线/先占位后替换”不再用于本轮复刻。当前路线是以原版 `.mod/.anm/.tga/.chx/.bin` 为唯一资产真源直接消费，不使用自产资产替换；本文仅作 LXJ-692/693 工程验证历史记录，不得作为复刻交付或验收依据。见 `Docs/reports/LXJ-694-original-client-replica-route.md`。
+
 > 性质：**设计文档（含实施状态更新）**。LXJ-692/693 已在 owner 本次授权下实装并实测 G1/G2、headless 全量导入与占位来源门；G4 发布包门、M4 原创美术替换仍为未实装/未验证。
 > 依据：owner 2026-12-30 原决定（先设计新客户端最小原型与全新资产管线）与本次总目标授权（补齐运行时、本地存档与可重复资产管线）。
 > 配套：[`FORMAT-BEHAVIOR-REFERENCE.md`](FORMAT-BEHAVIOR-REFERENCE.md)（格式与行为参考规范）、[`NEW-CLIENT-MINIMAL-PROTOTYPE.md`](NEW-CLIENT-MINIMAL-PROTOTYPE.md)（最小原型）。
