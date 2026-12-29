@@ -20935,3 +20935,39 @@ LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd
 
 - 从未接入的已解码表里挑下一张开卡（候选：`TitanBreakList.bin`（1 行，带尾 CRLF）等）。
 - 仍只做权威表只读数据层；接回原型玩法需另立证据并单独开卡；Shipping 重烤与启动器复验单独排期。
+
+## 690. LXJ-648 完成：FaceList_M/W + HairList_M/W（各 8 行）与 PhysiqueHairList（193 行）→ DT_*（48 张；测试 109/109）（2026-12-29）
+
+## 任务
+
+- 承接 `Docs/workflow/current.json`（LXJ-647 done，43 张）与 `Docs/tasks/LXJ-648-char-make-model-lists.md`（本卡）。
+- 唯一目标：把固定 CN2025 客户端 `client/Resource/Client/` 的 5 份角色创建/体型模型列表冻结为第 44–48 张权威表：`FaceList_M.bin`/`FaceList_W.bin`（各 8 行）、`HairList_M.bin`/`HairList_W.bin`（各 8 行）→ `Assets/Data/FaceListM.csv`、`FaceListW.csv`、`HairListM.csv`、`HairListW.csv` + 4 份 schema + `/Game/Data/DT_FaceListM/W`、`DT_HairListM/W`（共享 `FLXJCharMakeListRow { EntryIndex, ModFile }`）；`PhysiqueHairList.bin`（193 行）→ `Assets/Data/PhysiqueHairList.csv` + schema + `/Game/Data/DT_PhysiqueHairList`（`FLXJPhysiqueHairListRow { EntryIndex, Gender, ItemId }`）；C++ 只读层 `LXJCharMakeLists::All/FindByIndex(ELXJCharMakeListKind)` 与 `LXJPhysiqueHairLists::All/FindByIndex` + 4 条测试。不改玩法数值/关卡/HUD。
+
+## 做到哪（第 44–48 张权威表）
+
+- 源（measured）：`FaceList_M.bin` / `FaceList_W.bin`（CMHFile base 20040308，`simple`，131 B→117 B / 132 B→118 B，strict CP949，10 行 = 声明数 `8` + 8 条目 + 尾随空行）；`HairList_M.bin` / `HairList_W.bin`（同上，132→118 B，9 行 = 声明数 `8` + 8 条目 + 单 CRLF、无尾换行）。声明数与尾随空行不落表；8 条 `ModFile` 全 `.MOD`、大小写原样（`M_Hair02.MOD`/`w_hair01.MOD` 等）。
+- `PhysiqueHairList.bin`：base 20230131，`aes-256-ecb-zero-key`，1758 B→1735 B，strict CP949，193 行 × 2 token、CRLF×192 无尾换行；Gender 0 块 = 行 0..97（98 行）、Gender 1 块 = 行 98..192（95 行）；ItemId 5 位 104 个 distinct，51178..65334，193/193 命中 `DT_Item.ItemId`，无重复 `(Gender, ItemId)`。锚点 (0,0,51178)、(1,0,51180)、(97,0,65334)、(98,1,51180)、(99,1,59510)、(192,1,65334)。
+- CSV：`FaceListM/W.csv`、`HairListM/W.csv` 3 列 `Name,EntryIndex,ModFile`；`PhysiqueHairList.csv` 4 列 `Name,EntryIndex,Gender,ItemId`；行名 = 十进制 0 基 `EntryIndex`（Face/Hair `0..7`，Physique `0..192`）。冻结产物哈希见 `Docs/reports/LXJ-648-char-make-model-lists.md` §4。
+- 工具：`Tools/authoritative_tables.py` 新增 `CHAR_MAKE_LIST_*`（四 spec，共享 loader/render/import）、`PHYSIQUE_HAIR_LIST_*`，接入 `render_manifest` / `build_outputs` / `status_line` / `check_outputs` / `import_*` / `main`。
+- 消费方证据（工程保存的反编译副本，`Saved/scratch/original_render_audit/`，不在 client + lunaref 扫描目录里）：`GameResourceManager.cpp:2987` `LoadFaceModFileList` 打开 `Resource/Client/FaceList_M.bin`（:2999）/`FaceList_W.bin`（:3026），:3008/:3035 `GetDword()` 读数量，:3011-3017/:3039-3045 循环 `GetString()` 填 `ModFile[]`；`:3112` `LoadHairModFileList` 对 `HairList_M.bin`（:3123）/`HairList_W.bin`（:3149）同样处理（:3131/:3158 + :3134-3140/:3162-3168）。`AppearanceManager.cpp:73-74` 调两 loader；:235-236 按性别选表；:285/:320 `ChangePart(eAppearPart_Hair, ...ModFile[hair])`；:539/:801 `pFace->Init(pFaceList->ModFile[face],...)`；越界回落 :240-241/:537-538/:798-799；`GameResourceManager.cpp:2896-2900` 预载 `m_HairModList[gender].ModFile[n]`。`PhysiqueHairList` 在 `original_render_audit` 与 `Saved/AgentScratch/lunaref_full` 均 0 命中。
+- C++：`Source/LingXuJie/LXJCharMakeListTable.h`、`LXJCharMakeList.h/.cpp`（`ELXJCharMakeListKind { FaceMale, FaceFemale, HairMale, HairFemale }`）；`LXJPhysiqueHairListTable.h`、`LXJPhysiqueHairList.h/.cpp`；`Private/Tests/LXJCharMakeListTests.cpp`（`LingXuJie.CharMakeList.Table/.Reader`、`LingXuJie.PhysiqueHairList.Table/.Reader`）。
+- 文档：`Docs/AUTHORITATIVE-TABLES.md` 更新为已接入四十八张 + 复现命令/表行/产物/覆盖与盲区；新建 `Docs/reports/LXJ-648-char-make-model-lists.md`。
+
+## 怎么验证的
+
+1. `py Tools/authoritative_tables.py --check` → 5 行摘要（FaceListM/W、HairListM/W、PhysiqueHairList）与 `char_make_list_rows=4 physique_hair_list_rows=193` PASS。
+2. `py Tools/editor_restart.py --action close --reason "LXJ-648 class layout: new FLXJCharMakeListRow + FLXJPhysiqueHairListRow USTRUCTs for DT_FaceListM/W, DT_HairListM/W, DT_PhysiqueHairList"`（10:03:28，等 09:30:52 记录滚出 60 分钟窗口）→ `bash Tools/build_all.sh --skip-level` 首次 `Result: Failed`（`LXJCharMakeListTests.cpp:222/224` `Test` 未声明 → 改用 `TestEqual`/`TestNull`）→ 重建 `Result: Succeeded`（10:04:23）→ `EditorGuard.ps1 -Action restart`（MCP 10:04:46）→ `SetupLayout.ps1`（layout applied）。
+3. `bash Tools/uepy.sh Tools/authoritative_tables.py` 首次失败一次（`decode_record → _aes256_ecb_decrypt_block → openssl` 退出码 `3221225786`/0xC000013A），原样重跑通过：48 条 `AUTHORITATIVE_TABLE_IMPORT: PASS`（48 个不同表，含 `DT_FaceListM rows=8`、`DT_FaceListW rows=8`、`DT_HairListM rows=8`、`DT_HairListW rows=8`、`DT_PhysiqueHairList rows=193`）；`Saved/Logs/lxj648_import.txt` 复核 0 Traceback。
+4. `bash Tools/run_tests.sh` → `completed=109 failed=0` / `ALL TESTS PASSED`（10:06:39）；`Saved/Logs/tests.log` 中 4 条新测试均 `Result={Success}`。
+5. `bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`（10:06:49）。
+6. 门禁：`audit_tooling.sh` `RESULT: clean`；`audit_data.py` `skill doc : matches FIXED_PAYLOAD_17`；`harvest_skill.py --check` `class register is up to date`；`retro.py check` `RESULT: OK`；`preflight.py` `PREFLIGHT: ready`。
+
+## 偏差与盲区
+
+- 偏差：首次 build 报测试文件 `Test` 未声明（reader RunTest 内误写 `Test.TestEqual`/`Test.TestNull`），改 `TestEqual`/`TestNull` 后磁盘重建通过；首次 `uepy` 导入有 1 次 openssl 子进程 0xC000013A 失败，原样重跑 48/48 PASS（原因未查明）。
+- 盲区：client + `.scratch/lunaref_utf8` 5147 文件 / 2525423033 B 字面扫描 5 张表名 0 命中；裸 `FaceList` 仅命中 4 个 DLL 与 7 个 face_group/facegroup 文本；Face/Hair 消费方证据来自工程自己的反编译副本（见上）但 4 表未接入原型；`PhysiqueHairList` 无消费方、`Gender`/`ItemId` 语义未证；`ModFile` 指向的 `.MOD` 文件磁盘存在性未验证、大小写不做断言；未重烤 Shipping、未跑 PIE（本卡无视觉改动）。
+- 编辑器重启：本窗口 close 记录 09:03:24、09:23:43、09:30:52、10:03:28（下一次 close 限制待查 `py Tools/editor_restart.py --status`）。
+
+## 下一步
+
+- 从未接入的已解码表挑下一张开卡（候选：`TitanBreakList.bin`（1 行，带尾 CRLF）等）；仍只做权威表只读数据层，接回玩法需另立证据并单独开卡；Shipping 重烤与启动器复验单独排期。
