@@ -4,6 +4,7 @@
 > 盘点时点：2026-12-30 00:48（Asia/Shanghai）。研究区 `C:\Users\tk\Desktop\moxiang-study` HEAD `17779c2`（块 4AF），工作区 `git status --porcelain` 为空；本工程 HEAD `1f12e58c`。
 > 判读规则：只列计数、文件、判定和原话边界；**不给总体百分比，不做自我评价**。一个格子的 `decoded` 只代表该格所在验收层，不外推到语义层、运行时层、UE 导入层或原作行为层。
 > 证据来源：研究区 `Docs/coverage.json`（本次只读脚本 `Saved/AgentScratch/status_audit_extract.py` 重读）、`Docs/capability-report.md`、`Docs/REPLICATION-PACKAGE.md`；本工程 `Docs/recon/` 各报告、`Docs/blockers.md`、`Docs/workflow/current.json`、`Docs/NEXT-SESSION.md` 第 730 节。各项历史 PASS 记录来自对应报告；本次只读重算仅覆盖 `coverage.json` 计数与工作区/提交状态。
+> 逐行配套表（LXJ-688）：[status-audit-table-2026-12-30.md](status-audit-table-2026-12-30.md) —— 固定四列（逆向对象 / 当前档位 / 证据 / 未覆盖或残余风险）、档位只用 `verified` / `hypothesis_only` / `blocked` / `not_started`，20 行逐对象列出。
 
 ## 1. 基线层（解包 / 索引 / 落盘）
 
@@ -214,7 +215,8 @@ git -C C:\Users\tk\Desktop\moxiang-study status --porcelain   # 期望为空
 | 产物 | 路径 |
 | --- | --- |
 | 本报告 | `Docs/recon/status-audit-2026-12-30.md` |
-| 任务卡 | `Docs/tasks/LXJ-687-status-audit.md` |
+| 逐行配套表（LXJ-688） | `Docs/recon/status-audit-table-2026-12-30.md` |
+| 任务卡 | `Docs/tasks/LXJ-687-status-audit.md`（盘点）、`Docs/tasks/LXJ-688-status-audit-table.md`（逐行表） |
 | 机器指针 | `Docs/workflow/current.json`（经 handoff 重写，status=done） |
 | 接续节 | `Docs/NEXT-SESSION.md` 新增一节（handoff 追加） |
 | 只读重算脚本（不入库） | `Saved/AgentScratch/status_audit_extract.py` |
