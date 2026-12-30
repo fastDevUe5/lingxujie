@@ -131,6 +131,8 @@ for label in arch_labels:
 
 # LXJ-568 root cause regression: the arch actors must use the 103.vcl-coloured glTF mesh
 # (SM_LZ_103C_*) and the gamma-space Unlit material whose parent is M_LZ_103C_ARCH_Baked.
+# LXJ-741: the three alpha-carrying arch groups use the Masked sibling BakedMasked instead.
+ARCH_MASKED_SLUGS = ("103_daco00", "103_daco01", "54_nanju_water00")
 _arch_colors_path = os.path.join(PROJECT, "Assets", "Map", "scene103", "103_arch_colors.json")
 _arch_colors = json.load(open(_arch_colors_path, encoding="utf-8")) if os.path.exists(_arch_colors_path) else {"groups": []}
 _color_by_slug = {g["slug"]: g for g in _arch_colors.get("groups", [])}
@@ -154,8 +156,9 @@ for _group in manifest["groups"]:
         except Exception:  # noqa: BLE001
             _parent = None
     _parent_name = _parent.get_name() if _parent else "none"
-    if _parent_name != "M_LZ_103C_ARCH_Baked":
-        failures.append("arch %s material parent %s != M_LZ_103C_ARCH_Baked" % (_label, _parent_name))
+    _parent_expected = "M_LZ_103C_ARCH_BakedMasked" if _group["slug"] in ARCH_MASKED_SLUGS else "M_LZ_103C_ARCH_Baked"
+    if _parent_name != _parent_expected:
+        failures.append("arch %s material parent %s != %s" % (_label, _parent_name, _parent_expected))
     _colour = _color_by_slug.get(_group["slug"])
     _white = bool(_colour) and _colour.get("color_min") == [255, 255, 255] and _colour.get("color_max") == [255, 255, 255]
     if _colour is not None and not _white and _mesh is not None:
