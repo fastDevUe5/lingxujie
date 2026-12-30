@@ -2,30 +2,21 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-30",
-  "status": "done",
-  "phase": "LXJ-696 original-client boss01 sample complete: deterministic mod/anm -> glTF -> official UE Interchange import -> dedicated sample map; next candidates are fidelity pass, placeholder retirement, or approved runtime observation",
+  "status": "in_progress",
+  "phase": "P0 original-client consumer semantics: P0-01 captured the full replica plan and 26-gap ledger; continuing P0-02 source identity and reference closure contracts",
   "last_completed": {
-    "id": "LXJ-696",
-    "file": "Docs/tasks/LXJ-696-original-client-boss01-sample.md",
-    "commit": "854e5134",
-    "summary": "Implemented Tools/lxj696_convert.py, lxj696_import.py, lxj696_verify.py. Frozen and converted boss01 clean closure (66 bones, 16 mesh blocks, 41 primitives, 41 materials, 2.0s animation, 52 channels). Official AssetImportTask/Interchange produced SkeletalMesh/AnimSequence/PhysicsAsset/Texture2D/Material; all 41 slots bound to M_Boss01; dedicated map L_OriginalClientBoss01 displays OriginBoss01 with AnimationMode=ANIMATION_SINGLE_NODE and AnimToPlay=Boss01_Anim. Sample silhouette verified by CaptureViewport after fixing Interchange Y-up roll to the existing build_character convention (roll=90,yaw=180,lift=817.18); editor restored to L_Character default view.",
-    "verified": "LXJ696_CONVERT PASS (66 bones, 16 mesh blocks, 41 primitives, 41 materials, animation=boss01_stand, 52 channels, 2.000s, deterministic). LXJ696_IMPORT PASS. LXJ696_VERIFY PASS (bones=66, slots=41, anims=1, textures=1, materials=1, actor=OriginBoss01). log_scan RESULT: 0 problem(s) worth reading; preflight PREFLIGHT: ready; audit_tooling RESULT: clean after work commit 854e5134."
+    "id": "LXJ-697",
+    "file": "Docs/tasks/LXJ-697-p0-semantics-ledger.md",
+    "commit": "37317a49",
+    "summary": "Delivered the staged original-client replica plan (P0-P4), machine-readable ledger of 8 dimensions / 26 gaps / 5 phases / 16 C/A static P0 order / 10 B needs_owner / 11 P0 cards, and read-only audit gate. Created P0-02 card and continued immediately.",
+    "verified": "ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11; audit_recon_evidence RESULT: OK (A verified=10 hypothesis_only=2; C partial=4); PREFLIGHT: ready; log_scan RESULT: 0; audit_tooling RESULT: clean. work commit 37317a49."
   },
-  "next_task": null,
-  "next_candidates": [
-    {
-      "scope": "original_asset_character_fidelity_pass",
-      "reason": "boss01 sample proves asset consumption only. Next close material/animation fidelity: BLK-002 and A11 material semantics, real per-slot mapping and black-block attribution, then PIE frame playback. Read-only research first; do not run original client."
-    },
-    {
-      "scope": "new_client_placeholder_retirement",
-      "reason": "Owner requires block placeholders to be test fixtures only, not external delivery. Clean/remove /Game/NewClient and L_NewClient_Arena default/delivery references on a separate card after checking references; never delete user files or research area."
-    },
-    {
-      "scope": "original_asset_B_runtime_observation",
-      "reason": "B-class runtime behaviors remain needs_owner; requires explicit owner approval to run original client for behavioral comparison. Not approved, do not run/network/bypass anti-cheat."
-    }
-  ],
+  "next_task": {
+    "id": "LXJ-698",
+    "file": "Docs/tasks/LXJ-698-p0-source-contracts.md",
+    "objective": "P0-02: deliver machine-readable C01 source identity and C02 reference closure contracts plus schema and audit; missing/ambiguous references fail closed; 65 DDS same-stem candidates remain candidate_only; 3.map/17.map remain partial."
+  },
+  "next_candidates": [],
   "blocked": null,
   "owner_instruction": "Owner m01185 agreed to proceed with LXJ-696 after the route critique. Constraints: no network, no official server, no running original client without separate approval, no anti-cheat bypass, no modifying fixed sources or runtime placeholder levels; original assets remain isolated to prototype area; placeholders are test fixtures, not acceptance imagery."
 }

@@ -22599,3 +22599,41 @@ bash Tools/audit_tooling.sh
 - 本样张只覆盖 1 个角色、1 个动作、1 张贴图；其他 19 个动作、其他角色、宠物、UI、场景、存档仍未开始。
 - 原版素材仅在隔离原型区，版权/发行需另行清理或授权，不承诺法律零风险。
 - 不要把“单贴图黑块 / 编辑器 billboard 图标 / 固定朝向 roll 90”当成已经修好；它们是已记录的限制/约定。
+
+## 742. LXJ-697 完成：复刻计划与 8 维/26 缺口台账落盘，连续执行 P0-02（2026-12-30）
+
+## 做了什么
+
+- 完成 P0-01 / `LXJ-697`：写出连续复刻计划 `Docs/plans/original-client-replica-plan.md`，覆盖 P0 消费端语义补全 → P1 确定性导入管线 → P2 最小场景/角色/动画/UI → P3 玩法流程 → P4 存档/交互闭环；每阶段含范围、输入、产出、验收命令/证据、依赖、可自行补的细节、硬边界。
+- 建立机器台账 `Docs/plans/original-client-replica-gaps.json`（schema_version 1）：8 维差距、26 条缺口（C01–C04 / A01–A12 / B01–B10）、5 阶段映射、16 项 C/A 静态 P0 顺序、10 项 B `needs_owner`（不阻塞非 B 阶段）、11 张 P0 卡（LXJ-697…LXJ-707，首卡 LXJ-697，阶段 goal 上限 150 轮）。
+- 写只读审计 `Tools/audit_original_client_plan.py`：验证计数/阶段/分类/状态/重复 ID/B 隔离/不可自产替换/任务编号与依赖/计划硬约束；`--strict` 留作 P0-11 阶段门。
+- 写任务卡 `Docs/tasks/LXJ-697-p0-semantics-ledger.md` 与报告 `Docs/reports/LXJ-697-p0-semantics-ledger.md`。
+- 已创建并准备下一张卡 `Docs/tasks/LXJ-698-p0-source-contracts.md`（P0-02，来源身份/引用闭包契约）。
+
+## 怎么验证的
+
+```bash
+py Tools/audit_original_client_plan.py
+# ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11
+py Tools/audit_recon_evidence.py
+# RESULT: OK (16 files; A verified=10 hypothesis_only=2; C partial=4)
+py Tools/preflight.py
+# PREFLIGHT: ready
+bash Tools/log_scan.sh
+# RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+bash Tools/audit_tooling.sh
+# RESULT: clean
+```
+
+- 工作提交：`37317a49`（docs(plan): add original-client replica phases, 26-gap ledger, and audit gate）。
+- 台账状态：P0-01 `done`、P0-02 `active`。`audit_original_client_plan.py --strict` 预期 FAIL（P0 尚未全部完成），仅作为阶段门，未伪报通过。
+- 本轮未联网、未运行原客户端/官方服、未绕反作弊；未改 UE Content，未删除/迁移方块工程验证资产。
+
+## 偏差与残余
+
+- C01–C04 维持 `partial`；A09/A11 维持 `hypothesis_only`，分别留给 P0-08/P0-09 做闭合或 holdout。
+- B01–B10 全部保持 `needs_owner`，不运行、不生成原版概率/公式，不阻塞非 B 卡。
+
+## 下一步
+
+立即继续 P0-02 / `LXJ-698`：交付 `Docs/recon/consumer-contracts.json`、schema 与 `Tools/audit_consumer_contracts.py`，先写 C01 来源身份（4 条根、哈希、65 个 DDS 候选仅 candidate_only）与 C02 引用闭包边界，确保缺失引用 fail-closed，不进入正式映射。
