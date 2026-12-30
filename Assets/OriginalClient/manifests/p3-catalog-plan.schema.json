@@ -1,0 +1,66 @@
+{
+  "title": "LXJ-719 p3-catalog plan",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "plan_id",
+    "phase",
+    "card",
+    "scope",
+    "source",
+    "staging",
+    "scope_contract",
+    "groups",
+    "umg",
+    "baseline_groups",
+    "ledger_path"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "plan_id": {
+      "const": "LXJ-719-p3-offline-catalog-plan"
+    },
+    "phase": {
+      "const": "P3"
+    },
+    "card": {
+      "const": "LXJ-719"
+    },
+    "scope": {
+      "const": "p3_offline_catalog"
+    },
+    "source": {
+      "type": "object"
+    },
+    "staging": {
+      "type": "object"
+    },
+    "scope_contract": {
+      "type": "object"
+    },
+    "groups": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "object"
+      }
+    },
+    "umg": {
+      "type": "object"
+    },
+    "baseline_groups": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 7,
+      "items": {
+        "type": "string"
+      }
+    },
+    "ledger_path": {
+      "const": "Assets/OriginalClient/manifests/p3-catalog-ledger.json"
+    }
+  }
+}

@@ -9,6 +9,8 @@
 
 #include "LXJOriginalPanelWidget.h"
 
+#include "LXJCatalog.h"
+
 #include "Blueprint/WidgetTree.h"
 #include "Components/CanvasPanel.h"
 #include "Components/MultiLineEditableText.h"
@@ -47,6 +49,21 @@ void ULXJOriginalPanelWidget::BuildStaticTree()
 			Widget->RemoveFromParent();
 		}
 	});
+
+	// P3-02 (LXJ-719): catalog widgets live under /Game/OriginalClient/P3/ and are built from
+	// the shape-only staging JSON with the official UMG API. No DataTable is created or read.
+	if (LXJCatalog::IsP3CatalogClass(GetClass()))
+	{
+		UCanvasPanel* CatalogRoot = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("P3Root"));
+		WidgetTree->RootWidget = CatalogRoot;
+		FLXJCatalogDocument Catalog;
+		FString CatalogError;
+		if (CatalogRoot && LXJCatalog::LoadProjectStaging(Catalog, CatalogError))
+		{
+			LXJCatalog::BuildWidgetTree(WidgetTree, CatalogRoot, Catalog);
+		}
+		return;
+	}
 
 	if (!PanelDataTable)
 	{

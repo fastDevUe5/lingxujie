@@ -1,7 +1,7 @@
 # 任务卡：LXJ-719（p3_offline_catalog）
 
 > owner：`DeepSeek Harness (lead)`；执行级别：`L2 核心`
-> 状态：`in_progress`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对；完成提交时卡可先改 `done`，指针提交随后把 `current.json` 改 `done`）。
+> 状态：`done`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对；完成提交时卡可先改 `done`，指针提交随后把 `current.json` 改 `done`）。
 > scope：`p3_offline_catalog`；基线提交：`1472401b`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。**结果最多 5 行**（提交、验收 PASS 行、偏差与风险、指向 NEXT-SESSION 节号），完整证据、日志、台账写 NEXT-SESSION 或报告文件。卡正文控制在约 1 页，引用细节用「先读」指向。
 > 交接预算：默认不超过 15 行，完整证据写磁盘并给路径。
@@ -93,4 +93,8 @@ bash Tools/audit_tooling.sh
 
 ## 结果（≤5 行）
 
-- （待填：提交号、验收 PASS 行、偏差与风险、证据指向 NEXT-SESSION 节号/报告路径）
+- 提交：见工作提交（`git log` 中 `LXJ-719 P3-02`）；`py Tools/original_import/p3_catalog.py --check` 输出 `ORIGINAL_REPLICA_P3_CATALOG: PASS tables=110 catalog_refs=110 shown_fields=7 column_semantics=0 datatable_imports=0 b_needs_owner=10 unapproved_b_claims=0`。
+- 验收：`--assemble` OK（tables=110 catalog_refs=110）、`--build` OK（entries=110）、`--readback` PASS（entries=110 source_match=110 shown_fields=7 column_semantics=0 datatable_assets=0）、`--self-test` 20 条负例全拒；`Tools\RunTests.ps1` completed=181 failed=0 ALL TESTS PASSED（含 5 条新增 `LingXuJie.OfflineCatalog.*`）；`p3_frontend.py --check` 原 PASS 行不变；preflight ready、log_scan RESULT: 0、audit_tooling RESULT: clean。
+- 偏差与风险：owner 明确批准后关编辑器走 UBT 编译并重开（卡原无预授权，`editor_restarts.json` 记 `owner_approved: true`）；`LXJCatalog.h/.cpp` 为纯 C++ 非反射，`LXJOriginalPanelWidget.cpp` 仅加 P3 分支，Build.cs 未改；`visible_in_pie=false`（未挂进 PIE/L_CharSelect，如实登记）；根目录 0 表故 4 个分组头；`audit_data.py` 仍 1 条既有 BLK-001 研究区输入哈希差异（`inputs 10/11`，非本块引入，skill doc matches）。
+- 盲区：C03 列语义/主键/类型/玩法值全未证（C03-H1..H4 holdout）；24 张变宽表只显示 `uniform_columns=null`；0 列接入 DataTable/玩法；物品/技能/装备/NPC 文本/任务内容目录不在本卡覆盖内；A11 与 B01–B10 原样。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 762 节 / `Docs/reports/LXJ-719-p3-offline-catalog-report.md`

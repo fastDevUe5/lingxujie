@@ -1,0 +1,772 @@
+{
+  "title": "LXJ-719 p3-catalog ledger",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "ledger_id",
+    "phase",
+    "card",
+    "scope",
+    "verdict",
+    "staging_only",
+    "column_identity_proven",
+    "formal_import_admitted",
+    "runtime_claims",
+    "original_client_executed",
+    "network_enabled",
+    "evidence_grade",
+    "source",
+    "staging",
+    "plan",
+    "plan_schema",
+    "ledger_schema",
+    "display_fields",
+    "holdout_ids",
+    "source_checks",
+    "groups",
+    "counts",
+    "b_claims",
+    "b_needs_owner",
+    "unapproved_b_claims",
+    "catalog_refs",
+    "baseline",
+    "build",
+    "readback",
+    "visibility"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "ledger_id": {
+      "const": "LXJ-719-p3-offline-catalog-ledger"
+    },
+    "phase": {
+      "const": "P3"
+    },
+    "card": {
+      "const": "LXJ-719"
+    },
+    "scope": {
+      "const": "p3_offline_catalog"
+    },
+    "verdict": {
+      "enum": [
+        "assembled",
+        "pass",
+        "fail"
+      ]
+    },
+    "staging_only": {
+      "const": true
+    },
+    "column_identity_proven": {
+      "const": false
+    },
+    "formal_import_admitted": {
+      "const": false
+    },
+    "runtime_claims": {
+      "const": 0
+    },
+    "original_client_executed": {
+      "const": false
+    },
+    "network_enabled": {
+      "const": false
+    },
+    "evidence_grade": {
+      "const": "offline_shape_only"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256",
+        "byte_size"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "byte_size": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "staging": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256",
+        "byte_size"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "byte_size": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256",
+        "byte_size"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "byte_size": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "plan_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256",
+        "byte_size"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "byte_size": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "ledger_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256",
+        "byte_size"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "byte_size": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "display_fields": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 7,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "logical_path",
+          "type",
+          "version_base",
+          "rows",
+          "uniform_columns",
+          "status",
+          "encoding_heuristic"
+        ]
+      }
+    },
+    "holdout_ids": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "C03-H1",
+          "C03-H2",
+          "C03-H3",
+          "C03-H4"
+        ]
+      }
+    },
+    "source_checks": {
+      "type": "object"
+    },
+    "groups": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "group",
+          "count"
+        ],
+        "properties": {
+          "group": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tables",
+        "catalog_refs",
+        "shown_fields",
+        "column_semantics",
+        "datatable_imports",
+        "datatable_assets",
+        "b_needs_owner",
+        "unapproved_b_claims",
+        "uniform_width_tables",
+        "varying_width_tables",
+        "groups"
+      ],
+      "properties": {
+        "tables": {
+          "const": 110
+        },
+        "catalog_refs": {
+          "const": 110
+        },
+        "shown_fields": {
+          "const": 7
+        },
+        "column_semantics": {
+          "const": 0
+        },
+        "datatable_imports": {
+          "const": 0
+        },
+        "datatable_assets": {
+          "const": 0
+        },
+        "b_needs_owner": {
+          "const": 10
+        },
+        "unapproved_b_claims": {
+          "const": 0
+        },
+        "uniform_width_tables": {
+          "const": 86
+        },
+        "varying_width_tables": {
+          "const": 24
+        },
+        "groups": {
+          "const": 4
+        }
+      }
+    },
+    "b_claims": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status",
+          "runtime_admitted"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "B01",
+              "B02",
+              "B03",
+              "B04",
+              "B05",
+              "B06",
+              "B07",
+              "B08",
+              "B09",
+              "B10"
+            ]
+          },
+          "status": {
+            "const": "needs_owner"
+          },
+          "runtime_admitted": {
+            "const": false
+          }
+        }
+      }
+    },
+    "b_needs_owner": {
+      "const": 10
+    },
+    "unapproved_b_claims": {
+      "const": 0
+    },
+    "catalog_refs": {
+      "type": "array",
+      "minItems": 110,
+      "maxItems": 110,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "logical_path",
+          "shape_sha256"
+        ],
+        "properties": {
+          "logical_path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "shape_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    "baseline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "groups"
+      ],
+      "properties": {
+        "groups": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "frozen_sources",
+            "p2_ui_assets",
+            "p1p2_assets",
+            "content_data_dt",
+            "p2_manifests",
+            "p3_frontend_manifests",
+            "recon_frozen"
+          ],
+          "properties": {
+            "frozen_sources": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "path",
+                  "sha256",
+                  "byte_size"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "byte_size": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            },
+            "p2_ui_assets": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "path",
+                  "sha256",
+                  "byte_size"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "byte_size": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            },
+            "p1p2_assets": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "path",
+                  "sha256",
+                  "byte_size"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "byte_size": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            },
+            "content_data_dt": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "path",
+                  "sha256",
+                  "byte_size"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "byte_size": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            },
+            "p2_manifests": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "path",
+                  "sha256",
+                  "byte_size"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "byte_size": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            },
+            "p3_frontend_manifests": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "path",
+                  "sha256",
+                  "byte_size"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "byte_size": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            },
+            "recon_frozen": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "path",
+                  "sha256",
+                  "byte_size"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "byte_size": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "build": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "evidence",
+            "marker",
+            "ok",
+            "verdict",
+            "engine_version",
+            "entry_rows",
+            "static_tree"
+          ],
+          "properties": {
+            "evidence": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "sha256",
+                "byte_size"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "byte_size": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "marker": {
+              "const": "P3_CATALOG_BUILD_RUN"
+            },
+            "ok": {
+              "const": true
+            },
+            "verdict": {
+              "const": "pass"
+            },
+            "engine_version": {
+              "const": "5.8.4-58902052+++UE5+Release-5.8"
+            },
+            "entry_rows": {
+              "const": 110
+            },
+            "static_tree": {
+              "type": "object"
+            }
+          }
+        }
+      ]
+    },
+    "readback": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "evidence",
+            "marker",
+            "ok",
+            "verdict",
+            "engine_version",
+            "read_only",
+            "save_api_called",
+            "build_api_called",
+            "registry_assets",
+            "datatable_assets",
+            "widget_blueprint",
+            "static_tree_sha256",
+            "entries",
+            "source_match",
+            "shown_fields",
+            "column_semantics",
+            "widget_count",
+            "root_widget",
+            "root_class"
+          ],
+          "properties": {
+            "evidence": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "sha256",
+                "byte_size"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "byte_size": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "marker": {
+              "const": "P3_CATALOG_READBACK_RUN"
+            },
+            "ok": {
+              "const": true
+            },
+            "verdict": {
+              "const": "pass"
+            },
+            "engine_version": {
+              "const": "5.8.4-58902052+++UE5+Release-5.8"
+            },
+            "read_only": {
+              "const": true
+            },
+            "save_api_called": {
+              "const": false
+            },
+            "build_api_called": {
+              "const": false
+            },
+            "registry_assets": {
+              "type": "array"
+            },
+            "datatable_assets": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 0
+            },
+            "widget_blueprint": {
+              "type": "object"
+            },
+            "static_tree_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "entries": {
+              "const": 110
+            },
+            "source_match": {
+              "const": 110
+            },
+            "shown_fields": {
+              "const": 7
+            },
+            "column_semantics": {
+              "const": 0
+            },
+            "widget_count": {
+              "const": 889
+            },
+            "root_widget": {
+              "const": "P3Root"
+            },
+            "root_class": {
+              "const": "CanvasPanel"
+            }
+          }
+        }
+      ]
+    },
+    "visibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "widget_blueprint_asset",
+        "visible_in_pie",
+        "note"
+      ],
+      "properties": {
+        "widget_blueprint_asset": {
+          "const": "/Game/OriginalClient/P3/ui/WBP_P3Catalog"
+        },
+        "visible_in_pie": {
+          "const": false
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

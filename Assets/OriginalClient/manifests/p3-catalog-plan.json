@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "plan_id": "LXJ-719-p3-offline-catalog-plan",
+  "phase": "P3",
+  "card": "LXJ-719",
+  "scope": "p3_offline_catalog",
+  "source": {
+    "path": "Docs/recon/c-c03.json",
+    "sha256": "67870c20a961dead2f0e60a6960e3e64645b5b3dc439de784ae3bdfa2483a4da",
+    "byte_size": 31134
+  },
+  "staging": {
+    "path": "Assets/OriginalClient/staging/c03-shape-catalog.json",
+    "sha256": "d08edfed8e7e8b1b7ac73de5a9640b1971aecf3485ac1455f36b6d42fe365699",
+    "byte_size": 27579,
+    "tables": 110
+  },
+  "scope_contract": {
+    "staging_only": true,
+    "column_identity_proven": false,
+    "shape_fields_only": true,
+    "shown_fields": [
+      "logical_path",
+      "type",
+      "version_base",
+      "rows",
+      "uniform_columns",
+      "status",
+      "encoding_heuristic"
+    ],
+    "column_semantics": 0,
+    "datatable_imports": 0,
+    "datatable_assets": 0,
+    "new_reflected_types": 0,
+    "new_datatable": false,
+    "network_enabled": false,
+    "original_client_executed": false,
+    "b_runtime_permitted": false,
+    "holdouts": [
+      "C03-H1",
+      "C03-H2",
+      "C03-H3",
+      "C03-H4"
+    ],
+    "owner_needed": [
+      "B01",
+      "B02",
+      "B03",
+      "B04",
+      "B05",
+      "B06",
+      "B07",
+      "B08",
+      "B09",
+      "B10"
+    ],
+    "excluded_from_scope": [
+      "column names",
+      "column semantics",
+      "gameplay values",
+      "DataTable row import",
+      "item content catalog",
+      "skill content catalog",
+      "NPC content catalog",
+      "quest content catalog",
+      "runtime behavior"
+    ]
+  },
+  "groups": [
+    {
+      "group": "Resource",
+      "count": 66
+    },
+    {
+      "group": "Resource/Client",
+      "count": 32
+    },
+    {
+      "group": "Resource/InsDungeonScript",
+      "count": 6
+    },
+    {
+      "group": "Resource/QuestScript",
+      "count": 6
+    }
+  ],
+  "umg": {
+    "asset_path": "/Game/OriginalClient/P3/ui/WBP_P3Catalog",
+    "asset_class": "WidgetBlueprint",
+    "parent_class": "LXJOriginalPanelWidget",
+    "builder": "ULXJOriginalPanelWidget::BuildStaticTree -> LXJCatalog::BuildWidgetTree (official UMG UCanvasPanel/UScrollBox/UVerticalBox/UHorizontalBox/UTextBlock)",
+    "readback_api": "ULXJOriginalPanelLibrary::ReadPanelStaticTree(UClass*)",
+    "root_widget": "P3Root",
+    "widget_count": 889,
+    "class_counts": {
+      "CanvasPanel": 1,
+      "ScrollBox": 1,
+      "VerticalBox": 1,
+      "HorizontalBox": 110,
+      "TextBlock": 776
+    },
+    "entries": 110,
+    "groups": 4,
+    "shown_fields": 7,
+    "visible_in_pie": false,
+    "visibility_note": "WBP asset exists and its UMG tree is built by native C++; it is not mounted in PIE or L_CharSelect."
+  },
+  "baseline_groups": [
+    "frozen_sources",
+    "p2_ui_assets",
+    "p1p2_assets",
+    "content_data_dt",
+    "p2_manifests",
+    "p3_frontend_manifests",
+    "recon_frozen"
+  ],
+  "ledger_path": "Assets/OriginalClient/manifests/p3-catalog-ledger.json",
+  "build_output": "Saved/OriginalClient/p3-02/build/import-output.json",
+  "readback_output": "Saved/OriginalClient/p3-02/readback/readback-output.json",
+  "offline_note": "catalog browsing only; no network; original client not executed"
+}
