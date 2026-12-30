@@ -78,8 +78,8 @@
     ],
     "rule_counts": {
       "Entry": 4,
-      "Stay": 11,
-      "Travel": 9
+      "Stay": 10,
+      "Travel": 10
     },
     "transitions": [
       {
@@ -206,8 +206,8 @@
         "from": "CharacterCreation",
         "event": "CreationCancelled",
         "guard": "None",
-        "to": "CharacterCreation",
-        "rule": "Stay",
+        "to": "CharacterSelect",
+        "rule": "Travel",
         "evidence_grade": "offline_adaptation"
       },
       {
@@ -438,7 +438,7 @@
       "symbol": "OnCancelClicked",
       "event": "CreationCancelled",
       "kind": "button",
-      "marker": "Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::CreationCancelled, TEXT(\"ULXJCreationWidget::OnCancelClicked\"))",
+      "marker": "Flow->CancelCharMake();",
       "evidence_grade": "offline_adaptation",
       "verified": true
     },

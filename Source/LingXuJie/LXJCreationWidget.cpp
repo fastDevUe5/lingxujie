@@ -686,13 +686,14 @@ void ULXJCreationWidget::OnCreateClicked()
 
 void ULXJCreationWidget::OnCancelClicked()
 {
-	// LXJ-718: cancel is the CreationCancelled event of the offline front-end machine; the machine
-	// stays in CharacterCreation, and the panel keeps its existing ResetSelection behaviour.
+	// LXJ-724: owner ruling 2026-12-30 - the creation panel's cancel closes the dialog directly like
+	// the original (CMID_CharCancel / CM_CharCancelBtnFunc). The CreationCancelled event travels
+	// CharacterCreation -> CharacterSelect in the offline front-end machine; no confirm box and no
+	// ResetSelection (the panel is torn down by the scene change).
 	if (ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(GetOwningPlayer()))
 	{
-		Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::CreationCancelled, TEXT("ULXJCreationWidget::OnCancelClicked"));
+		Flow->CancelCharMake();
 	}
-	ResetSelection();
 }
 
 TSharedRef<SWidget> ULXJCreationWidget::RebuildWidget()

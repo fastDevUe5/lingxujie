@@ -271,6 +271,18 @@ void ULXJFlowSubsystem::StartCharMake()
 	TravelTo(CharMakeMap());
 }
 
+bool ULXJFlowSubsystem::CancelCharMake()
+{
+	// LXJ-724: owner ruling 2026-12-30 - creation cancel closes the dialog directly (the original
+	// CMID_CharCancel); the CreationCancelled transition travels CharacterCreation -> CharacterSelect.
+	if (!AcceptOfflineFrontendEvent(ELXJOfflineFrontendEvent::CreationCancelled, MakeOfflineFrontendFacts(false), TEXT("CancelCharMake")))
+	{
+		return false;
+	}
+	TravelTo(SelectMap());
+	return true;
+}
+
 void ULXJFlowSubsystem::ContinueAfterLogin()
 {
 	if (!AcceptOfflineFrontendEvent(ELXJOfflineFrontendEvent::SecondPasswordConfirmed, MakeOfflineFrontendFacts(false), TEXT("ContinueAfterLogin")))

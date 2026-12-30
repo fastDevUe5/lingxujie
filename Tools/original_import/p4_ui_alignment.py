@@ -25,8 +25,12 @@ Blind spots (stated, not hidden):
   * This is a static source-vs-implementation check.  It does not render pixels and does
     not replace the PIE runtime readback (LXJ-722, p4_panel_evidence.py).
   * 'screenshot_derived' rows come from owner screenshots because the shipped dialog
-    scripts are encrypted; 'reference_conflict' rows follow the owner-authorized 2026
-    install reference over the CN2025 payload (NOTICE/ledger note carries both values).
+    scripts are encrypted.
+  * LXJ-724 owner ruling 2026-12-30: the CN2025 fixed payload is the single baseline for
+    the login dialog (Assets/UI/char_login/char_login_layout.json, from IDDlg.bin).  The
+    2026 install reference (login_ui_layout.json, IDDlg_N3.bin) supplies only the controls
+    that do not exist in the CN2025 dialog script (top buttons 游戏官网/账号注册, 保存账号
+    checkbox); its conflicting dialog/label/editbox values are never a baseline.
 
 Usage:
   py Tools/original_import/p4_ui_alignment.py --check
@@ -48,6 +52,7 @@ ROOT = Path(__file__).resolve().parents[2]
 LEDGER_REL = "Assets/OriginalClient/manifests/p4-ui-alignment.json"
 
 LOGIN_J = "Assets/UI/login_ui/login_ui_layout.json"
+LOGIN_CN_J = "Assets/UI/char_login/char_login_layout.json"
 SERVER_J = "Assets/UI/login_ui/server_list_layout.json"
 SECOND_J = "Assets/UI/login_ui/second_password_layout.json"
 SELECT_J = "Assets/UI/char_select/char_select_layout.json"
@@ -58,7 +63,7 @@ SELECT_CPP = "Source/LingXuJie/LXJSelectWidget.cpp"
 CREATE_CPP = "Source/LingXuJie/LXJCreationWidget.cpp"
 
 PANEL_FILES = {
-    "login_dialog": [LOGIN_J, LOGIN_CPP],
+    "login_dialog": [LOGIN_CN_J, LOGIN_J, LOGIN_CPP],
     "server_list": [SERVER_J, LOGIN_CPP],
     "second_password": [SECOND_J, LOGIN_CPP],
     "char_select": [SELECT_J, SELECT_CPP],
@@ -115,28 +120,31 @@ def _make_item(element: str, fixed, text=None, compare=None):
 
 # --------------------------------------------------------------------------- inventory
 def inv_login():
-    j = json.loads(_read(LOGIN_J))
-    d = j["dialog"]
-    t = j["texts"]
+    """CN2025 IDDlg.bin baseline; the 2026 install JSON only for controls CN2025 lacks."""
+    cn = json.loads(_read(LOGIN_CN_J))
+    ref = json.loads(_read(LOGIN_J))
+    d = cn["dialog"]
+    t = cn["texts"]
+    ref_t = ref["texts"]
     items = []
     add = lambda el, fixed, text=None: items.append(_make_item(el, fixed, text))
-    add("dialog.size", [d["width"], d["height"]])
+    add("dialog.size", d["point"][2:4])
     add("dialog.offset", d["offset"])
-    add("title", j["title"]["point"], t[str(j["title"]["text_id"])])
-    for i, label in enumerate(j["labels"]):
+    add("title", cn["title"]["point"], t[str(cn["title"]["text_id"])])
+    for i, label in enumerate(cn["labels"]):
         add(f"label.{i}", label["point"], t[str(label["text_id"])])
-    for i, box in enumerate(j["editboxes"]):
+    for i, box in enumerate(cn["editboxes"]):
         add(f"editbox.{i}", box["point"])
-    for button in j["bottom_buttons"]:
+    for button in cn["buttons"]:
         key = "button.ok" if button["id"] == "MT_OKBTN" else "button.end"
-        add(key, button["point"], t[str(button["text_id"])])
-    for button in j["top_buttons"]:
+        add(key, button["point"], button["text"])
+    for button in ref["top_buttons"]:
         key = "button.site" if button["id"] == "MT_BTN_SITE" else "button.regist"
-        add(key, button["point"], t[str(button["text_id"])])
-    cb = j["checkbox"]
+        add(key, button["point"], ref_t[str(button["text_id"])])
+    cb = ref["checkbox"]
     add("checkbox.box", cb["point"])
-    add("checkbox.text", cb["text_point"], t[str(cb["text_id"])])
-    badge = j["badge"]
+    add("checkbox.text", cb["text_point"], ref_t[str(cb["text_id"])])
+    badge = ref["badge"]
     add("badge.size", badge["size"])
     add("badge.position", [-badge["right_margin"], badge["content_top"]])
     return items
@@ -581,7 +589,7 @@ def _self_test():
     add_case("wrong-text", lambda b: b["panels"]["login_dialog"]["elements"][2].__setitem__("text", "not the text"))
     add_case("bad-source-sha", lambda b: b["sources"]["login_dialog"][0].__setitem__("sha256", "0" * 64))
     add_case("compare-flag-tamper", lambda b: b["panels"]["login_dialog"]["elements"][2].__setitem__("compare", "full"))
-    add_case("panel-status-tamper", lambda b: b["panels"]["login_dialog"].__setitem__("status", "matched"))
+    add_case("panel-status-tamper", lambda b: b["panels"]["server_list"].__setitem__("status", "matched"))
 
     failed = 0
     for name, errs in cases:

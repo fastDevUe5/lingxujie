@@ -18,17 +18,24 @@ the fixed evidence behind the blocked verdict (no behavior change):
     no message pairs 取消 with 创建/角色/名字/名称 (no creation-cancel confirmation prompt).
   * all fixed InterfaceScript files: only CharMakeNewDlg.bin mentions the cancel / make hooks.
   * research Docs/capability-report.md: the main client executable is not in the installer.
-  * project source: Cancel is bound to OnCancelClicked, whose body only calls ResetSelection()
-    (resets selection to defaults); LXJCreationWidget.cpp never reads GetCharacterDef /
-    HasCharacterDef -> no prefill path. ULXJFlowSubsystem keeps the single committed definition.
+  * project source (LXJ-724, owner ruling 2026-12-30): Cancel is bound to OnCancelClicked, whose
+    body calls Flow->CancelCharMake() - CreationCancelled travels CharacterCreation ->
+    CharacterSelect and the scene is reopened directly (the original CMID_CharCancel "close the
+    dialog" behaviour, no 保存+重置 confirm box, no ResetSelection). LXJCreationWidget.cpp never
+    reads GetCharacterDef / HasCharacterDef -> no prefill path. ULXJFlowSubsystem keeps the single
+    committed definition.
 
     py Tools/char_cancel_prefill_evidence.py
     # expected:
     # CANCEL_PREFILL_EVIDENCE: PASS cancel=CMID_CharCancel/CM_CharCancelBtnFunc/text224=取消
     #   make=CMID_CharMake/CM_CharMakeBtnFunc/text50=创建 delete_confirm12=确定要删除该角色吗？
-    #   cancel_confirm_msgs=0 editbox_default_text=0 cancel_scripts=1/155
+    #   cancel_confirm_msgs=0 editbox_default_text=0 cancel_scripts=1/220
     #   defaults=height50+width50+man_hair_active1 main_exe=absent
-    #   project_cancel=ResetSelection project_prefill=none verdict=blocked
+    #   project_cancel=CancelCharMake project_prefill=none verdict=owner_ruling_2026-12-30
+    #
+    # 2026-12-30 (LXJ-724): the research area's mhfile_codec now decodes all 220
+    # InterfaceScript files (previously 155/220 with the same 220 files), so the
+    # decode-count check now requires every fixed script to decode (220/220).
 """
 
 import glob
@@ -46,6 +53,7 @@ SCRIPTS = os.path.join(RESEARCH, "client", "Image", "InterfaceScript")
 REPORT = os.path.join(RESEARCH, "Docs", "capability-report.md")
 SOURCE = os.path.join(PROJECT, "Source", "LingXuJie", "LXJCreationWidget.cpp")
 FLOW_HEADER = os.path.join(PROJECT, "Source", "LingXuJie", "LXJFlowSubsystem.h")
+FLOW_SOURCE = os.path.join(PROJECT, "Source", "LingXuJie", "LXJFlowSubsystem.cpp")
 EXPECTED_MESSAGES = {
     12: "确定要删除该角色吗？",
     50: "创建",
@@ -185,8 +193,8 @@ check(cancel_scripts == ["CharMakeNewDlg.bin"],
       "cancel hook found in unexpected scripts: %r" % (cancel_scripts,))
 check(make_scripts == ["CharMakeNewDlg.bin"],
       "make hook found in unexpected scripts: %r" % (make_scripts,))
-check(decoded_scripts == 155 and len(all_scripts) == 220,
-      "interface script decode count changed: %d/%d (expected 155/220)" % (
+check(decoded_scripts == len(all_scripts) == 220,
+      "interface script decode count changed: %d/%d (expected 220/220)" % (
           decoded_scripts, len(all_scripts)))
 
 report_text = open(REPORT, encoding="utf-8").read() if os.path.exists(REPORT) else ""
@@ -194,21 +202,24 @@ main_exe_absent = "主客户端可执行体不在安装包内" in report_text
 check(main_exe_absent, "capability-report.md no longer states the main executable is absent")
 
 source = open(SOURCE, encoding="utf-8").read()
-cancel_body = re.search(r"void ULXJCreationWidget::OnCancelClicked\(\)\s*\{\s*ResetSelection\(\);\s*\}",
-                        source) is not None
+cancel_match = re.search(r"void ULXJCreationWidget::OnCancelClicked\(\)\s*\{(.*?)\n\}", source, re.S)
+cancel_body_text = cancel_match.group(1) if cancel_match else ""
+cancel_code_text = re.sub(r"//[^\n]*", "", cancel_body_text)
+cancel_body = ("Flow->CancelCharMake();" in cancel_code_text
+               and "ResetSelection" not in cancel_code_text)
 cancel_bound = "Cancel->OnClicked.AddDynamic(this, &ULXJCreationWidget::OnCancelClicked);" in source
-reset_defaults = (
-    "Sex = Hair = Face = Weapon = 0;" in source
-    and "Height = Build = 0.5f;" in source
-    and "Name.Empty();" in source)
 no_prefill = "GetCharacterDef" not in source and "HasCharacterDef" not in source
-check(cancel_body, "OnCancelClicked body is no longer just ResetSelection()")
+check(cancel_body, "OnCancelClicked body is not Flow->CancelCharMake() (or still calls ResetSelection)")
 check(cancel_bound, "Cancel button is no longer bound to OnCancelClicked")
-check(reset_defaults, "ResetSelection default values changed in LXJCreationWidget.cpp")
 check(no_prefill, "LXJCreationWidget.cpp now references GetCharacterDef / HasCharacterDef")
 flow_header = open(FLOW_HEADER, encoding="utf-8").read() if os.path.exists(FLOW_HEADER) else ""
 flow_store = "GetCharacterDef()" in flow_header and "HasCharacterDef()" in flow_header
 check(flow_store, "LXJFlowSubsystem.h no longer exposes GetCharacterDef/HasCharacterDef")
+flow_source = open(FLOW_SOURCE, encoding="utf-8").read() if os.path.exists(FLOW_SOURCE) else ""
+flow_cancel = ("ULXJFlowSubsystem::CancelCharMake()" in flow_source
+               and "AcceptOfflineFrontendEvent(ELXJOfflineFrontendEvent::CreationCancelled" in flow_source
+               and "TravelTo(SelectMap());" in flow_source)
+check(flow_cancel, "LXJFlowSubsystem::CancelCharMake (CreationCancelled + TravelTo(SelectMap)) missing")
 
 status = "PASS" if not failures else "FAIL"
 print("CANCEL_PREFILL_EVIDENCE: %s cancel=%s/%s/text224=%s make=%s/%s/text50=%s delete_confirm12=%s "
@@ -228,9 +239,9 @@ print("CANCEL_PREFILL_EVIDENCE: %s cancel=%s/%s/text224=%s make=%s/%s/text50=%s 
           "height50+width50+man_hair_active1"
           if height50 and width50 and man_hair_active else "changed",
           "absent" if main_exe_absent else "unknown",
-          "ResetSelection" if cancel_body and cancel_bound and reset_defaults else "changed",
+          "CancelCharMake" if cancel_body and cancel_bound and flow_cancel else "changed",
           "none" if no_prefill else "present",
-          "blocked" if not failures else "needs-review"))
+          "owner_ruling_2026-12-30" if not failures else "needs-review"))
 print("INFO scripts=%d/%d decoded cancel_scripts=%d make_scripts=%d edit_size=%s sex_default_text=%d "
       "woman_hair_active0=%s gauge_max=%s" % (
           decoded_scripts, len(all_scripts), len(cancel_scripts), len(make_scripts),

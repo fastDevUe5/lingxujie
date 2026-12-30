@@ -22,7 +22,7 @@ namespace
 		{ ELXJOfflineFrontendEvent::LoginSceneReady, ELXJOfflineFrontendState::SecondPassword, ELXJOfflineFrontendGuard::None, ELXJOfflineFrontendState::SecondPassword, ELXJOfflineFrontendRule::Stay },
 		{ ELXJOfflineFrontendEvent::CharMakeSceneReady, ELXJOfflineFrontendState::CharacterCreation, ELXJOfflineFrontendGuard::None, ELXJOfflineFrontendState::CharacterCreation, ELXJOfflineFrontendRule::Stay },
 		{ ELXJOfflineFrontendEvent::CharacterCommitted, ELXJOfflineFrontendState::CharacterCreation, ELXJOfflineFrontendGuard::RosterHasSpace, ELXJOfflineFrontendState::CharacterSelect, ELXJOfflineFrontendRule::Travel },
-		{ ELXJOfflineFrontendEvent::CreationCancelled, ELXJOfflineFrontendState::CharacterCreation, ELXJOfflineFrontendGuard::None, ELXJOfflineFrontendState::CharacterCreation, ELXJOfflineFrontendRule::Stay },
+		{ ELXJOfflineFrontendEvent::CreationCancelled, ELXJOfflineFrontendState::CharacterCreation, ELXJOfflineFrontendGuard::None, ELXJOfflineFrontendState::CharacterSelect, ELXJOfflineFrontendRule::Travel },
 		{ ELXJOfflineFrontendEvent::SelectSceneReady, ELXJOfflineFrontendState::CharacterSelect, ELXJOfflineFrontendGuard::None, ELXJOfflineFrontendState::CharacterSelect, ELXJOfflineFrontendRule::Stay },
 		{ ELXJOfflineFrontendEvent::CharacterSelected, ELXJOfflineFrontendState::CharacterSelect, ELXJOfflineFrontendGuard::SlotOccupied, ELXJOfflineFrontendState::CharacterSelect, ELXJOfflineFrontendRule::Stay },
 		{ ELXJOfflineFrontendEvent::CreateRequested, ELXJOfflineFrontendState::CharacterSelect, ELXJOfflineFrontendGuard::RosterHasSpace, ELXJOfflineFrontendState::CharacterCreation, ELXJOfflineFrontendRule::Travel },

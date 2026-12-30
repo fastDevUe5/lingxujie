@@ -11,7 +11,7 @@
   "original_client_executed": false,
   "plan": {
     "path": "Assets/OriginalClient/manifests/p3-frontend-plan.json",
-    "sha256": "65fa65697e4a208bf29691ef03e6de14145c4990170f506be86cf8b8cd68717b"
+    "sha256": "274e68a3aa8ba02cafdbf409511d318ab12dc0aa6ed6f85266869067930529e6"
   },
   "plan_schema": {
     "path": "Assets/OriginalClient/manifests/p3-frontend-plan.schema.json",
@@ -41,23 +41,23 @@
     },
     {
       "path": "Source/LingXuJie/LXJOfflineFrontend.cpp",
-      "sha256": "1f0beb0308a40baf2fc94ba1c59d7ef3a5a20b56d9ca558a312cd1984a64375a",
+      "sha256": "bd582478dd1137db4dff8d0848f2b6b7588336ec13ec3decc53b1772d153f270",
       "byte_size": 10113
     },
     {
       "path": "Source/LingXuJie/LXJFlowSubsystem.h",
-      "sha256": "8f16437d3ff6a6b8a5b8c53615d33c91c9af428bafefc89dafea1d6e831725bb",
-      "byte_size": 5250
+      "sha256": "90598da2e2fbe89ddfbd8a61c6873457871bd1e68da75a5af2dddef88f94e122",
+      "byte_size": 5554
     },
     {
       "path": "Source/LingXuJie/LXJFlowSubsystem.cpp",
-      "sha256": "26e658ee7b50a9a691fdceace41e860735910bffd210c0737e4dd85fa9524c06",
-      "byte_size": 12367
+      "sha256": "c2b3111a60be38ae70e06d1276525db975c56d59afd3d14b176dd328e1f78607",
+      "byte_size": 12818
     },
     {
       "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-      "sha256": "37fb4f759c032978e9dea133bc2cd8c1829c93f9815458b3d49385a9ad280c0a",
-      "byte_size": 71774
+      "sha256": "852db089007b85aa9cc31486dab280c711a3227a37f58bde2b3f31e6bc07ef8c",
+      "byte_size": 72011
     },
     {
       "path": "Source/LingXuJie/LXJSelectWidget.cpp",
@@ -66,8 +66,8 @@
     },
     {
       "path": "Source/LingXuJie/LXJCreationWidget.cpp",
-      "sha256": "85d8eff3f6b09ba4ab0ba630ca96593baee34b958ad15cecfbba9e59b9fa5a1c",
-      "byte_size": 98506
+      "sha256": "59cc55ec9bef6e646db16f09e8fd96db34381c6b5a057f5d8696233a14fab892",
+      "byte_size": 98560
     },
     {
       "path": "Source/LingXuJie/LXJGameMode.cpp",
@@ -81,8 +81,8 @@
     },
     {
       "path": "Source/LingXuJie/Private/Tests/LXJOfflineFrontendTests.cpp",
-      "sha256": "f60c71edd48646e8e303b2e26366296331740e3ba8fc5e48484809e62188c875",
-      "byte_size": 21150
+      "sha256": "68f1bbcaac50283c666210edf0d15e46da0879d3931bf3207c4a2aa76450ff2a",
+      "byte_size": 21360
     },
     {
       "path": "Source/LingXuJie/LingXuJie.Build.cs",
@@ -141,8 +141,8 @@
     ],
     "rule_counts": {
       "Entry": 4,
-      "Stay": 11,
-      "Travel": 9
+      "Stay": 10,
+      "Travel": 10
     },
     "reachable_states": [
       "Boot",
@@ -278,8 +278,8 @@
         "from": "CharacterCreation",
         "event": "CreationCancelled",
         "guard": "None",
-        "to": "CharacterCreation",
-        "rule": "Stay",
+        "to": "CharacterSelect",
+        "rule": "Travel",
         "evidence_grade": "offline_adaptation"
       },
       {
@@ -510,7 +510,7 @@
       "symbol": "OnCancelClicked",
       "event": "CreationCancelled",
       "kind": "button",
-      "marker": "Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::CreationCancelled, TEXT(\"ULXJCreationWidget::OnCancelClicked\"))",
+      "marker": "Flow->CancelCharMake();",
       "evidence_grade": "offline_adaptation",
       "verified": true
     },

@@ -30,12 +30,15 @@ namespace
 	const FLinearColor LoginWidgetBack(0.03f, 0.04f, 0.06f, 0.86f);
 	const FLinearColor LoginWidgetDim(0.55f, 0.60f, 0.70f, 0.60f);
 
-	// LXJ-555: the live official 2026 client's login dialog Image/InterfaceScript/IDDlg_N3.bin,
-	// decoded by Tools/prepare_login_ui_n3.py into Assets/UI/login_ui/login_ui_layout.json.
+	// LXJ-724: owner ruling 2026-12-30 - the alignment baseline is the fixed CN2025 script
+	// Image/InterfaceScript/IDDlg.bin (Assets/UI/char_login/char_login_layout.json): 197x150,
+	// labels y42/74, edit boxes y41/73, caption 197x19, plate 197x150.
+	// The owner-authorized 2026 install IDDlg_N3.bin (Assets/UI/login_ui/login_ui_layout.json) is
+	// only the reference for the extras the CN2025 script does not have (top buttons, 保存账号, 16+).
 	// Page 0 of the atlas is /Game/UI/CharMake/T_CharMakeAtlas (Image/2D/1.tif, 1024x1024, alpha in
-	// the 4th channel).  The earlier fixed-CN2025 IDDlg.bin (197x150, labels y42/74) is history.
+	// the 4th channel).
 	constexpr float LoginWidgetAtlasSize = 1024.f;
-	const FBox2D LoginWidgetDialogPlateRect(FVector2D(702.f, 0.f), FVector2D(898.f, 150.f));
+	const FBox2D LoginWidgetDialogPlateRect(FVector2D(702.f, 0.f), FVector2D(899.f, 150.f));
 	const FBox2D LoginWidgetEditBoxRect(FVector2D(852.f, 195.f), FVector2D(972.f, 216.f));
 	const FBox2D LoginWidgetButtonNormal(FVector2D(791.f, 152.f), FVector2D(847.f, 171.f));
 	const FBox2D LoginWidgetButtonOver(FVector2D(791.f, 171.f), FVector2D(847.f, 190.f));
@@ -477,10 +480,10 @@ void ULXJLoginWidget::BuildTree()
 		}
 	}
 
-	// IDDlg_N3: #POINT 412 279 196 150, #SCREENBASE 5 #WINDOWBASE 5 #OFFSET 0 -30.
-	// Anchor 5 is the centre anchor: the 196x150 dialog sits at the viewport centre offset (0, -30).
+	// Fixed CN2025 IDDlg.bin: #POINT 412 279 197 150, #SCREENBASE 5 #WINDOWBASE 5 #OFFSET 0 -30.
+	// Anchor 5 is the centre anchor: the 197x150 dialog sits at the viewport centre offset (0, -30).
 	USizeBox* Box = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass(), FName(TEXT("LoginDialogSize")));
-	Box->SetWidthOverride(196.f);
+	Box->SetWidthOverride(197.f);
 	Box->SetHeightOverride(150.f);
 	Box->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 	if (UCanvasPanelSlot* DialogSlot = Root->AddChildToCanvas(Box))
@@ -488,7 +491,7 @@ void ULXJLoginWidget::BuildTree()
 		DialogSlot->SetAnchors(FAnchors(0.5f, 0.5f));
 		DialogSlot->SetAlignment(FVector2D(0.5f, 0.5f));
 		DialogSlot->SetPosition(FVector2D(0.f, -30.f));
-		DialogSlot->SetSize(FVector2D(196.f, 150.f));
+		DialogSlot->SetSize(FVector2D(197.f, 150.f));
 		DialogSlot->SetAutoSize(false);
 	}
 
@@ -497,11 +500,11 @@ void ULXJLoginWidget::BuildTree()
 	Canvas->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 	Box->AddChild(Canvas);
 
-	// #BASICIMAGE (0 702 0 898 150) = atlas rect (702,0)-(898,150), 196x150.
+	// #BASICIMAGE (0 702 0 899 150) = atlas rect (702,0)-(899,150), 197x150.
 	if (Atlas)
 	{
 		LoginWidgetPlace(Canvas, LoginWidgetMakeAtlasImage(WidgetTree, Atlas, LoginWidgetDialogPlateRect, FName(TEXT("LoginDialogBack"))),
-			0.f, 0.f, 196.f, 150.f);
+			0.f, 0.f, 197.f, 150.f);
 	}
 	else
 	{
@@ -509,17 +512,17 @@ void ULXJLoginWidget::BuildTree()
 		Fallback->SetBrushColor(LoginWidgetBack);
 		Fallback->SetPadding(FMargin(0.f));
 		Fallback->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
-		LoginWidgetPlace(Canvas, Fallback, 0.f, 0.f, 196.f, 150.f);
+		LoginWidgetPlace(Canvas, Fallback, 0.f, 0.f, 197.f, 150.f);
 	}
 
-	// LXJ-525: #CAPTIONRECT 0 0 196 20 + #MOVEABLE 1: transparent visible hit target over the caption;
+	// LXJ-525: #CAPTIONRECT 0 0 197 19 + #MOVEABLE 1: transparent visible hit target over the caption;
 	// the UUserWidget NativeOnMouse* handlers (below) move the dialog slot while it is dragged.
 	{
 		UImage* DragHandle = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass(),
 			FName(TEXT("LoginDialogDrag")));
 		DragHandle->SetBrush(FSlateColorBrush(FLinearColor::Transparent));
 		DragHandle->SetVisibility(ESlateVisibility::Visible);
-		LoginWidgetPlace(Canvas, DragHandle, 0.f, 0.f, 196.f, 20.f);
+		LoginWidgetPlace(Canvas, DragHandle, 0.f, 0.f, 197.f, 19.f);
 	}
 
 	// Title $STATIC (15,3) #TEXT 170 = 连接, #FONTIDX 2, white with a (1,1) shadow.
@@ -527,29 +530,29 @@ void ULXJLoginWidget::BuildTree()
 	Title->SetJustification(ETextJustify::Left);
 	LoginWidgetPlace(Canvas, Title, 15.f, 3.f, 180.f, 16.f);
 
-	// LXJ-555 IDDlg_N3: labels $STATIC (20,32,30,18) #TEXT 23 = 账号 and (20,60,30,18) #TEXT 24 = 密码.
+	// LXJ-724 fixed CN2025 IDDlg.bin: labels $STATIC (20,42,30,18) #TEXT 23 = 账号 and (20,74,30,18) #TEXT 24 = 密码.
 	UTextBlock* IdLabel = LoginWidgetMakeText(WidgetTree, TEXT("账号"), LoginWidgetScriptWhite, 11, FName(TEXT("LoginIdLabel")));
 	IdLabel->SetJustification(ETextJustify::Left);
-	LoginWidgetPlace(Canvas, IdLabel, 20.f, 32.f, 30.f, 18.f);
+	LoginWidgetPlace(Canvas, IdLabel, 20.f, 42.f, 30.f, 18.f);
 
 	UTextBlock* PasswordLabel = LoginWidgetMakeText(WidgetTree, TEXT("密码"), LoginWidgetScriptWhite, 11,
 		FName(TEXT("LoginPasswordLabel")));
 	PasswordLabel->SetJustification(ETextJustify::Left);
-	LoginWidgetPlace(Canvas, PasswordLabel, 20.f, 60.f, 30.f, 18.f);
+	LoginWidgetPlace(Canvas, PasswordLabel, 20.f, 74.f, 30.f, 18.f);
 
-	// Edit boxes: #POINT (58,31,120,21) MT_IDEDITBOX and (58,59,120,21) MT_PWDEDITBOX, both on atlas
+	// Edit boxes: #POINT (58,41,120,21) MT_IDEDITBOX and (58,73,120,21) MT_PWDEDITBOX, both on atlas
 	// rect (852,195)-(972,216); the password box carries #SECRET 1.
 	if (Atlas)
 	{
 		LoginWidgetPlace(Canvas, LoginWidgetMakeAtlasImage(WidgetTree, Atlas, LoginWidgetEditBoxRect, FName(TEXT("LoginIdBoxBack"))),
-			58.f, 31.f, 120.f, 21.f);
+			58.f, 41.f, 120.f, 21.f);
 		LoginWidgetPlace(Canvas, LoginWidgetMakeAtlasImage(WidgetTree, Atlas, LoginWidgetEditBoxRect, FName(TEXT("LoginPasswordBoxBack"))),
-			58.f, 59.f, 120.f, 21.f);
+			58.f, 73.f, 120.f, 21.f);
 	}
 	IdBox = LoginWidgetMakeEditBox(WidgetTree, FName(TEXT("LoginIdBox")), false);
-	LoginWidgetPlace(Canvas, IdBox, 58.f, 31.f, 120.f, 21.f);
+	LoginWidgetPlace(Canvas, IdBox, 58.f, 41.f, 120.f, 21.f);
 	PasswordBox = LoginWidgetMakeEditBox(WidgetTree, FName(TEXT("LoginPasswordBox")), true);
-	LoginWidgetPlace(Canvas, PasswordBox, 58.f, 59.f, 120.f, 21.f);
+	LoginWidgetPlace(Canvas, PasswordBox, 58.f, 73.f, 120.f, 21.f);
 
 	// LXJ-555: 保存账号 check box (IDDlg_N3 MT_CB_IDSAVE at 24,86,16,16; #SETCHECK 0 = unchecked).
 	// The 18x18 cells come from T_LoginCheckbox (fixed CN2025 page 201 = 2D/6.tif).  Toggling only
@@ -615,8 +618,8 @@ void ULXJLoginWidget::BuildTree()
 	Cancel->OnClicked.AddDynamic(this, &ULXJLoginWidget::OnCancelClicked);
 	// Fixed IDDlg: MT_ENDBTN #BTNCLICKSOUND 54 = interface\IN_button_Cancel.wav.
 	LoginSetButtonClickSound(Cancel, TEXT("/Game/Replica/Audio/Loose/interface/in_button_cancel.in_button_cancel"));
-	// The client's cancel closes the login screen / exits the game; the project has no exit flow, so
-	// the button is disabled rather than closing the editor or game.
+	// LXJ-724: owner ruling 2026-12-30 - the original login cancel (MT_ENDBTN / MT_ExitBtnFunc) stays
+	// disabled in the replica, like the original login screen.
 	Cancel->SetIsEnabled(false);
 	LoginWidgetPlace(Canvas, Cancel, 107.f, 114.f, 56.f, 19.f);
 
@@ -991,9 +994,9 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	Check(Box != nullptr, TEXT("LoginDialogSize missing"));
 	if (Box)
 	{
-		Check(FMath::IsNearlyEqual(Box->GetWidthOverride(), 196.f, 0.01f) &&
+		Check(FMath::IsNearlyEqual(Box->GetWidthOverride(), 197.f, 0.01f) &&
 			FMath::IsNearlyEqual(Box->GetHeightOverride(), 150.f, 0.01f),
-			FString::Printf(TEXT("dialog size %.0fx%.0f != 196x150"),
+			FString::Printf(TEXT("dialog size %.0fx%.0f != 197x150"),
 				Box->GetWidthOverride(), Box->GetHeightOverride()));
 		if (UCanvasPanelSlot* DialogSlot = Cast<UCanvasPanelSlot>(Box->Slot))
 		{
@@ -1006,8 +1009,8 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 				TEXT("dialog alignment != (0.5,0.5)"));
 			Check(DialogSlot->GetPosition().Equals(FVector2D(0.f, -30.f), 0.01f),
 				FString::Printf(TEXT("dialog position %s != (0,-30)"), *DialogSlot->GetPosition().ToString()));
-			Check(DialogSlot->GetSize().Equals(FVector2D(196.f, 150.f), 0.01f),
-				FString::Printf(TEXT("dialog slot size %s != (196,150)"), *DialogSlot->GetSize().ToString()));
+			Check(DialogSlot->GetSize().Equals(FVector2D(197.f, 150.f), 0.01f),
+				FString::Printf(TEXT("dialog slot size %s != (197,150)"), *DialogSlot->GetSize().ToString()));
 		}
 		else
 		{
@@ -1052,10 +1055,10 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	Check(Id != nullptr && !Id->GetIsPassword(), TEXT("id edit box missing/secret"));
 	Check(Password != nullptr && Password->GetIsPassword() && Password->GetText().IsEmpty(),
 		TEXT("password edit box missing/not secret/not empty"));
-	CheckPlacement(TEXT("LoginIdLabel"), 20.f, 32.f, 30.f, 18.f);
-	CheckPlacement(TEXT("LoginPasswordLabel"), 20.f, 60.f, 30.f, 18.f);
-	CheckPlacement(TEXT("LoginIdBox"), 58.f, 31.f, 120.f, 21.f);
-	CheckPlacement(TEXT("LoginPasswordBox"), 58.f, 59.f, 120.f, 21.f);
+	CheckPlacement(TEXT("LoginIdLabel"), 20.f, 42.f, 30.f, 18.f);
+	CheckPlacement(TEXT("LoginPasswordLabel"), 20.f, 74.f, 30.f, 18.f);
+	CheckPlacement(TEXT("LoginIdBox"), 58.f, 41.f, 120.f, 21.f);
+	CheckPlacement(TEXT("LoginPasswordBox"), 58.f, 73.f, 120.f, 21.f);
 	Check(Cast<UImage>(Find(TEXT("LoginIdBoxBack"))) != nullptr &&
 		Cast<UImage>(Find(TEXT("LoginPasswordBoxBack"))) != nullptr, TEXT("edit box background images missing"));
 
@@ -1078,7 +1081,7 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	CheckPlacement(TEXT("Button_Login"), 37.f, 114.f, 56.f, 19.f);
 	CheckPlacement(TEXT("Button_Cancel"), 107.f, 114.f, 56.f, 19.f);
 
-	// ---- LXJ-555: IDDlg_N3 extras (top buttons + 保存账号) + owner-shot login bars / 16+ badge ----
+	// ---- LXJ-555/724: 2026 install reference extras (top buttons + 保存账号) + owner-shot login bars / 16+ badge ----
 	UButton* SiteButton = Cast<UButton>(Find(TEXT("Button_Site")));
 	UButton* RegisterButton = Cast<UButton>(Find(TEXT("Button_Register")));
 	Check(SiteButton && SiteButton->GetIsEnabled() && TextOf(TEXT("SiteButtonText")) == TEXT("游戏官网") &&
@@ -1307,11 +1310,11 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	{
 		const TCHAR* StateName = bServerListVisible ? TEXT("server-list")
 			: (bDialogVisible ? TEXT("connect-dialog") : (bSecondPasswordVisible ? TEXT("second-password") : TEXT("none")));
-		OutReport += FString::Printf(TEXT("INFO state %s; dialog 196x150 anchor (0.5,0.5) pos (0,-30); title 连接; labels 账号/密码 @y32/60; "),
+		OutReport += FString::Printf(TEXT("INFO state %s; dialog 197x150 anchor (0.5,0.5) pos (0,-30); title 连接; labels 账号/密码 @y42/74; "),
 			StateName);
 		const TCHAR* SaveCheckboxState = (SaveCheck && SaveCheck->IsChecked())
 			? TEXT("checked (saved account restored)") : TEXT("unchecked");
-		OutReport += TEXT("editboxes id(visible)/pwd(secret) @y31/59; buttons login enabled, cancel disabled; ");
+		OutReport += TEXT("editboxes id(visible)/pwd(secret) @y41/73; buttons login enabled, cancel disabled; ");
 		OutReport += FString::Printf(
 			TEXT("top buttons 游戏官网/账号注册; 保存账号 checkbox %s (16x16 @24,86); LoginBarTop/Bottom; "),
 			SaveCheckboxState);

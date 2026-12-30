@@ -7,7 +7,7 @@
   "scope": "Every element the fixed sources give a position/size for in the five login-flow panels. Source of truth per panel is pinned below by sha256; compare=='xy' means only (x,y) is compared and the implementation size must be positive. compare=='full' compares the whole rect.",
   "status_rules": {
     "matched": "source rect/text reproduced exactly by the implementation (anchors verified by the gate)",
-    "reference_conflict": "two owner-provided references disagree; this row records the owner-authorized 2026 install reference and the note carries the CN2025 fixed-payload value",
+    "reference_conflict": "two owner-provided references disagree (none after LXJ-724: the owner ruled CN2025 fixed payload as the single baseline; 2026 install reference is used only for controls CN2025 lacks)",
     "screenshot_derived": "the original dialog script is encrypted/blocked; the source rect is a pixel measurement of an owner screenshot",
     "blocked_source": "source exists but is unreadable; no rect recorded",
     "omitted_by_original": "element intentionally absent because the original client does not show it here",
@@ -17,17 +17,22 @@
     "Static source-vs-implementation check only: no pixels rendered, no replacement for the PIE runtime readback LXJ-722.",
     "Anchors whose call has variable arguments (RowY[Row], SlotY[Index], GaugeY[Gauge], Top) are verified by literal presence; the concrete binding is pinned by the array literal listed next to the call and read by a human.",
     "Text glyph placement inside panels (font file, shadow, colour) is covered only through the LXJ-722 readback/screenshots, not by rect numbers here.",
-    "CN2025 vs 2026 install differences are limited to what the owner-provided layout JSON records; anything else in the install is not covered by this ledger."
+    "LXJ-724: login baseline is CN2025 IDDlg.bin; the 2026 install reference only supplies top buttons and the 保存账号 checkbox. Other 2026-install differences are not covered by this ledger.",
+    "ServerListDlg.bin and NumberPad.bin remain blocked (unknown_aes_key_version_15042016); their 34 rows are screenshot-derived, not fixed-source aligned."
   ],
   "sources": {
     "login_dialog": [
+      {
+        "path": "Assets/UI/char_login/char_login_layout.json",
+        "sha256": "5a65660e57cef1fc2f234625de2173247f7fd2f55ba2fddac722c661a7cb33e6"
+      },
       {
         "path": "Assets/UI/login_ui/login_ui_layout.json",
         "sha256": "90afdc36aa1ba4814cc43c9f8b8640a5cb73d6c6398e4a1b41ddd10c7c895727"
       },
       {
         "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-        "sha256": "37fb4f759c032978e9dea133bc2cd8c1829c93f9815458b3d49385a9ad280c0a"
+        "sha256": "852db089007b85aa9cc31486dab280c711a3227a37f58bde2b3f31e6bc07ef8c"
       }
     ],
     "server_list": [
@@ -37,7 +42,7 @@
       },
       {
         "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-        "sha256": "37fb4f759c032978e9dea133bc2cd8c1829c93f9815458b3d49385a9ad280c0a"
+        "sha256": "852db089007b85aa9cc31486dab280c711a3227a37f58bde2b3f31e6bc07ef8c"
       }
     ],
     "second_password": [
@@ -47,7 +52,7 @@
       },
       {
         "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-        "sha256": "37fb4f759c032978e9dea133bc2cd8c1829c93f9815458b3d49385a9ad280c0a"
+        "sha256": "852db089007b85aa9cc31486dab280c711a3227a37f58bde2b3f31e6bc07ef8c"
       }
     ],
     "char_select": [
@@ -71,36 +76,36 @@
       },
       {
         "path": "Source/LingXuJie/LXJCreationWidget.cpp",
-        "sha256": "85d8eff3f6b09ba4ab0ba630ca96593baee34b958ad15cecfbba9e59b9fa5a1c"
+        "sha256": "59cc55ec9bef6e646db16f09e8fd96db34381c6b5a057f5d8696233a14fab892"
       }
     ]
   },
   "panels": {
     "login_dialog": {
-      "status": "deviation_registered",
+      "status": "matched",
       "elements": [
         {
           "element": "dialog.size",
           "fixed": [
-            196,
+            197,
             150
           ],
           "compare": "full",
           "text": null,
           "impl_rect": [
-            196,
+            197,
             150
           ],
           "anchor": {
             "file": "Source/LingXuJie/LXJLoginWidget.cpp",
             "literals": [
-              "Box->SetWidthOverride(196.f);",
+              "Box->SetWidthOverride(197.f);",
               "Box->SetHeightOverride(150.f);"
             ]
           },
           "impl_text": null,
-          "status": "reference_conflict",
-          "note": "CN2025 IDDlg.bin width=197,height=150; N3/implementation 196x150. Adopted N3."
+          "status": "matched",
+          "note": "CN2025 fixed payload IDDlg.bin (Assets/UI/char_login/char_login_layout.json) - single baseline per owner ruling 2026-12-30 (LXJ-724); 2026 install reference IDDlg_N3.bin (Assets/UI/login_ui/login_ui_layout.json) - reference only, supplies only the controls CN2025 lacks (top buttons, 保存账号 checkbox) per owner ruling 2026-12-30 (LXJ-724) had 196x150"
         },
         {
           "element": "dialog.offset",
@@ -121,7 +126,8 @@
             ]
           },
           "impl_text": null,
-          "status": "matched"
+          "status": "matched",
+          "note": "CN2025 fixed payload IDDlg.bin (Assets/UI/char_login/char_login_layout.json) - single baseline per owner ruling 2026-12-30 (LXJ-724)"
         },
         {
           "element": "title",
@@ -147,13 +153,13 @@
           },
           "impl_text": "TEXT(\"连接\")",
           "status": "matched",
-          "note": "login_ui_layout title.point has no size; title is 180x16 in both sources"
+          "note": "CN2025 fixed payload IDDlg.bin (Assets/UI/char_login/char_login_layout.json) - single baseline per owner ruling 2026-12-30 (LXJ-724); title.point has no size; title is 180x16 in both sources"
         },
         {
           "element": "label.0",
           "fixed": [
             20,
-            32,
+            42,
             30,
             18
           ],
@@ -161,25 +167,25 @@
           "text": "账号",
           "impl_rect": [
             20,
-            32,
+            42,
             30,
             18
           ],
           "anchor": {
             "file": "Source/LingXuJie/LXJLoginWidget.cpp",
             "literals": [
-              "LoginWidgetPlace(Canvas, IdLabel, 20.f, 32.f, 30.f, 18.f);"
+              "LoginWidgetPlace(Canvas, IdLabel, 20.f, 42.f, 30.f, 18.f);"
             ]
           },
           "impl_text": "TEXT(\"账号\")",
-          "status": "reference_conflict",
-          "note": "CN2025 IDDlg.bin label y=42; N3/implementation y=32 (AUTH)."
+          "status": "matched",
+          "note": "CN2025 fixed payload IDDlg.bin (Assets/UI/char_login/char_login_layout.json) - single baseline per owner ruling 2026-12-30 (LXJ-724); 2026 reference was y=32"
         },
         {
           "element": "label.1",
           "fixed": [
             20,
-            60,
+            74,
             30,
             18
           ],
@@ -187,25 +193,25 @@
           "text": "密码",
           "impl_rect": [
             20,
-            60,
+            74,
             30,
             18
           ],
           "anchor": {
             "file": "Source/LingXuJie/LXJLoginWidget.cpp",
             "literals": [
-              "LoginWidgetPlace(Canvas, PasswordLabel, 20.f, 60.f, 30.f, 18.f);"
+              "LoginWidgetPlace(Canvas, PasswordLabel, 20.f, 74.f, 30.f, 18.f);"
             ]
           },
           "impl_text": "TEXT(\"密码\")",
-          "status": "reference_conflict",
-          "note": "CN2025 IDDlg.bin label y=74; N3/implementation y=60 (AUTH)."
+          "status": "matched",
+          "note": "CN2025 fixed payload IDDlg.bin (Assets/UI/char_login/char_login_layout.json) - single baseline per owner ruling 2026-12-30 (LXJ-724); 2026 reference was y=60"
         },
         {
           "element": "editbox.0",
           "fixed": [
             58,
-            31,
+            41,
             120,
             21
           ],
@@ -213,25 +219,25 @@
           "text": null,
           "impl_rect": [
             58,
-            31,
+            41,
             120,
             21
           ],
           "anchor": {
             "file": "Source/LingXuJie/LXJLoginWidget.cpp",
             "literals": [
-              "LoginWidgetPlace(Canvas, IdBox, 58.f, 31.f, 120.f, 21.f);"
+              "LoginWidgetPlace(Canvas, IdBox, 58.f, 41.f, 120.f, 21.f);"
             ]
           },
           "impl_text": null,
-          "status": "reference_conflict",
-          "note": "CN2025 IDDlg.bin editbox y=41; N3/implementation y=31 (AUTH)."
+          "status": "matched",
+          "note": "CN2025 fixed payload IDDlg.bin (Assets/UI/char_login/char_login_layout.json) - single baseline per owner ruling 2026-12-30 (LXJ-724); 2026 reference was y=31"
         },
         {
           "element": "editbox.1",
           "fixed": [
             58,
-            59,
+            73,
             120,
             21
           ],
@@ -239,19 +245,19 @@
           "text": null,
           "impl_rect": [
             58,
-            59,
+            73,
             120,
             21
           ],
           "anchor": {
             "file": "Source/LingXuJie/LXJLoginWidget.cpp",
             "literals": [
-              "LoginWidgetPlace(Canvas, PasswordBox, 58.f, 59.f, 120.f, 21.f);"
+              "LoginWidgetPlace(Canvas, PasswordBox, 58.f, 73.f, 120.f, 21.f);"
             ]
           },
           "impl_text": null,
-          "status": "reference_conflict",
-          "note": "CN2025 IDDlg.bin editbox y=73; N3/implementation y=59 (AUTH)."
+          "status": "matched",
+          "note": "CN2025 fixed payload IDDlg.bin (Assets/UI/char_login/char_login_layout.json) - single baseline per owner ruling 2026-12-30 (LXJ-724); 2026 reference was y=59"
         },
         {
           "element": "button.ok",
@@ -302,9 +308,8 @@
             ]
           },
           "impl_text": "TEXT(\"取消\")",
-          "status": "deviation_registered",
-          "note": "geometry matches; original MT_ENDBTN runs MT_ExitBtnFunc and is clickable. Implementation disables Cancel (LXJLoginWidget.cpp around line 618-620) and OnCancelClicked only logs. Pending owner decision (mirror server-list exit QuitGame or keep).",
-          "registered_in": "NEXT-SESSION 766 / LXJ-723"
+          "status": "matched",
+          "note": "LXJ-724 owner ruling 2026-12-30: the login Cancel button is disabled like the original (MT_ENDBTN runs MT_ExitBtnFunc, kept disabled in this scenario); implementation disables Cancel (LXJLoginWidget.cpp) and OnCancelClicked only logs. Previously registered as a deviation under LXJ-723."
         },
         {
           "element": "button.site",
@@ -329,7 +334,8 @@
             ]
           },
           "impl_text": "TEXT(\"游戏官网\")",
-          "status": "matched"
+          "status": "matched",
+          "note": "2026 install reference IDDlg_N3.bin (Assets/UI/login_ui/login_ui_layout.json) - reference only, supplies only the controls CN2025 lacks (top buttons, 保存账号 checkbox) per owner ruling 2026-12-30 (LXJ-724)"
         },
         {
           "element": "button.regist",
@@ -354,7 +360,8 @@
             ]
           },
           "impl_text": "TEXT(\"账号注册\")",
-          "status": "matched"
+          "status": "matched",
+          "note": "2026 install reference IDDlg_N3.bin (Assets/UI/login_ui/login_ui_layout.json) - reference only, supplies only the controls CN2025 lacks (top buttons, 保存账号 checkbox) per owner ruling 2026-12-30 (LXJ-724)"
         },
         {
           "element": "checkbox.box",
@@ -379,7 +386,8 @@
             ]
           },
           "impl_text": null,
-          "status": "matched"
+          "status": "matched",
+          "note": "2026 install reference IDDlg_N3.bin (Assets/UI/login_ui/login_ui_layout.json) - reference only, supplies only the controls CN2025 lacks (top buttons, 保存账号 checkbox) per owner ruling 2026-12-30 (LXJ-724)"
         },
         {
           "element": "checkbox.text",
@@ -404,7 +412,8 @@
             ]
           },
           "impl_text": "TEXT(\"保存账号\")",
-          "status": "matched"
+          "status": "matched",
+          "note": "2026 install reference IDDlg_N3.bin (Assets/UI/login_ui/login_ui_layout.json) - reference only, supplies only the controls CN2025 lacks (top buttons, 保存账号 checkbox) per owner ruling 2026-12-30 (LXJ-724)"
         },
         {
           "element": "badge.size",
@@ -425,7 +434,8 @@
             ]
           },
           "impl_text": null,
-          "status": "matched"
+          "status": "matched",
+          "note": "2026 install reference IDDlg_N3.bin (Assets/UI/login_ui/login_ui_layout.json) - reference only, supplies only the controls CN2025 lacks (top buttons, 保存账号 checkbox) per owner ruling 2026-12-30 (LXJ-724)"
         },
         {
           "element": "badge.position",
@@ -447,7 +457,7 @@
           },
           "impl_text": null,
           "status": "matched",
-          "note": "source badge.right_margin=28, content_top=23 -> top-right offset (-28,23)"
+          "note": "2026 install reference IDDlg_N3.bin (Assets/UI/login_ui/login_ui_layout.json) - reference only, supplies only the controls CN2025 lacks (top buttons, 保存账号 checkbox) per owner ruling 2026-12-30 (LXJ-724); badge.right_margin=28, content_top=23 -> top-right offset (-28,23)"
         }
       ]
     },
@@ -2345,8 +2355,8 @@
           },
           "impl_text": null,
           "status": "deviation_registered",
-          "note": "geometry matches; original CMID_OverlapCheck is an enabled BTN running CM_OverlapCheckBtnFunc. Implementation disables it because there is no server-side duplicate-name service (LXJCreationWidget.cpp around line 942). Pending owner decision.",
-          "registered_in": "NEXT-SESSION 766 / LXJ-723"
+          "note": "geometry matches; original CMID_OverlapCheck is an enabled BTN running CM_OverlapCheckBtnFunc. Owner ruling 2026-12-30: disable the duplicate-name check button in this no-server scenario; implementation disables it (LXJCreationWidget.cpp).",
+          "registered_in": "LXJ-724 / NEXT-SESSION 767 (owner ruling 2026-12-30)"
         },
         {
           "element": "block.250",
@@ -2398,9 +2408,8 @@
             ]
           },
           "impl_text": null,
-          "status": "deviation_registered",
-          "note": "geometry matches; original CMID_CharCancel closes the dialog. Implementation follows the LXJ-549 ruling: stay in character creation and ResetSelection only.",
-          "registered_in": "NEXT-SESSION 765 / LXJ-549"
+          "status": "matched",
+          "note": "LXJ-724 owner ruling 2026-12-30: original CMID_CharCancel closes the dialog; implementation OnCancelClicked now calls Flow->CancelCharMake() (CreationCancelled travels CharacterCreation -> CharacterSelect, LXJ518/724 tests), no 保存+重置 confirm box, no ResetSelection. Supersedes the LXJ-549 stay ruling."
         },
         {
           "element": "block.273",
@@ -2735,12 +2744,12 @@
     "panels": 5,
     "elements": 100,
     "by_status": {
-      "matched": 56,
-      "reference_conflict": 5,
+      "matched": 63,
+      "reference_conflict": 0,
       "screenshot_derived": 34,
       "blocked_source": 0,
       "omitted_by_original": 0,
-      "deviation_registered": 5
+      "deviation_registered": 3
     }
   }
 }

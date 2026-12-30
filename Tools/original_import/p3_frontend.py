@@ -96,7 +96,7 @@ TRANSITIONS = [
     ("SecondPassword", "LoginSceneReady", "None", "SecondPassword", "Stay"),
     ("CharacterCreation", "CharMakeSceneReady", "None", "CharacterCreation", "Stay"),
     ("CharacterCreation", "CharacterCommitted", "RosterHasSpace", "CharacterSelect", "Travel"),
-    ("CharacterCreation", "CreationCancelled", "None", "CharacterCreation", "Stay"),
+    ("CharacterCreation", "CreationCancelled", "None", "CharacterSelect", "Travel"),
     ("CharacterSelect", "SelectSceneReady", "None", "CharacterSelect", "Stay"),
     ("CharacterSelect", "CharacterSelected", "SlotOccupied", "CharacterSelect", "Stay"),
     ("CharacterSelect", "CreateRequested", "RosterHasSpace", "CharacterCreation", "Travel"),
@@ -107,7 +107,7 @@ TRANSITIONS = [
     ("World", "WorldSceneReady", "None", "World", "Stay"),
 ]
 
-RULE_COUNTS = {"Entry": 4, "Stay": 11, "Travel": 9}
+RULE_COUNTS = {"Entry": 4, "Stay": 10, "Travel": 10}
 
 # 24 bindings = 17 UI/GameMode trigger sites + 7 FlowSubsystem gate calls.
 # `marker` is an exact single-space-normalized snippet inside `symbol`'s body.
@@ -154,7 +154,7 @@ BINDINGS = [
          marker='Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::CharMakeSceneReady, TEXT("ULXJCreationWidget::NativeConstruct"))'),
     dict(id="creation.cancel", panel="creation", file=SRC_CREATE, symbol="OnCancelClicked",
          event="CreationCancelled", kind="button",
-         marker='Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::CreationCancelled, TEXT("ULXJCreationWidget::OnCancelClicked"))'),
+         marker='Flow->CancelCharMake();'),
     dict(id="creation.commit", panel="creation", file=SRC_CREATE, symbol="TryCommit",
          event="CharacterCommitted", kind="button", marker='if (!Flow->CommitCharacter(Definition))'),
     # --- game mode (1)

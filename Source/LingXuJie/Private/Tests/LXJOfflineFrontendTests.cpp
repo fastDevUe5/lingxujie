@@ -88,8 +88,8 @@ bool FLXJOfflineFrontendTableTest::RunTest(const FString& Parameters)
 		}
 	}
 	TestEqual(TEXT("4 entry transitions"), EntryCount, 4);
-	TestEqual(TEXT("11 stay transitions"), StayCount, 11);
-	TestEqual(TEXT("9 travel transitions"), TravelCount, 9);
+	TestEqual(TEXT("10 stay transitions"), StayCount, 10);
+	TestEqual(TEXT("10 travel transitions"), TravelCount, 10);
 	TestEqual(TEXT("every state is a source"), Sources.Num(), 7);
 	// Every state is reachable from Boot.
 	TArray<ELXJOfflineFrontendState> Reached;
@@ -126,7 +126,8 @@ bool FLXJOfflineFrontendFirstRunTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("login again -> second password"), LXJ718Step(State, ELXJOfflineFrontendEvent::LoginSubmitted, NoCharacter, ELXJOfflineFrontendState::SecondPassword, ELXJOfflineFrontendRule::Travel));
 	TestTrue(TEXT("second password confirm (no character) -> creation"), LXJ718Step(State, ELXJOfflineFrontendEvent::SecondPasswordConfirmed, NoCharacter, ELXJOfflineFrontendState::CharacterCreation, ELXJOfflineFrontendRule::Travel));
 	TestTrue(TEXT("creation scene ready stays"), LXJ718Step(State, ELXJOfflineFrontendEvent::CharMakeSceneReady, NoCharacter, ELXJOfflineFrontendState::CharacterCreation, ELXJOfflineFrontendRule::Stay));
-	TestTrue(TEXT("creation cancel stays"), LXJ718Step(State, ELXJOfflineFrontendEvent::CreationCancelled, NoCharacter, ELXJOfflineFrontendState::CharacterCreation, ELXJOfflineFrontendRule::Stay));
+	TestTrue(TEXT("creation cancel returns to select"), LXJ718Step(State, ELXJOfflineFrontendEvent::CreationCancelled, NoCharacter, ELXJOfflineFrontendState::CharacterSelect, ELXJOfflineFrontendRule::Travel));
+	TestTrue(TEXT("select -> create again"), LXJ718Step(State, ELXJOfflineFrontendEvent::CreateRequested, NoCharacter, ELXJOfflineFrontendState::CharacterCreation, ELXJOfflineFrontendRule::Travel));
 	TestTrue(TEXT("character committed -> select"), LXJ718Step(State, ELXJOfflineFrontendEvent::CharacterCommitted, NoCharacter, ELXJOfflineFrontendState::CharacterSelect, ELXJOfflineFrontendRule::Travel));
 	TestTrue(TEXT("select scene ready stays"), LXJ718Step(State, ELXJOfflineFrontendEvent::SelectSceneReady, NoCharacter, ELXJOfflineFrontendState::CharacterSelect, ELXJOfflineFrontendRule::Stay));
 	TestTrue(TEXT("slot selected stays"), LXJ718Step(State, ELXJOfflineFrontendEvent::CharacterSelected, HasSelected, ELXJOfflineFrontendState::CharacterSelect, ELXJOfflineFrontendRule::Stay));

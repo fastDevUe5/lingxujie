@@ -42,6 +42,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "LingXuJie|Flow")
 	void StartCharMake();
 
+	/**
+	 * LXJ-724 (owner ruling 2026-12-30): the creation panel's cancel closes the dialog like the
+	 * original CMID_CharCancel - CreationCancelled travels back to the character-select scene.
+	 * Plain method (not reflected), so adding it does not change the UCLASS layout.
+	 */
+	bool CancelCharMake();
+
 	/** Creation scene: store the choice and open the character-select scene. false = roster is full. */
 	UFUNCTION(BlueprintCallable, Category = "LingXuJie|Flow")
 	bool CommitCharacter(const FLXJCharacterDef& Definition);
