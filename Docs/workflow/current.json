@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-30",
-  "status": "done",
-  "phase": "P1",
+  "status": "in_progress",
+  "phase": "P2",
   "last_completed": {
     "id": "LXJ-713",
     "file": "Docs/tasks/LXJ-713-p1-stage-gate.md",
@@ -11,12 +11,12 @@
     "summary": "P1-06/LXJ-713 完成：新增 Tools/original_import/stage_gate_p1.py 阶段总门（33 假通过负例全部拒绝），Tools/audit_original_import.py --phase P1 --strict 接入总门并输出 ORIGINAL_IMPORT_P1: PASS sources=21 imported=7 deterministic=2/2 unproven_formal_assets=0 placeholder_refs=0；新增 Assets/OriginalClient/manifests/p1-stage-gate.json + schema（policy/batch_protocol/boss01_regression/stage_gate/holdouts/owner/blind_spots）；boss01 回归 py Tools/lxj696_convert.py PASS deterministic=True 且 gltf/bin SHA 与 P1-02 一致；批处理协议记录 2 job/7 包 ≤12 未触发全量、无 GUI 批量保存；报告 Docs/reports/LXJ-713-p1-stage-report.md；卡已 done。P1 阶段验收通过，P1 goal 完成。",
     "verified": "py Tools/audit_original_import.py --phase P1 --strict => ORIGINAL_IMPORT_P1: SELF-TEST 33 false promotions rejected + PASS sources=21 imported=7 deterministic=2/2 unproven_formal_assets=0 placeholder_refs=0；--manifest-only => MANIFEST PASS sources=21 roots=2 candidate_only=1 unresolved=0 + SELF-TEST 15；py Tools/lxj696_convert.py => LXJ696_CONVERT: PASS ... deterministic=True；import_ue.py --verify-existing => P1_UE_IMPORT: PASS jobs=2 imported_assets<=12 readback=2/2 provenance_ok=2 staging_only=2 formal_import_admitted=0；readback_native.py --verify-existing => P1_NATIVE_READBACK: PASS jobs=2 packages=7 identity=7/7 provenance=2/2 slot_mappings=2/2 skeleton_mappings=2/2 animation_mappings=1/1 runtime_claims=0；gates_p1.py --check => P1_GATES: PASS gates=6 formal=9 staging=4 holdout=3 owner=10 runtime_claims=0 placeholder_or_self_made_formal=0；audit_p1_gates.py --all => SELF-TEST 12 + 同 PASS 行。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-714",
+    "file": "Docs/tasks/LXJ-714-p2-character-sample.md",
+    "objective": "P2-01 原版角色 boss01 + ≥3 动作样张：确定性转换/官方 headless 导入/原生读回（骨架 66、槽 41、≥3 AnimSequence 时长与首末关键帧）/样张地图 L_OriginalClient_P2Character，输出 ORIGINAL_REPLICA_P2_CHARACTER: PASS 与报告。"
+  },
   "next_candidates": [
-    {
-      "scope": "p2_character_sample",
-      "reason": "计划 P2：一个 clean 角色完整站立/动作样张；基于 P1 已导入 staging 资产（Content/OriginalClient/P1/boss01_stand、m_donew_base）做骨架/蒙皮与 ≥3 个有证据动作的 UE 播放或读回验证；需 owner 选定后立卡，不把 staging 当正式授权。"
-    },
     {
       "scope": "p2_scene_sample",
       "reason": "计划 P2：一个引用与语义闭合的原版局部场景样张；HFL/17.map 未闭合整图保持 holdout，不用程序材质顶替。"
@@ -26,8 +26,12 @@
       "reason": "计划 P2：一个原版面板样张；A11 顶层仍 hypothesis_only/显式 holdout，未闭合不得宣称 UMG 完成。"
     },
     {
+      "scope": "p2_stage_gate",
+      "reason": "P2 阶段总门：py Tools/audit_original_replica.py --phase P2 --strict 期望 ORIGINAL_REPLICA_P2: PASS character=1 animations>=3 scene=1 ui=1 placeholder_delivery_refs=0 unproven_formal=0。"
+    },
+    {
       "scope": "owner_b01_b10_decisions",
-      "reason": "B01–B10 全部 needs_owner，非阻塞；需 owner 批准最小运行时观察申请后才可能有运行时证据，不进入 P1 验收声明。"
+      "reason": "B01–B10 全部 needs_owner，非阻塞；需 owner 批准最小运行时观察申请后才可能有运行时证据，不进入 P2 验收声明。"
     },
     {
       "scope": "residual_semantics_holdouts",
@@ -35,5 +39,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "用户已授权连续执行 P1：每卡写报告/任务卡/current.json/NEXT-SESSION.md 并提交后自动进入下一卡，不等逐卡放行；直到 P1 阶段门 ORIGINAL_IMPORT_P1: PASS 或真正 blocked。P1-05 已完成，继续 P1-06/LXJ-713 到阶段总门。"
+  "owner_instruction": "用户对上一阶段收口回复「继续」（m00001）：P1 阶段总门已通过，按 next_candidates 顺序进入 P2，先执行 LXJ-714（p2_character_sample）；每卡写报告/任务卡/current.json/NEXT-SESSION.md 并提交后按顺序进入下一张 P2 卡，直到 P2 阶段门或真正 blocked。"
 }
