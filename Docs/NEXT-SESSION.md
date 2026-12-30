@@ -23729,3 +23729,31 @@ py Tools/harvest_skill.py --check
 2. 其余候选（`Docs/workflow/current.json` `next_candidates`）：逐按钮三态截图（`SlateInspectorToolset` 的 `Hover` + `Screenshot`，见 LXJ-732 报告）；p4_ship_verify（Shipping 重烤 + 启动器读回，需先与 owner 确认）；B01–B10 原版运行时观察（需 owner 批准，未批准前不做）。
 
 **owner 校准照旧**：现阶段就是复刻原作客户端，验收标准"跟原作一样"；不启动原客户端、不联网、不做 B01–B10；只按研究区当前解码的 luna 源码固定源落地；编辑器 PID 5652 运行中不要关闭；改 C++ 走 live_compile；命令只用启动器（py / bash Tools/*.sh / powershell .ps1）；临时脚本放 Saved/AgentScratch/。
+
+## 780. LXJ-737 登录 UI 固定源复刻阶段收口完成：字体替代（hypothesis_only）＋49 项盘点＋22 按钮三态 verified＋门禁/提交/交接
+
+阶段 goal（owner 批量收口指令）：按整个登录 UI 固定源复刻批量处理、不逐项停等；本阶段无独立任务卡（Tree `tree-8da7e7b91114d819`）。完整报告：`Docs/reports/LXJ-737-login-ui-fixed-source.md`。
+
+### 做到哪
+1. **字体替换（hypothesis_only C1；原版字体 C2 blocked）**：原版私有 `2002_EYA.ttf` 离线不可得（LXJ-736）。按参考截图字形量化选用 Windows SimSun（IoU 0.861），官方 `FontFileImportFactory` 导入 `/Game/UI/Login/Fonts/T_LoginScriptFont`（FontFace）+ `T_LoginScriptFont_Font`（UFont），`Source/LingXuJie/LXJLoginWidget.cpp` 全量接入并给 `RunPanelCheck` 加读回断言（文本 `Block->GetFont().FontObject == ScriptFont`、编辑框 `Style.TextStyle.Font.FontObject == LoginScriptFont`）。阶段末发现 UFont 只在内存（PIE 期间保存被拒），StopPIE 后 `save_packages` 落盘：磁盘 `T_LoginScriptFont.uasset` 18,315,690 B + `T_LoginScriptFont_Font.uasset` 6,634 B。差异如实记录：SimSun 笔画比原版点阵细、标题略小略淡。
+2. **全项盘点**：`Saved/AgentScratch/lxj737_stage_inventory.md/.json` —— 登录 3 面板 49 项 = 43 verified / 6 hypothesis_only / 0 needs_owner / 0 blocked；下游 char_select(15)+char_make(36)=51 项仅静态账本；横切 C1–C10；盲区 O1–O11。
+3. **按钮三态批量遍历（22/22 verified）**：`#LingXuJie.LoginPanelTriPark/TriHover/TriDown/TriUp/TriClick`（走 `FSlateApplication::ProcessMouse*Event` + `SButton` Palette 读回；插件无 down-only 接口，`SlateInspectorToolset.Click` 返回 True 却不触发 OnClicked，改用自写 TriClick，原因未查明）。单次 PIE 从 server-list 起遍历 22 个启用按钮（server-list Connect/Exit/Row0–3、login-dialog Site/Register/Login、second-password Key0–9/Delete/Confirm/Close）的 normal / hover / pressed，69 张 PNG + 3 张联系表 + 汇总表 `lxj737_tristate_table.md/.csv/.json`（`rows=22 ok=22`）。固定源预期同像素两类：4 个行按钮 hover/pressed 共用同一 `#LISTOVERIMAGE` 竖条（H→P = 0 px）；Close 的 normal/over 图集矩形逐像素相同（N→H = 0 px）。
+4. **stage-close**：重钉 `Assets/OriginalClient/manifests/p4-ui-alignment.json` 3 处 sha（仅 LXJLoginWidget.cpp）；`Assets/Map/log_allowlist.json` 的 `Live coding failed` 4→5（查清为 LXJ-737 新命令的真实编译错误，修正后编译成功）；报告落盘；StopPIE → `lxj731_load_default.py` → `Tools/reset_view.py` → `Tools/Status.ps1`（default view yes、windows none）；编辑器 PID 5652 未关闭未重启。
+
+### 怎么验证的
+- `powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1` → `Live coding succeeded`（PID 不变）
+- `bash Tools/uepy.sh Saved/AgentScratch/lxj737_stage1.py` → 三面板 `LOGIN_PANEL: PASS failures=0`（second-password 首次为已知 SecondPasswordKey0 瞬态，重跑 PASS）
+- `bash Tools/uepy.sh Saved/AgentScratch/lxj737_tristate.py` → 日志 `DONE all_ok=True records=22`；DSH runtime python `lxj737_tristate_table.py` → `TABLE rows=22 ok=22 sheets=3`
+- `py Tools/original_import/p4_ui_alignment.py --check` → `ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 ... deviation_registered=3` exit 0
+- `bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`
+- `py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/harvest_skill.py --check` → `class register is up to date`
+- `py Tools/audit_data.py` → `outputs 115/115 hashes match`、`PROBLEM: 1 input file hashes differ from the ledger`（既有研究区 replica-manifest.json 漂移，非本块）、末行 `skill doc : matches FIXED_PAYLOAD_17`，exit 1（既有）
+- `powershell -File Tools/Status.ps1` → `default view: yes`、`windows: none`、editor running pid 5652
+- `py Tools/handoff.py --check` → `HANDOFF: OK`
+
+### 盲区 / 未验（如实）
+O1 行按钮与全体按钮三态 **已收口**；O9 冷启动重新加载 UFont 未验证（`EditorAssetLibrary.unload_asset` 不存在，未为验证重启编辑器）；O2 复选框勾选 UV 映射、O3 提示文字颜色读回、O4 点击行为结果（不联网）、O6 Shipping 启动器、O7 char_select/char_make 运行时、O10 SlateInspector.Click 原因、O11 联系表文字叠加（展示层瑕疵）——均未验，不冒充已验证。`Content/UI/Login/Fonts/*.uasset` 按硬约束 5 不入 git。
+
+### 下一步
+- **等 owner 决定 LXJ-736（blocked）**：提供合法 `2002_EYA.ttf`（另卡替换 SimSun 并重跑 `lxj737_stage1.py` 三面板 PASS + 4x 对比）/ 批准替代方案 / 跳过该项。
+- 可选候选：O9 冷启动验证（需 owner 允许重启编辑器的窗口）；O2/O3 补断言；p4_ship_verify（需 owner 确认）；B01–B10（需 owner 批准）。

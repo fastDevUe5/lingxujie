@@ -3,35 +3,43 @@
   "project": "LingXuJie",
   "updated": "2026-12-30",
   "status": "blocked",
-  "phase": "original_client_alignment / login UI fixed source remainder",
+  "phase": "original_client_alignment / login UI fixed source stage closeout",
   "last_completed": {
-    "id": "LXJ-736",
-    "file": "Docs/tasks/LXJ-736-eya-font.md",
-    "commit": "94b24730",
-    "summary": "LXJ-736 卡点（blocked）：固定源 cWindowManager.cpp:191/196 以 FR_PRIVATE 注册 ./Data/Interface/Windows/2002_EYA.ttf，面名 2002_EYA 用于 FONT0/1/2/3/4/5/8（cFont.cpp:34 CreateFontObject）。在不启动原客户端、不联网的约束下，离线来源全部无该字体：原版安装目录 C:\\MoyoI\\新墨香 5262 文件 0 字体且 Data\\Interface\\Windows 不存在；研究区 0 字体；系统字体 286 个 0 命中（名称/字节/注册表）；MXCN 安装器 7z 5031 条 0 字体/Data 条目；整份安装目录字面量 2002_EYA grep 0 命中（阳性对照命中）→ 探针 LXJ736_FONT: BLOCKED reason=no_EYA_font_in_offline_sources。本卡只写卡/报告，未改任何 C++/Content/Assets/ledger、未编译未开 PIE；报告 Docs/reports/LXJ-736-eya-font.md，卡 blocked，等 owner 决定（提供合法 2002_EYA.ttf / 批准替代 / 跳过）。",
+    "id": "LXJ-737",
+    "commit": "0755326b",
+    "summary": "LXJ-737 阶段 goal（tree-8da7e7b91114d819，owner 批量收口指令，无独立任务卡）完成：① 字体替换 hypothesis_only —— 原版 2002_EYA.ttf 离线不可得（LXJ-736 blocked），以 SimSun（IoU 0.861）经官方 FontFileImportFactory 导入 /Game/UI/Login/Fonts/T_LoginScriptFont（FontFace 18,315,690 B）+ T_LoginScriptFont_Font（UFont 6,634 B，StopPIE 后 save_packages 落盘），LXJLoginWidget.cpp 全量接入 + RunPanelCheck 读回断言，三面板 LOGIN_PANEL PASS；② 全项盘点：登录 3 面板 49 项 = 43 verified / 6 hypothesis_only / 0 needs_owner / 0 blocked，下游 51 项仅静态账本，横切 C1–C10，盲区 O1–O11；③ 按钮三态：自写 LingXuJie.LoginPanelTriPark/TriHover/TriDown/TriUp/TriClick（FSlateApplication::ProcessMouse*Event + SButton Palette 读回），单次 PIE 遍历 22 个启用按钮 normal/hover/pressed，69 张 PNG + 3 张联系表 + 汇总表 rows=22 ok=22（4 个行按钮 H→P=0 与 Close N→H=0 为固定源预期同像素）；④ 重钉 p4-ui-alignment.json 3 处 sha、log_allowlist Live coding failed 4→5（注明真实编译错误后成功）、全套门禁通过、StopPIE → 默认关卡 → reset_view → Status（default view yes / windows none）、编辑器 PID 5652 未关闭。报告 Docs/reports/LXJ-737-login-ui-fixed-source.md。残留：LXJ-736 原版字体 blocked 等 owner 决定；盲区 O9 冷启动字体读回、O2 复选框 UV、O3 颜色读回、O4 点击行为、O6 Shipping、O7 下游运行时、O10 SlateInspector.Click 原因、O11 联系表文字叠加。",
     "verified": [
-      "bash -lc 'source Tools/env.sh && py Saved/AgentScratch/lxj736_font_probe.py' -> last line LXJ736_FONT: BLOCKED reason=no_EYA_font_in_offline_sources install_fonts=0 install_Data_Interface_Windows=False research_fonts=0 system_fonts_scanned=286 system_font_matches=0 installer_font_entries=0 (exit 0)",
-      "py Tools/original_import/p4_ui_alignment.py --check -> ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 reference_conflict=0 screenshot_derived=0 blocked_source=0 omitted_by_original=0 deviation_registered=3 strict=not-requested (exit 0; no content change)",
+      "powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1 -> Live coding succeeded (PID unchanged)",
+      "bash Tools/uepy.sh Saved/AgentScratch/lxj737_stage1.py -> server-list / connect-dialog / second-password LOGIN_PANEL: PASS failures=0 (second-password first run FAIL is known SecondPasswordKey0 transient; rerun PASS)",
+      "bash Tools/uepy.sh Saved/AgentScratch/lxj737_tristate.py -> Saved/AgentScratch/lxj737_tristate_run.log last line DONE all_ok=True records=22; 69 PNGs in Saved/scratch/lxj737_tristate/",
+      "DSH runtime python Saved/AgentScratch/lxj737_tristate_table.py -> TABLE rows=22 ok=22 sheets=3 (lxj737_tristate_table.md/.csv/.json + lxj737_tristate_<panel>.png)",
+      "py Tools/original_import/p4_ui_alignment.py --check -> ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 ... deviation_registered=3 (exit 0)",
       "bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)",
       "py Tools/preflight.py -> PREFLIGHT: ready",
       "bash Tools/audit_tooling.sh -> RESULT: clean",
       "py Tools/harvest_skill.py --check -> class register is up to date",
-      "py Tools/audit_data.py -> outputs 115/115 hashes match; PROBLEM: 1 input file hashes differ from the ledger (pre-existing research replica-manifest.json drift, not this card); last line skill doc : matches FIXED_PAYLOAD_17; exit 1"
+      "py Tools/audit_data.py -> outputs 115/115 hashes match; PROBLEM: 1 input file hashes differ from the ledger (pre-existing research replica-manifest.json drift, not this block); last line skill doc : matches FIXED_PAYLOAD_17; exit 1",
+      "powershell -ExecutionPolicy Bypass -File Tools/Status.ps1 -> editor running pid 5652; default view: yes; windows: none",
+      "Content/UI/Login/Fonts/T_LoginScriptFont.uasset 18,315,690 B + T_LoginScriptFont_Font.uasset 6,634 B on disk after save_packages (StopPIE); readback font_cache_type=RUNTIME runtime_font_source=ASSET legacy_font_size=9"
     ]
   },
   "next_task": {
     "id": "LXJ-736",
     "file": "Docs/tasks/LXJ-736-eya-font.md",
-    "objective": "BLOCKED 等 owner 决定：提供合法 2002_EYA.ttf 字族文件（另卡按 UE 官方字体资产路径落地 + RunPanelCheck 读回 + 截图）/ 明确批准替代方案 / 跳过该项。离线来源已查尽，不编造、不用替代字体冒充。"
+    "objective": "BLOCKED 等 owner 决定：提供合法 2002_EYA.ttf 字族文件（另卡按官方字体资产路径落地并替换 SimSun 替代、重跑 lxj737_stage1.py 三面板 PASS + 4x 对比）/ 明确批准 SimSun 替代方案（hypothesis_only，发行期换授权字体）/ 跳过该项。"
   },
   "next_candidates": [
     {
       "scope": "original_client_alignment",
-      "reason": "LXJ-736（当前卡，blocked）：缺 2002_EYA.ttf 字族，等 owner 提供合法字体 / 批准替代 / 跳过。"
+      "reason": "LXJ-736（当前卡，blocked）：缺原版 2002_EYA.ttf；离线来源已查尽，等 owner 提供合法字体 / 批准替代 / 跳过。本阶段已以 SimSun 替代落地（hypothesis_only）。"
     },
     {
       "scope": "original_client_alignment",
-      "reason": "逐按钮三态截图——用 SlateInspectorToolset 的 Hover + Screenshot（见 LXJ-732 报告），独立于字族文件，可在 owner 指示后继续。"
+      "reason": "O9 冷启动验证：在 owner 允许关闭/重启编辑器的窗口重启后重跑 bash Tools/uepy.sh Saved/AgentScratch/lxj737_stage1.py（期望三面板 LOGIN_PANEL PASS），确认 UFont 从磁盘加载；本阶段未做。"
+    },
+    {
+      "scope": "original_client_alignment",
+      "reason": "O2 复选框 UV 映射 / O3 提示文字颜色读回：给 RunPanelCheck 补断言（本阶段只验资源与位置）。"
     },
     {
       "scope": "original_client_alignment",
@@ -43,7 +51,7 @@
     }
   ],
   "blocked": {
-    "reason": "缺少原版私有字体 2002_EYA.ttf：离线可得来源已查尽（原版安装目录 C:\\MoyoI\\新墨香 5262 文件 0 字体且 Data\\Interface\\Windows 不存在；研究区 0 字体；系统字体 286 个 0 命中；MXCN 安装器 7z 5031 条 0 字体条目；整份安装目录 2002_EYA grep 0 命中带阳性对照）。在 owner 约束（不启动原客户端、不联网、不做 B01–B10、不拿替代字体冒充）下无法取得文件，需要 owner 决定：提供合法 2002_EYA.ttf / 明确批准替代方案 / 跳过该项。"
+    "reason": "原版私有字体 2002_EYA.ttf 离线不可得（LXJ-736 已查尽全部离线来源：原版安装目录、研究区、系统字体、安装器、C++ 字面量），在不启动原客户端、不联网的约束下无法取得；本阶段已用 SimSun 合理替代并记 hypothesis_only（LXJ-737 C1），原版字形一致性仍需 owner 提供合法字体或明确批准替代 / 跳过。"
   },
-  "owner_instruction": "继续复刻原作客户端——登录 UI 固定源余项（owner 20:44 指令）：每卡写报告/交接后继续下一项，直到该余项清单清完或真正 blocked 再停；不启动原客户端、不联网、不做 B01–B10；编辑器 PID 5652 运行中不要关闭；改 C++ 走 live_compile；命令只用启动器（py / bash Tools/*.sh / powershell .ps1）；临时脚本放 Saved/AgentScratch/。"
+  "owner_instruction": "阶段 goal（owner 12-30 指令）：继续复刻原作客户端——登录 UI 固定源复刻收口；按整个登录面板批量处理，不逐项开卡停等；缺项能静态推断或合理替代就自行决定并记 hypothesis_only；每完成子项只更新 current.json 简短进度；阶段末统一写报告、跑全套门禁、提交、交接；直到所有项 verified 或明确 blocked。约束：不启动原客户端、不联网、不做 B01–B10、不关闭编辑器（PID 5652 保持运行）、命令走启动器（py / bash Tools/*.sh / powershell .ps1）、改 C++ 走 live_compile、临时脚本放 Saved/AgentScratch/、Pillow 只在 DSH 运行时 python。"
 }
