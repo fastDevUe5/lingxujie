@@ -2,28 +2,24 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-30",
-  "status": "in_progress",
+  "status": "done",
   "phase": "P4",
   "last_completed": {
-    "id": "LXJ-726",
-    "file": "Docs/tasks/LXJ-726-ui-atlas-fixed-source-textures.md",
-    "commit": "1cacee6b",
-    "summary": "LXJ-726 完成：服务器列表与二级密码两层 UMG 按 CN2025 固定源 atlas 区域替换近似自绘——列表整图底板 (253,0)-(504,389) 251x389、表头 (484,580)-(684,600) 200x20（更正 LXJ-725 把图像索引误当起点的 580x116）、行悬停 LISTOVERIMAGE (1016,257)-(1017,267) 1x10 拉伸、连接/退出按钮三态 (702,209)-(777,267)；二级密码底板 (505,0)-(701,110)+(505,244)-(701,344)、编辑框 (852,195)-(972,216)、关闭键去文字改 (899,133)-(920,152)/(899,113)-(920,132)/(920,113)-(941,132) 三态图、小键 (702,152)-(739,209)、宽键 (702,209)-(777,267)；按钮文字用 FButtonStyle SetNormal/Hovered/PressedForeground + UTextBlock UseForeground() 写 #BTNTEXT 三态色（连接 255,255,220/255,255,150/255,255,0；退出 225,225,225/255,255,150/255,255,0；数字与删除 白/黄/黄；确认 225,225,100/黄/黄）；连接/退出挂 in_button_ok/in_button_cancel；RunPanelCheck 增补 atlas brush 资源+UVRegion 与按钮三态断言、关闭键无 caption；两份 login_ui/*_layout.json 同步；P4 账本重钉 3 个源文件 sha256；报告 Docs/reports/LXJ-726-ui-atlas-fixed-source-textures.md。",
-    "verified": "py Tools/original_import/p4_ui_alignment.py --check --self-test -> ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 reference_conflict=0 screenshot_derived=0 blocked_source=0 omitted_by_original=0 deviation_registered=3 strict=not-requested；SELF-TEST: PASS (baseline clean; 15 negative cases detected; strict rejects non-matched)；powershell -File Tools/live_compile.ps1 -> Live coding succeeded（编辑器 PID 5652 不变，两次）；真实 PIE（L_Login, PlayMode_InEditorFloating）bash Tools/uepy.sh Tools/login_panel_check.py -> LOGIN_PANEL: PASS failures=0（atlas plates 251x389 / 196x110+196x100; close @175,0 21x19 no caption）；截图 Saved/AgentScratch/lxj726_shot_out.png、Saved/Screenshots/lxj726_pie_second_password.png、Saved/AgentScratch/lxj726_pie_second_password_panel.png、lxj726_pie_second_hover_panel.png；收尾 StopPIE -> L_ReplicaMap17（LXJ726 LOAD_REPLICA True）-> reset_view VIEW: camera now at 8950, -6200, 3900 yaw 0 pitch -2；py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> 1 input hash differs（既有研究区输入，非本块）+ skill doc matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date。盲区：只验编辑器内 PIE，未重烤 Shipping、未启动器读回、未重跑 RunTests（编辑器占用 DLL）；#LISTSCALE 200 2.5 / CREATE 2 / ^e 语义与 NumberPad 运行时键序机制未查明。"
-  },
-  "next_task": {
     "id": "LXJ-727",
     "file": "Docs/tasks/LXJ-727-login-text-attributes.md",
-    "objective": "登录对话框文字属性按 CN2025 固定源落位：标题 FONTIDX 2（14px→10.5pt）、其余默认 FONTIDX 0（11px→8.25pt）、labels TEXTALIGN 1 右对齐、登录/取消按钮 BTNTEXT 三态 225/255/255、N3 顶部按钮三态 225/255/50，布局 JSON 记录并 RunPanelCheck/PIE 读回 PASS。"
+    "commit": "84fd85b6",
+    "summary": "LXJ-727 完成：登录对话框文字属性按 CN2025 固定源（IDDlg + N3）落位——标题 #FONTIDX 2（14px→10.5pt）、其余标签/编辑框/按钮文字缺省 FONTIDX 0（11px→8.25pt），换算依据 SlateFontInfo.h:15 RenderDPI=96 与 FontCacheFreeType.cpp:119-135 ComputeFontPixelSize（px=pt*96/72）；账号/密码标签按 #TEXTALIGN 1 改右对齐，保存账号保持左对齐；登录/取消按钮改 CN2025 #BTNTEXT 25/224 三态 225,225,225/255,255,255/255,255,255，顶部两个按钮改 N3 #BTNTEXT 1198/1199 三态 225,225,225/255,255,255/255,255,50，走 FButtonStyle 三态前景 + UseForeground()。改 LXJLoginWidget.cpp（LoginWidgetFontPointsFromPx、MakeText/MakeButton 字号改 float、MakeEditBox TextStyle.Font.Size、IdLabel/PasswordLabel SetJustification(Right)、LoginWidgetApplyButtonTextStyle 接 4 个按钮、RunPanelCheck 增 CheckFontPoints/CheckTextJustify/CheckButtonState 三态断言，反射读 protected UPROPERTY Justification）、两份布局 JSON（font/font_px/font_pt/align/text_color_three_state）、P4 账本重钉 3 个源 sha256、报告与任务卡。工作提交 84fd85b6（6 文件 +372/-50）。",
+    "verified": "Tools/live_compile.ps1 → 日志 11.30.32 Live coding succeeded（PID 5652 不变；首次 11.29.37 C2039 GetJustification 已按反射读回修正）；真实 PIE L_Login PlayMode_InEditorFloating + bash Tools/uepy.sh Tools/login_panel_check.py → 日志 11.31.25 LOGIN_PANEL: PASS failures=0（Saved/AgentScratch/lxj727_login_panel.txt）；SlateInspector 截图 Saved/Screenshots/LXJ727_pie_server_list.png、Saved/Screenshots/LXJ727_pie_login_dialog.png（1442x932）+ 2x 裁切 Saved/AgentScratch/lxj727_login_panel_2x.png 对照 Docs/reference/login_flow/02_login_dialog.png；StopPIE → 日志 11.32.11 MAP LOAD L_ReplicaMap17 → 11.34.00 VIEW: camera now at 8950, -6200, 3900 yaw 0 pitch -2；Status.ps1：L_ReplicaMap17 287 actors、camera default view: yes、windows: none；SetupLayout -DryRun 三窗口未变；py Tools/original_import/p4_ui_alignment.py --check → PASS panels=5 elements=100 matched=97 reference_conflict=0 screenshot_derived=0 blocked_source=0 omitted_by_original=0 deviation_registered=3；bash Tools/log_scan.sh → RESULT: 0；py Tools/preflight.py → PREFLIGHT: ready；bash Tools/audit_tooling.sh → RESULT: clean；py Tools/harvest_skill.py --check → class register is up to date；py Tools/audit_data.py → outputs 115/115、skill doc matches FIXED_PAYLOAD_17，1 个 input hash 差异（Docs/replica-manifest.json，本块未改、非本块引入，与 LXJ-726 已申报一致）。盲区：#TEXTXY/#SHADOW 未落，字族 2002_EYA.ttf 缺失只对齐像素高度，悬停/按下未用真实鼠标截图验像素，未重烤 Shipping/未重跑 RunTests（编辑器占 DLL），Tools/prepare_login_ui*.py 生成器不写 font/三态色/对齐字段（重跑会冲掉，已申报）。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "original_client_alignment",
-      "reason": "owner 2026-12-30 校准：当前第一目标=复刻跟原作一样的客户端。LXJ-726 已把服务器列表/二级密码两层的底板、表头、列表悬停、按钮三态、关闭图标换成固定源 atlas，并落位 #BTNTEXT 三态文字色。继续用固定源推进：登录对话框其余元素（保存账号勾选框/勾选图、顶部按钮、Logo/年龄提示）的 atlas 区域与三态、FONTIDX 字体映射、#TEXTXY/SCALE 像素级对齐；LXJ-725 遗留的 NumberPad 运行时键序机制（固定源 7-8-9 vs 2026 截图 4-2-3）待研究区查源码/配置。"
+      "reason": "owner 2026-12-30 校准：当前第一目标=复刻跟原作一样的客户端。登录对话框文字属性已按 CN2025 固定源落位；继续用固定源推进剩余登录 UI 元素（保存账号勾选框/勾选图、顶部按钮 atlas、Logo/年龄提示）的 atlas 区域与位置，并把 font/三态色/对齐字段补进 Tools/prepare_login_ui*.py 生成器（否则重建 JSON 回退；本块手改已申报）；查明 #TEXTXY/#SHADOW 绘制语义与 2002_EYA.ttf 字族替代；LXJ-725 遗留 NumberPad 运行时键序 7-8-9 vs 2026 截图 4-2-3 机制未查明。"
     },
     {
       "scope": "p4_runtime_extras",
-      "reason": "LXJ-726 盲区：ESC 键、鼠标悬停/按下等交互路径尚未用 SlateInspector 全量触发；Shipping 打包副本未重烤、启动器未读回；RunTests 未重跑（磁盘构建被编辑器占用 DLL 阻断，需 owner 同意关编辑器走 build_all + RunTests）。"
+      "reason": "LXJ-727 盲区：三态色只断言 FButtonStyle 字段值，未用真实鼠标悬停/按下截图验证渲染像素；ESC 交互路径未全量触发；Shipping 打包副本未重烤、启动器未读回；RunTests 未重跑（需 owner 同意关编辑器走 UBT）。"
     },
     {
       "scope": "b_needs_owner_observations",
@@ -31,5 +27,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "2026-12-30 owner 裁决（LXJ-724）：版本来源统一以研究区固定源 CN2025 为准，2026 已装版仅作参考。LXJ-725 据此采用固定源键序 7 8 9 / 4 5 6 / 1 2 3（2026 截图可见 4 2 3 / 5 8 1 / 9 7 6），并登记为盲区。LXJ-726 的 #BTNTEXT 三态色同样按固定源数值（数字/删除 over=press=(255,255,0)、确认 normal=(225,225,100)）。待 owner 知悉/裁决的点：① 键序冲突是否需以 2026 截图为准或保持固定源（研究区无 cNumberPadDialog 实现源码，机制未查明）；② 是否允许关闭编辑器走 UBT 构建并重跑 RunTests；③ 下一步优先项：继续登录对话框固定源 atlas/字体对齐，还是先补运行时与打包读回。"
+  "owner_instruction": "2026-12-30 owner 裁决（LXJ-724）：版本来源统一以研究区固定源 CN2025 为准，2026 已装版仅作参考。LXJ-727 据此 OK/ENDBTN 取 CN2025 #BTNTEXT 25/224（225,225,225/255,255,255/255,255,255），顶部两按钮取 N3 #BTNTEXT 1198/1199（225,225,225/255,255,255/255,255,50），与 LXJ-726 取值规则一致。待 owner 知悉/裁决的点：① NumberPad 键序冲突（固定源 7-8-9 vs 2026 截图 4-2-3，机制未查明）；② 是否允许关闭编辑器走 UBT 构建并重跑 RunTests；③ 下一步优先项：继续登录 UI 固定源元素对齐（含生成器补字段），还是先补悬停/按下渲染与打包读回。"
 }
