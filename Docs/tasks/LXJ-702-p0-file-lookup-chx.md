@@ -1,7 +1,7 @@
 # 任务卡：LXJ-702（P0-06 文件查找/缺失与 CHX 槽装配契约，A06/A10）
 
 > owner：agent；执行级别：`L2 核心`
-> 状态：`ready`
+> 状态：`in_progress`
 > scope：`original_client_consumer_contracts`；基线提交：P0-05 交接指针（`Docs/workflow/current.json`）
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。结果是 ≤5 行并指向报告。
 
