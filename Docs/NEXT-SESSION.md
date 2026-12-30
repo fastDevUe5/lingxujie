@@ -24099,3 +24099,20 @@ owner 2026-12-31 00:46 指令（m00001）：目标改为复刻本机已装 2026 
 - **仍 blocked**：2026 `Map.pak` 被 `MHClient-Connect.exe` pid 19040 独占锁（只读 `PermissionError [Errno 13]`），2026 版只读比对仅剩“版本差异核对”，不再是路缘缺失的前提。
 - **复现命令（只读）**：编辑器内跑 `Saved/AgentScratch/lxj743_level_actors.py` → 出现 `MX_LZ_58_EVENT_WALL01` 行；`py Saved/AgentScratch/lxj743_one_components.py 58_event_wall01` → 64 块、路缘/石墩包围盒；`py Saved/AgentScratch/lxj743_mtl58.py` → `Object4441/Object4440` 属于 `58_event_wall01`。
 - **下一步（待 owner 指示）**：① 以固定源 `58_event_wall01` 为准继续做路缘的视觉对齐（UV/颜色/位置/隐藏对比截图，不改原资产）；② 2026 `Map.pak` 解阻后只做版本差异核对。运行/联网/原客户端仍 `needs_owner`。
+
+## 796. LXJ-743 §8 隐藏对比定位路缘 + 来源哈希 + 地面材质核查（2026-12-31 01:05）
+
+## LXJ-743 §8 逐对象 hide/show 定位路缘 + 固定源来源哈希 + 地面材质核查（2026-12-31 01:05）
+
+- 做到哪：
+  - owner m00566 要求不只查 103.stm/103.map/103.hfl，按对象/材质分组用隐藏对比定位两条纵向路缘，确认 `MX_LZ_103_DOOR00` 没被误当路缘，区分 CN2025/2026，Map.pak 锁说清哪步 blocked，并核查地面材质贴图。
+  - 在编辑器 `/Game/Maps/L_CharSelect`（PID 5652，62 actors）做只读临时隐藏对比（结束已还原 hide=[]，CaptureViewport 临时相机未改编辑器相机）：
+    - `lxj851_login_base.png` 基线（粉色龙纹石板 + 两条浅色路缘 + 石墩）→ `lxj851_login_hide58.png` 隐藏 `MX_LZ_58_EVENT_WALL01` 后**路缘与石墩全部消失**，只剩两条深紫细线；`lxj851_login_hidedoor00.png` 隐藏 `MX_LZ_103_DOOR00` 只消失牌坊中央门板，路缘不变；`lxj851_login_hidedoor00_wall00_house00.png` 两翼建筑消失、路缘仍在。俯视同组：`lxj851_top_base.png` / `lxj851_top_hide58.png` / `lxj851_top_hidedoor00.png` / `lxj851_top_hideterrain.png`。
+  - 结论：路缘 = 固定源 `103.stm` 的 `58_event_wall01`，早已导入为 `MX_LZ_58_EVENT_WALL01`；`103_DOOR00` 是牌坊门板，不是路缘。D40 维持；D39 撤销；无需补缺/替身。
+  - 来源哈希（固定源 `C:\Users\tk\Desktop\moxiang-study\client\Map.pak` size 637,009,180 sha256 `35ef6454d64eaa1c1edd3362e9571ca209327793d5e64c18a3d10ba4942d6899`，4381 条）：[286] `103.stm` 1,963,870 sha256 `44206aa07b1887058344a6cc481348eb3087a53225606c33393e08ef572bd074`（路缘几何）；[1154] `58_event_wall01.dds` 43,816 sha256 `bfc019f32f99549ad6aae86d8420b112610c8d935158467119c278daf70d96a8`（材质 `M_LZ_103C_58_EVENT_WALL01` parent `M_LZ_103C_ARCH_Baked` 的 BaseTex override = `/Game/Moxiang/58_event_wall01`）；[283] `103.hfl` sha `60333632…`、[285] `103.map` sha `dd71cb72…`、[287] `103.vch` sha `95a7a6d5…`、[288] `103.vcl` sha `3549ce54…`。其他固定源 PAK（Character/Effect/monster/NPC/Pet/Titan）扫描 103/58_event_wall01 相关条目全部 matched=0，只有 Map.pak 有。
+  - 2026 `C:\MoyoI\新墨香\Map.pak`（676,286,092）只读打开仍 `PAK_BLOCKED PermissionError [Errno 13]` exit=3；`MHClient-Connect.exe` pid 19040 仍在运行，未绕过。2026 散文件 `Resource\Map\103.ttb`、`Map103.bmhm` 哈希与 2025 相同（仅元数据）。→ 2026 Map.pak 差异仍 **未查明 / blocked / needs_owner**（不是“2026 无此资产”）。
+  - 地面核查：ledger 输入/产物 sha 全部吻合；源 DDS 解码 tile_58_00 灰石、floor01 粉灰龙纹（登录可见主体 slot1）、floor02/floor03 自带深紫竖带（HFL col93/col95，可见区各 9 格，压在路缘下方）→ hide58 露出的紫线是原贴图内容，与参考截图路缘外侧细暗线一致。材质实测 `M_LZ_103_GroundTile` = `MSM_UNLIT`、OPAQUE、4 张贴图绑定与导入记录一致。**文档 stale**：LXJ-741 报告 L102 写“Unlit 无效已回滚 DefaultLit”，但 commit `f552e467`（00:33）又把 builder 改为 `"unlit": True` 且编辑器当前实测 UNLIT → 报告 L102/L105 均已追加更正。UNLIT vs DefaultLit 哪个跟原客户端一致**未查明**（需原客户端同视角参考，不运行原客户端前提下 blocked/needs_owner）。
+- 怎么验证的：`py Saved/AgentScratch/d40b_other_paks.py`（6 个非 Map PAK matched=0 + Map.pak 28 条）；引擎 Python 直调 `Tools\read_2026_pak.py --pak 'C:\MoyoI\新墨香\Map.pak'` → `PAK_BLOCKED … exit=3`；`bash Tools/uepy.sh Saved/AgentScratch/d40b_material.py` / `d40b_mat_inst.py`（只读）；`py Saved/AgentScratch/lxj851_hide_shot.py login`（hide-test，结束恢复）；`py Saved/AgentScratch/d40b_tiles.py`（DDS 解码）。
+- 改了什么：仅文档 `Docs/reports/LXJ-743-2026-supplement-policy.md` 追加 §8、`Docs/reports/LXJ-741-login-ground-and-sign.md` 追加更正、`Docs/DECISIONS.md` D40 证据补 hide-test/哈希/地面 UNLIT；未改资产/C++/Content/原客户端。
+- 盲区：2026 Map.pak 完全 blocked 未比；UNLIT/DefaultLit 视觉对错未做原客户端同视角逐像素对比；路缘几何逐连通块解析来自既有 glTF 证据未重跑（本轮用 hide-test 独立复证归属）。
+- 下一步：等 owner 关闭 MHClient-Connect / 提供 2026 Map.pak 只读副本后做 LXJ-743 差异比对；地面 UNLIT 如要裁决需 owner 授权运行原客户端或给同视角参考截图；路缘不再处理。

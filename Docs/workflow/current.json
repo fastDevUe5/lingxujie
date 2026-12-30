@@ -3,23 +3,23 @@
   "project": "LingXuJie",
   "updated": "2026-12-31",
   "status": "blocked",
-  "phase": "更正 D39/D38 前提：103 灰石路缘是固定源 103.stm 的 58_event_wall01（已导入为 MX_LZ_58_EVENT_WALL01 显示在 L_CharSelect），不是缺失项（DECISIONS D40）；主基准仍为固定源 CN2025，2026 已装版只在固定源确实缺失时按需只读补缺（D38）。",
+  "phase": "D40 维持：103 灰石路缘 = 固定源 103.stm 的 58_event_wall01（MX_LZ_58_EVENT_WALL01，已在 L_CharSelect 显示），hide-test 实测确认；MX_LZ_103_DOOR00 是牌坊门板。2026 Map.pak 只读仍被 MHClient-Connect pid 19040 锁 blocked；地面材质实测 MSM_UNLIT 与 LXJ-741 旧报告不一致已在报告更正。",
   "last_completed": {
-    "id": "LXJ-741",
-    "file": "Docs/tasks/LXJ-741-login-ground-and-sign.md",
-    "commit": "ec152a28",
-    "summary": "owner m00353 指出编辑器里有固定源路缘。只读核查：编辑器 L_CharSelect 中 MX_LZ_58_EVENT_WALL01 存在；解析 103.stm 的 58_event_wall01（Object4441/Object4440），逐连通块 = 两根纵向路缘石条带 + 四个段端石墩，与 owner 截图一致。已更正 DECISIONS D40、AGENTS 第 3 条、LXJ-743 报告 §7、round6/round7 报告、LXJ-741/LXJ-743 卡头：撤销“2025 无此几何”，撤回 103 路缘补缺首例；2026 Map.pak 只读比对仍被进程锁 blocked，仅剩版本差异核对。",
-    "verified": "编辑器列 actor：MX_LZ_58_EVENT_WALL01 → /Game/Moxiang/SM_LZ_103C_58_EVENT_WALL01；58_event_wall01 glTF 256 顶点 / 64 块 = 两根 x∈[187.37,187.71] 与 [191.90,192.25] 路缘条带 + 段端石墩（y∈[-0.10,0.11]），间距约 4.53m；103.stm 对象 4441/4440 各 128 顶点；Tools/prepare_creation_scene103_arch.py RAW_UV_SLUGS 含 58_event_wall01。"
+    "id": "LXJ-743",
+    "file": "Docs/tasks/LXJ-743.md",
+    "commit": "bbf60c18",
+    "summary": "owner m00566 要求逐对象 hide/show 定位路缘、确认 DOOR00 未误判、给出固定源来源条目/哈希、区分 CN2025/2026 并核查地面。完成 login/top 隐藏对比：隐藏 MX_LZ_58_EVENT_WALL01 路缘+石墩全消失（仅余源瓦片贴图 floor02/floor03 自带深紫带），隐藏 MX_LZ_103_DOOR00 只消失牌坊门板；固定源 Map.pak [286] 103.stm sha256 44206aa0…、[1154] 58_event_wall01.dds sha256 bfc019f3…；其他 6 个固定源 PAK 无相关条目；2026 Map.pak 仍 PermissionError exit 3（未绕过）；地面贴图/索引/材质绑定均与固定源一致，当前材质 MSM_UNLIT，LXJ-741 L102/L105 已加更正说明。",
+    "verified": "hide-test 截图 lxj851_login_base/hide58/hidedoor00.png 与 lxj851_top_*.png（hide=[] 已还原，CaptureViewport 临时相机）；d40b_other_paks.json（Map.pak matched=28，其余 0）；PAK sha256 35ef6454…、103.stm 44206aa0…、58_event_wall01.dds bfc019f3…；2026 Map.pak PAK_BLOCKED exit=3（MHClient-Connect pid 19040）；d40b_material.json / d40b_mat_inst.json 实测 UNLIT + BaseTex 58_event_wall01；ledger 输入 sha 一致。"
   },
   "next_task": {
     "id": "LXJ-743",
     "file": "Docs/tasks/LXJ-743.md",
-    "objective": "2026 Map.pak 解阻后只读比对其 103.* 与固定源 CN2025 的版本差异（路缘已由固定源 58_event_wall01 提供，不再补缺）；解阻条件 owner 关闭 MHClient-Connect 或提供只读副本"
+    "objective": "2026 Map.pak 解阻后只读比对其 103.* 与固定源 CN2025 的版本差异并记录哈希（路缘归属已由固定源 58_event_wall01 + hide-test 收口，不再补缺）；解阻需 owner 关闭 MHClient-Connect 或提供只读副本"
   },
   "next_candidates": [],
   "blocked": {
-    "reason": "2026 版 Map.pak 仍被 MHClient-Connect.exe pid 19040 独占锁，只读打开 PermissionError [Errno 13]；不结束进程、不提权、不绕过。等 owner 关闭原客户端（含 MHClient-Connect.exe）或提供 Map.pak 只读副本。",
+    "reason": "2026 版 Map.pak（C:\\MoyoI\\新墨香\\Map.pak，676,286,092）仍被 MHClient-Connect.exe pid 19040 独占锁，只读打开 PermissionError [Errno 13] exit 3；不结束进程、不提权、不绕过。等 owner 关闭原客户端（含 MHClient-Connect.exe）或提供 Map.pak 只读副本。另：地面 UNLIT vs DefaultLit 是否与原客户端一致未查明，需 owner 授权运行原客户端或提供同视角参考截图（needs_owner）。",
     "needs_owner": true
   },
-  "owner_instruction": "owner 2026-12-31 00:46 (m00001)：目标改为复刻本机已装 2026 版客户端，允许只读消费 2026 Map.pak 资产并记录版本哈希，固定源仅作历史参考。owner 2026-12-31 00:50 (m00148)：改回主基准为固定源 CN2025，2026 版仅按需补缺且单列“2026 补充项”（D38）。owner 2026-12-31 00:52 (m00309)：地面问题按那套口径处理（D39）。owner 2026-12-31 00:53 (m00353)：附编辑器截图斥责“我在编辑器都看到了有固定源，你这不打胡乱说吗？” → D40 更正：103 路缘是固定源 58_event_wall01，D39 ① 撤销。"
+  "owner_instruction": "owner 2026-12-31 00:46 (m00001)：基准改为本机已装 2026 客户端，允许 2026 Map.pak 只读消费并记录版本哈希；00:50 (m00148)：主基准改回固定源 CN2025，2026 仅固定源缺失时按需补缺并单列（D38）；00:52 (m00309) 地面处理口径（D39）；00:53 (m00353) 截图斥责 → D40 撤销路缘缺补；01:00 (m00566) 要求逐对象 hide/show 定位路缘、确认 DOOR00、来源哈希、区分版本、核查地面材质，不得把读不到写成不存在。"
 }
