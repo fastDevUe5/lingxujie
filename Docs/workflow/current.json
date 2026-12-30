@@ -2,24 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-30",
-  "status": "in_progress",
+  "status": "done",
   "phase": "P4",
   "last_completed": {
-    "id": "LXJ-730",
-    "file": "Docs/tasks/LXJ-730-numberpad-text-attributes.md",
-    "commit": "d2518816",
-    "summary": "LXJ-730 完成：二级密码层（固定源 CN2025 NumberPad.bin）的 #FONTIDX / #SHADOW / #SHADOWCOLOR / #SHADOWTEXTXY 已落到 UMG 并由 RunPanelCheck 读回。Source/LingXuJie/LXJLoginWidget.cpp：BuildSecondPasswordLayer（L355 起）标题「二级密码」14 px + 阴影 (1,1)/(10,10,10)；Prompt/Warning1/Warning2 改 14 px + 同一阴影；数字键 0-9 与「删除」保持 11 px + 阴影；确认键与掩码显示框改 11 px、无阴影；RunPanelCheck 新增 CheckShadow（L1216）与 L1625 起字号/阴影断言。Assets/UI/login_ui/second_password_layout.json 补 font/font_px/font_pt/shadow/shadow_color/shadow_xy 并删除旧 font_index/font_size；Assets/OriginalClient/manifests/p4-ui-alignment.json 重钉 LXJLoginWidget.cpp 3 处 sha256（365d0173…）与 second_password_layout.json（9858b553…）。报告 Docs/reports/LXJ-730-numberpad-text-attributes.md，任务卡状态 done。",
-    "verified": "powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1 => [2026.12.30-12.00.13:365][214]LogLiveCoding: Display: Live coding succeeded（PID 5652 不变）；PIE L_Login => [2026.12.30-12.01.34:990][925] LogTemp: [LingXuJie] LOGIN_PANEL: PASS failures=0；SlateInspector 点 连接(b124) -> 登录(b128) 打开二级密码框并截图 Saved/Screenshots/LXJ730_pie_second_password.png（2x Saved/AgentScratch/lxj730_pw_panel_2x.png、lxj730_pw_prompts_2x.png）目视标题/数字键/删除带阴影、确认文字与掩码框无阴影、三行提示 14 px 带阴影；py Tools/prepare_login_ui_n3.py --check => LOGIN_UI_N3_PREPARE: PASS；py Tools/original_import/p4_ui_alignment.py --check => ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 reference_conflict=0 screenshot_derived=0 blocked_source=0 omitted_by_original=0 deviation_registered=3；StopPIE -> LXJ726 LOAD_DEFAULT True 回 /Game/Maps/L_ReplicaMap17 -> Tools/reset_view.py；Tools/Status.ps1 相机 8950,-6200,3900 yaw 0 pitch -2 默认视角 yes / windows none；bash Tools/audit_tooling.sh => RESULT: clean；bash Tools/log_scan.sh => RESULT: 0；py Tools/preflight.py => PREFLIGHT: ready；py Tools/harvest_skill.py --check => class register is up to date；py Tools/audit_data.py => outputs 115/115 + skill doc matches FIXED_PAYLOAD_17（既有 BLK-001 输入 hash 漂移仍在，非本卡引入）。"
-  },
-  "next_task": {
     "id": "LXJ-731",
     "file": "Docs/tasks/LXJ-731-serverlist-login-text-attributes.md",
-    "objective": "ServerListDlg.bin 的 #SHADOW/#TEXTXY/#TEXTALIGN/#FONTIDX 与 IDDlg/IDDlg_N3 其余绘制属性写进布局 JSON + BuildServerList 标题 14 px / 按钮 11 px + RunPanelCheck 读回断言 + P4 账本重钉。"
+    "commit": "69f2e152",
+    "summary": "LXJ-731 完成：ServerListDlg.bin 与 IDDlg/IDDlg_N3 的字号/阴影/对齐/文字属性已落到布局 JSON 与 UMG 并由 RunPanelCheck 读回。Source/LingXuJie/LXJLoginWidget.cpp：BuildServerList 标题 15->LoginWidgetFontPointsFromPx(14)（保留阴影、Left、白字），连接/退出按钮 12->LoginWidgetFontPointsFromPx(11)（Center、三态色、无阴影），表头 13 pt 仅加盲区注释；RunPanelCheck 新增 CheckTextColor lambda（L1257 起，GetColorAndOpacity().GetSpecifiedColor()，容差 0.002），登录对话框 L1257-1290（标题阴影 true+颜色白、标签/保存账号白、标签/保存账号/四按钮阴影 false、四按钮 Justify Center）、编辑框 L1370-1382（ForegroundColor/FocusedForegroundColor 白）、服务器列表 L1542-1558（标题 10.5pt+Left+阴影 true+白；连接/退出文字 8.25pt+Center+阴影 false）。Assets/UI/login_ui/server_list_layout.json：title 增 align:null/align_name:left/text_xy:[0,0]/fg_color:[255,255,255]/font:2/font_px:14/font_pt:10.5/shadow:true/shadow_color:[10,10,10]/shadow_xy:[1,1] 并删旧 font_index 与字符串 align；buttons connect|exit 增 align_name:center/font:0/font_px:11/font_pt:8.25/shadow:false/shadow_color:[10,10,10]/shadow_xy:[0,0]；source.blind_spots_lxj731 记 list_ctrl 与 #TEXTXY 盲区；手改无生成器。Assets/OriginalClient/manifests/p4-ui-alignment.json 重钉 LXJLoginWidget.cpp 3 处 sha256=8ff5b028cb03c2cf9770cf1ee14dc857540c0b303ec91df30165cb68a82e6e63、server_list_layout.json sha256=f8011350f652be5e0a5f823e6fb5bb039081116a456bdd01010a688de85a2ff3。Assets/Map/log_allowlist.json 增 1 条（SlateInspectorToolset: Could not resolve ref 'w19'，count 1）。char_login_layout.json / login_ui_layout.json 无需改。报告 Docs/reports/LXJ-731-serverlist-login-text-attributes.md，任务卡状态 done。",
+    "verified": "powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1 => [2026.12.30-12.09.00:648][ 10]LogLiveCoding: Display: Live coding succeeded（编辑器 PID 5652 不变）；PIE L_Login => [2026.12.30-12.10.02:595][172]LogTemp: [LingXuJie] LOGIN_PANEL: PASS failures=0（含新增文本色/字号/阴影/对齐读回断言）；SlateInspector Snapshot {\"ref\":\"\"} 取 PIE 浮窗 w22 -> Screenshot 服务器列表 Saved/AgentScratch/lxj731_shot_server.png（1442x932）-> Click b150（连接）打开登录框 -> Snapshot -> Screenshot lxj731_shot_login.png；2x 裁切 lxj731_server_panel_2x.png（640x880）、lxj731_login_panel_2x.png（530x420）目视服务器列表标题带阴影、表头居中、行1黄/2-4白、连接/退出白字居中无阴影；登录框标题连接白字带阴影、账号/密码右对齐白字、保存账号白字、顶部/登录/取消文字居中（取消禁用灰）；StopPIE -> LXJ731 LOAD_DEFAULT True 回 /Game/Maps/L_ReplicaMap17 -> Tools/reset_view.py；Tools/Status.ps1 相机 8950,-6200,3900 yaw 0 pitch -2 默认视角 yes / windows none；py Tools/original_import/p4_ui_alignment.py --check => ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 reference_conflict=0 screenshot_derived=0 blocked_source=0 omitted_by_original=0 deviation_registered=3 strict=not-requested（login_dialog=matched server_list=matched second_password=matched char_select=matched char_make=deviation_registered）；bash Tools/log_scan.sh => RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；bash Tools/audit_tooling.sh => RESULT: clean；py Tools/preflight.py => PREFLIGHT: ready；py Tools/harvest_skill.py --check => class register is up to date；py Tools/audit_data.py => skill doc : matches FIXED_PAYLOAD_17（既有 BLK-001 研究区 replica-manifest 输入 hash 漂移仍在，非本卡引入）。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "original_client_alignment",
-      "reason": "继续登录 UI 固定源补齐：ServerListDlg.bin（标题 #SHADOW 1、按钮 #TEXTXY/#TEXTALIGN）与 IDDlg_N3/IDDlg 的绘制属性写进布局 JSON 与 C++ 读回断言；#TEXTXY 绘制语义（cStatic/cButton Render 不在反编译集内）需研究区继续反编译或运行时观察；2002_EYA.ttf 字族仍缺；真实悬停/按下三态渲染截图验证；NumberPad 运行时键序 7-8-9 vs 2026 截图 4-2-3 机制未查明。"
+      "reason": "登录 UI 固定源余项：ServerListDlg/IDDlg 的字号/阴影/对齐/文字色已收口；#TEXTXY 绘制语义（cStatic/cButton Render 不在反编译集内）需研究区继续反编译或 owner 批准运行时观察；2002_EYA.ttf 字族仍缺；真实悬停/按下三态渲染截图验证；list_ctrl 表头/行字号（13pt）与行色无固定源证据；NumberPad 运行时键序 7-8-9 vs 2026 截图 4-2-3 机制未查明。"
     },
     {
       "scope": "p4_ship_verify",
@@ -31,5 +27,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "【2026-12-30 owner 提醒（DECISIONS D34，覆盖下列版本比较口径）】研究区目前解出的哪个原作客户端，就按哪个来复刻；不要再去比较不同版本（不再写 CN2025 为准、2026 仅参考，也不再把两版差异列为待裁事项），只按研究区当前固定源解码结果落地。此前记录——owner 裁决（LXJ-724）：版本来源统一以研究区固定源 CN2025 为准，2026 已装版仅作参考；LXJ-727/LXJ-728/LXJ-729/LXJ-730 已按此落地并钉住（second_password_layout.json 为本卡手改，无生成器，靠 P4 账本 sha256 钉住）。待 owner 知悉/裁决：① #TEXTXY 绘制语义需继续反编译原客户端 cStatic/cButton/cEditBox Render 或批准运行时观察；② 是否允许关闭编辑器走 UBT 构建并重跑 RunTests；③ 下一步优先项：继续登录 UI 固定源元素（ServerListDlg 属性 / #TEXTXY 语义 / 字族 / 三态渲染），还是先重烤 Shipping 并启动器读回。"
+  "owner_instruction": "【2026-12-30 owner 提醒（DECISIONS D34）】研究区目前解出的哪个原作客户端，就按哪个来复刻；不要再去比较不同版本，只按研究区当前固定源解码结果落地。LXJ-727～LXJ-731 已按固定源落地并钉住（server_list_layout.json / second_password_layout.json 为手改，无生成器，靠 P4 账本 sha256 钉住）。待 owner 知悉/裁决：① #TEXTXY 绘制语义需继续反编译原客户端 cStatic/cButton/cEditBox Render 或批准运行时观察；② 是否允许关闭编辑器走 UBT 构建并重跑 RunTests；③ 下一步优先项：继续登录 UI 固定源余项（#TEXTXY 语义 / 2002_EYA 字族 / 三态渲染 / list_ctrl 属性），还是先重烤 Shipping 并启动器读回。"
 }
