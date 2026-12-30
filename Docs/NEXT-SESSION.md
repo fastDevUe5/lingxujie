@@ -23411,3 +23411,21 @@ py Tools/harvest_skill.py --check
 - 偏差与过程：① owner 明确批准后关编辑器走 UBT 编译并重开（卡原无预授权）：`py Tools/editor_restart.py --action close --reason "..." --owner-approved` 记 `Saved/editor_restarts.json` 16:19:46 条 `owner_approved: true`；② 首次 UBT 编译失败 1 次：`Source\LingXuJie\LXJCatalog.cpp(246,12): error C2039: "IsNull": 不是 "FJsonObject" 的成员`，改为 `const TSharedPtr<FJsonValue> UniformValue = Obj->TryGetField(TEXT("uniform_columns"));` 后重编译通过；③ 根目录 `logical_path` 为空故 4 个分组头（`Resource` 66、`Resource/Client` 32、`Resource/InsDungeonScript` 6、`Resource/QuestScript` 6）；④ `profiled_rows/columns` 只写 staging `source_checks`，不进入表行；⑤ `LXJCatalog.h/.cpp` 为纯 C++（无 UCLASS/USTRUCT/UPROPERTY/UFUNCTION），仅新增分支调用，未改变反射布局；`LingXuJie.Build.cs` 未改。
 - 下一步：`current.json` 置 `status=done`、`next_task=null`、`next_candidates=[p3_stage_gate, owner_b01_b10_decisions, residual_semantics_holdouts]`。首选 `p3_stage_gate`（P3-03）：按计划 §7.4 扩展 `Tools/audit_original_replica.py` 支持 `--phase P3 --gate static --strict`（预期行 `ORIGINAL_REPLICA_P3_STATIC: PASS offline_frontend=1 ui_from_original=1 catalog_refs=<N> b_needs_owner=10 unapproved_b_claims=0`），汇总 P3 已闭合子集与 holdout；其余两项为不阻塞的 owner 决策与残余语义 holdout。
 - 环境注记：PowerShell 直接敲 `bash` 不可用，须用 `C:\Program Files\Git\bin\bash.exe Tools/xxx.sh`；`w`/`write` 工具对 `Saved/scratch/` 拒绝写入，临时/草稿文件写 `Saved/AgentScratch/`；`audit_data.py` 的 1 条输入哈希差异为既有 BLK-001、非本块引入。
+
+## 763. LXJ-720（P3-03）P3 静态阶段总门完成（2026-12-30）
+
+## 763. LXJ-720（P3-03）P3 静态阶段总门完成（2026-12-30）
+
+**做到哪**：在 `Tools/audit_original_replica.py` 上新增 `--phase P3 --gate static --strict`（P2 既有路径与输出不变）。总门以子进程重跑 `Tools/original_import/p3_frontend.py --check`、`Tools/original_import/p3_catalog.py --check` 与 `Tools/audit_original_replica.py --phase P2 --strict` 并比对退出码与精确 PASS 行；同时独立加载 `Assets/OriginalClient/manifests/p3-frontend-ledger.json`、`p3-catalog-ledger.json`、`Docs/recon/b-needs-owner.json`，核对策略/计数/隔离/24 条 UI 绑定 24 条 offline_adaptation/110 条 catalog_refs（shape-only、7 显示字段、0 列接入）/B01–B10 全部 needs_owner 且 runtime_admitted=false、UI 追溯来源 `p2-ui-ledger.json` sha256/字节数与磁盘一致、holdout 未证；UI 追溯哈希与条数不符、子门失败、任何未批 B 或 holdout 被标 verified/formal 均 fail-closed（exit 1）。缺 `--gate` 或 P2 带 `--gate` 打印 usage 并 exit 2。每次非 self-test 写证据 `Saved/OriginalClient/p3-03/audit-output.json`。
+
+**怎么验证的**：
+- `py Tools/audit_original_replica.py --phase P3 --gate static --strict` → `ORIGINAL_REPLICA_P3_STATIC: PASS offline_frontend=1 ui_from_original=1 catalog_refs=110 b_needs_owner=10 unapproved_b_claims=0`（exit 0）
+- `py Tools/audit_original_replica.py --phase P3 --gate static --self-test` → `ORIGINAL_REPLICA_P3_STATIC: SELF-TEST 44 false promotions rejected`（44 条负例：子门 6、frontend 14、catalog 13、B 台账 7、UI 哈希 4）
+- `py Tools/audit_original_replica.py --phase P2 --strict` → 原 `ORIGINAL_REPLICA_P2: PASS ...` 行不变（回归）
+- 错用负例：`--phase P3 --strict`（无 `--gate`）与 `--phase P2 --gate static --strict` 均 exit 2
+- `py Tools/original_import/p3_frontend.py --check` 与 `p3_catalog.py --check` 原 PASS 行不变
+- 证据 `Saved/OriginalClient/p3-03/audit-output.json`：verdict pass、strict true、errors 0、三个子门 rc=0/line_found=true、holdouts={frontend:12,catalog:4}、UI 来源 sha 前缀 `9af890e99a0b`/22880 字节
+- 收尾：`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/log_scan.sh` → `RESULT: 0`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`（仍 1 条既有研究区输入哈希差异，非本块引入）；`py Tools/harvest_skill.py --check` → `class register is up to date`
+- 工作提交 `71fb9fbb`（`Tools/audit_original_replica.py` + 卡 `Docs/tasks/LXJ-720-p3-stage-gate.md` 改 done + `Docs/reports/LXJ-720-p3-stage-gate-report.md`）。
+
+**盲区**：`--gate static` 只证明磁盘上的离线静态子集；不运行 UE/不重跑 C++ 测试/不重新渲染 PIE；B01–B10 仍全部 needs_owner（10 条未决，需 owner 决定后才可能建卡）；frontend 12 条 holdout 与 `C03-H1..H4` 保持未证；不验证原客户端运行时、A09 HFL、A11 UI 语义、C03 列语义/列身份与任何正式导入。**下一步**：从 `Docs/workflow/current.json` 的 `next_candidates` 选下一项——`owner_b01_b10_decisions`（B01–B10 需 owner 批准/决定，不是自动可做）或 `residual_semantics_holdouts`（仍 fail-closed，可继续建卡研究）；两者均非阻塞，但都需 owner 指示/新卡。不进入正式导入验收。

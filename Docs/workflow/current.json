@@ -2,30 +2,26 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-30",
-  "status": "in_progress",
+  "status": "done",
   "phase": "P3",
   "last_completed": {
-    "id": "LXJ-719",
-    "file": "Docs/tasks/LXJ-719-p3-offline-catalog.md",
-    "commit": "8feaa012",
-    "summary": "P3-02/LXJ-719 完成：从 Docs/recon/c-c03.json 110 张已解码表形状统计产出 shape-only staging JSON（Assets/OriginalClient/staging/c03-shape-catalog.json，仅 7 个已证字段、null 保持 null）、官方 UMG 可见目录浏览（/Game/OriginalClient/P3/ui/WBP_P3Catalog，LXJOriginalPanelWidget 原生 C++ 建 889 控件树、按 logical_path 分 4 组、只读提示、离线不联网、不造字体/贴图、不新增反射类型）、Tools/original_import/p3_catalog.py（--assemble/--build/--readback/--check/--self-test）与 p3-catalog plan/ledger/schema、LXJCatalogTests（5 条）。C03 无列命名/消费方证据，0 列接入 DataTable/玩法、0 新 DataTable；C03-H1..H4 与 A11 holdout 保持；B01–B10 保持 needs_owner。未改 P1/P2 资产与 LXJ-718 冻结文件、未改 LingXuJie.Build.cs 与 Content/Data/DT_*。",
-    "verified": "py Tools/original_import/p3_catalog.py --assemble => P3 CATALOG ASSEMBLE: OK ledger=Assets/OriginalClient/manifests/p3-catalog-ledger.json tables=110 catalog_refs=110；--build => P3 CATALOG BUILD: OK entries=110；--readback => ORIGINAL_REPLICA_P3_CATALOG_UE: PASS entries=110 source_match=110 shown_fields=7 column_semantics=0 datatable_assets=0；--check => ORIGINAL_REPLICA_P3_CATALOG: PASS tables=110 catalog_refs=110 shown_fields=7 column_semantics=0 datatable_imports=0 b_needs_owner=10 unapproved_b_claims=0；--self-test => ORIGINAL_REPLICA_P3_CATALOG: SELF-TEST 20 false promotions rejected；powershell Tools\\RunTests.ps1 => completed=181 failed=0 ALL TESTS PASSED（含 5 条新增 LingXuJie.OfflineCatalog.*）；py Tools/original_import/p3_frontend.py --check => ORIGINAL_REPLICA_P3_FRONTEND: PASS states=7 events=17 transitions=24 guards=5 ui_bindings=24 offline_adaptations=24 network_refs=0 b_needs_owner=10 unapproved_b_claims=0；py Tools/preflight.py => PREFLIGHT: ready；bash Tools/log_scan.sh => RESULT: 0；bash Tools/audit_tooling.sh => RESULT: clean；py Tools/audit_data.py => skill doc matches FIXED_PAYLOAD_17 且 1 条既有历史输入哈希差异（研究区 replica-manifest.json，非本块引入）；headless build 证据 Saved/OriginalClient/p3-02/build/build-evidence.json exit 0 reused true；readback 证据 Saved/OriginalClient/p3-02/readback/readback-evidence.json read_only true save_api_called=false。"
-  },
-  "next_task": {
     "id": "LXJ-720",
     "file": "Docs/tasks/LXJ-720-p3-stage-gate.md",
-    "objective": "P3-03 静态阶段总门：扩展 Tools/audit_original_replica.py 支持 --phase P3 --gate static --strict（预期行 ORIGINAL_REPLICA_P3_STATIC: PASS offline_frontend=1 ui_from_original=1 catalog_refs=110 b_needs_owner=10 unapproved_b_claims=0），汇总 P3 已闭合离线子集（LXJ-718 前端状态机/UI 绑定、LXJ-719 shape-only 目录）与残余 holdout，独立校验 P3 账本与 B 台账、UI 追溯来源哈希；提供 --self-test（≥12 负例）；不把离线适配说成原版运行时证明；不改 P2 总门既有输出。"
+    "commit": "71fb9fbb",
+    "summary": "LXJ-720（P3-03）完成：扩展 Tools/audit_original_replica.py 支持 --phase P3 --gate static --strict，子进程重跑 p3_frontend/p3_catalog 子门与 P2 总门并精确比对 PASS 行，独立校验 P3 前端账本（7 状态/17 事件/24 过渡/5 守卫/24 UI 绑定）、catalog 账本（110 表 shape-only、7 显示字段、0 列接入 DataTable）、B 台账（B01–B10 全部 needs_owner、runtime_admitted=false）与 UI 追溯来源 p2-ui-ledger.json 的 sha256/字节数，holdout 保持未证、fail-closed；P2 既有输出不变。",
+    "verified": "py Tools/audit_original_replica.py --phase P3 --gate static --strict => ORIGINAL_REPLICA_P3_STATIC: PASS offline_frontend=1 ui_from_original=1 catalog_refs=110 b_needs_owner=10 unapproved_b_claims=0（exit 0）；--self-test => ORIGINAL_REPLICA_P3_STATIC: SELF-TEST 44 false promotions rejected；--phase P2 --strict 原 PASS 行不变；--phase P3 --strict 与 --phase P2 --gate static --strict 均 exit 2；p3_frontend.py --check / p3_catalog.py --check 原 PASS 行不变；证据 Saved/OriginalClient/p3-03/audit-output.json verdict pass errors 0；py Tools/preflight.py => PREFLIGHT: ready；bash Tools/log_scan.sh => RESULT: 0；bash Tools/audit_tooling.sh => RESULT: clean；py Tools/audit_data.py => skill doc matches FIXED_PAYLOAD_17（仍 1 条既有研究区输入哈希差异）；py Tools/harvest_skill.py --check => class register is up to date。"
   },
+  "next_task": null,
   "next_candidates": [
     {
-      "scope": "owner_b01_b10_decisions",
-      "reason": "B01–B10 全部 needs_owner，非阻塞；需 owner 批准最小运行时观察申请后才可能有运行时证据，不进入 P3 验收声明。"
+      "scope": "residual_semantics_holdouts",
+      "reason": "P3 已静态收口，剩余 A09 HFL、A11 UI 语义、C03-H1..H4 列语义/列身份等仍是显式 holdout/blocked，继续 fail-closed，可建卡做剩余语义研究而不提升为 verified。"
     },
     {
-      "scope": "residual_semantics_holdouts",
-      "reason": "A09 HFL、A11 UI、C02/C03 staging、A12/C04 等仍显式 holdout/blocked；残余语义继续 fail-closed，不把未证项升级为 verified。"
+      "scope": "owner_b01_b10_decisions",
+      "reason": "B01–B10 全部 needs_owner 且 runtime_admitted=false，需 owner 批准/决定后才可能申请最小运行时观察或另建卡，不进入 P3 验收声明。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "P3-01 LXJ-718 与 P3-02 LXJ-719 均已完成收口。按 next_candidates[0] 进入 p3_stage_gate（P3-03 静态总门），已建卡 Docs/tasks/LXJ-720-p3-stage-gate.md 并置 in_progress；本卡为纯 Python 静态门，不编译、不运行 UE、不关编辑器。B01–B10 与残余语义 holdout 仍不阻塞、需 owner 决定后另建卡，不进入正式导入验收。"
+  "owner_instruction": "P3-01 LXJ-718、P3-02 LXJ-719、P3-03 LXJ-720 均已收口；P3 静态子集通过但 B01–B10 仍全部 needs_owner、剩余语义 holdout 未证。请 owner 指示下一步：先处理 owner_b01_b10_decisions（逐项批准/拒绝）还是先对 residual_semantics_holdouts 建研究卡；两者均不阻塞、均不进入正式导入验收。"
 }
