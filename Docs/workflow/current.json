@@ -3,40 +3,39 @@
   "project": "LingXuJie",
   "updated": "2026-12-31",
   "status": "done",
-  "phase": "original_client_alignment / login scene arch alpha fixed; ground blocked (2026-12-31 round4: login map excluded, index direction verified, macro-only hypothesis ruled out; installed Map.pak still locked by another process; asset unchanged)",
+  "phase": "original_client_alignment / login scene ground blocked (2026-12-31 round5: whole-frame colour/exposure difference (H7) is the main cause; installed Map.pak still locked)",
   "last_completed": {
     "id": "LXJ-741",
     "file": "Docs/tasks/LXJ-741-login-ground-and-sign.md",
-    "commit": "313f2a43",
-    "summary": "LXJ-741 第四轮：排除研究区 login 地图是登录背景（login_ch.tif 盔甲角色站土丘、login.hfl 108 tile、stm 84 候选园林小件）；核对地面 cell 索引 8 种变换，参考带与 A 原样（slot1 floor01 均值 179,155,147）一致，翻转全为 slot0 Tile_58_00（135,133,118）→ 方向正确；参考带每行 std 24–26 有花纹，macro std=0 → macro-only 假设排除。未查明项：打包图地面亮部偏暖偏暗（B 通道 73–93 vs 参考 141–154），数据预测却接近参考 → 疑材质/着色/色彩空间/曝光（H7）或斜视角过滤（H8）；取景门底低约 8px、缺连续浅灰路缘。清理上轮 Unlit 残留 2 文件（git checkout --），三个 scene check 补 masked 父材质期望并提交 313f2a43；资产零改动，未重烤 Shipping。报告 Docs/reports/LXJ-741-ground-sign-2026-12-31-round4.md。",
+    "commit": "c5375db8",
+    "summary": "LXJ-741 第五轮：实测确认参考与打包图底带边界同为 y=825、参考地面 791–823 行全亮（dark=0.00），打包图同段 dark 0.39–0.79 且均值 (82..130,45..92,9..56)。同区域对比显示整幅画面我方都更暗、更饱和、蓝通道偏低甚至归零（天空 ref(70,149,254) vs pack(49,126,180)；门木 (179,96,30) vs (150,58,0)；旗布 (148,82,28) vs (130,50,0)；地面中 (196,162,156) vs (160,122,77)）→ 地面偏暗偏暖是全局色彩/曝光/色调映射差异（H7）为主，非地面材料独有（上轮 unlit 仅把带均值提到 (152,136,107)，仍低于参考 (176,156,145)）。已装 Map.pak 仍被占用无法只读。本轮资产零改动、未重烤；新增报告 Docs/reports/LXJ-741-ground-sign-2026-12-31-round5.md。",
     "verified": [
-      "git show --stat 313f2a43 -> Tools/charmake_scene_check.py Tools/login_scene_check.py Tools/select_scene_check.py masked parent expectation",
-      "lxj840_grid_transforms.py: transform A index=slot1 floor01 mean (179.2,154.8,147.1); B-H flip/transpose=slot0 Tile_58_00 mean (135.4,132.8,117.8); ref band mean (187.2,155.8,150.0)",
-      "lxj841_band_stats.py: ref rows 800-822 std 24-26 mean (176,153,142)..(194,158,154); packaged LXJ740 same rows mean (88,53,20)..(126,89,53) darkfrac 0.48-0.81; predicted detail mean (179,155,147) std~19, macro std 0",
-      "lxj830..832: login.hfl 128x128 cell_grid all 0, 108 tiles, login.stm 11 materials 84 objects; login_ch.tif armor character, login_bg.dds sky -> login map unrelated to Tian'an building exterior"
+      "lxj850_rowcheck.py: ref footer top y=825 rows 791-823 mean (170..203,151..171,131..160) dark 0.00; pack footer top y=825 rows 791-823 mean (82..130,45..92,9..56) dark 0.39-0.79",
+      "lxj852_region.py: sky ref(70,149,254) pack(49,126,180); pink tree (203,191,185) vs (116,91,76); roof (113,102,86) vs (97,81,61); wall (84,80,63) vs (68,55,33); door wood (179,96,30) vs (150,58,0); banner (148,82,28) vs (130,50,0); ground center (196,162,156) vs (160,122,77)",
+      "File.Open C:\\MoyoI\\新墨香\\Map.pak -> IOException file in use by another process"
     ]
   },
   "next_task": null,
   "next_candidates": [
     {
       "scope": "original_client_alignment",
-      "reason": "P1（owner 动作）：关闭占用 C:\\MoyoI\\新墨香\\Map.pak 的进程（或提供只读副本）；随后只读比对已装客户端 103.* 与 extracted/Map/103.*"
+      "reason": "P1: 查 L_Login 全局后处理/曝光/色彩分级/灯光/雾（仅新客户端侧 L_Login 配置，不改共享 master），对齐参考整体亮度与蓝通道"
     },
     {
       "scope": "original_client_alignment",
-      "reason": "P2: 查 H7 色彩空间/曝光对照（L_Login 后处理、曝光、光照参数）与 H8 纹理过滤/斜视角平滑实验（不改资产、先离线预测或临时材质沙盒）"
+      "reason": "P2（owner 动作）：关闭占用 C:\\MoyoI\\新墨香\\Map.pak 的进程或提供只读副本，只读比对已装 103.* 载荷"
     },
     {
       "scope": "original_client_alignment",
-      "reason": "P3: 查参考连续浅灰路缘石条带归属（103_daco00 石件 / 103_floor 组）与取景 dy≈-9px 差异"
+      "reason": "P3: 全局色彩对齐后再评估 103 专用地面材质 M_LZ_103_GroundTile 的 lit/unlit 与 gamma 约定，并查参考连续浅灰路缘石条带归属与取景 dy≈-9px"
     },
     {
       "scope": "workflow",
-      "reason": "P4: 给 Tools/uepy.sh 加 PIE 守卫；单像素/带级测量脚本统一用内容坐标裁切"
+      "reason": "P4: 给 Tools/uepy.sh 加 PIE 守卫；测量脚本统一内容坐标裁切"
     }
   ],
   "blocked": {
-    "reason": "ground：根因未查明；已装客户端 Map.pak 被另一进程占用只读失败（IOException），按 AGENTS 2026-12-31 规则 4 标 blocked 等 owner；离线核对排除索引翻转与 macro-only。verify：本轮无最终资产变更，未重烤 Shipping。flag（酒旗黑底框）已修并验证。"
+    "reason": "ground：根因收敛为全场景色彩/曝光差异（H7）为主但未修；已装 Map.pak 仍被另一进程占用只读失败（IOException），待 owner。verify：本轮无资产变更，未重烤。flag（酒旗黑底框）已修并验证。"
   },
-  "owner_instruction": "owner 2026-12-30 22:41 三条裁决：①字体无所谓（SimSun 替代）；②③以本机安装的原作客户端 C:\\MoyoI\\新墨香 为唯一参照基线。D36：打包不关闭编辑器，用官方 UAT -build -nocompileeditor；内容变更后重烤 Shipping 并用真实启动器验证。owner 2026-12-30 23:03 报告 L_Login 画面「地面和左下角酒牌没有复刻正确」。AGENTS 2026-12-31：原版资产唯一真源、只读、禁替身、禁改共享 master、卡头必填 原资产修改 字段。约束：不启动原客户端、不联网、不做 B01–B10、不关闭编辑器（PID 5652）、改 C++ 走 live_compile、临时脚本放 Saved/AgentScratch/。"
+  "owner_instruction": "owner 2026-12-30 22:41 三条裁决：①字体无所谓（SimSun 替代）；②③以本机安装的原作客户端 C:\\MoyoI\\新墨香 为唯一参照基线。D36：打包不关闭编辑器，用官方 UAT -build -nocompileeditor。owner 2026-12-30 23:03 报告 L_Login「地面和左下角酒牌没有复刻正确」。AGENTS 2026-12-31：原版资产唯一真源、只读、禁替身、禁改共享 master、卡头必填 原资产修改 字段。约束：不启动原客户端、不联网、不做 B01–B10、不关闭编辑器（PID 5652）、改 C++ 走 live_compile、临时脚本放 Saved/AgentScratch/。"
 }
