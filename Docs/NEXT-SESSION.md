@@ -22752,3 +22752,39 @@ git diff --check                                          -> 无输出
 - 连续执行要求：每卡完成报告/任务卡/current.json/NEXT-SESSION.md 后不停，只有阶段验收通过或真正 blocked 才停；不联网、不运行原客户端、不绕过反作弊、不删/不迁移方块验证资产。
 
 交接命令：`py Tools/handoff.py --spec Saved/scratch/handoff.json`（本次交接即由该命令生成指针提交）；后续新节用同命令或手写并提交。
+
+## 746. LXJ-701 完成：A04/A05 动画时间契约与 25 负例审计（2026-12-30）
+
+### 做到哪
+
+- **P0-05（LXJ-701）完成**：冻结 A04/A05 动画时间契约，新增 `Docs/recon/animation-time-contracts.json`、`Docs/recon/animation-time-contracts.schema.json`、`Tools/audit_animation_time_contracts.py`、报告 `Docs/reports/LXJ-701-p0-animation-time-contracts.md`，任务卡已改为 `done`。
+- A04 固定采样器逻辑：`u = (time - start - (int)(d << 16)) * 65536`、saturate、最大索引、向右线性插值、边界饱和；固定 8 组向量。
+- A05 固定播放上界与事件边界：事件取 `ret >= 0` 为一次循环，Play 返回 `-1` 为无限、否则 `(ret+1)*period` 上界；固定 7 组向量；timing/运行时语义保持 holdout。
+- 已创建下一卡 `Docs/tasks/LXJ-702-p0-file-lookup-chx.md`（P0-06）。
+
+### 怎么验证的
+
+```powershell
+py Tools/audit_animation_time_contracts.py --gap A04
+py Tools/audit_animation_time_contracts.py --gap A05
+py Tools/audit_animation_time_contracts.py --all
+py Tools/audit_recon_evidence.py
+py Tools/audit_original_client_plan.py
+py Tools/preflight.py
+```
+
+- A04/A05 单卡审计均 `PASS`；`--all` 输出 `SELF-TEST 25 false promotions rejected` 与 `PASS (2 contracts; false-promotion negatives rejected)`。
+- `audit_recon_evidence.py`：`RESULT: OK (16 files; A verified=10 hypothesis_only=2; C partial=4)`。
+- `audit_original_client_plan.py`：`PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11`。
+- 回归门禁：`audit_geometry_skinning_contracts.py --all`（14 负例）`PASS`，`audit_material_texture_contracts.py --all`（8 负例）`PASS`，`preflight.py` 输出 `PREFLIGHT: ready`（log/workflow/retro/handoff 均 0）。
+- 工作提交：`013e0b49`（6 files changed）。
+
+### 关键决策与边界
+
+- 静态契约只证明所列证据；不提升为运行时已验证。A04/A05 的 timing、运行时采样行为与 UE 映射仍未证，保留为 holdout。
+- 发现 `Docs/recon/a04.json` 的 block_layout 摘要写 count=rot+0x00/pos+0x04/scale+0x08，但代码证据为 pos=this+8、rot=this+4、scale=this+0xc；以代码与冻结契约为准，不改证据 JSON。
+- 本卡未联网、未运行原客户端、未绕过反作弊；未创建或替换任何游戏资产。
+
+### 下一步
+
+立即开始 **P0-06（LXJ-702）**：按 `Docs/tasks/LXJ-702-p0-file-lookup-chx.md` 冻结 A06 文件查找/缺失回退与 A10 CHX 槽装配契约，生成封闭 JSON/schema、只读审计与至少 18 个负例，写报告并交接后继续 P0-07；不要停在等逐卡放行。

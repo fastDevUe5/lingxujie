@@ -5,16 +5,16 @@
   "status": "in_progress",
   "phase": "P0 消费端语义补全",
   "last_completed": {
-    "id": "LXJ-700",
-    "file": "Docs/tasks/LXJ-700-p0-geometry-skinning-contracts.md",
-    "commit": "fe0e44cc",
-    "summary": "P0-04（LXJ-700）A02/A03/C04 几何/蒙皮/零权重/plane 排除契约完成：封闭 JSON 契约、schema 与只读审计入库；已写报告并更新卡为 done，创建工作提交并打开下一卡 P0-05（LXJ-701）。",
-    "verified": "audit_geometry_skinning_contracts.py --gap A02/A03/C04 全 PASS；--all PASS 且拒绝 14 个错误提升负例；audit_recon_evidence.py RESULT: OK；audit_material_texture_contracts --all PASS；audit_original_client_plan.py PASS；preflight.py ready；git diff --check 干净。"
-  },
-  "next_task": {
     "id": "LXJ-701",
     "file": "Docs/tasks/LXJ-701-p0-animation-time-contracts.md",
-    "objective": "按 P0-05 任务卡冻结 A04/A05 动画采样/首帧/上界契约、固定测试向量与只读审计，标注未证 timing holdout；写报告并交接后继续 P0-06。"
+    "commit": "013e0b49",
+    "summary": "P0-05（LXJ-701）A04/A05 动画时间契约完成：冻结采样公式/边界/play 上界，新增契约、schema、只读审计、报告，更新任务卡为 done；回归门禁通过并创建工作提交，打开下一卡 P0-06（LXJ-702）。",
+    "verified": "audit_animation_time_contracts.py --gap A04/--gap A05/--all 全 PASS 且拒绝 25 个错误提升/篡改负例；audit_recon_evidence.py RESULT: OK；audit_geometry_skinning_contracts.py --all PASS（14 负例）；audit_material_texture_contracts.py --all PASS（8 负例）；audit_original_client_plan.py PASS；preflight.py PREFLIGHT: ready；git commit 013e0b49。"
+  },
+  "next_task": {
+    "id": "LXJ-702",
+    "file": "Docs/tasks/LXJ-702-p0-file-lookup-chx.md",
+    "objective": "按 P0-06 任务卡冻结 A06 文件查找/缺失回退与 A10 CHX 槽装配契约、固定规则向量与至少 18 个只读负例，保持运行时/跨 PAK 顺序 holdout；写报告并交接后继续 P0-07。"
   },
   "next_candidates": [],
   "blocked": null,
