@@ -2,20 +2,24 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-30",
-  "status": "done",
+  "status": "ready",
   "phase": "P4",
   "last_completed": {
-    "id": "LXJ-723",
-    "file": "Docs/tasks/LXJ-723-p4-ui-alignment-ledger.md",
-    "commit": "4b2e553f",
-    "summary": "P4-03 原版客户端登录流程逐元素对齐账本与门禁完成：新增 Tools/original_import/p4_ui_alignment.py（--check/--strict/--self-test/--inventory，源→账本→C++ 三层闭环 + sha256 钉住 + 15 个负例自测）与 Assets/OriginalClient/manifests/p4-ui-alignment.json（5 面板 100 行）。门禁 PASS：elements=100 matched=56 reference_conflict=5 screenshot_derived=34 deviation_registered=5。未改 Source/**。5 条登录源冲突（2026 安装 IDDlg_N3 vs CN2025 IDDlg.bin）与 5 条已登记偏差（登录取消禁用、创建检测重名禁用、创建取消 Stay+ResetSelection 按 LXJ-549、两个滑条底图折入 Slider Style）待 owner 裁决；server_list/second_password 34 行为截图量测（脚本未知加密）。",
-    "verified": "p4_ui_alignment.py --check → ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=56 reference_conflict=5 screenshot_derived=34 blocked_source=0 omitted_by_original=0 deviation_registered=5 strict=not-requested（rc=0）；--check --self-test → SELF-TEST: PASS (baseline clean; 15 negative cases detected; strict rejects non-matched)（rc=0）；--check --strict → FAIL errors=44 按设计 exit 1；--inventory → INVENTORY: 100 elements；preflight PREFLIGHT: ready；log_scan RESULT: 0；audit_tooling RESULT: clean；audit_data skill doc matches FIXED_PAYLOAD_17（仍 1 条既有研究区输入哈希差异，非本块引入）；harvest_skill --check up to date。"
+    "id": "LXJ-724",
+    "file": "Docs/tasks/LXJ-724-owner-ruling-cn2025-login-and-creation-cancel.md",
+    "commit": "3725da4f",
+    "summary": "owner 2026-12-30 裁决落地完成：登录面板几何字面量改按 CN2025 IDDlg.bin（197x150、labels y=42/74、editboxes y=41/73）；登录取消保持禁用并改账本 button.end=matched；创建检测重名按钮保持无服务端禁用（deviation_registered）；创建取消改为 ULXJFlowSubsystem::CancelCharMake()（CreationCancelled -> Travel 回 CharacterSelect），OnCancelClicked 只调它；p3_frontend.py 状态机/计数/binding 同步并重生 P3 账本与计划；p4_ui_alignment.py 登录源改 CN2025 基线并重生 P4 账本（matched=63 screenshot_derived=34 deviation_registered=3）；char_cancel_prefill_evidence.py 改裁决后口径；测试 185 passed/0 failed。ServerListDlg.bin/NumberPad.bin 34 行保持 screenshot_derived 未宣称固定源对齐；已开下一张卡 LXJ-725（研究区 mhfile_codec 已可解两只文件，初读值写入卡内待核）。",
+    "verified": "py Tools/original_import/p4_ui_alignment.py --check -> ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=63 reference_conflict=0 screenshot_derived=34 blocked_source=0 omitted_by_original=0 deviation_registered=3 strict=not-requested；--check --self-test -> SELF-TEST: PASS (baseline clean; 15 negative cases detected; strict rejects non-matched)；py Tools/original_import/p3_frontend.py --check -> ORIGINAL_REPLICA_P3_FRONTEND: PASS states=7 events=17 transitions=24 guards=5 ui_bindings=24 offline_adaptations=24 network_refs=0 b_needs_owner=10 unapproved_b_claims=0；py Tools/char_cancel_prefill_evidence.py -> CANCEL_PREFILL_EVIDENCE: PASS verdict=owner_ruling_2026-12-30；powershell -ExecutionPolicy Bypass -File Tools\\live_compile.ps1 -> Live coding succeeded；bash Tools/build_all.sh --skip-level -> Result: Succeeded；powershell -ExecutionPolicy Bypass -File Tools\\RunTests.ps1 -> 185 passed, 0 failed (ALL TESTS PASSED)；py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；bash Tools/audit_tooling.sh -> RESULT: clean。盲区：未重跑 PIE 运行时 UI 读回（沿用 LXJ-722 证据）；34 行未验证；编辑器在本块末已关闭未重启。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-725",
+    "file": "Docs/tasks/LXJ-725-serverlist-numberpad-fixed-source.md",
+    "objective": "研究区确认 ServerListDlg.bin / NumberPad.bin 的 mhfile_codec.py 解码命令与固定源值，写资料表并逐条核对初读值；据此更新 P4 账本与 Assets/UI/login_ui/*_layout.json 中的 34 行 screenshot_derived（能证明 → matched；与现实现有差异 → 按固定源改 LXJLoginWidget.cpp 字面量并登记；解不出/无法确证 → 写 blocked，34 行保持 screenshot_derived，不得宣称固定源已对齐）。开工第一步：py Tools/editor_restart.py --reason '...' + Tools\\SetupLayout.ps1 拉起编辑器。"
+  },
   "next_candidates": [
     {
       "scope": "original_client_alignment",
-      "reason": "owner 2026-12-30 校准：当前第一目标=复刻跟原作一样的客户端。LXJ-723 已建账本与门禁，剩余需 owner 裁决：5 条登录源冲突（2026 安装 IDDlg_N3 vs CN2025 IDDlg.bin：宽 196/197、label y 32/42 与 60/74、editbox y 31/41 与 59/73）与 3 条行为偏差（登录取消按钮禁用、创建检测重名按钮禁用、创建取消 Stay+ResetSelection）；若研究区能解码 ServerListDlg.bin/NumberPad.bin，可把 34 行 screenshot_derived 升级为固定源 matched，并补 server_list/second_password 运行时读回。"
+      "reason": "owner 2026-12-30 校准：当前第一目标=复刻跟原作一样的客户端。LXJ-724 已落 three-behavior 裁决与 CN2025 登录对齐；剩余 34 行（server_list 14 + second_password 20）是截图量测，研究区 mhfile_codec.py 已可解两只脚本（初读值与现量测有差异，如 dialog 251x389/offset 0,-50 vs 251x388/0,-27；196x200/0,-30 vs 195x210/1,-26；数字键盘顺序疑点），需 LXJ-725 按固定源证据升级并改实现。"
     },
     {
       "scope": "p4_runtime_extras",
@@ -27,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "2026-12-30 owner 校准：当前第一目标锁定为复刻与原作一样的客户端，验收标准是跟原作一样。P4-03 对齐账本与门禁已完成；继续时按 next_candidates，优先把待裁决项交 owner（登录源冲突、3 条行为偏差、未知加密脚本能否研究区解码）或听从 owner 的继续复刻指令。"
+  "owner_instruction": "2026-12-30 owner 裁决（LXJ-724）：版本来源统一以研究区固定源 CN2025 为准，登录界面用 IDDlg.bin 的坐标（N3 y=32/60/31/59；宽 196 vs 197），2026 已装版仅作参考，不用于固定源复刻的对齐口径。三条行为偏差全部按原版行为改：登录取消按原版禁用；创建检测重名按钮按无服务端场景禁用；创建面板取消改为原版直接关闭对话框，不弹保存+重置确认框。ServerListDlg.bin/NumberPad.bin 本轮先保持未知/未验证，不要宣称固定源已对齐；另开小卡专门解析这两个文件，能解就解不能解标 blocked；其余已确认的 34 行保持现状。"
 }
