@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-30",
-  "status": "done",
+  "status": "in_progress",
   "phase": "P3",
   "last_completed": {
     "id": "LXJ-718",
@@ -11,12 +11,12 @@
     "summary": "P3-01/LXJ-718 完成：新增非反射纯 C++ 离线前端状态机 LXJOfflineFrontend（7 状态 17 事件 5 守卫 24 转换：Entry 4/Stay 11/Travel 9）+ ULXJFlowSubsystem 门控（FRONTEND 日志 + revision）+ 三个 UMG 面板与 ALXJGameMode::StartPlay 的 24 条绑定；删除旧 Canvas HUD LXJLoginHUD.{h,cpp} 与 LXJFrontEndModes.cpp 中 Enter/Escape 轮询；新增 5 条 Automation 测试（全量 176 通过 0 失败）；新增 Tools/original_import/p3_frontend.py（--assemble/--check/--self-test 20 负例）与 4 个 p3-frontend manifest、报告与证据。偏差：卡写 BeginPlay，通知落 StartPlay。B01–B10 仍 needs_owner，12 条 UI holdout 不变，证据等级仅 offline_adaptation。",
     "verified": "py Tools/original_import/p3_frontend.py --check => ORIGINAL_REPLICA_P3_FRONTEND: PASS states=7 events=17 transitions=24 guards=5 ui_bindings=24 offline_adaptations=24 network_refs=0 b_needs_owner=10 unapproved_b_claims=0；--self-test => ORIGINAL_REPLICA_P3_FRONTEND: SELF-TEST 20 false promotions rejected；powershell Tools\\RunTests.ps1 => completed=176 failed=0 ALL TESTS PASSED；py Tools/preflight.py => PREFLIGHT: ready；bash Tools/log_scan.sh => RESULT: 0；bash Tools/audit_tooling.sh => RESULT: clean；py Tools/audit_data.py => skill doc matches FIXED_PAYLOAD_17（1 条既有历史哈希差异非本块）；py Tools/harvest_skill.py --check => class register is up to date。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-719",
+    "file": "Docs/tasks/LXJ-719-p3-offline-catalog.md",
+    "objective": "P3-02 可见的原版目录浏览（p3_offline_catalog）：以 Docs/recon/c-c03.json 110 张已解码表的形状/目录 census 为唯一真源做 shape-only staging JSON + 官方 UMG 可见目录浏览（110 条、仅 7 个已证字段、按 logical_path 子目录分组、可 headless 读回、离线不联网），新增 Tools/original_import/p3_catalog.py（--assemble/--build/--readback/--check/--self-test）与 p3-catalog plan/ledger/schema、报告与证据。C03 列无消费方证据 → 0 列接入 UDataTable/玩法、不生成 C03 UDataTable/UPrimaryDataAsset；C03-H1..H4 与 A11 holdout 保持；B01–B10 保持 needs_owner；不改 LXJ-718 冻结文件、P1/P2 资产与 Content/Data/DT_*；不新增反射类型/不关编辑器。"
+  },
   "next_candidates": [
-    {
-      "scope": "p3_offline_catalog",
-      "reason": "P3-02 可见的原版目录浏览/离线交互：按已证表列/目录实现物品/技能/装备/NPC 文本/任务入口等可浏览目录（C03 中有消费方证据的列接入 UDataTable/玩法；B 依赖保持 needs_owner/deferred）；先调研研究区已有结论，再按 TEMPLATE 建卡，不重复逆向后实施。"
-    },
     {
       "scope": "p3_stage_gate",
       "reason": "P3-03 静态阶段总门：按计划 §7.4 扩展 Tools/audit_original_replica.py 支持 --phase P3 --gate static --strict（预期行 ORIGINAL_REPLICA_P3_STATIC: PASS offline_frontend=1 ui_from_original=1 catalog_refs=<N> b_needs_owner=10 unapproved_b_claims=0），汇总 P3 已闭合子集与 holdout，不把离线适配说成原版运行时证明。"
@@ -31,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 批准 LXJ-718 编译方式「可以，关编辑器跑 UBT 再重开（推荐）」。P3-01 已完成；下一候选为 p3_offline_catalog（先调研并建 LXJ-719 卡）。"
+  "owner_instruction": "LXJ-718（P3-01）已完成并收口；按 next_candidates[0] 进入 p3_offline_catalog：调研已完成（C03 为 shape-only、无列命名、C03 列无消费方证据 → staging JSON only、0 列接入 DataTable），已建卡 Docs/tasks/LXJ-719-p3-offline-catalog.md 并置 in_progress；本卡没有关闭编辑器/新增反射类型的 owner 预授权。"
 }
