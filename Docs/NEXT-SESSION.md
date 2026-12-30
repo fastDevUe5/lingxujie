@@ -23506,3 +23506,31 @@ py Tools/harvest_skill.py --check
 - 盲区/偏差：34 行 `ServerListDlg.bin` / `NumberPad.bin` 本轮按 owner 裁决**保持 `screenshot_derived`**（未宣称固定源已对齐）；`char_make` 3 行 `deviation_registered` 不变；本块未重跑 PIE 运行时 UI 读回（沿用 LXJ-722 PIE 证据）；未覆盖原版 CMID_CharCancel 的真实引擎实现（依据 owner 裁决与原版按钮契约）；未覆盖美术/字体渲染相似度。
 - 下一步：已开卡 `Docs/tasks/LXJ-725-serverlist-numberpad-fixed-source.md`（`status: ready`）——研究区确认 `ServerListDlg.bin`/`NumberPad.bin` 的 `mhfile_codec.py` 解码命令与输出、写资料表、逐条核对初读值，改 P4 账本源与 34 行状态（能证明 → `matched`，与实现有差异 → 按固定源改 `LXJLoginWidget.cpp` 字面量并登记；解不出 → `blocked`，34 行保持 `screenshot_derived`）。下一块开工第一步：`py Tools/editor_restart.py --reason "..."` 拉起编辑器 + `Tools\SetupLayout.ps1`。
 - 收尾命令（可复制）：`py Tools/preflight.py`（`PREFLIGHT: ready`）、`py Tools/original_import/p4_ui_alignment.py --check --self-test`（PASS + SELF-TEST PASS）、`py Tools/original_import/p3_frontend.py --check`（PASS）、`py Tools/char_cancel_prefill_evidence.py`（PASS）、`bash Tools/log_scan.sh`（`RESULT: 0`）、`bash Tools/audit_tooling.sh`（`RESULT: clean`）。
+
+## 768. LXJ-725（P4-05）ServerListDlg.bin / NumberPad.bin 固定源对齐完成（2026-12-30）
+
+## 768. LXJ-725（P4-05）ServerListDlg.bin / NumberPad.bin 固定源解析、对齐与实现更新完成（2026-12-30）
+
+**做到哪**：读研究区 `client/Image/InterfaceScript/ServerListDlg.bin`（1726 B，sha256 `44707b1e…7ef921`）、`NumberPad.bin`（6270 B，sha256 `2c7f0323…0ae950`），用研究区 `Tools/mhfile_codec.py` 的 `decode_record`（aes-256-ecb，version_base 15042016）解出 CP949 文本；把固定源的 `#POINT / #OFFSET / #SCREENBASE / #WINDOWBASE / #CAPTIONRECT / LISTCTRL / INSERTCOLUMN / EDITBOX / STATIC / BTN` 值写进 `Assets/UI/login_ui/server_list_layout.json` 与 `second_password_layout.json`（旧量测保留在 `previous`）；按固定源改 `Source/LingXuJie/LXJLoginWidget.cpp` 的服务器列表与二级密码两层（尺寸 251×389 offset (0,-50) / 196×200 offset (0,-30)、标题 15,3、表头列 1 在 95,30,120,23 左对齐、行顶 53+25i、行号 30,Top,65,25、行名 95,Top,120,25、连接 40,350,75,19 / 退出 140,350,75,19、编辑框 38,35,120,21 黄色、关闭 175,0,21,19、键序 7 8 9 / 4 5 6 / 1 2 3、键 31+50c,65+25r,37,20、0 键 31,140,86,20、删除 131,140,37,20、确认 101,173,67,19、提示 -390,215/250/270 998×20 黄/绿/绿），并同步自检 `RunPanelCheck`。P4 账本表 `Assets/OriginalClient/manifests/p4-ui-alignment.json` 由 `py Saved/scratch/build_p4_ui_ledger.py` 重生：34 行 `screenshot_derived` 全部升级（server_list 14 + second_password 20 → matched；两面板 status matched），summary `matched=97 / deviation_registered=3 / screenshot_derived=0`。报告：`Docs/reports/LXJ-725-serverlist-numberpad-fixed-source.md`（资料表、复现命令、截图交叉核对、盲区）。
+
+**怎么验证的**：
+- `py Saved/scratch/build_p4_ui_ledger.py` → 写 100 元素、errors=0、counts matched 97 / deviation_registered 3。
+- `py Tools/original_import/p4_ui_alignment.py --check --self-test` → `ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 reference_conflict=0 screenshot_derived=0 blocked_source=0 omitted_by_original=0 deviation_registered=3 strict=not-requested`；`SELF-TEST: PASS (baseline clean; 15 negative cases detected; strict rejects non-matched)`（负例 `panel-status-tamper` 改篡改 `char_make` 状态）。
+- `powershell -File Tools/live_compile.ps1` → `Live coding succeeded`（仅字面量改动，编辑器 PID 5652 不变、世界保留）。
+- 真实 PIE（`Saved/scratch/lxj722_load_login.py` → `L_Login`；`PlayMode_InEditorFloating`）跑 `bash Tools/uepy.sh Tools/login_panel_check.py` → `LOGIN_PANEL: PASS failures=0`，INFO 列出 251×389 (0,-50) / 196×200 (0,-30) / 键序 7 8 9 / 4 5 6 / 1 2 3 等新值；SlateInspector `Screenshot` 取 `Saved/Screenshots/lxj725_pie_serverlist.png`（1442×932，sha256 `34401e47…1b`），肉眼核对与 2026 参考 `Docs/reference/login_flow/01_server_list.png` 布局一致。
+- 收尾：StopPIE → `lxj722_load_replica.py` → `LXJ722 LOAD_REPLICA True` → `reset_view.py` → `VIEW: camera now at 8950, -6200, 3900 yaw 0 pitch -2`；编辑器保持运行。
+- 门禁：`preflight` → `PREFLIGHT: ready`；`log_scan.sh` → `RESULT: 0 problem(s)`；`audit_tooling.sh` → `RESULT: clean`；`audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`harvest_skill.py --check` → `class register is up to date`。
+
+**偏差与处置**：
+- 键序冲突：固定源脚本 `7 8 9 / 4 5 6 / 1 2 3`，2026 参考截图 `04_second_password.png` 可见 `4 2 3 / 5 8 1 / 9 7 6`。研究区无 `cNumberPadDialog` 实现源码，机制未查明；按 owner 裁决（CN2025 固定源为准）采用固定源键序，登记在 JSON `source.keypad_label_note`、账本 `blind_spots` 与报告 §4。
+- 底板溢出：窗口 `#POINT` 高 200，底板图 110+100=210；2026 截图实测可见底板 210 px，实现保留 210 可见（标题条 20 + 主体 190），SizeBox 按 200 —— 与原版行为一致。
+- 颜色按固定源：编辑框显示文本黄 (1,1,0,1)、提示 1 黄、提示 2/3 绿 (0,1,0,1)；`BTNTEXT` 三色格式语义未查明，按钮文字色未改。
+- 行点击区按列表控件 `30,Top,200,25`（原 20,Top-2,210,26），非固定源元素。
+- 按钮三态贴图 atlas / 底板贴图仍是近似自绘，本块只改几何/文字/颜色（报告 §4 盲区）。
+- 研究区未写入（单向 研究→工程），资料表收在本报告 §1–§2。
+
+**盲区 / 风险**：`build_all.sh --skip-level` 在 PIE/编辑器运行时因 DLL 被占用 LNK1104 失败，未关编辑器（硬约束），因此本块**未重跑 RunTests**（已 grep `Private/Tests/*.cpp` 无旧值引用）；未重烤 Shipping 副本、未验证启动器。下次 commandlet/打包前需正常构建一次。`#LISTSCALE 200 2.5`、`HEADIMAGE 580×116`、`LISTOVERIMAGE`、`CREATE 2`、列 0 文本 `^e`、`BTNTEXT` 格式含义未查明（JSON `unknown_tokens`）。
+
+**下一步候选**（`current.json.next_candidates`）：
+1. `original_client_alignment`：继续用固定源推进原版客户端对齐 —— 按钮/底板贴图 atlas 与 `BTNTEXT` 颜色语义、`#LISTSCALE`/`LISTOVERIMAGE` 运行时含义、查明 NumberPad 运行时键序机制。
+2. `p4_runtime_extras`：交互路径（ESC/悬停）、`Package.ps1 -Config Shipping` 重烤后启动器读回、关闭编辑器走 UBT 构建 + `RunTests.ps1`（需 owner 同意关编辑器）。
