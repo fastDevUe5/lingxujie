@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "stage": "P1",
+  "task": "LXJ-713",
+  "generated_at": "2026-12-30T12:22:00+08:00",
+  "policy": {
+    "staging_only": true,
+    "formal_import_admitted": false,
+    "network_used": false,
+    "original_client_run": false,
+    "gui_editor_used": false,
+    "self_made_or_placeholder_assets_admitted": false
+  },
+  "batch_protocol": {
+    "threshold": 12,
+    "pilot_jobs": 2,
+    "pilot_packages": 7,
+    "max_generated_asset_packages": 12,
+    "full_run_triggered": false,
+    "editor_gui_batch_save": false,
+    "headless_cmd": true,
+    "launcher": "UnrealEditor-Cmd.exe -run=pythonscript -unattended -nop4 -nosplash -nullrhi -NoSound",
+    "basis": "AGENTS.md 批量资产规则 + Docs/plans/original-client-replica-plan.md §5.4：>12 条资产或整域导入/保存先在编辑器内 ≤12 条 pilot，全量走官方 UnrealEditor-Cmd.exe -run=pythonscript 且关闭 GUI 编辑器；P1 实际 2 job / 7 个生成包 ≤ 12，未触发全量批处理。"
+  },
+  "boss01_regression": {
+    "command": "py Tools/lxj696_convert.py",
+    "status": "PASS",
+    "deterministic": true,
+    "repeat_export_hashes_match": true,
+    "bones": 66,
+    "mesh_blocks": 16,
+    "primitives": 41,
+    "verts": 4205,
+    "tris": 1710,
+    "materials": 41,
+    "animation": "boss01_stand",
+    "channels": 52,
+    "targets": 45,
+    "duration_s": 2.0,
+    "gltf_sha256": "1351095f1aec30448de1999ea7685c70acd684194ffa6b3737d8f551abb85f38",
+    "bin_sha256": "918b52644e9b352bd94ffeff2c12c7e55be363f23139c2636ddbcd1a491236de",
+    "gltf_bytes": 105662,
+    "bin_bytes": 165784,
+    "matches_p1_02_converted": true,
+    "ledger": "Saved/LXJ696/conversion.json"
+  },
+  "stage_gate": {
+    "command": "py Tools/audit_original_import.py --phase P1 --strict",
+    "verdict": "pass",
+    "sources": 21,
+    "roots": 2,
+    "candidate_only": 1,
+    "unresolved": 0,
+    "imported": 7,
+    "deterministic": "2/2",
+    "unproven_formal_assets": 0,
+    "placeholder_refs": 0,
+    "negative_selftest_cases": 33
+  },
+  "holdouts": {
+    "A09": "blocked_with_explicit_holdout",
+    "A11": "blocked_with_explicit_holdout",
+    "C04": "blocked_with_explicit_holdout",
+    "m_donew_zero_tracks": "anim_zero_tracks_unproven",
+    "boss01_runtime_unproven": true
+  },
+  "owner": {
+    "entries": "B01-B10",
+    "count": 10,
+    "status": "needs_owner_non_blocking",
+    "runtime_claims": 0
+  },
+  "blind_spots": [
+    "不验证运行时玩法语义（runtime_claims=0 保留）",
+    "不验证 UE 之外的客户端行为",
+    "不验证 21 源中未转换的其余 19 源",
+    "不覆盖 B01-B10 owner 决策（needs_owner 非阻塞）",
+    "不验证 staging 资产的玩法可用性",
+    "m_donew_base 0 tracks 保留 anim_zero_tracks_unproven",
+    "boss01_stand 动画运行时未证（runtime_claims=0）",
+    "材质槽为 importer 默认占位，original_material_binding_proven=false",
+    "candidate-only boss_mob01.dds 未进入转换/导入/读回输入"
+  ]
+}

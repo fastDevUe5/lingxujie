@@ -389,8 +389,50 @@ def parse_args(argv=None):
 def main(argv=None) -> int:
     args = parse_args(argv)
     if args.phase:
-        print("ORIGINAL_IMPORT_P1: FAIL full --phase P1 gate is implemented by LXJ-713 (P1-06); use --manifest-only for LXJ-708")
-        return 2
+        try:
+            manifest = load_json(args.manifest)
+            schema = load_json(args.schema)
+            validate_manifest(manifest, schema, ROOT / CONTRACT_REL)
+            import_dir = Path(__file__).resolve().parent / "original_import"
+            if str(import_dir) not in sys.path:
+                sys.path.insert(0, str(import_dir))
+            import stage_gate_p1
+            facts, errors, rejected, selftest_failures = stage_gate_p1.run(
+                ROOT, manifest=manifest, manifest_schema=schema
+            )
+        except AuditError as exc:
+            print(f"ORIGINAL_IMPORT_P1: FAIL {exc}")
+            return 1
+        except Exception as exc:
+            print(f"ORIGINAL_IMPORT_P1: FAIL stage gate error: {exc}")
+            return 1
+        if selftest_failures:
+            for item in selftest_failures:
+                print(f"ORIGINAL_IMPORT_P1: SELFTEST FAIL {item}")
+            return 1
+        print(f"ORIGINAL_IMPORT_P1: SELF-TEST {rejected} false promotions rejected")
+        if errors:
+            for item in errors:
+                print(f"ORIGINAL_IMPORT_P1: FAIL {item}")
+            return 1
+        if args.strict:
+            strict_ok = (
+                facts["sources"] == 21
+                and facts["roots"] == 2
+                and facts["candidate_only"] == 1
+                and facts["unresolved"] == 0
+                and facts["imported"] == 7
+                and facts["deterministic"] == "2/2"
+                and facts["unproven_formal_assets"] == 0
+                and facts["placeholder_refs"] == 0
+                and facts["boss01_regression"] == "pass"
+            )
+            if not strict_ok:
+                print("ORIGINAL_IMPORT_P1: FAIL strict acceptance conditions not met: "
+                      + json.dumps(facts, sort_keys=True))
+                return 1
+        print(stage_gate_p1.summary_line(facts))
+        return 0
     try:
         manifest = load_json(args.manifest)
         schema = load_json(args.schema)

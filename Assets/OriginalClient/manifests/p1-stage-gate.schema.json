@@ -1,0 +1,111 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "P1 stage gate ledger (LXJ-713)",
+  "type": "object",
+  "required": ["schema_version", "stage", "task", "generated_at", "policy", "batch_protocol", "boss01_regression", "stage_gate", "holdouts", "owner", "blind_spots"],
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "stage": {"type": "string", "const": "P1"},
+    "task": {"type": "string", "const": "LXJ-713"},
+    "generated_at": {"type": "string"},
+    "policy": {
+      "type": "object",
+      "required": ["staging_only", "formal_import_admitted", "network_used", "original_client_run", "gui_editor_used", "self_made_or_placeholder_assets_admitted"],
+      "properties": {
+        "staging_only": {"type": "boolean", "const": true},
+        "formal_import_admitted": {"type": "boolean", "const": false},
+        "network_used": {"type": "boolean", "const": false},
+        "original_client_run": {"type": "boolean", "const": false},
+        "gui_editor_used": {"type": "boolean", "const": false},
+        "self_made_or_placeholder_assets_admitted": {"type": "boolean", "const": false}
+      },
+      "additionalProperties": false
+    },
+    "batch_protocol": {
+      "type": "object",
+      "required": ["threshold", "pilot_jobs", "pilot_packages", "max_generated_asset_packages", "full_run_triggered", "editor_gui_batch_save", "headless_cmd", "launcher", "basis"],
+      "properties": {
+        "threshold": {"type": "integer", "const": 12},
+        "pilot_jobs": {"type": "integer", "const": 2},
+        "pilot_packages": {"type": "integer", "const": 7},
+        "max_generated_asset_packages": {"type": "integer", "const": 12},
+        "full_run_triggered": {"type": "boolean", "const": false},
+        "editor_gui_batch_save": {"type": "boolean", "const": false},
+        "headless_cmd": {"type": "boolean", "const": true},
+        "launcher": {"type": "string"},
+        "basis": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "boss01_regression": {
+      "type": "object",
+      "required": ["command", "status", "deterministic", "repeat_export_hashes_match", "bones", "mesh_blocks", "primitives", "verts", "tris", "materials", "animation", "channels", "targets", "duration_s", "gltf_sha256", "bin_sha256", "gltf_bytes", "bin_bytes", "matches_p1_02_converted", "ledger"],
+      "properties": {
+        "command": {"type": "string"},
+        "status": {"type": "string", "const": "PASS"},
+        "deterministic": {"type": "boolean", "const": true},
+        "repeat_export_hashes_match": {"type": "boolean", "const": true},
+        "bones": {"type": "integer", "const": 66},
+        "mesh_blocks": {"type": "integer", "const": 16},
+        "primitives": {"type": "integer", "const": 41},
+        "verts": {"type": "integer", "const": 4205},
+        "tris": {"type": "integer", "const": 1710},
+        "materials": {"type": "integer", "const": 41},
+        "animation": {"type": "string", "const": "boss01_stand"},
+        "channels": {"type": "integer", "const": 52},
+        "targets": {"type": "integer", "const": 45},
+        "duration_s": {"type": "number", "const": 2.0},
+        "gltf_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "bin_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "gltf_bytes": {"type": "integer"},
+        "bin_bytes": {"type": "integer"},
+        "matches_p1_02_converted": {"type": "boolean", "const": true},
+        "ledger": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "stage_gate": {
+      "type": "object",
+      "required": ["command", "verdict", "sources", "roots", "candidate_only", "unresolved", "imported", "deterministic", "unproven_formal_assets", "placeholder_refs", "negative_selftest_cases"],
+      "properties": {
+        "command": {"type": "string"},
+        "verdict": {"type": "string", "const": "pass"},
+        "sources": {"type": "integer", "const": 21},
+        "roots": {"type": "integer", "const": 2},
+        "candidate_only": {"type": "integer", "const": 1},
+        "unresolved": {"type": "integer", "const": 0},
+        "imported": {"type": "integer", "const": 7},
+        "deterministic": {"type": "string", "const": "2/2"},
+        "unproven_formal_assets": {"type": "integer", "const": 0},
+        "placeholder_refs": {"type": "integer", "const": 0},
+        "negative_selftest_cases": {"type": "integer", "minimum": 12}
+      },
+      "additionalProperties": false
+    },
+    "holdouts": {
+      "type": "object",
+      "required": ["A09", "A11", "C04", "m_donew_zero_tracks", "boss01_runtime_unproven"],
+      "properties": {
+        "A09": {"type": "string", "const": "blocked_with_explicit_holdout"},
+        "A11": {"type": "string", "const": "blocked_with_explicit_holdout"},
+        "C04": {"type": "string", "const": "blocked_with_explicit_holdout"},
+        "m_donew_zero_tracks": {"type": "string", "const": "anim_zero_tracks_unproven"},
+        "boss01_runtime_unproven": {"type": "boolean", "const": true}
+      },
+      "additionalProperties": false
+    },
+    "owner": {
+      "type": "object",
+      "required": ["entries", "count", "status", "runtime_claims"],
+      "properties": {
+        "entries": {"type": "string"},
+        "count": {"type": "integer", "const": 10},
+        "status": {"type": "string", "const": "needs_owner_non_blocking"},
+        "runtime_claims": {"type": "integer", "const": 0}
+      },
+      "additionalProperties": false
+    },
+    "blind_spots": {"type": "array", "minItems": 5, "items": {"type": "string"}}
+  },
+  "additionalProperties": false
+}

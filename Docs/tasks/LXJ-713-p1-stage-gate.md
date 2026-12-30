@@ -2,7 +2,7 @@
 
 > owner/agent：`lead`
 > 等级：L2 核心（阶段验收门）
-> 状态：`in_progress`
+> 状态：`done`
 > scope：`original_client_p1_stage_gate_boss01_regression`
 
 ## 唯一目标
@@ -62,17 +62,18 @@ py Tools/audit_original_import.py --manifest-only
 
 py Tools/lxj696_convert.py
 # 期望：LXJ696_CONVERT: PASS bones=66 mesh_blocks=16 primitives=41 verts=4205 tris=1710 animation=boss01_stand channels=52 targets=45 duration=2.000s
-# 期望含：deterministic=True
+# 期望：LXJ696_CONVERT: PASS bones=66 mesh_blocks=16 primitives=41 verts=4205 tris=1710 materials=41 animation=boss01_stand channels=52 targets=45 duration=2.000s deterministic=True png=512x512
 
 py Tools/audit_original_import.py --phase P1 --strict
 # 期望：ORIGINAL_IMPORT_P1: PASS sources=21 imported=7 deterministic=2/2 unproven_formal_assets=0 placeholder_refs=0
 
 py Tools/original_import/import_ue.py --verify-existing
-# 期望：P1_UE_IMPORT: PASS sources=21 roots=2 candidate_only=1 unimported=1 zero_tracks=1
-# 期望：P1_UE_IMPORT: PASS packages=7 staging_only=true formal_import_admitted=false
+# 期望：P1_UE_IMPORT: PASS jobs=2 imported_assets<=12 readback=2/2 provenance_ok=2 staging_only=2 formal_import_admitted=0
+# 期望：ledger=Assets/OriginalClient/manifests/ue-import-ledger.json assets=7
 
 py Tools/original_import/readback_native.py --verify-existing
-# 期望含：P1_READBACK: PASS ... 与 identity=7/7
+# 期望：P1_NATIVE_READBACK: PASS jobs=2 packages=7 identity=7/7 provenance=2/2 slot_mappings=2/2 skeleton_mappings=2/2 animation_mappings=1/1 runtime_claims=0
+# 期望：ledger=Assets/OriginalClient/manifests/ue-native-readback.json read_only=true packages_unchanged=true anim_track_counts=boss01_stand:52,m_donew_base:n/a
 
 py Tools/original_import/gates_p1.py --check
 # 期望：P1_GATES: PASS gates=6 formal=9 staging=4 holdout=3 owner=10 runtime_claims=0 placeholder_or_self_made_formal=0
@@ -98,4 +99,8 @@ py Tools/original_import/audit_p1_gates.py --all
 
 ## 结果（≤5 行）
 
-- 待填写。
+- 通过：`audit_original_import.py --phase P1 --strict` → `ORIGINAL_IMPORT_P1: SELF-TEST 33 false promotions rejected` + `PASS sources=21 imported=7 deterministic=2/2 unproven_formal_assets=0 placeholder_refs=0`（exit 0）。
+- 六门逐一验收 PASS：manifest 21/2/1/0、conversion 2/2、UE import 7 包≤12、native readback identity 7/7、gates_p1 6 门 PASS（formal=9 staging=4 holdout=3 owner=10 runtime_claims=0）、LXJ696 回归 PASS deterministic=True（gltf 105662B / bin 165784B SHA 与 P1-02 一致）。
+- 新增 `Assets/OriginalClient/manifests/p1-stage-gate.json` + schema 与 `Tools/original_import/stage_gate_p1.py`（33 负例），接入 `Tools/audit_original_import.py --phase P1`；报告 `Docs/reports/LXJ-713-p1-stage-report.md`。
+- 硬边界保持：staging_only / formal_import_admitted=false / holdout / B01–B10 needs_owner 非阻塞，未联网、未运行原客户端、未改 Content 既有资产、未导入 candidate、未自产资产，批处理协议记录 2 job/7 包≤12 未触发全量。
+- 证据详情见 `Docs/reports/LXJ-713-p1-stage-report.md` 与 NEXT-SESSION 第 756 节；P1 阶段总门通过。
