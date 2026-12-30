@@ -1,0 +1,277 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ue-import-ledger.schema.json",
+  "title": "LingXuJie P1-03 UE headless import staging ledger (closed set)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "ledger_id", "phase", "card", "plan",
+    "conversion_ledger", "conversion_plan", "source_manifest", "tools",
+    "engine", "policy", "run", "counts", "formal_import_admitted", "jobs"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "ledger_id": {"const": "p1-ue-headless-import-ledger-v1"},
+    "phase": {"const": "P1"},
+    "card": {"const": "LXJ-710"},
+    "plan": {"$ref": "#/$defs/file_ref"},
+    "conversion_ledger": {"$ref": "#/$defs/file_ref"},
+    "conversion_plan": {"$ref": "#/$defs/file_ref"},
+    "source_manifest": {"$ref": "#/$defs/file_ref"},
+    "tools": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["wrapper", "ue_script"],
+      "properties": {
+        "wrapper": {"$ref": "#/$defs/tool_ref"},
+        "ue_script": {"$ref": "#/$defs/tool_ref"}
+      }
+    },
+    "engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version", "launcher", "commandlet", "headless", "visible_window",
+        "importer_class", "pipeline_override_class",
+        "import_materials", "import_textures"
+      ],
+      "properties": {
+        "version": {"type": "string", "minLength": 1},
+        "launcher": {"const": "UnrealEditor-Cmd.exe"},
+        "commandlet": {"const": "pythonscript"},
+        "headless": {"const": true},
+        "visible_window": {"const": false},
+        "importer_class": {"const": "unreal.AssetImportTask + unreal.InterchangeGenericAssetsPipeline"},
+        "pipeline_override_class": {"const": "unreal.InterchangePipelineStackOverride"},
+        "import_materials": {"const": false},
+        "import_textures": {"const": false}
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "headless", "visible_window", "max_generated_asset_packages",
+        "allow_overwrite_existing_assets", "allow_candidate_only",
+        "allow_self_made_or_placeholder_assets", "staging_only",
+        "formal_import_admitted"
+      ],
+      "properties": {
+        "headless": {"const": true},
+        "visible_window": {"const": false},
+        "max_generated_asset_packages": {"const": 12},
+        "allow_overwrite_existing_assets": {"const": false},
+        "allow_candidate_only": {"const": false},
+        "allow_self_made_or_placeholder_assets": {"const": false},
+        "staging_only": {"const": true},
+        "formal_import_admitted": {"const": false}
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["command", "exit_code", "headless", "visible_window", "log_marker", "evidence"],
+      "properties": {
+        "command": {"type": "string", "minLength": 1},
+        "exit_code": {"const": 0},
+        "headless": {"const": true},
+        "visible_window": {"const": false},
+        "log_marker": {"type": "string", "minLength": 1},
+        "evidence": {
+          "type": "array", "minItems": 5, "maxItems": 5,
+          "items": {"$ref": "#/$defs/evidence_file"}
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "jobs", "imported_asset_packages", "readback_jobs",
+        "provenance_ok_jobs", "staging_only_jobs", "formal_import_admitted_jobs"
+      ],
+      "properties": {
+        "jobs": {"const": 2},
+        "imported_asset_packages": {"type": "integer", "minimum": 1, "maximum": 12},
+        "readback_jobs": {"const": 2},
+        "provenance_ok_jobs": {"const": 2},
+        "staging_only_jobs": {"const": 2},
+        "formal_import_admitted_jobs": {"const": 0}
+      }
+    },
+    "formal_import_admitted": {"const": false},
+    "jobs": {
+      "type": "array", "minItems": 2, "maxItems": 2,
+      "items": {"$ref": "#/$defs/job"}
+    }
+  },
+  "$defs": {
+    "relative_path": {"type": "string", "minLength": 1, "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+$"},
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "byte_size": {"type": "integer", "minimum": 0},
+    "file_ref": {
+      "type": "object", "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {"$ref": "#/$defs/relative_path"},
+        "sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "tool_ref": {
+      "type": "object", "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {"$ref": "#/$defs/relative_path"},
+        "sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "evidence_file": {
+      "type": "object", "additionalProperties": false,
+      "required": ["path", "sha256", "byte_size"],
+      "properties": {
+        "path": {"$ref": "#/$defs/relative_path"},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "byte_size": {"$ref": "#/$defs/byte_size"}
+      }
+    },
+    "io_file": {
+      "type": "object", "additionalProperties": false,
+      "required": ["path", "sha256", "byte_size"],
+      "properties": {
+        "path": {"$ref": "#/$defs/relative_path"},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "byte_size": {"$ref": "#/$defs/byte_size"}
+      }
+    },
+    "fixed_source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["path", "role", "sha256", "byte_size"],
+      "properties": {
+        "path": {"$ref": "#/$defs/relative_path"},
+        "role": {"enum": ["mod", "anm"]},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "byte_size": {"$ref": "#/$defs/byte_size"}
+      }
+    },
+    "package": {
+      "type": "object", "additionalProperties": false,
+      "required": ["package_name", "uasset", "sidecars"],
+      "properties": {
+        "package_name": {"type": "string", "pattern": "^/Game/OriginalClient/P1/[A-Za-z0-9_]+/[A-Za-z0-9_]+$"},
+        "uasset": {"$ref": "#/$defs/io_file"},
+        "sidecars": {
+          "type": "array", "maxItems": 0,
+          "items": {"$ref": "#/$defs/io_file"}
+        }
+      }
+    },
+    "skeleton_asset": {
+      "type": "object", "additionalProperties": false,
+      "required": ["package", "asset_name", "asset_class", "object_path", "bone_count"],
+      "properties": {
+        "package": {"type": "string"},
+        "asset_name": {"type": "string"},
+        "asset_class": {"const": "Skeleton"},
+        "object_path": {"type": "string"},
+        "bone_count": {"type": "integer", "minimum": 1}
+      }
+    },
+    "mesh_asset": {
+      "type": "object", "additionalProperties": false,
+      "required": [
+        "package", "asset_name", "asset_class", "object_path", "skeleton_path",
+        "material_slots", "material_slot_names", "material_slot_bindings", "bound_material_slots"
+      ],
+      "properties": {
+        "package": {"type": "string"},
+        "asset_name": {"type": "string"},
+        "asset_class": {"const": "SkeletalMesh"},
+        "object_path": {"type": "string"},
+        "skeleton_path": {"type": "string"},
+        "material_slots": {"type": "integer", "minimum": 0},
+        "material_slot_names": {"type": "array", "items": {"type": "string"}},
+        "material_slot_bindings": {"type": "array", "items": {"type": "string"}},
+        "bound_material_slots": {"type": "integer", "minimum": 0}
+      }
+    },
+    "physics_asset": {
+      "type": "object", "additionalProperties": false,
+      "required": ["package", "asset_name", "asset_class", "object_path"],
+      "properties": {
+        "package": {"type": "string"},
+        "asset_name": {"type": "string"},
+        "asset_class": {"const": "PhysicsAsset"},
+        "object_path": {"type": "string"}
+      }
+    },
+    "anim_asset": {
+      "type": "object", "additionalProperties": false,
+      "required": ["package", "asset_name", "asset_class", "object_path", "sequence_length"],
+      "properties": {
+        "package": {"type": "string"},
+        "asset_name": {"type": "string"},
+        "asset_class": {"const": "AnimSequence"},
+        "object_path": {"type": "string"},
+        "sequence_length": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "readback": {
+      "type": "object", "additionalProperties": false,
+      "required": ["ok", "asset_count", "asset_classes", "errors", "assets"],
+      "properties": {
+        "ok": {"type": "boolean"},
+        "asset_count": {"type": "integer", "minimum": 1},
+        "asset_classes": {
+          "type": "object", "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "Skeleton": {"type": "integer", "minimum": 1},
+            "SkeletalMesh": {"type": "integer", "minimum": 1},
+            "PhysicsAsset": {"type": "integer", "minimum": 1},
+            "AnimSequence": {"type": "integer", "minimum": 1}
+          }
+        },
+        "errors": {"type": "array", "maxItems": 0, "items": {"type": "string"}},
+        "assets": {
+          "type": "array", "minItems": 1,
+          "items": {"oneOf": [
+            {"$ref": "#/$defs/skeleton_asset"},
+            {"$ref": "#/$defs/mesh_asset"},
+            {"$ref": "#/$defs/physics_asset"},
+            {"$ref": "#/$defs/anim_asset"}
+          ]}
+        }
+      }
+    },
+    "job": {
+      "type": "object", "additionalProperties": false,
+      "required": [
+        "job_id", "conversion_job", "sample_id", "domain", "gltf", "bin",
+        "fixed_sources", "ue_target_path", "content_dir", "packages",
+        "readback", "provenance_ok", "staging_only", "formal_import_admitted", "holdouts"
+      ],
+      "properties": {
+        "job_id": {"type": "string", "minLength": 1},
+        "conversion_job": {"type": "string", "minLength": 1},
+        "sample_id": {"type": "string", "minLength": 1},
+        "domain": {"enum": ["monster", "character"]},
+        "gltf": {"$ref": "#/$defs/io_file"},
+        "bin": {"$ref": "#/$defs/io_file"},
+        "fixed_sources": {
+          "type": "array", "minItems": 2, "maxItems": 2,
+          "items": {"$ref": "#/$defs/fixed_source"}
+        },
+        "ue_target_path": {"type": "string", "pattern": "^/Game/OriginalClient/P1/[A-Za-z0-9_]+$"},
+        "content_dir": {"$ref": "#/$defs/relative_path"},
+        "packages": {"type": "array", "minItems": 1, "maxItems": 12, "items": {"$ref": "#/$defs/package"}},
+        "readback": {"$ref": "#/$defs/readback"},
+        "provenance_ok": {"type": "boolean"},
+        "staging_only": {"type": "boolean"},
+        "formal_import_admitted": {"const": false},
+        "holdouts": {
+          "type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}

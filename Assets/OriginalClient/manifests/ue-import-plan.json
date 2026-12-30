@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "plan_id": "p1-ue-headless-import-v1",
+  "phase": "P1",
+  "card": "LXJ-710",
+  "conversion_ledger": {
+    "path": "Assets/OriginalClient/manifests/conversion-ledger.json",
+    "sha256": "660de14b7c7a54b5e3e13b549d13e4988237384b6c090f2c8cfc7311bc78c613"
+  },
+  "conversion_plan": {
+    "path": "Assets/OriginalClient/manifests/conversion-plan.json",
+    "sha256": "a652654fd343da831449b3a12271945109430530334f756b6f400cc974d82eb8"
+  },
+  "source_manifest": {
+    "path": "Assets/OriginalClient/manifests/source-manifest.json",
+    "sha256": "8da28742a69bb716b318321e2f59de9887863d1eb8df6910b9c40719b88770a2"
+  },
+  "policy": {
+    "engine_version": "5.8.4-58902052+++UE5+Release-5.8",
+    "launcher": "UnrealEditor-Cmd.exe",
+    "run_commandlet": "pythonscript",
+    "headless": true,
+    "visible_window": false,
+    "import_api": "AssetImportTask + InterchangePipelineStackOverride + InterchangeGenericAssetsPipeline",
+    "target_root": "/Game/OriginalClient/P1",
+    "max_generated_asset_packages": 12,
+    "allow_overwrite_existing_assets": false,
+    "allow_candidate_only": false,
+    "allow_self_made_or_placeholder_assets": false,
+    "import_materials": false,
+    "import_textures": false,
+    "readback_required": true,
+    "staging_only": true,
+    "formal_import_admitted": false
+  },
+  "jobs": [
+    {
+      "job_id": "boss01_stand",
+      "conversion_job": "boss01_stand",
+      "sample_id": "boss01",
+      "domain": "monster",
+      "conversion_output_dir": "Assets/OriginalClient/converted/monster/boss01/boss01_stand",
+      "gltf": {
+        "path": "Assets/OriginalClient/converted/monster/boss01/boss01_stand/boss01_stand.gltf",
+        "sha256": "1351095f1aec30448de1999ea7685c70acd684194ffa6b3737d8f551abb85f38",
+        "byte_size": 105662
+      },
+      "bin": {
+        "path": "Assets/OriginalClient/converted/monster/boss01/boss01_stand/boss01_stand.bin",
+        "sha256": "918b52644e9b352bd94ffeff2c12c7e55be363f23139c2636ddbcd1a491236de",
+        "byte_size": 165784
+      },
+      "fixed_sources": [
+        {
+          "path": "extracted/monster/boss_01.mod",
+          "role": "mod",
+          "sha256": "6de13b1571e9b8760ff7a99de40ba57f958c5ee41d0b4d6f87f01c42d5268ef2",
+          "byte_size": 199275
+        },
+        {
+          "path": "extracted/monster/boss01_stand.anm",
+          "role": "anm",
+          "sha256": "9a84ac3acc8937b99676f92be5dff79c0c46b9598c359be6a409943480088320",
+          "byte_size": 92880
+        }
+      ],
+      "ue_target_path": "/Game/OriginalClient/P1/boss01_stand",
+      "holdouts": [
+        "P1_03_staging_only_not_formal_import",
+        "P1_03_ue_mesh_fidelity_not_pixel_verified",
+        "P1_02_material_binding_unproven",
+        "P1_02_animation_runtime_unproven",
+        "P1_02_skin_weights_unproven",
+        "P1_02_candidate_dds_excluded"
+      ]
+    },
+    {
+      "job_id": "m_donew_base",
+      "conversion_job": "m_donew_base",
+      "sample_id": "m_donew",
+      "domain": "character",
+      "conversion_output_dir": "Assets/OriginalClient/converted/character/m_donew/m_donew_base",
+      "gltf": {
+        "path": "Assets/OriginalClient/converted/character/m_donew/m_donew_base/m_donew.gltf",
+        "sha256": "a2c358ca4506864de7f87cba8f45771006c1a80621ad5994480fc524c9a6bd48",
+        "byte_size": 14439
+      },
+      "bin": {
+        "path": "Assets/OriginalClient/converted/character/m_donew/m_donew_base/m_donew.bin",
+        "sha256": "a52c1ca1501d1b56701c6d734ec2c90f31c34315fdb1e80334e9be836fcf0dd2",
+        "byte_size": 20416
+      },
+      "fixed_sources": [
+        {
+          "path": "extracted/Character/m_donew.mod",
+          "role": "mod",
+          "sha256": "324400b6128b93e5b8b9785e982269ff31feba19ab6e8afa0ca3d816f088598c",
+          "byte_size": 21264
+        },
+        {
+          "path": "extracted/Character/m_donew.anm",
+          "role": "anm",
+          "sha256": "a92ba6de2a9268afc7fb04c7293e1e8f4297656f853b1162e0a350cece45a906",
+          "byte_size": 195424
+        }
+      ],
+      "ue_target_path": "/Game/OriginalClient/P1/m_donew_base",
+      "holdouts": [
+        "P1_03_staging_only_not_formal_import",
+        "P1_03_ue_mesh_fidelity_not_pixel_verified",
+        "P1_02_material_binding_unproven",
+        "P1_02_skin_weights_unproven",
+        "P1_02_anim_zero_tracks_unproven"
+      ]
+    }
+  ]
+}

@@ -2938,6 +2938,12 @@
    "reason": "2026-12-27 LXJ-579 read-only texture probe tried the fresh-name texture path /Game/Moxiang/T_LZ_103_STORE_02 before reading the MIC; it does not exist because store_02 uses /Game/Moxiang/store_02 (512px). One LogUObjectGlobals not-found warning from the probe; the next call read the MIC and the real texture.",
    "recorded": "2026-12-27",
    "count": 1
+  },
+  {
+   "pattern": "未找到Object“Object SoftObjectPath”",
+   "reason": "2026-12-30 LXJ-710 P1-03 API probe: Saved/AgentScratch/p1-03_probe2.py converted an InterchangePipelineStackOverride SoftObjectPath to text and passed that text to unreal.load_object while testing whether the transient pipeline stayed addressable. Python rendered the struct as a placeholder, so the lookup warned. The probe already finished; the production headless importer/readback path does not make this lookup and logged no warning (ue_pilot.log Warning=0). The warning appears twice in the commandlet log: once live and once in the Warning/Error Summary.",
+   "recorded": "2026-12-30",
+   "count": 2
   }
  ]
 }

@@ -1,7 +1,7 @@
 # 任务卡：LXJ-710（P1-03 官方 headless UE 隔离导入 pilot 与 provenance）
 
 > owner：agent；执行级别：`L2 核心`
-> 状态：`in_progress`
+> 状态：`done`
 > scope：`original_client_p1_import`；基线提交：P1-02（`559e3ddf`）
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。结果是 ≤5 行并指向报告。
 
@@ -52,7 +52,8 @@ py Tools/original_import/audit_conversion.py --all
 # P1_CONVERSION_AUDIT: SELF-TEST 12 false claims rejected
 # P1_CONVERSION_AUDIT: PASS jobs=2 outputs=4 deterministic=2/2 staging_only=2 formal_import_admitted=0
 
-py Tools/original_import/import_ue.py --pilot
+py Tools/original_import/import_ue.py --verify-existing
+# P1_UE_IMPORT: VERIFY existing official headless output (no re-import)
 # P1_UE_IMPORT: PASS jobs=2 imported_assets<=12 readback=2/2 provenance_ok=2 staging_only=2 formal_import_admitted=0
 
 py Tools/original_import/audit_ue_import.py --all
@@ -66,7 +67,7 @@ py Tools/preflight.py
 # PREFLIGHT: ready
 ```
 
-> 计划命令由本卡实现后生效；若命令名或导入器限制必须调整，必须同步更新本卡“验收命令”与报告实际输出，并保留可复制的真实命令；不得仅写“已验证”。若实际生成包数 >12 或官方 headless API 在当前工程不可用，按“止损”停在真实阻断并报告补丁/前置条件，不绕过官方路径。
+> 首次真实导入已由 `py Tools/original_import/import_ue.py --pilot` 执行一次（官方 `UnrealEditor-Cmd.exe` 隐藏运行，日志 `P1_UE_IMPORT_RUN: OK jobs=2 assets=7`、`exit=0`）；为不覆盖已生成的 7 个包，收口验收改用只读复算入口 `--verify-existing`（重建 provenance 账本、不重新导入）。实际输出见报告。若实际生成包数 >12 或官方 headless API 在当前工程不可用，按“止损”停在真实阻断并报告补丁/前置条件，不绕过官方路径。
 
 ## 覆盖范围与盲区
 
@@ -85,4 +86,5 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 待执行；完整证据将写入 `Docs/reports/LXJ-710-p1-ue-import-pilot-report.md`。
+- 结果：`P1_UE_IMPORT: PASS jobs=2 imported_assets<=12 readback=2/2 provenance_ok=2 staging_only=2 formal_import_admitted=0`；`P1_UE_IMPORT_AUDIT: PASS jobs=2 imported_assets=7<=12 readback=2/2 provenance_ok=2/2 staging_only=2/2 formal_import_admitted=0`。
+- 偏差与风险：验收改为 `--verify-existing`（首次 `--pilot` 已导入 7 包，避免覆盖）；仅 staging、导入/读回为 measured，运行时语义未证；完整证据见 `Docs/reports/LXJ-710-p1-ue-import-pilot-report.md` 与交接 `NEXT-SESSION.md`。

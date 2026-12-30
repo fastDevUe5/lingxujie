@@ -1,0 +1,424 @@
+{
+  "schema_version": 1,
+  "ledger_id": "p1-ue-headless-import-ledger-v1",
+  "phase": "P1",
+  "card": "LXJ-710",
+  "plan": {
+    "path": "Assets/OriginalClient/manifests/ue-import-plan.json",
+    "sha256": "53513fa97efc896028cb404e29e47f74eae241a3a47710a9489258ac880bf5c6"
+  },
+  "conversion_ledger": {
+    "path": "Assets/OriginalClient/manifests/conversion-ledger.json",
+    "sha256": "660de14b7c7a54b5e3e13b549d13e4988237384b6c090f2c8cfc7311bc78c613"
+  },
+  "conversion_plan": {
+    "path": "Assets/OriginalClient/manifests/conversion-plan.json",
+    "sha256": "a652654fd343da831449b3a12271945109430530334f756b6f400cc974d82eb8"
+  },
+  "source_manifest": {
+    "path": "Assets/OriginalClient/manifests/source-manifest.json",
+    "sha256": "8da28742a69bb716b318321e2f59de9887863d1eb8df6910b9c40719b88770a2"
+  },
+  "tools": {
+    "wrapper": {
+      "path": "Tools/original_import/import_ue.py",
+      "sha256": "29dda7ba2e753a722d11f7290eab9682e4e1ffb9036625c8f1f044629120070a"
+    },
+    "ue_script": {
+      "path": "Tools/original_import/ue_pilot_import.py",
+      "sha256": "e4317a693e382174c1e09ab00706755f6189ef591501372c78ac5542d46097de"
+    }
+  },
+  "engine": {
+    "version": "5.8.4-58902052+++UE5+Release-5.8",
+    "launcher": "UnrealEditor-Cmd.exe",
+    "commandlet": "pythonscript",
+    "headless": true,
+    "visible_window": false,
+    "importer_class": "unreal.AssetImportTask + unreal.InterchangeGenericAssetsPipeline",
+    "pipeline_override_class": "unreal.InterchangePipelineStackOverride",
+    "import_materials": false,
+    "import_textures": false
+  },
+  "policy": {
+    "headless": true,
+    "visible_window": false,
+    "max_generated_asset_packages": 12,
+    "allow_overwrite_existing_assets": false,
+    "allow_candidate_only": false,
+    "allow_self_made_or_placeholder_assets": false,
+    "staging_only": true,
+    "formal_import_admitted": false
+  },
+  "run": {
+    "command": "UnrealEditor-Cmd.exe LingXuJie.uproject -run=pythonscript -script=Tools/original_import/ue_pilot_import.py -unattended -nop4 -nosplash -nullrhi -NoSound",
+    "exit_code": 0,
+    "headless": true,
+    "visible_window": false,
+    "log_marker": "[2026.12.30-03.46.34:146][  0]LogPython: [LingXuJie] P1_UE_PILOT: P1_UE_IMPORT_RUN: OK jobs=2 assets=7",
+    "evidence": [
+      {
+        "path": "Saved/OriginalClient/p1-03/run-spec.json",
+        "sha256": "e513b067617dea679c09e8d74e04835efa799cea0e373c64514a790485fd3d31",
+        "byte_size": 1125
+      },
+      {
+        "path": "Saved/OriginalClient/p1-03/import-output.json",
+        "sha256": "6ed6925618bfa3ab455a01a0177fb327c6e49063c71d6d13ccb364f3fdaa31cd",
+        "byte_size": 9327
+      },
+      {
+        "path": "Saved/OriginalClient/p1-03/ue/stdout.txt",
+        "sha256": "66ef22c079d48072c48b35c57970de79e876e43e410ce1de7b4ab79ea07893d2",
+        "byte_size": 29330
+      },
+      {
+        "path": "Saved/OriginalClient/p1-03/ue/stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "byte_size": 0
+      },
+      {
+        "path": "Saved/OriginalClient/p1-03/ue/ue_pilot.log",
+        "sha256": "2720d5426d670eac138e066d89f255e5c0ee876a617986ea10663bbf11132d57",
+        "byte_size": 284052
+      }
+    ]
+  },
+  "counts": {
+    "jobs": 2,
+    "imported_asset_packages": 7,
+    "readback_jobs": 2,
+    "provenance_ok_jobs": 2,
+    "staging_only_jobs": 2,
+    "formal_import_admitted_jobs": 0
+  },
+  "formal_import_admitted": false,
+  "jobs": [
+    {
+      "job_id": "boss01_stand",
+      "conversion_job": "boss01_stand",
+      "sample_id": "boss01",
+      "domain": "monster",
+      "gltf": {
+        "path": "Assets/OriginalClient/converted/monster/boss01/boss01_stand/boss01_stand.gltf",
+        "sha256": "1351095f1aec30448de1999ea7685c70acd684194ffa6b3737d8f551abb85f38",
+        "byte_size": 105662
+      },
+      "bin": {
+        "path": "Assets/OriginalClient/converted/monster/boss01/boss01_stand/boss01_stand.bin",
+        "sha256": "918b52644e9b352bd94ffeff2c12c7e55be363f23139c2636ddbcd1a491236de",
+        "byte_size": 165784
+      },
+      "fixed_sources": [
+        {
+          "path": "extracted/monster/boss_01.mod",
+          "role": "mod",
+          "sha256": "6de13b1571e9b8760ff7a99de40ba57f958c5ee41d0b4d6f87f01c42d5268ef2",
+          "byte_size": 199275
+        },
+        {
+          "path": "extracted/monster/boss01_stand.anm",
+          "role": "anm",
+          "sha256": "9a84ac3acc8937b99676f92be5dff79c0c46b9598c359be6a409943480088320",
+          "byte_size": 92880
+        }
+      ],
+      "ue_target_path": "/Game/OriginalClient/P1/boss01_stand",
+      "content_dir": "Content/OriginalClient/P1/boss01_stand",
+      "packages": [
+        {
+          "package_name": "/Game/OriginalClient/P1/boss01_stand/boss01_stand",
+          "uasset": {
+            "path": "Content/OriginalClient/P1/boss01_stand/boss01_stand.uasset",
+            "sha256": "103adb3506528b03f538d4a08d7e13ea300d8c58ba8f09dda2943935aa552fec",
+            "byte_size": 425481
+          },
+          "sidecars": []
+        },
+        {
+          "package_name": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_Anim",
+          "uasset": {
+            "path": "Content/OriginalClient/P1/boss01_stand/boss01_stand_Anim.uasset",
+            "sha256": "d6930dd46c7ceced6072fa2466a792ff8e0d02a9e57caf9d41bf2bcdb89bbfd1",
+            "byte_size": 387690
+          },
+          "sidecars": []
+        },
+        {
+          "package_name": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_PhysicsAsset",
+          "uasset": {
+            "path": "Content/OriginalClient/P1/boss01_stand/boss01_stand_PhysicsAsset.uasset",
+            "sha256": "0269345ce90f617e8d64e92ca016ed82d36e2da4bf0df3ced8b8a8b8a9685def",
+            "byte_size": 82581
+          },
+          "sidecars": []
+        },
+        {
+          "package_name": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_Skeleton",
+          "uasset": {
+            "path": "Content/OriginalClient/P1/boss01_stand/boss01_stand_Skeleton.uasset",
+            "sha256": "1368747218f7e841594eb9f1bb96f22bc70f075c292e1f2691c3e0214c196613",
+            "byte_size": 15272
+          },
+          "sidecars": []
+        }
+      ],
+      "readback": {
+        "ok": true,
+        "asset_count": 4,
+        "asset_classes": {
+          "AnimSequence": 1,
+          "PhysicsAsset": 1,
+          "SkeletalMesh": 1,
+          "Skeleton": 1
+        },
+        "errors": [],
+        "assets": [
+          {
+            "package": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_Skeleton",
+            "asset_name": "boss01_stand_Skeleton",
+            "asset_class": "Skeleton",
+            "object_path": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_Skeleton.boss01_stand_Skeleton",
+            "bone_count": 66
+          },
+          {
+            "package": "/Game/OriginalClient/P1/boss01_stand/boss01_stand",
+            "asset_name": "boss01_stand",
+            "asset_class": "SkeletalMesh",
+            "object_path": "/Game/OriginalClient/P1/boss01_stand/boss01_stand.boss01_stand",
+            "skeleton_path": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_Skeleton.boss01_stand_Skeleton",
+            "material_slots": 41,
+            "material_slot_names": [
+              "boss_01_mat41",
+              "boss_01_mat40",
+              "boss_01_mat39",
+              "boss_01_mat38",
+              "boss_01_mat37",
+              "boss_01_mat36",
+              "boss_01_mat35",
+              "boss_01_mat34",
+              "boss_01_mat33",
+              "boss_01_mat32",
+              "boss_01_mat31",
+              "boss_01_mat30",
+              "boss_01_mat29",
+              "boss_01_mat28",
+              "boss_01_mat27",
+              "boss_01_mat26",
+              "boss_01_mat25",
+              "boss_01_mat24",
+              "boss_01_mat23",
+              "boss_01_mat22",
+              "boss_01_mat21",
+              "boss_01_mat20",
+              "boss_01_mat19",
+              "boss_01_mat18",
+              "boss_01_mat17",
+              "boss_01_mat16",
+              "boss_01_mat15",
+              "boss_01_mat14",
+              "boss_01_mat13",
+              "boss_01_mat12",
+              "boss_01_mat11",
+              "boss_01_mat10",
+              "boss_01_mat9",
+              "boss_01_mat8",
+              "boss_01_mat7",
+              "boss_01_mat6",
+              "boss_01_mat5",
+              "boss_01_mat4",
+              "boss_01_mat3",
+              "boss_01_mat2",
+              "boss_01_mat1"
+            ],
+            "material_slot_bindings": [
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+            ],
+            "bound_material_slots": 41
+          },
+          {
+            "package": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_PhysicsAsset",
+            "asset_name": "boss01_stand_PhysicsAsset",
+            "asset_class": "PhysicsAsset",
+            "object_path": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_PhysicsAsset.boss01_stand_PhysicsAsset"
+          },
+          {
+            "package": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_Anim",
+            "asset_name": "boss01_stand_Anim",
+            "asset_class": "AnimSequence",
+            "object_path": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_Anim.boss01_stand_Anim",
+            "sequence_length": 2.0
+          }
+        ]
+      },
+      "provenance_ok": true,
+      "staging_only": true,
+      "formal_import_admitted": false,
+      "holdouts": [
+        "P1_03_staging_only_not_formal_import",
+        "P1_03_ue_mesh_fidelity_not_pixel_verified",
+        "P1_02_material_binding_unproven",
+        "P1_02_animation_runtime_unproven",
+        "P1_02_skin_weights_unproven",
+        "P1_02_candidate_dds_excluded"
+      ]
+    },
+    {
+      "job_id": "m_donew_base",
+      "conversion_job": "m_donew_base",
+      "sample_id": "m_donew",
+      "domain": "character",
+      "gltf": {
+        "path": "Assets/OriginalClient/converted/character/m_donew/m_donew_base/m_donew.gltf",
+        "sha256": "a2c358ca4506864de7f87cba8f45771006c1a80621ad5994480fc524c9a6bd48",
+        "byte_size": 14439
+      },
+      "bin": {
+        "path": "Assets/OriginalClient/converted/character/m_donew/m_donew_base/m_donew.bin",
+        "sha256": "a52c1ca1501d1b56701c6d734ec2c90f31c34315fdb1e80334e9be836fcf0dd2",
+        "byte_size": 20416
+      },
+      "fixed_sources": [
+        {
+          "path": "extracted/Character/m_donew.mod",
+          "role": "mod",
+          "sha256": "324400b6128b93e5b8b9785e982269ff31feba19ab6e8afa0ca3d816f088598c",
+          "byte_size": 21264
+        },
+        {
+          "path": "extracted/Character/m_donew.anm",
+          "role": "anm",
+          "sha256": "a92ba6de2a9268afc7fb04c7293e1e8f4297656f853b1162e0a350cece45a906",
+          "byte_size": 195424
+        }
+      ],
+      "ue_target_path": "/Game/OriginalClient/P1/m_donew_base",
+      "content_dir": "Content/OriginalClient/P1/m_donew_base",
+      "packages": [
+        {
+          "package_name": "/Game/OriginalClient/P1/m_donew_base/m_donew",
+          "uasset": {
+            "path": "Content/OriginalClient/P1/m_donew_base/m_donew.uasset",
+            "sha256": "2b4a31d56dab4f2b1569b465d522a7be107053c5a2ffc58367f868190e11a4af",
+            "byte_size": 90213
+          },
+          "sidecars": []
+        },
+        {
+          "package_name": "/Game/OriginalClient/P1/m_donew_base/m_donew_PhysicsAsset",
+          "uasset": {
+            "path": "Content/OriginalClient/P1/m_donew_base/m_donew_PhysicsAsset.uasset",
+            "sha256": "5cdd100a8baf11968aa0e46b8544e8ced449d26a218702a00c7be6b9277bf2a7",
+            "byte_size": 3130
+          },
+          "sidecars": []
+        },
+        {
+          "package_name": "/Game/OriginalClient/P1/m_donew_base/m_donew_Skeleton",
+          "uasset": {
+            "path": "Content/OriginalClient/P1/m_donew_base/m_donew_Skeleton.uasset",
+            "sha256": "7365ed0555d175caf67105030e83aaf7e15bba80cb870e3ff78f60aaa9b8220d",
+            "byte_size": 2244
+          },
+          "sidecars": []
+        }
+      ],
+      "readback": {
+        "ok": true,
+        "asset_count": 3,
+        "asset_classes": {
+          "PhysicsAsset": 1,
+          "SkeletalMesh": 1,
+          "Skeleton": 1
+        },
+        "errors": [],
+        "assets": [
+          {
+            "package": "/Game/OriginalClient/P1/m_donew_base/m_donew_Skeleton",
+            "asset_name": "m_donew_Skeleton",
+            "asset_class": "Skeleton",
+            "object_path": "/Game/OriginalClient/P1/m_donew_base/m_donew_Skeleton.m_donew_Skeleton",
+            "bone_count": 2
+          },
+          {
+            "package": "/Game/OriginalClient/P1/m_donew_base/m_donew",
+            "asset_name": "m_donew",
+            "asset_class": "SkeletalMesh",
+            "object_path": "/Game/OriginalClient/P1/m_donew_base/m_donew.m_donew",
+            "skeleton_path": "/Game/OriginalClient/P1/m_donew_base/m_donew_Skeleton.m_donew_Skeleton",
+            "material_slots": 4,
+            "material_slot_names": [
+              "m_donew_mat3",
+              "m_donew_mat2",
+              "m_donew_mat1",
+              "m_donew_mat0"
+            ],
+            "material_slot_bindings": [
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+              "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+            ],
+            "bound_material_slots": 4
+          },
+          {
+            "package": "/Game/OriginalClient/P1/m_donew_base/m_donew_PhysicsAsset",
+            "asset_name": "m_donew_PhysicsAsset",
+            "asset_class": "PhysicsAsset",
+            "object_path": "/Game/OriginalClient/P1/m_donew_base/m_donew_PhysicsAsset.m_donew_PhysicsAsset"
+          }
+        ]
+      },
+      "provenance_ok": true,
+      "staging_only": true,
+      "formal_import_admitted": false,
+      "holdouts": [
+        "P1_03_staging_only_not_formal_import",
+        "P1_03_ue_mesh_fidelity_not_pixel_verified",
+        "P1_02_material_binding_unproven",
+        "P1_02_skin_weights_unproven",
+        "P1_02_anim_zero_tracks_unproven"
+      ]
+    }
+  ]
+}
