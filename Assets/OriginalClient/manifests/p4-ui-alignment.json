@@ -40,7 +40,7 @@
     "server_list": [
       {
         "path": "Assets/UI/login_ui/server_list_layout.json",
-        "sha256": "b46123d8c8c1bb1232b1b5c2a29da2d381f800329f4258229014091264984ab6"
+        "sha256": "a424b92ffa37ff96be0b91148e6fcbd02a103a501f51df795e6ec0ab67caee31"
       },
       {
         "path": "Source/LingXuJie/LXJLoginWidget.cpp",

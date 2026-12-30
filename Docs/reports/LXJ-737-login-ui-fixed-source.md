@@ -35,7 +35,7 @@
 - `Saved/AgentScratch/lxj737_stage_inventory.md`：账本 `p4-ui-alignment.json`（sha256 `029241173c5ac69193d4bff98990fa2beeddc4cf62791b27e0d4ecbff3db5cdb`，重钉前）summary `panels=5 elements=100 matched=97 deviation_registered=3`（LXJ-737-fix 后 `matched=95 deviation_registered=5`）。
 - 计数：登录 3 面板 49 项 = **verified 41 / hypothesis_only 8 / needs_owner 0 / blocked 0**（收口时 43/6；LXJ-737-fix 后保存账号 checkbox.box / checkbox.text 2 项改记 hypothesis_only 派生落位）；下游 char_select(15)+char_make(36)=51 项 `out_of_stage_static`（其中 3 项 owner 已裁决 deviation_registered）；横切 C1–C11（hypothesis_only 8 / blocked 1 / verified 2）；盲区 O1–O11。
 - 运行时证据：`Tools/login_panel_check.py`（PIE 内 `bash Tools/uepy.sh Tools/login_panel_check.py`）与 `lxj737_stage1.py` 的 `LOGIN_PANEL: PASS failures=0`；各面板 `INFO state ... dialog ...`、`INFO live-state buttons=13`（登录/服务器各按钮 + 行按钮由 RunPanelCheck 静态刷读取，本阶段三态遍历补证）。
-- 8 项 hypothesis_only：`server_list` 的 `row.1.number`（选中行黄色测量值 255,219,0，C4）、4 个服务器名 `row.1.name`/`row.2.name`/`row.3.name`/`row.4.name`（2026 截图样本，C5）、`second_password` 的 `prompt.0`「请输入二级密码。」（仅 2026 截图可见，C6），以及 LXJ-737-fix 后 `login_dialog` 的 `checkbox.box` / `checkbox.text`（CN2025 无该控件，派生落位 24,96,16,16 / 43,94,90,18，C11）。字体替代（C1）影响所有带字元素的字族，但元素本身的几何/文本/样式均已 verified（保存账号两项除外，几何为派生）。
+- 8 项 hypothesis_only（其中 `row.1.number` 选中黄 C4 由 LXJ-738 转为 verified）：`server_list` 的 `row.1.number`（选中行黄色测量值 255,219,0，C4）、4 个服务器名 `row.1.name`/`row.2.name`/`row.3.name`/`row.4.name`（2026 截图样本，C5）、`second_password` 的 `prompt.0`「请输入二级密码。」（仅 2026 截图可见，C6），以及 LXJ-737-fix 后 `login_dialog` 的 `checkbox.box` / `checkbox.text`（CN2025 无该控件，派生落位 24,96,16,16 / 43,94,90,18，C11）。字体替代（C1）影响所有带字元素的字族，但元素本身的几何/文本/样式均已 verified（保存账号两项除外，几何为派生）。
 
 ## 4. 子项「按钮三态批量遍历（lxj737-button-tri-state）」
 
@@ -68,7 +68,7 @@
 | C1 | 脚本字族：SimSun 替代 2002_EYA | hypothesis_only | 离线无 2002_EYA；量化选 SimSun；三面板读回与截图；笔画偏细/标题略小（O8） |
 | C2 | 原版私有字体 2002_EYA.ttf 本身 | **blocked** | LXJ-736：离线所有来源均无；不启动原客户端、不联网约束下不可得 |
 | C3 | 年龄徽章 T_AgeBadge 美术/圆角 alpha | hypothesis_only | owner 截图裁剪 + 几何 alpha mask（layout:604-618） |
-| C4 | 服务器列表选中行黄色 | hypothesis_only | 2026 截图测量 sRGB(255,219,0)；兄弟路径 (255,234,0) green 差 15/255 |
+| C4 | 服务器列表选中行黄色 | **verified**（LXJ-738 更新） | LXJ-738 查明：CN2025 走 `$LISTCTRL -> cListCtrl`，`(255,234,0)` 属另一版本 `cListDialog` 路径、非基线；参考截图硬测量选中行仅 `(255,219,0)` ×362、面板 0 个 `(255,234,0)`；门禁 `Tools/audit_server_list_color.py` PASS；15/255 版本差保留为盲区 |
 | C5 | 4 个服务器名 | hypothesis_only | 运行时数据，取 2026 截图样本 |
 | C6 | 二级密码提示语 prompt.0 | hypothesis_only | CN2025 image_msg 无此串，仅 2026 截图可见 |
 | C7 | 数字键盘键序（CN2025 7-8-9 vs 2026 截图 4-2-3） | hypothesis_only | owner 裁决 CN2025 单基线（LXJ-735）；2026 截图差异原因未查明 |
