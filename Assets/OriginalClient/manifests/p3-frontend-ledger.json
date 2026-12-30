@@ -51,13 +51,13 @@
     },
     {
       "path": "Source/LingXuJie/LXJFlowSubsystem.cpp",
-      "sha256": "cea7d5f09d023dfb99b494571fe611246d82601dd6e6442e50b0cf80b74632be",
-      "byte_size": 11600
+      "sha256": "26e658ee7b50a9a691fdceace41e860735910bffd210c0737e4dd85fa9524c06",
+      "byte_size": 12367
     },
     {
       "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-      "sha256": "0caf13dbb3b740b17f82f2d1ca4074331693364de6de7349944996fe71a7efa3",
-      "byte_size": 70673
+      "sha256": "37fb4f759c032978e9dea133bc2cd8c1829c93f9815458b3d49385a9ad280c0a",
+      "byte_size": 71774
     },
     {
       "path": "Source/LingXuJie/LXJSelectWidget.cpp",
@@ -625,10 +625,10 @@
     "tests": {
       "log": "Saved/Logs/tests.log",
       "extract": "Saved/OriginalClient/p3-01/tests-extract.txt",
-      "extract_sha256": "d3a456bd0f19029dbb4f622fb386c8d8960d93b599e0e7409c24fa48cf990747",
+      "extract_sha256": "a64b795ca19395555240513dd1479f18439b75e82786d61e5e76853a9304b0d6",
       "extract_byte_size": 393,
       "expected": 5,
-      "total_completed": 176,
+      "total_completed": 185,
       "total_failed": 0,
       "offline_frontend_completed": 5,
       "offline_frontend_failed": 0,

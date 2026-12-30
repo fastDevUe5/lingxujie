@@ -2518,5 +2518,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L181",
+    "date": "2026-12-30",
+    "area": "workflow",
+    "title": "修改被 P3 账本锚定的 C++ 源码后按官方命令刷新 P3 账本与 P3-02 证据",
+    "evidence": "修改 LXJFlowSubsystem.cpp/LXJLoginWidget.cpp 后 p3_frontend --check 与 p3_catalog --check 报 ledger sources differ from disk (exit 1)；p3_catalog.py:1133 --assemble 会 unlink build/readback 证据并把账本降级 assembled",
+    "rule": "改账本源文件后先 p3_frontend.py --assemble；p3_catalog.py 走 --build -> --readback -> --check，不要单跑 --assemble",
+    "check": "py Tools/audit_original_replica.py --phase P3 --gate static --strict -> ORIGINAL_REPLICA_P3_STATIC: PASS offline_frontend=1 ui_from_original=1 catalog_refs=110 b_needs_owner=10 unapproved_b_claims=0",
+    "repro": "py Tools/original_import/p3_catalog.py --check -> ORIGINAL_REPLICA_P3_CATALOG: PASS tables=110 catalog_refs=110 shown_fields=7 column_semantics=0 datatable_imports=0 b_needs_owner=10 unapproved_b_claims=0",
+    "second_check": "py Tools/audit_original_replica.py --phase P4 --gate static --strict -> subgates.p3 rc=0 line_found=true",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

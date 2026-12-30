@@ -615,8 +615,8 @@
         },
         {
           "path": "Source/LingXuJie/LXJFlowSubsystem.cpp",
-          "sha256": "cea7d5f09d023dfb99b494571fe611246d82601dd6e6442e50b0cf80b74632be",
-          "byte_size": 11600
+          "sha256": "26e658ee7b50a9a691fdceace41e860735910bffd210c0737e4dd85fa9524c06",
+          "byte_size": 12367
         },
         {
           "path": "Source/LingXuJie/LXJFlowSubsystem.h",
@@ -635,8 +635,8 @@
         },
         {
           "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-          "sha256": "0caf13dbb3b740b17f82f2d1ca4074331693364de6de7349944996fe71a7efa3",
-          "byte_size": 70673
+          "sha256": "37fb4f759c032978e9dea133bc2cd8c1829c93f9815458b3d49385a9ad280c0a",
+          "byte_size": 71774
         },
         {
           "path": "Source/LingXuJie/LXJOfflineFrontend.cpp",
@@ -1215,7 +1215,7 @@
       "p3_frontend_manifests": [
         {
           "path": "Assets/OriginalClient/manifests/p3-frontend-ledger.json",
-          "sha256": "905f58370511a9bea1057803372590928c1d731da7f3bb8ac7755b6ddea6e9e1",
+          "sha256": "bd4613a7a31339aef8d1bba8fa3c152165121f934509a4cf754115f5d2f04a9b",
           "byte_size": 23734
         },
         {
@@ -1271,7 +1271,7 @@
   "build": {
     "evidence": {
       "path": "Saved/OriginalClient/p3-02/build/build-evidence.json",
-      "sha256": "51eeea5681292f725efa52e23fe5f3a29405965a49a85c2525f0208a59260b4c",
+      "sha256": "91ef4acea7011ac6618c8ede1026282afe1401dd6f44fe1a10b32a7c680ecfdc",
       "byte_size": 2100
     },
     "marker": "P3_CATALOG_BUILD_RUN",
@@ -1295,7 +1295,7 @@
   "readback": {
     "evidence": {
       "path": "Saved/OriginalClient/p3-02/readback/readback-evidence.json",
-      "sha256": "917f4b10b5323bdf35b0512dbc9ac4ecd85770bf834638156c3f895c8e337b78",
+      "sha256": "0371f1cc445602b4267f9106321043ee7e58d4adf41e0f529d42bc908a743c92",
       "byte_size": 132066
     },
     "marker": "P3_CATALOG_READBACK_RUN",

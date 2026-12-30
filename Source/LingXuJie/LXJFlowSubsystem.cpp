@@ -4,19 +4,13 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
+#include "LXJOfflineSave.h"
 #include "LXJSaveGame.h"
 
 // LogTemp matches the rest of the project's [LingXuJie] lines, which log_scan reads. A macro rather than a
 // helper: FString::Printf takes varargs, not a va_list, so a forwarding function would not compile.
 #define FLOW_LOG(Format, ...) \
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] FLOW: " Format), ##__VA_ARGS__)
-
-namespace
-{
-	// LXJ-566: local replica roster save (Saved/SaveGames/LXJCharacters.sav). Not a client protocol.
-	const TCHAR* const LXJFlowRosterSlot = TEXT("LXJCharacters");
-	constexpr int32 LXJFlowRosterUserIndex = 0;
-}
 
 ULXJFlowSubsystem* ULXJFlowSubsystem::Get(const UObject* WorldContextObject)
 {
@@ -50,42 +44,45 @@ void ULXJFlowSubsystem::Deinitialize()
 
 void ULXJFlowSubsystem::LoadRoster()
 {
-	if (!UGameplayStatics::DoesSaveGameExist(LXJFlowRosterSlot, LXJFlowRosterUserIndex))
+	// LXJ-721 (P4-01): versioned local roster save with v0 -> v1 migration and backup-slot fallback.
+	const LXJOfflineSave::EStatus Status = LXJOfflineSave::LoadRoster(Characters, SelectedCharacterIndex);
+	const TCHAR* StatusText = LXJOfflineSave::StatusName(Status);
+	FLOW_LOG(TEXT("OFFLINE_SAVE: roster load status=%s slot=%s count=%d selected=%d"),
+		StatusText, *LXJOfflineSave::RosterSlotName(), Characters.Num(), SelectedCharacterIndex);
+	switch (Status)
 	{
-		FLOW_LOG(TEXT("roster empty (no save slot %s)"), LXJFlowRosterSlot);
-		return;
-	}
-	ULXJSaveGame* Save = Cast<ULXJSaveGame>(
-		UGameplayStatics::LoadGameFromSlot(LXJFlowRosterSlot, LXJFlowRosterUserIndex));
-	if (!Save)
-	{
-		FLOW_LOG(TEXT("roster load failed: save slot %s could not be read"), LXJFlowRosterSlot);
-		return;
-	}
-	Characters = Save->Characters;
-	int32 NormalizedLevels = 0;
-	for (FLXJCharacterDef& Definition : Characters)
-	{
-		const int32 SafeLevel = Definition.ClampedLevel();
-		if (SafeLevel != Definition.Level)
-		{
-			Definition.Level = SafeLevel;
-			++NormalizedLevels;
-		}
-	}
-	if (NormalizedLevels > 0)
-	{
-		FLOW_LOG(TEXT("roster levels normalized to 1..%d: count=%d"),
-			FLXJCharacterDef::MaxLevel, NormalizedLevels);
+	case LXJOfflineSave::EStatus::NotFound:
+		FLOW_LOG(TEXT("roster empty (no save slot %s)"), *LXJOfflineSave::RosterSlotName());
+		break;
+	case LXJOfflineSave::EStatus::Migrated:
+		FLOW_LOG(TEXT("OFFLINE_SAVE: roster migrated to version %d and rewritten (backup slot %s)"),
+			ULXJSaveGame::CurrentVersion, *LXJOfflineSave::RosterBackupSlotName());
+		break;
+	case LXJOfflineSave::EStatus::RecoveredFromBackup:
+		FLOW_LOG(TEXT("OFFLINE_SAVE: roster recovered from backup slot %s after main slot %s was unreadable"),
+			*LXJOfflineSave::RosterBackupSlotName(), *LXJOfflineSave::RosterSlotName());
+		break;
+	case LXJOfflineSave::EStatus::FutureVersion:
+		FLOW_LOG(TEXT("OFFLINE_SAVE: roster refused: stored version is newer than this build (current=%d)"),
+			ULXJSaveGame::CurrentVersion);
+		break;
+	case LXJOfflineSave::EStatus::Corrupt:
+		FLOW_LOG(TEXT("OFFLINE_SAVE: roster load failed: main slot %s unreadable and no usable backup"),
+			*LXJOfflineSave::RosterSlotName());
+		break;
+	case LXJOfflineSave::EStatus::SaveFailed:
+		FLOW_LOG(TEXT("OFFLINE_SAVE: roster migration could not be rewritten to slot %s"),
+			*LXJOfflineSave::RosterSlotName());
+		break;
+	case LXJOfflineSave::EStatus::Ok:
+	default:
+		break;
 	}
 	if (Characters.Num() > MaxCharacterSlots)
 	{
 		FLOW_LOG(TEXT("roster loaded %d entries; clamped to %d"), Characters.Num(), MaxCharacterSlots);
 		Characters.SetNum(MaxCharacterSlots);
 	}
-	SelectedCharacterIndex = Characters.IsValidIndex(Save->SelectedIndex)
-		? Save->SelectedIndex
-		: (Characters.Num() > 0 ? 0 : INDEX_NONE);
 	if (Characters.Num() > 0)
 	{
 		++RosterRevision;
@@ -95,25 +92,23 @@ void ULXJFlowSubsystem::LoadRoster()
 
 bool ULXJFlowSubsystem::SaveRoster()
 {
-	ULXJSaveGame* Save = Cast<ULXJSaveGame>(
-		UGameplayStatics::CreateSaveGameObject(ULXJSaveGame::StaticClass()));
-	if (!Save)
-	{
-		FLOW_LOG(TEXT("roster save FAILED: could not create the save object"));
-		return false;
-	}
-	Save->Characters = Characters;
-	Save->SelectedIndex = SelectedCharacterIndex;
-	const bool bSaved = UGameplayStatics::SaveGameToSlot(Save, LXJFlowRosterSlot, LXJFlowRosterUserIndex);
+	const LXJOfflineSave::EStatus Status = LXJOfflineSave::SaveRoster(Characters, SelectedCharacterIndex);
+	const bool bSaved = Status == LXJOfflineSave::EStatus::Ok;
 	if (bSaved)
 	{
+		FLOW_LOG(TEXT("OFFLINE_SAVE: roster save status=ok version=%d count=%d selected=%d slot=%s backup_slot=%s"),
+			ULXJSaveGame::CurrentVersion, Characters.Num(), SelectedCharacterIndex,
+			*LXJOfflineSave::RosterSlotName(), *LXJOfflineSave::RosterBackupSlotName());
 		FLOW_LOG(TEXT("roster save ok: count=%d selected=%d slot=%s"),
-			Characters.Num(), SelectedCharacterIndex, LXJFlowRosterSlot);
+			Characters.Num(), SelectedCharacterIndex, *LXJOfflineSave::RosterSlotName());
 	}
 	else
 	{
+		FLOW_LOG(TEXT("OFFLINE_SAVE: roster save status=%s count=%d selected=%d slot=%s"),
+			LXJOfflineSave::StatusName(Status), Characters.Num(), SelectedCharacterIndex,
+			*LXJOfflineSave::RosterSlotName());
 		FLOW_LOG(TEXT("roster save FAILED: count=%d selected=%d slot=%s"),
-			Characters.Num(), SelectedCharacterIndex, LXJFlowRosterSlot);
+			Characters.Num(), SelectedCharacterIndex, *LXJOfflineSave::RosterSlotName());
 	}
 	return bSaved;
 }

@@ -188,6 +188,64 @@ P3_CATALOG_COUNTS = (
     ("groups", 4),
 )
 
+# ---------------------------------------------------------------------------
+# LXJ-721 (P4-01) static stage gate (plan §8.4)
+# ---------------------------------------------------------------------------
+
+P4_EVIDENCE_REL = "Saved/OriginalClient/p4-01/audit-output.json"
+P4_LEDGER_RELS = {
+    "save": "Assets/OriginalClient/manifests/p4-save-ledger.json",
+    "b_needs_owner": "Docs/recon/b-needs-owner.json",
+}
+P4_PASS_PREFIX = "ORIGINAL_REPLICA_P4_STATIC: PASS "
+P4_SAVE_PREFIX = "ORIGINAL_REPLICA_P4_SAVE: PASS "
+P4_P3_PREFIX = "ORIGINAL_REPLICA_P3_STATIC: PASS "
+P4_EXPECTED = {
+    "save": {
+        "args": ["Tools/original_import/p4_save.py", "--check"],
+        "prefix": P4_SAVE_PREFIX,
+    },
+    "p3": {
+        "args": ["Tools/audit_original_replica.py", "--phase", "P3", "--gate", "static", "--strict"],
+        "line": P3_PASS_LINE,
+        "prefix": P4_P3_PREFIX,
+    },
+}
+P4_MIN_UI_FLOW_REFS = 8
+P4_MIN_TESTS_TOTAL = 185
+P4_MIN_OFFLINE_SAVE_TESTS = 4
+P4_SAVE_SOURCE_RELS = (
+    "Source/LingXuJie/LXJSaveGame.h",
+    "Source/LingXuJie/LXJOfflineSave.h",
+    "Source/LingXuJie/LXJOfflineSave.cpp",
+    "Source/LingXuJie/LXJFlowSubsystem.cpp",
+    "Source/LingXuJie/LXJLoginWidget.cpp",
+    "Source/LingXuJie/Private/Tests/LXJOfflineSaveTests.cpp",
+)
+
+
+def p4_static_line(ui_refs) -> str:
+    return (
+        "ORIGINAL_REPLICA_P4_STATIC: PASS offline_save=1 roster=1 settings=1 ui_flow_refs=%d "
+        "version_migration=1 b_needs_owner=10 unapproved_original_persistence_claims=0"
+        % ui_refs
+    )
+
+
+def p4_save_line(save: dict) -> str:
+    sv = as_dict(save)
+    return (
+        "ORIGINAL_REPLICA_P4_SAVE: PASS offline_save=1 roster=1 settings=1 ui_flow_refs=%s "
+        "version_migration=1 corrupt_fallback=1 b_needs_owner=10 "
+        "unapproved_original_persistence_claims=0 offline_save_tests=%s tests_total=%s "
+        "tests_failed=0 network_refs=0"
+        % (
+            sv.get("ui_flow_refs"),
+            sv.get("offline_save_tests"),
+            sv.get("tests_total"),
+        )
+    )
+
 
 def as_dict(value):
     return value if isinstance(value, dict) else {}
@@ -1835,6 +1893,516 @@ def run_self_test_p3(ledgers: dict, gates: dict, disk: dict, load_errors: list) 
 
 
 # ---------------------------------------------------------------------------
+# LXJ-721 (P4-01) static stage gate implementation (plan §8.4)
+# ---------------------------------------------------------------------------
+
+
+def audit_p4(ledgers: dict, gates: dict, disk: dict, strict: bool = True) -> tuple:
+    errors = []
+    sv = as_dict(ledgers.get("save"))
+    bno = as_dict(ledgers.get("b_needs_owner"))
+    facts = {
+        "offline_save": 0,
+        "roster": 0,
+        "settings": 0,
+        "ui_flow_refs": 0,
+        "version_migration": 0,
+        "b_needs_owner": 0,
+        "unapproved_original_persistence_claims": 0,
+    }
+
+    # --- 1. executed sub-gates ---
+    save_gate = as_dict(gates.get("save"))
+    expected_save = p4_save_line(sv)
+    if save_gate.get("rc") != 0:
+        errors.append("gate[save]: exit code %r (expected 0)" % save_gate.get("rc"))
+    save_lines = [ln.strip() for ln in str(save_gate.get("stdout") or "").splitlines() if ln.strip()]
+    if strict:
+        if expected_save not in save_lines:
+            errors.append("gate[save]: expected PASS line missing: %s" % expected_save)
+    else:
+        if not any(ln.startswith(P4_SAVE_PREFIX) for ln in save_lines):
+            errors.append("gate[save]: PASS line missing (prefix %r)" % P4_SAVE_PREFIX)
+    p3_gate = as_dict(gates.get("p3"))
+    if p3_gate.get("rc") != 0:
+        errors.append("gate[p3]: exit code %r (expected 0)" % p3_gate.get("rc"))
+    p3_lines = [ln.strip() for ln in str(p3_gate.get("stdout") or "").splitlines() if ln.strip()]
+    if strict:
+        if P3_PASS_LINE not in p3_lines:
+            errors.append("gate[p3]: expected PASS line missing: %s" % P3_PASS_LINE)
+    else:
+        if not any(ln.startswith(P4_P3_PREFIX) for ln in p3_lines):
+            errors.append("gate[p3]: PASS line missing (prefix %r)" % P4_P3_PREFIX)
+    # NOTE: the p4_save.py --check sub-gate itself verifies every ledger field / source hash
+    # / live tests.log / B ledger against disk. This function re-verifies independently
+    # from the ledger + live B ledger so a lying --check stdout cannot promote the phase.
+
+    # --- 2. save ledger invariants ---
+    eq(errors, "save.schema_version", sv.get("schema_version"), 1)
+    eq(errors, "save.phase", sv.get("phase"), "P4")
+    eq(errors, "save.card", sv.get("card"), "LXJ-721")
+    eq(errors, "save.scope", sv.get("scope"), "p4_offline_save_flow")
+    eq(errors, "save.verdict", sv.get("verdict"), "pass")
+    eq(errors, "save.evidence_grade", sv.get("evidence_grade"), "offline_adaptation")
+    eq(errors, "save.original_client_executed", sv.get("original_client_executed"), False)
+    eq(errors, "save.original_persistence_claimed", sv.get("original_persistence_claimed"), False)
+    eq(errors, "save.network_enabled", sv.get("network_enabled"), False)
+    note = sv.get("adaptation_note")
+    if not isinstance(note, str) or "离线适配" not in note:
+        errors.append("save.adaptation_note: must contain 离线适配")
+    for key in ("offline_save", "roster", "settings", "version_migration", "corrupt_fallback"):
+        val = sv.get(key)
+        if is_int(val) and val == 1:
+            facts[key] = 1
+        elif strict:
+            errors.append("strict: save.%s must be 1, got %r" % (key, val))
+    ui = sv.get("ui_flow_refs")
+    refs = sv.get("ui_flow_refs_list")
+    if not is_int(ui):
+        errors.append("save.ui_flow_refs: must be an integer, got %r" % (ui,))
+        ui = 0
+    if not isinstance(refs, list):
+        errors.append("save.ui_flow_refs_list: missing or not a list")
+        refs = []
+    if ui != len(refs):
+        errors.append(
+            "save.ui_flow_refs: %d != ui_flow_refs_list length %d" % (ui, len(refs))
+        )
+    facts["ui_flow_refs"] = ui
+    if strict and ui < P4_MIN_UI_FLOW_REFS:
+        errors.append(
+            "strict: ui_flow_refs must be >= %d, got %d" % (P4_MIN_UI_FLOW_REFS, ui)
+        )
+    for i, item in enumerate(refs):
+        d = as_dict(item)
+        rid = d.get("id")
+        if not isinstance(rid, str) or not rid:
+            errors.append("save.ui_flow_refs_list[%d]: missing id" % i)
+            continue
+        if d.get("flow") not in ("roster", "settings"):
+            errors.append("save.ui_flow_refs_list[%s]: flow must be roster|settings" % rid)
+        if d.get("evidence_grade") != "offline_adaptation":
+            errors.append(
+                "save.ui_flow_refs_list[%s]: evidence_grade must be offline_adaptation" % rid
+            )
+        if d.get("original_persistence_claimed") is not False:
+            errors.append(
+                "save.ui_flow_refs_list[%s]: original_persistence_claimed must be false" % rid
+            )
+            facts["unapproved_original_persistence_claims"] += 1
+        for field in ("file", "must", "note"):
+            val = d.get(field)
+            if not isinstance(val, str) or not val.strip():
+                errors.append("save.ui_flow_refs_list[%s]: %s missing" % (rid, field))
+        if not is_int(d.get("min_refs")) or d.get("min_refs") < 1:
+            errors.append("save.ui_flow_refs_list[%s]: min_refs must be positive int" % rid)
+    eq(errors, "save.tests_failed", sv.get("tests_failed"), 0)
+    eq(errors, "save.network_refs", sv.get("network_refs"), 0)
+    if strict:
+        tt = sv.get("tests_total")
+        if not is_int(tt) or tt < P4_MIN_TESTS_TOTAL:
+            errors.append(
+                "strict: tests_total must be >= %d, got %r" % (P4_MIN_TESTS_TOTAL, tt)
+            )
+        ot = sv.get("offline_save_tests")
+        if not is_int(ot) or ot < P4_MIN_OFFLINE_SAVE_TESTS:
+            errors.append(
+                "strict: offline_save_tests must be >= %d, got %r"
+                % (P4_MIN_OFFLINE_SAVE_TESTS, ot)
+            )
+    tests = as_dict(sv.get("tests"))
+    eq(errors, "save.tests.total vs tests_total", tests.get("total"), sv.get("tests_total"))
+    eq(errors, "save.tests.failed vs tests_failed", tests.get("failed"), sv.get("tests_failed"))
+    eq(
+        errors,
+        "save.tests.offline_save_tests",
+        tests.get("offline_save_tests"),
+        sv.get("offline_save_tests"),
+    )
+
+    # --- 3. B ledger (shared with P3: B01-B10 all stay needs_owner) ---
+    b_facts = {"unapproved_b_claims": 0}
+    audit_p3_b(errors, bno, b_facts)
+    facts["b_needs_owner"] = b_facts.get("b_needs_owner", 0)
+    facts["unapproved_original_persistence_claims"] += b_facts.get("unapproved_b_claims", 0)
+    eq(errors, "b_needs_owner vs save ledger", facts["b_needs_owner"], sv.get("b_needs_owner"))
+    if strict and facts["b_needs_owner"] != 10:
+        errors.append("strict: b_needs_owner must be 10, got %d" % facts["b_needs_owner"])
+
+    # --- 4. claims (evidence grades + no unapproved original-persistence claim) ---
+    claims = sv.get("claims")
+    if not isinstance(claims, list):
+        errors.append("save.claims: missing or not a list")
+        claims = []
+    has_orig_timing = False
+    for i, item in enumerate(claims):
+        d = as_dict(item)
+        cid = d.get("id")
+        if not isinstance(cid, str) or not cid:
+            errors.append("save.claims[%d]: missing id" % i)
+            continue
+        grade = d.get("evidence_grade")
+        if grade not in ("offline_adaptation", "needs_owner"):
+            errors.append(
+                "save.claims[%s]: evidence_grade must be offline_adaptation|needs_owner, got %r"
+                % (cid, grade)
+            )
+        if cid == "original_save_timing" and grade == "needs_owner":
+            has_orig_timing = True
+        if d.get("original_persistence_claimed") is not False:
+            errors.append(
+                "save.claims[%s]: original_persistence_claimed must be false" % cid
+            )
+            facts["unapproved_original_persistence_claims"] += 1
+    if not has_orig_timing:
+        errors.append(
+            "save.claims: original_save_timing with evidence_grade=needs_owner missing"
+        )
+    eq(
+        errors,
+        "save.unapproved_original_persistence_claims",
+        sv.get("unapproved_original_persistence_claims"),
+        facts["unapproved_original_persistence_claims"],
+    )
+    if facts["unapproved_original_persistence_claims"] != 0:
+        errors.append(
+            "unapproved_original_persistence_claims must be 0, got %d"
+            % facts["unapproved_original_persistence_claims"]
+        )
+    if strict and facts["unapproved_original_persistence_claims"] != 0:
+        errors.append(
+            "strict: unapproved_original_persistence_claims must be 0, got %d"
+            % facts["unapproved_original_persistence_claims"]
+        )
+    return facts, errors
+
+
+def load_ledgers_p4() -> tuple:
+    ledgers = {}
+    errors = []
+    for key, rel in P4_LEDGER_RELS.items():
+        path = ROOT / rel
+        if not path.is_file():
+            ledgers[key] = None
+            errors.append("ledger[%s]: file missing: %s" % (key, rel))
+            continue
+        data, err = load_json(path)
+        if err is not None:
+            ledgers[key] = None
+            errors.append("ledger[%s]: parse error: %s" % (key, err))
+        else:
+            ledgers[key] = data
+    return ledgers, {}, errors
+
+
+def run_gates_p4() -> dict:
+    gates = {}
+    for key in ("save", "p3"):
+        spec = P4_EXPECTED[key]
+        entry = {
+            "command": list(spec["args"]),
+            "rc": None,
+            "stdout": "",
+            "stderr": "",
+        }
+        try:
+            proc = subprocess.run(
+                [sys.executable] + spec["args"],
+                cwd=str(ROOT),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=3600,
+            )
+            entry["rc"] = proc.returncode
+            entry["stdout"] = proc.stdout or ""
+            entry["stderr"] = proc.stderr or ""
+        except subprocess.TimeoutExpired:
+            entry["stderr"] = "timeout after 3600s"
+        except OSError as exc:
+            entry["stderr"] = "%s: %s" % (type(exc).__name__, exc)
+        gates[key] = entry
+    return gates
+
+
+def build_payload_p4(args, facts: dict, errors: list, gates: dict, ledgers: dict, disk: dict) -> dict:
+    sv = as_dict(ledgers.get("save"))
+    subgates = {}
+    for key, gate in gates.items():
+        spec = P4_EXPECTED[key]
+        expected_line = p4_save_line(sv) if key == "save" else spec["line"]
+        lines = [ln.strip() for ln in str(gate.get("stdout") or "").splitlines() if ln.strip()]
+        subgates[key] = {
+            "command": gate.get("command"),
+            "rc": gate.get("rc"),
+            "expected_line": expected_line,
+            "line_found": expected_line in lines,
+            "stdout_tail": lines[-4:],
+            "stderr_tail": [
+                ln for ln in str(gate.get("stderr") or "").splitlines() if ln.strip()
+            ][-4:],
+        }
+    return {
+        "schema_version": 1,
+        "tool": "Tools/audit_original_replica.py",
+        "card": "LXJ-721",
+        "phase": "P4",
+        "gate": "static",
+        "strict": bool(args.strict),
+        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "verdict": "pass" if not errors else "fail",
+        "line": p4_static_line(facts.get("ui_flow_refs", 0)) if not errors else None,
+        "facts": facts,
+        "subgates": subgates,
+        "errors": list(errors),
+        "policy_note": (
+            "PASS covers only the closed static/offline P4 subset of plan section 8.4 "
+            "(LXJ-721 offline save/flow). Evidence grade is offline_adaptation only: local "
+            "USaveGame slots under the project's own Saved/SaveGames, not the original "
+            "client's protocol, save timing or world persistence. B01-B10 remain needs_owner "
+            "(B10 = original save timing/account/world persistence is not claimed)."
+        ),
+        "inputs": {
+            "ledgers": {key: file_sha(rel) for key, rel in P4_LEDGER_RELS.items()},
+            "tools": {
+                key: file_sha(spec["args"][0]) for key, spec in P4_EXPECTED.items()
+            },
+            "save_sources": {rel: file_sha(rel) for rel in P4_SAVE_SOURCE_RELS},
+        },
+    }
+
+
+def run_p4(args) -> int:
+    ledgers, disk, load_errors = load_ledgers_p4()
+    gates = run_gates_p4()
+    if args.self_test:
+        return run_self_test_p4(ledgers, gates, disk, load_errors)
+
+    facts, errors = audit_p4(ledgers, gates, disk, strict=args.strict)
+    errors = list(load_errors) + errors
+    payload = build_payload_p4(args, facts, errors, gates, ledgers, disk)
+    try:
+        write_evidence(payload, P4_EVIDENCE_REL)
+    except Exception as exc:  # noqa: BLE001 - evidence write failure is a gate failure
+        errors = list(errors) + [
+            "evidence: could not write %s: %s" % (P4_EVIDENCE_REL, exc)
+        ]
+
+    if errors:
+        print("ORIGINAL_REPLICA_P4_STATIC: FAIL (%d issues)" % len(errors))
+        for item in errors[:60]:
+            print("  - " + item)
+        return 1
+    print(p4_static_line(facts["ui_flow_refs"]))
+    return 0
+
+
+def run_self_test_p4(ledgers: dict, gates: dict, disk: dict, load_errors: list) -> int:
+    if load_errors:
+        print(
+            "ORIGINAL_REPLICA_P4_STATIC: SELF-TEST FAIL base ledgers could not be loaded: %s"
+            % "; ".join(load_errors[:3])
+        )
+        return 1
+    _, base_errors = audit_p4(
+        copy.deepcopy(ledgers), copy.deepcopy(gates), copy.deepcopy(disk), strict=True
+    )
+    if base_errors:
+        print(
+            "ORIGINAL_REPLICA_P4_STATIC: SELF-TEST FAIL base state is not clean (%d issues): %s"
+            % (len(base_errors), "; ".join(base_errors[:4]))
+        )
+        return 1
+
+    mutations = []
+
+    def mutate(name, fn):
+        mutations.append((name, fn))
+
+    # --- executed sub-gate results ---
+    mutate("save gate rc=1", lambda d, g, k: g["save"].__setitem__("rc", 1))
+    mutate(
+        "save gate PASS line removed",
+        lambda d, g, k: g["save"].__setitem__("stdout", "ORIGINAL_REPLICA_P4_SAVE: FAIL (1 issues)\n"),
+    )
+    mutate(
+        "save gate expected tests_total tampered",
+        lambda d, g, k: g["save"].__setitem__(
+            "stdout", _replace_gate_line(g["save"].get("stdout", ""), p4_save_line(d["save"])).replace("tests_total=185", "tests_total=999")
+        ),
+    )
+    mutate("p3 gate rc=1", lambda d, g, k: g["p3"].__setitem__("rc", 1))
+    mutate(
+        "p3 gate PASS line removed",
+        lambda d, g, k: g["p3"].__setitem__("stdout", "ORIGINAL_REPLICA_P3_STATIC: FAIL (1 issues)\n"),
+    )
+
+    # --- save ledger header / policy ---
+    mutate("save.verdict=fail", lambda d, g, k: d["save"].__setitem__("verdict", "fail"))
+    mutate("save.scope wrong", lambda d, g, k: d["save"].__setitem__("scope", "something_else"))
+    mutate("save.phase wrong", lambda d, g, k: d["save"].__setitem__("phase", "P3"))
+    mutate(
+        "save.evidence_grade promoted",
+        lambda d, g, k: d["save"].__setitem__("evidence_grade", "original_runtime"),
+    )
+    mutate(
+        "save.original_client_executed true",
+        lambda d, g, k: d["save"].__setitem__("original_client_executed", True),
+    )
+    mutate(
+        "save.original_persistence_claimed true",
+        lambda d, g, k: d["save"].__setitem__("original_persistence_claimed", True),
+    )
+    mutate(
+        "save.network_enabled true",
+        lambda d, g, k: d["save"].__setitem__("network_enabled", True),
+    )
+    mutate(
+        "save.adaptation_note without 离线适配",
+        lambda d, g, k: d["save"].__setitem__("adaptation_note", "local save only"),
+    )
+
+    # --- save ledger flags ---
+    mutate("save.offline_save=0", lambda d, g, k: d["save"].__setitem__("offline_save", 0))
+    mutate("save.roster=0", lambda d, g, k: d["save"].__setitem__("roster", 0))
+    mutate("save.settings=0", lambda d, g, k: d["save"].__setitem__("settings", 0))
+    mutate(
+        "save.version_migration=0",
+        lambda d, g, k: d["save"].__setitem__("version_migration", 0),
+    )
+    mutate(
+        "save.corrupt_fallback='1' string",
+        lambda d, g, k: d["save"].__setitem__("corrupt_fallback", "1"),
+    )
+
+    # --- ui flow refs ---
+    mutate("save.ui_flow_refs=7", lambda d, g, k: d["save"].__setitem__("ui_flow_refs", 7))
+    mutate(
+        "ui_flow_refs_list entry evidence_grade promoted",
+        lambda d, g, k: d["save"]["ui_flow_refs_list"][0].__setitem__(
+            "evidence_grade", "original_runtime"
+        ),
+    )
+    mutate(
+        "ui_flow_refs_list entry original_persistence_claimed true",
+        lambda d, g, k: d["save"]["ui_flow_refs_list"][0].__setitem__(
+            "original_persistence_claimed", True
+        ),
+    )
+    mutate(
+        "ui_flow_refs_list entry flow=login",
+        lambda d, g, k: d["save"]["ui_flow_refs_list"][0].__setitem__("flow", "login"),
+    )
+    mutate(
+        "ui_flow_refs_list entry must removed",
+        lambda d, g, k: d["save"]["ui_flow_refs_list"][0].__setitem__("must", ""),
+    )
+    mutate(
+        "ui_flow_refs_list entry note removed",
+        lambda d, g, k: d["save"]["ui_flow_refs_list"][0].__setitem__("note", ""),
+    )
+    mutate(
+        "ui_flow_refs_list entry min_refs=0",
+        lambda d, g, k: d["save"]["ui_flow_refs_list"][0].__setitem__("min_refs", 0),
+    )
+    mutate(
+        "ui_flow_refs count mismatch",
+        lambda d, g, k: d["save"].__setitem__("ui_flow_refs", 11),
+    )
+
+    # --- tests / network ---
+    mutate("save.tests_failed=1", lambda d, g, k: d["save"].__setitem__("tests_failed", 1))
+    mutate("save.tests_total=100", lambda d, g, k: d["save"].__setitem__("tests_total", 100))
+    mutate(
+        "save.offline_save_tests=2",
+        lambda d, g, k: d["save"].__setitem__("offline_save_tests", 2),
+    )
+    mutate(
+        "save.tests.total mismatch",
+        lambda d, g, k: d["save"]["tests"].__setitem__("total", 999),
+    )
+    mutate(
+        "save.tests.offline_save_tests mismatch",
+        lambda d, g, k: d["save"]["tests"].__setitem__("offline_save_tests", 9),
+    )
+    mutate("save.network_refs=1", lambda d, g, k: d["save"].__setitem__("network_refs", 1))
+
+    # --- B ledger ---
+    mutate(
+        "b ledger B10 owner_decision approved",
+        lambda d, g, k: d["b_needs_owner"]["entries"][9].__setitem__(
+            "owner_decision", "approved"
+        ),
+    )
+    mutate(
+        "b ledger B05 runtime_admitted true",
+        lambda d, g, k: d["b_needs_owner"]["entries"][4].__setitem__("runtime_admitted", True),
+    )
+    mutate(
+        "b ledger entry dropped",
+        lambda d, g, k: d["b_needs_owner"]["entries"].pop(),
+    )
+    mutate(
+        "save.b_needs_owner=9",
+        lambda d, g, k: d["save"].__setitem__("b_needs_owner", 9),
+    )
+
+    # --- claims ---
+    def _drop_orig_timing(d, g, k):
+        d["save"]["claims"] = [
+            c for c in d["save"]["claims"] if c.get("id") != "original_save_timing"
+        ]
+
+    def _promote_orig_timing(d, g, k):
+        for c in d["save"]["claims"]:
+            if c.get("id") == "original_save_timing":
+                c["evidence_grade"] = "offline_adaptation"
+
+    def _claim_persistence(d, g, k):
+        d["save"]["claims"][0]["original_persistence_claimed"] = True
+
+    mutate("claims original_save_timing removed", _drop_orig_timing)
+    mutate("claims original_save_timing upgraded", _promote_orig_timing)
+    mutate("claims original_persistence_claimed true", _claim_persistence)
+    mutate(
+        "save.unapproved_original_persistence_claims=1",
+        lambda d, g, k: d["save"].__setitem__("unapproved_original_persistence_claims", 1),
+    )
+
+    rejected = 0
+    accepted = []
+    for name, fn in mutations:
+        d = copy.deepcopy(ledgers)
+        g = copy.deepcopy(gates)
+        k = copy.deepcopy(disk)
+        try:
+            fn(d, g, k)
+        except Exception as exc:  # mutation itself could not apply
+            accepted.append("%s (mutation error: %s)" % (name, exc))
+            continue
+        _, errs = audit_p4(d, g, k, strict=True)
+        if errs:
+            rejected += 1
+        else:
+            accepted.append(name)
+
+    if accepted:
+        print(
+            "ORIGINAL_REPLICA_P4_STATIC: SELF-TEST FAIL %d false promotion(s) accepted: %s"
+            % (len(accepted), "; ".join(accepted))
+        )
+        return 1
+    if rejected < 12:
+        print(
+            "ORIGINAL_REPLICA_P4_STATIC: SELF-TEST FAIL only %d negative cases (need >= 12)" % rejected
+        )
+        return 1
+    print("ORIGINAL_REPLICA_P4_STATIC: SELF-TEST %d false promotions rejected" % rejected)
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # main
 # ---------------------------------------------------------------------------
 
@@ -1842,11 +2410,13 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("--phase", choices=["P2", "P3"], required=True, help="stage phase to audit")
+    parser.add_argument(
+        "--phase", choices=["P2", "P3", "P4"], required=True, help="stage phase to audit"
+    )
     parser.add_argument(
         "--gate",
         choices=["static"],
-        help="P3 gate kind (required with --phase P3; plan section 7.4)",
+        help="P3/P4 gate kind (required with --phase P3/P4; plan sections 7.4 and 8.4)",
     )
     parser.add_argument(
         "--strict",
@@ -1869,8 +2439,17 @@ def main(argv=None) -> int:
             )
             return 2
         return run_p3(args)
+    if args.phase == "P4":
+        if args.gate != "static":
+            print(
+                "usage: --phase P4 requires --gate static "
+                "(py Tools/audit_original_replica.py --phase P4 --gate static --strict)",
+                file=sys.stderr,
+            )
+            return 2
+        return run_p4(args)
     if args.gate is not None:
-        print("usage: --gate is only valid with --phase P3", file=sys.stderr)
+        print("usage: --gate is only valid with --phase P3/P4", file=sys.stderr)
         return 2
 
     ledgers, load_errors = load_ledgers()

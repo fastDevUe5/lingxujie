@@ -18,6 +18,7 @@
 #include "LXJDialogDrag.h"
 #include "LXJFlowSubsystem.h"
 #include "LXJFrontEndModes.h"
+#include "LXJOfflineSave.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Styling/SlateTypes.h"
@@ -256,12 +257,10 @@ namespace
 		return Layer && Layer->GetVisibility() != ESlateVisibility::Collapsed;
 	}
 
-	// LXJ-561: the 保存账号 checkbox remembers only the ACCOUNT NAME in a small local text file
-	// under Saved/ (ignored by git).  It never stores the password or the second-password code.
-	FString LoginSavedAccountFilePath()
-	{
-		return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("LXJLoginAccount.txt"));
-	}
+	// LXJ-721 (P4-01): the 保存账号 checkbox remembers only the ACCOUNT NAME, now in the versioned
+	// ULXJSettingsSaveGame slot (LXJOfflineSave). The pre-version LXJ-561 text file
+	// Saved/LXJLoginAccount.txt is migrated once by LXJOfflineSave::LoadSettings. It never stores
+	// the password or the second-password code.
 
 	// LXJ-557: the second-password dialog, measured from owner screenshot 04
 	// (Assets/UI/login_ui/second_password_layout.json).  195x210, centre anchor offset (1,-26).
@@ -403,7 +402,12 @@ void ULXJLoginWidget::NativeConstruct()
 	if (IdBox && SaveAccountCheck)
 	{
 		FString SavedAccount;
-		if (FFileHelper::LoadFileToString(SavedAccount, *LoginSavedAccountFilePath()) && !SavedAccount.IsEmpty())
+		bool bRemember = false;
+		const LXJOfflineSave::EStatus Status = LXJOfflineSave::LoadSettings(SavedAccount, bRemember);
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] OFFLINE_SAVE: settings load status=%s slot=%s remember=%d len=%d"),
+			LXJOfflineSave::StatusName(Status), *LXJOfflineSave::SettingsSlotName(),
+			bRemember ? 1 : 0, SavedAccount.Len());
+		if (bRemember && !SavedAccount.IsEmpty())
 		{
 			IdBox->SetText(FText::FromString(SavedAccount));
 			SaveAccountCheck->SetIsChecked(true);
@@ -806,16 +810,24 @@ void ULXJLoginWidget::OnLoginClicked()
 		return;
 	}
 	// LXJ-561: on login remember the account NAME if 保存账号 is checked.  (No password is stored.)
+	const FString Account = IdBox ? IdBox->GetText().ToString() : FString();
 	if (SaveAccountCheck && SaveAccountCheck->IsChecked())
 	{
-		const FString Account = IdBox ? IdBox->GetText().ToString() : FString();
 		if (!Account.IsEmpty())
 		{
-			const bool bSaved = FFileHelper::SaveStringToFile(Account, *LoginSavedAccountFilePath(),
-				FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+			const LXJOfflineSave::EStatus Status = LXJOfflineSave::SaveSettings(Account, true);
+			const bool bSaved = Status == LXJOfflineSave::EStatus::Ok;
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] OFFLINE_SAVE: settings save account status=%s slot=%s remember=1 len=%d"),
+				LXJOfflineSave::StatusName(Status), *LXJOfflineSave::SettingsSlotName(), Account.Len());
 			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: saved account on login = %d (len=%d)"),
 				bSaved ? 1 : 0, Account.Len());
 		}
+	}
+	else if (SaveAccountCheck)
+	{
+		const bool bRemoved = LXJOfflineSave::ClearSettings();
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] OFFLINE_SAVE: settings cleared on login (unchecked) removed=%d"),
+			bRemoved ? 1 : 0);
 	}
 	// LXJ-557: the login button now opens the second-password dialog (owner screenshot 04).  The
 	// StartCharMake route moved to the second password's 确认 with a non-empty code; credentials are
@@ -859,15 +871,16 @@ void ULXJLoginWidget::OnRegisterClicked()
 
 void ULXJLoginWidget::OnSaveAccountChanged(bool bIsChecked)
 {
-	// LXJ-561: persist / clear the remembered account NAME under Saved/ (account only, no password).
-	const FString Path = LoginSavedAccountFilePath();
+	// LXJ-721: persist / clear the remembered account NAME in the versioned settings save (account only, no password).
 	if (bIsChecked)
 	{
 		const FString Account = IdBox ? IdBox->GetText().ToString() : FString();
 		if (!Account.IsEmpty())
 		{
-			const bool bSaved = FFileHelper::SaveStringToFile(Account, *Path,
-				FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+			const LXJOfflineSave::EStatus Status = LXJOfflineSave::SaveSettings(Account, true);
+			const bool bSaved = Status == LXJOfflineSave::EStatus::Ok;
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] OFFLINE_SAVE: settings save account status=%s slot=%s remember=1 len=%d"),
+				LXJOfflineSave::StatusName(Status), *LXJOfflineSave::SettingsSlotName(), Account.Len());
 			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: save account checkbox = 1 (persisted=%d, len=%d)"),
 				bSaved ? 1 : 0, Account.Len());
 		}
@@ -878,7 +891,9 @@ void ULXJLoginWidget::OnSaveAccountChanged(bool bIsChecked)
 	}
 	else
 	{
-		const bool bDeleted = IFileManager::Get().Delete(*Path, false, true, true);
+		const bool bDeleted = LXJOfflineSave::ClearSettings();
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] OFFLINE_SAVE: settings cleared (checkbox unchecked) removed=%d"),
+			bDeleted ? 1 : 0);
 		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: save account checkbox = 0 (saved account deleted=%d)"),
 			bDeleted ? 1 : 0);
 	}
@@ -1080,11 +1095,12 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	if (SaveCheck && SaveCheck->IsChecked())
 	{
 		FString SavedAccount;
-		const bool bHasSavedFile = FFileHelper::LoadFileToString(SavedAccount, *LoginSavedAccountFilePath()) &&
-			!SavedAccount.IsEmpty();
+		bool bRemember = false;
+		LXJOfflineSave::LoadSettings(SavedAccount, bRemember);
+		const bool bHasSavedAccount = bRemember && !SavedAccount.IsEmpty();
 		UEditableTextBox* SavedIdBox = Cast<UEditableTextBox>(Find(TEXT("LoginIdBox")));
-		Check(!bHasSavedFile || (SavedIdBox && SavedIdBox->GetText().ToString() == SavedAccount),
-			TEXT("save-account checked: saved account file does not match LoginIdBox"));
+		Check(!bHasSavedAccount || (SavedIdBox && SavedIdBox->GetText().ToString() == SavedAccount),
+			TEXT("save-account checked: saved settings account does not match LoginIdBox"));
 	}
 	Check(TextOf(TEXT("LoginSaveAccountText")) == TEXT("保存账号"), TEXT("save-account label text != 保存账号"));
 	CheckPlacement(TEXT("LoginSaveAccount"), 24.f, 86.f, 16.f, 16.f);
