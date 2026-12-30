@@ -70,6 +70,41 @@ BADGE_CONTENT_TOP = 23          # 47 - 24
 BADGE_RIGHT_MARGIN = 1441 - 1413  # 28
 CHECKBOX_CELL = (751, 0, 769, 36)  # unchecked (0..18) above checked (18..36)
 
+# LXJ-727 / LXJ-728: #FONTIDX -> pixel height.  The research client initializes
+# cWindowManager with FONT0 lfHeight -11 and FONT2 lfHeight -14
+# (Docs/reports/LXJ-727-login-text-attributes.md).  SlateFontInfo.h:15 RenderDPI = 96;
+# FontCacheFreeType.cpp:119-135 ComputeFontPixelSize -> pt = px * 72 / RenderDPI.
+FONT_PX = {0: 11, 2: 14}
+RENDER_DPI = 96
+# Top buttons #BTNTEXT (N3 raw): normal (225,225,225), over (255,255,255), press (255,255,50).
+TOP_BUTTON_THREE_STATE = [[225, 225, 225], [255, 255, 255], [255, 255, 50]]
+# Owner ruling LXJ-724: when N3 and CN2025 disagree, the CN2025 fixed client wins.
+# IDDlg.decoded.txt writes MT_OKBTN / MT_ENDBTN #BTNTEXT 25/224 as
+# (225,225,225)/(255,255,255)/(255,255,255); IDDlg_N3 writes (255,255,150)/(255,255,0) instead.
+BOTTOM_BUTTON_CN2025_THREE_STATE = [[225, 225, 225], [255, 255, 255], [255, 255, 255]]
+N3_BOTTOM_BUTTON_RAW_THREE_STATE = [[225, 225, 225], [255, 255, 150], [255, 255, 0]]
+
+
+def font_fields(index):
+    if index not in FONT_PX:
+        raise SystemExit("unregistered #FONTIDX %d" % index)
+    px = FONT_PX[index]
+    return {"font": index, "font_px": px, "font_pt": px * 72.0 / RENDER_DPI}
+
+
+def button_three_state(script_text, button_id):
+    """#BTNTEXT of the $BTN block with this #ID: normal RGB, over RGB, press RGB."""
+    match = re.search(r"\$BTN\s*\{([^{}]*#ID\s+" + re.escape(button_id) + r"\b[^{}]*)\}", script_text)
+    if not match:
+        raise SystemExit("missing $BTN %s in IDDlg_N3" % button_id)
+    btn_text = re.search(r"#BTNTEXT\s+(\d+)\s+([\d\s]+)", match.group(1))
+    if not btn_text:
+        raise SystemExit("$BTN %s has no #BTNTEXT" % button_id)
+    values = [int(value) for value in btn_text.group(2).split()]
+    if len(values) != 9:
+        raise SystemExit("$BTN %s #BTNTEXT expects 9 values, got %s" % (button_id, values))
+    return [values[0:3], values[3:6], values[6:9]]
+
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
@@ -283,6 +318,16 @@ def build():
         if token not in script_text:
             raise SystemExit("IDDlg_N3 lost expected token: %s" % token)
 
+    # LXJ-728: button text colors come straight from the decoded N3 script.
+    top_site = button_three_state(script_text, "MT_BTN_SITE")
+    top_regist = button_three_state(script_text, "MT_BTN_REGIST")
+    if top_site != TOP_BUTTON_THREE_STATE or top_regist != TOP_BUTTON_THREE_STATE:
+        raise SystemExit("N3 top button #BTNTEXT changed: %s / %s" % (top_site, top_regist))
+    bottom_ok = button_three_state(script_text, "MT_OKBTN")
+    bottom_end = button_three_state(script_text, "MT_ENDBTN")
+    if bottom_ok != N3_BOTTOM_BUTTON_RAW_THREE_STATE or bottom_end != N3_BOTTOM_BUTTON_RAW_THREE_STATE:
+        raise SystemExit("N3 bottom button #BTNTEXT changed: %s / %s" % (bottom_ok, bottom_end))
+
     width, height, rgba = decode_tif_rgba(CN2025_TIF6)
     x0, y0, x1, y1 = CHECKBOX_CELL
     cw, ch = x1 - x0, y1 - y0
@@ -326,29 +371,35 @@ def build():
                    "offset": [0, -30], "plate_rect": [702, 0, 898, 150], "caption_rect": [0, 0, 196, 20],
                    "moveable": 1, "active": 0},
         "texts": {str(tid): EXPECTED_LIVE_TEXTS[tid] for tid in (170, 23, 24, 25, 224, 1198, 1199, 1698)},
-        "title": {"point": [15, 3, 0, 0], "text_id": 170, "font": 2},
-        "labels": [{"point": [20, 32, 30, 18], "text_id": 23},
-                   {"point": [20, 60, 30, 18], "text_id": 24}],
-        "editboxes": [{"id": "MT_IDEDITBOX", "point": [58, 31, 120, 21], "rect": [852, 195, 972, 216]},
+        "title": {"point": [15, 3, 0, 0], "text_id": 170, **font_fields(2)},
+        "labels": [{"point": [20, 32, 30, 18], "text_id": 23, **font_fields(0)},
+                   {"point": [20, 60, 30, 18], "text_id": 24, **font_fields(0)}],
+        "editboxes": [{"id": "MT_IDEDITBOX", "point": [58, 31, 120, 21], "rect": [852, 195, 972, 216],
+                       **font_fields(0)},
                       {"id": "MT_PWDEDITBOX", "point": [58, 59, 120, 21], "rect": [852, 195, 972, 216],
-                       "secret": True}],
+                       "secret": True, **font_fields(0)}],
         "bottom_buttons": [
             {"id": "MT_OKBTN", "point": [37, 114, 56, 19], "text_id": 25, "click_sound": 53,
-             "normal": [791, 152, 847, 171], "over": [791, 171, 847, 190], "press": [791, 191, 847, 209]},
+             "normal": [791, 152, 847, 171], "over": [791, 171, 847, 190], "press": [791, 191, 847, 209],
+             **font_fields(0), "text_color_three_state": BOTTOM_BUTTON_CN2025_THREE_STATE},
             {"id": "MT_ENDBTN", "point": [107, 114, 56, 19], "text_id": 224, "click_sound": 54,
-             "normal": [791, 152, 847, 171], "over": [791, 171, 847, 190], "press": [791, 191, 847, 209]}],
+             "normal": [791, 152, 847, 171], "over": [791, 171, 847, 190], "press": [791, 191, 847, 209],
+             **font_fields(0), "text_color_three_state": BOTTOM_BUTTON_CN2025_THREE_STATE}],
         "top_buttons": [
             {"id": "MT_BTN_SITE", "func": "MT_BtnCNFunc", "point": [25, -30, 70, 21], "text_id": 1198,
              "normal": [700, 692, 770, 713], "over": [700, 692, 770, 713], "press": [700, 734, 770, 755],
-             "text_xy": [0, 4], "text_color": [225, 225, 225]},
+             "text_xy": [0, 4], "text_color": [225, 225, 225], **font_fields(0),
+             "text_color_three_state": top_site},
             {"id": "MT_BTN_REGIST", "func": "MT_BtnCNFunc", "point": [102, -30, 70, 21], "text_id": 1199,
              "normal": [700, 692, 770, 713], "over": [700, 692, 770, 713], "press": [700, 734, 770, 755],
-             "text_xy": [0, 4], "text_color": [225, 225, 225]}],
+             "text_xy": [0, 4], "text_color": [225, 225, 225], **font_fields(0),
+             "text_color_three_state": top_regist}],
         "checkbox": {"id": "MT_CB_IDSAVE", "func": "MT_CheckBoxIDSaveFunc", "point": [24, 86, 16, 16],
                      "check_image": [201, 751, 18, 769, 36], "checkbox_image": [201, 751, 0, 769, 18],
                      "setcheck": 0, "text_id": 1698, "text_point": [43, 84, 0, 0],
                      "page_201_file": page201[0].split("\t")[1], "strip_size": [18, 36],
-                     "strip_checkbox_top": [0, 0, 18, 18], "strip_check_bottom": [0, 18, 18, 36]},
+                     "strip_checkbox_top": [0, 0, 18, 18], "strip_check_bottom": [0, 18, 18, 36],
+                     "text_font": 0, "text_font_px": FONT_PX[0], "text_font_pt": FONT_PX[0] * 72.0 / RENDER_DPI},
         "owner_shot_measurement": {
             "dialog_rect_image_px": [622, 370, 818, 519], "checkbox_image_px": [647, 457, 663, 473],
             "top_button_1_image_px": [647, 340, 716, 360], "top_button_2_image_px": [724, 340, 793, 360],

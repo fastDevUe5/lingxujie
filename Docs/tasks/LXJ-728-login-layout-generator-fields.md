@@ -1,6 +1,6 @@
 # 任务卡：LXJ-728（original_client_alignment）
 
-> 状态：`in_progress`；scope：`original_client_alignment`；基线提交：`a1af74ca`。
+> 状态：`done`；scope：`original_client_alignment`；基线提交：`917afdd7`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。**结果最多 5 行**（提交、验收 PASS 行、偏差与风险）+ 指向 NEXT-SESSION 节号；完整证据写 NEXT-SESSION 或报告文件。
 
 ## 唯一目标
@@ -84,4 +84,7 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 待填
+- 工作提交见 `Docs/workflow/current.json` 的 `last_completed.commit`；改动仅 `Tools/prepare_login_ui.py`、`Tools/prepare_login_ui_n3.py`（+报告/卡/指针），两份布局 JSON 字节不变。
+- 验收：`CHAR_LOGIN_UI_PREPARE: PASS`、`LOGIN_UI_N3_PREPARE: PASS`；重跑两生成器后 `git status --porcelain` 只剩这两个 `M`；`ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS … deviation_registered=3`；`audit_tooling.sh` RESULT clean；`log_scan.sh` RESULT 0；`PREFLIGHT: ready`。
+- 偏差与风险：N3 底部按钮三态取 CN2025 固定值（owner 裁决 LXJ-724），脚本仍断言 N3 原始冲突值存在；`#TEXTXY`/`#SHADOW`/字体族与 C++ 读取校验不在本卡。
+- 证据与盲区详见 `Docs/reports/LXJ-728-login-layout-generator-fields.md`，NEXT-SESSION 第 771 节。

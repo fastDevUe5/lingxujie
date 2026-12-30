@@ -50,9 +50,35 @@ EXPECTED_TEXTS = {
     224: "取消",
 }
 
+# LXJ-727 / LXJ-728: #FONTIDX -> pixel height.  The research client initializes
+# cWindowManager with FONT0 lfHeight -11 and FONT2 lfHeight -14
+# (Docs/reports/LXJ-727-login-text-attributes.md).  Elements without #FONTIDX
+# use index 0 (cWindow.cpp m_wFontIdx = 0).
+FONT_PX = {0: 11, 2: 14}
+# SlateFontInfo.h:15 RenderDPI = 96; FontCacheFreeType.cpp:119-135 ComputeFontPixelSize
+# computes pixel = ((pt * RenderDPI) + 36) / 72, so pt = px * 72 / RenderDPI.
+RENDER_DPI = 96
+
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def font_fields(body):
+    """font / font_px / font_pt for one script block (missing #FONTIDX means index 0)."""
+    match = re.search(r"#FONTIDX\s+(\d+)", body)
+    index = int(match.group(1)) if match else 0
+    if index not in FONT_PX:
+        raise SystemExit("unregistered #FONTIDX %d" % index)
+    px = FONT_PX[index]
+    return {"font": index, "font_px": px, "font_pt": px * 72.0 / RENDER_DPI}
+
+
+def three_state_color(values):
+    """#BTNTEXT carries 9 color components: normal RGB, over RGB, press RGB (cScriptManager.cpp)."""
+    if len(values) != 9:
+        raise SystemExit("#BTNTEXT expects 9 color values, got %s" % values)
+    return [values[0:3], values[3:6], values[6:9]]
 
 
 def decode_script():
@@ -177,11 +203,13 @@ def parse_layout(text, texts):
     for body in iter_blocks(text, "STATIC"):
         text_match = re.search(r"#TEXT\s+(\d+)", body)
         if text_match:
-            statics.append({
+            entry = {
                 "point": point(body),
                 "text_id": int(text_match.group(1)),
                 "align": int_list(body, "#TEXTALIGN")[0] if int_list(body, "#TEXTALIGN") else None,
-            })
+            }
+            entry.update(font_fields(body))
+            statics.append(entry)
     if [entry["point"] for entry in statics] != [[15, 3, 0, 0], [20, 42, 30, 18], [20, 74, 30, 18]]:
         raise SystemExit("unexpected static points %s" % [entry["point"] for entry in statics])
     title, label_id, label_pwd = statics
@@ -197,15 +225,17 @@ def parse_layout(text, texts):
         edit_size = int_list(body, "#EDITSIZE")
         secret = re.search(r"#SECRET\s+(\d+)", body)
         text_color = int_list(body, "#TEXTCOLOR")
-        editboxes.append({
+        entry = {
             "id": box_id.group(1) if box_id else None,
             "func": func.group(1) if func else None,
             "point": point(body),
             "image": image(body),
             "edit_size": edit_size,
             "text_color": text_color[:3] if text_color else None,
-            "secret": bool(secret and int(secret.group(1)) == 1),
-        })
+        }
+        entry.update(font_fields(body))
+        entry["secret"] = bool(secret and int(secret.group(1)) == 1)
+        editboxes.append(entry)
     if [entry["point"] for entry in editboxes] != [[58, 41, 120, 21], [58, 73, 120, 21]]:
         raise SystemExit("unexpected editbox points %s" % [entry["point"] for entry in editboxes])
     if [entry["id"] for entry in editboxes] != ["MT_IDEDITBOX", "MT_PWDEDITBOX"]:
@@ -226,18 +256,22 @@ def parse_layout(text, texts):
         btn_text = re.search(r"#BTNTEXT\s+(\d+)\s+([\d\s]+)", body)
         text_xy = re.search(r"#TEXTXY\s+(\d+)\s+(\d+)", body)
         text_align = re.search(r"#TEXTALIGN\s+(\d+)", body)
-        buttons.append({
+        three_state = three_state_color([int(value) for value in btn_text.group(2).split()]) if btn_text else None
+        entry = {
             "id": btn_id.group(1) if btn_id else None,
             "func": func.group(1),
             "point": point(body),
             "text_id": int(btn_text.group(1)) if btn_text else None,
             "text_xy": [int(text_xy.group(1)), int(text_xy.group(2))] if text_xy else None,
             "text_align": int(text_align.group(1)) if text_align else None,
-            "text_color": [int(value) for value in btn_text.group(2).split()][:3] if btn_text else None,
-            "normal": image(body, "#BASICIMAGE"),
-            "over": image(body, "#OVERIMAGE"),
-            "press": image(body, "#PRESSIMAGE"),
-        })
+            "text_color": three_state[0] if three_state else None,
+            "text_color_three_state": three_state,
+        }
+        entry.update(font_fields(body))
+        entry["normal"] = image(body, "#BASICIMAGE")
+        entry["over"] = image(body, "#OVERIMAGE")
+        entry["press"] = image(body, "#PRESSIMAGE")
+        buttons.append(entry)
     if [entry["func"] for entry in buttons] != ["MT_LogInOkBtnFunc", "MT_ExitBtnFunc"]:
         raise SystemExit("unexpected button funcs %s" % [entry["func"] for entry in buttons])
     if [entry["point"] for entry in buttons] != [[37, 114, 56, 19], [107, 114, 56, 19]]:
