@@ -1,6 +1,6 @@
 # 任务卡：LXJ-736（original_client_alignment）
 
-> 状态：`blocked`；scope：`original_client_alignment`；基线提交：`a55a9b30`。
+> 状态：`done`；scope：`original_client_alignment`；基线提交：`a55a9b30`。**2026-12-30 由 owner 裁决「这个字体无所谓」关闭**：接受 SimSun 替代（`owner_waived`），不再 blocked；见 `Docs/reports/LXJ-739-installed-client-baseline.md`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。**结果最多 5 行**（提交、验收 PASS 行、偏差与风险）+ 指向 NEXT-SESSION 节号；完整证据写 NEXT-SESSION 或报告文件。
 
 ## 唯一目标
@@ -76,6 +76,7 @@ py Tools/handoff.py --spec Saved/AgentScratch/lxj736_handoff.json
 
 ## 结果（≤5 行）
 
+- **2026-12-30 owner 裁决关闭**：owner 原话「这个字体无所谓」（m00481），SimSun 替代为 `owner_waived`，原 `2002_EYA.ttf` 获取项 `closed_by_owner`；仍不冒充原版字形。记录于 `Docs/DECISIONS.md` D35、`Docs/reports/LXJ-739-installed-client-baseline.md` §4/§5。
 - 工作提交（见 handoff `work_commit`）；报告 `Docs/reports/LXJ-736-eya-font.md`；NEXT-SESSION 第 779 节；卡 `blocked`。
 - 结论：离线源无 `2002_EYA.ttf`（安装目录 5262 文件 0 字体、`Data/Interface/Windows` 不存在；研究区 0；系统字体 286 个 0 命中；MXCN 安装器 5031 条 0 字体条目；整份安装目录字面量 grep 0 命中带阳性对照）→ 如实 `blocked`，未改任何 C++/Content/Assets。
 - 证据：固定源 `cWindowManager.cpp:191/196/221-255`、`cFont.cpp:34`；探针 `Saved/AgentScratch/lxj736_font_probe.py` → `LXJ736_FONT: BLOCKED reason=no_EYA_font_in_offline_sources ...`（`lxj736_probe.txt`）。

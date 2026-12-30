@@ -5,6 +5,8 @@
 - 范围：登录 3 面板（login_dialog / server_list / second_password，共 49 项）的固定源复刻证据收口；不改 char_select / char_make，不启动原客户端、不联网、不做 B01–B10、不关闭编辑器。
 - 结论：**阶段收口完成**——① 原版私有字体 `2002_EYA.ttf` 仍离线不可得（blocked），以 Windows SimSun 合理替代并记 `hypothesis_only`（C1），UFont 资产已落盘；② 全项盘点表 49 项 = verified 42 / hypothesis_only 7 / needs_owner 0 / blocked 0（收口时 43/6，LXJ-737-fix 把保存账号两元素改记 `hypothesis_only` 并登记 deviation_registered；LXJ-738 把 `server_list` 的 `row.1.number` 改记 verified），另下游 51 项仅静态账本、横切 C1–C11、盲区 O1–O11；③ 单次 PIE 内 22 个按钮 × 正常/悬停/按下三态全部读回并截图，**22/22 verified**（69 张 PNG + 3 张联系表 + 汇总表）；④ 账簿重钉 sha、全套门禁通过、PIE 已停、默认关卡/默认视角已还原；⑤ 收口后按 owner 报画面修 **LXJ-737-fix**：「保存账号」行重叠密码已修（派生落位 `hypothesis_only` + `RunPanelCheck` 不相交断言 + 三面板 PASS + 4x 截图）；⑥ 收口后 **LXJ-738** 裁决选中行色为参考截图实测 sRGB(255,219,0)（CN2025 `$LISTCTRL -> cListCtrl` 路径，不用兄弟版本 `cListDialog` 的 255,234,0）+ 机械门禁 `Tools/audit_server_list_color.py` PASS，详见 `Docs/reports/LXJ-738-server-list-row-color.md`。
 
+> **后续更新（LXJ-739，owner 2026-12-30 22:41 三裁决）**：① 字体「无所谓」→ C1 `owner_waived`、C2 `closed_by_owner`，不再 blocked；② 以本机已装客户端 `C:\MoyoI\新墨香` 为唯一基线、不比较版本 → 登录对话框改 N3 布局（196×150，label y32/60，editbox y31/59，checkbox 24,86 / 43,84），服务器列表选中行黄 (255,219,0)、4 个服务器名、提示语「请输入二级密码。」、数字键盘键序 **4 2 3 / 5 8 1 / 9 7 6** 全部 verified；登录 3 面板盘点 **49/49 verified**。最终状态与复现命令见 `Docs/reports/LXJ-739-installed-client-baseline.md`；以下各节保留为 LXJ-737/738 当时记录，其中「blocked / hypothesis_only」表述已被 LXJ-739 覆盖。
+
 ## 1. 交付物与复现命令
 
 | 交付物 | 路径 | 复现/校验命令（期望） |
@@ -65,15 +67,15 @@
 
 | ID | 项 | 状态 | 依据 |
 | --- | --- | --- | --- |
-| C1 | 脚本字族：SimSun 替代 2002_EYA | hypothesis_only | 离线无 2002_EYA；量化选 SimSun；三面板读回与截图；笔画偏细/标题略小（O8） |
-| C2 | 原版私有字体 2002_EYA.ttf 本身 | **blocked** | LXJ-736：离线所有来源均无；不启动原客户端、不联网约束下不可得 |
+| C1 | 脚本字族：SimSun 替代 2002_EYA | **owner_waived**（LXJ-739） | owner 2026-12-30「这个字体无所谓」：接受 SimSun 替代（已落盘并三面板读回）；不冒充字形 verified |
+| C2 | 原版私有字体 2002_EYA.ttf 本身 | **closed_by_owner**（LXJ-739） | LXJ-736 查明离线不可得；owner 裁决字体无所谓，该获取项关闭，不再 blocked |
 | C3 | 年龄徽章 T_AgeBadge 美术/圆角 alpha | hypothesis_only | owner 截图裁剪 + 几何 alpha mask（layout:604-618） |
 | C4 | 服务器列表选中行黄色 | **verified**（LXJ-738 更新） | LXJ-738 查明：CN2025 走 `$LISTCTRL -> cListCtrl`，`(255,234,0)` 属另一版本 `cListDialog` 路径、非基线；参考截图硬测量选中行仅 `(255,219,0)` ×362、面板 0 个 `(255,234,0)`；门禁 `Tools/audit_server_list_color.py` PASS；15/255 版本差保留为盲区 |
-| C5 | 4 个服务器名 | hypothesis_only | 运行时数据，取 2026 截图样本 |
-| C6 | 二级密码提示语 prompt.0 | hypothesis_only | CN2025 image_msg 无此串，仅 2026 截图可见 |
-| C7 | 数字键盘键序（CN2025 7-8-9 vs 2026 截图 4-2-3） | hypothesis_only | owner 裁决 CN2025 单基线（LXJ-735）；2026 截图差异原因未查明 |
-| C10 | 2026 与 CN2025 其他差异 | hypothesis_only | owner LXJ-724 裁决只补顶栏按钮与保存账号，其余差异不在范围 |
-| C11 | 「保存账号」行落位（CN2025 固定源无此控件） | hypothesis_only | LXJ-737-fix 派生落位于密码框底 94 与按钮顶 114 之间空带：复选框 (24,96,16,16)、文字 (43,94,90,18)；RunPanelCheck 位置 + 不相交断言；4x 截图目视 |
+| C5 | 4 个服务器名 | **verified**（LXJ-739） | 已装客户端参考截图 `01_server_list.png` 实际显示 |
+| C6 | 二级密码提示语 prompt.0 | **verified**（LXJ-739） | 已装客户端参考截图 `04_second_password.png` 实际显示 + PIE 读回 |
+| C7 | 数字键盘键序（已装客户端实测 4-2-3/5-8-1/9-7-6） | **verified**（LXJ-739） | 按已装客户端实测改实现并 PIE 位置读回；脚本静态序保留为 script_rows 盲区 |
+| C10 | 旧基线差异比较 | **closed_by_owner**（LXJ-739） | owner 改以已装客户端为唯一基线，旧差异不再作为验收项 |
+| C11 | 「保存账号」行落位 | **verified**（LXJ-739） | 已装客户端 IDDlg_N3.bin：复选框 (24,86,16,16)、文字 (43,84,90,18)；PIE 读回 707,583 / 726,581 一致；旧派生落位 (24,96)/(43,94) 已撤销 |
 | C1 备注 | 替代字体的发行授权 | debt | 发行期须换授权字体，本阶段不展开 |
 
 ## 6. 覆盖范围与盲区（不冒充已验证）

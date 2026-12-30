@@ -1,6 +1,6 @@
 {
   "source": {
-    "kind": "owner-authorized 2026 official install reference (not the CN2025 fixed payload)",
+    "kind": "installed original client on the owner's machine (C:\\MoyoI\\新墨香) - single baseline per owner ruling 2026-12-30 (LXJ-739)",
     "live_install": "C:\\\\MoyoI\\\\新墨香",
     "script": "Image/InterfaceScript/IDDlg_N3.bin",
     "script_sha256": "9f39996244b873ebc4c0a8cd9cf0e8d075e4965da233313a552a0e797ed5bb62",
@@ -16,7 +16,8 @@
     "cn2025_tif_sha256": "47d0bd0f81214e5b1cd9a7557e89bb968a9dc02f917495b066225a509901ae6a",
     "owner_shot": "Docs/reference/login_flow/01_server_list.png",
     "owner_shot_sha256": "14c8feebb08cb084b93e7897629d33512e1c70525d80804e1ce7666c4e902c8b",
-    "text_1698_source": "live 2026 image_msg only (CN2025 image_msg has no id 1698)"
+    "text_1698_source": "installed client image_msg only (CN2025 image_msg has no id 1698)",
+    "owner_ruling_lxj739": "2026-12-30: installed original client is the baseline; do not argue source versions. Dialog geometry baseline 196x150, labels y32/60, edit boxes y31/59, checkbox 24/86, label 43/84."
   },
   "dialog": {
     "id": "MT_LOGINDLG",

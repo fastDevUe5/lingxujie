@@ -3,7 +3,7 @@
 
 What this gate proves (and what it cannot):
   * The ledger row set equals the row set derived from the FIXED sources of each panel
-    (layout JSON dumps derived from CN2025 interface scripts, the decoded CharMakeNewDlg
+    (layout JSON dumps derived from the interface scripts, the decoded CharMakeNewDlg
     script, and — since LXJ-725 — ServerListDlg.bin / NumberPad.bin).  Missing rows, extra
     rows and duplicate rows are all hard failures.
   * Every ledger 'fixed' value equals the source value (numeric compare, 1e-6).
@@ -29,11 +29,12 @@ Blind spots (stated, not hidden):
     second_password_layout.json), so the server list and the second-password pad no longer
     carry 'screenshot_derived' rows.  The 2026 owner screenshots remain only a geometry
     cross-check; the keypad-label order conflict is recorded as a blind spot in the ledger.
-  * LXJ-724 owner ruling 2026-12-30: the CN2025 fixed payload is the single baseline for
-    the login dialog (Assets/UI/char_login/char_login_layout.json, from IDDlg.bin).  The
-    2026 install reference (login_ui_layout.json, IDDlg_N3.bin) supplies only the controls
-    that do not exist in the CN2025 dialog script (top buttons 游戏官网/账号注册, 保存账号
-    checkbox); its conflicting dialog/label/editbox values are never a baseline.
+  * LXJ-739 owner ruling 2026-12-30: the single baseline is the original client installed
+    on the owner's machine (C:\\MoyoI\\新墨香), not older CN2025 payloads.  The login dialog
+    (login_ui_layout.json, IDDlg_N3.bin: 196x150, labels y32/60, edit boxes y31/59,
+    checkbox 24,86, label 43,84, top buttons y-30) and the NumberPad runtime key order
+    (owner screenshot 04: 4 2 3 / 5 8 1 / 9 7 6) follow that installed client.  The older
+    CN2025 IDDlg.bin dump is kept only as a historical record and is no longer compared.
 
 Usage:
   py Tools/original_import/p4_ui_alignment.py --check
@@ -55,7 +56,6 @@ ROOT = Path(__file__).resolve().parents[2]
 LEDGER_REL = "Assets/OriginalClient/manifests/p4-ui-alignment.json"
 
 LOGIN_J = "Assets/UI/login_ui/login_ui_layout.json"
-LOGIN_CN_J = "Assets/UI/char_login/char_login_layout.json"
 SERVER_J = "Assets/UI/login_ui/server_list_layout.json"
 SECOND_J = "Assets/UI/login_ui/second_password_layout.json"
 SELECT_J = "Assets/UI/char_select/char_select_layout.json"
@@ -66,7 +66,7 @@ SELECT_CPP = "Source/LingXuJie/LXJSelectWidget.cpp"
 CREATE_CPP = "Source/LingXuJie/LXJCreationWidget.cpp"
 
 PANEL_FILES = {
-    "login_dialog": [LOGIN_CN_J, LOGIN_J, LOGIN_CPP],
+    "login_dialog": [LOGIN_J, LOGIN_CPP],
     "server_list": [SERVER_J, LOGIN_CPP],
     "second_password": [SECOND_J, LOGIN_CPP],
     "char_select": [SELECT_J, SELECT_CPP],
@@ -123,24 +123,22 @@ def _make_item(element: str, fixed, text=None, compare=None):
 
 # --------------------------------------------------------------------------- inventory
 def inv_login():
-    """CN2025 IDDlg.bin baseline; the 2026 install JSON only for controls CN2025 lacks."""
-    cn = json.loads(_read(LOGIN_CN_J))
+    """LXJ-739 installed original client baseline: IDDlg_N3.bin only."""
     ref = json.loads(_read(LOGIN_J))
-    d = cn["dialog"]
-    t = cn["texts"]
+    d = ref["dialog"]
     ref_t = ref["texts"]
     items = []
     add = lambda el, fixed, text=None: items.append(_make_item(el, fixed, text))
-    add("dialog.size", d["point"][2:4])
+    add("dialog.size", [d["width"], d["height"]])
     add("dialog.offset", d["offset"])
-    add("title", cn["title"]["point"], t[str(cn["title"]["text_id"])])
-    for i, label in enumerate(cn["labels"]):
-        add(f"label.{i}", label["point"], t[str(label["text_id"])])
-    for i, box in enumerate(cn["editboxes"]):
+    add("title", ref["title"]["point"], ref_t[str(ref["title"]["text_id"])])
+    for i, label in enumerate(ref["labels"]):
+        add(f"label.{i}", label["point"], ref_t[str(label["text_id"])])
+    for i, box in enumerate(ref["editboxes"]):
         add(f"editbox.{i}", box["point"])
-    for button in cn["buttons"]:
+    for button in ref["bottom_buttons"]:
         key = "button.ok" if button["id"] == "MT_OKBTN" else "button.end"
-        add(key, button["point"], button["text"])
+        add(key, button["point"], ref_t[str(button["text_id"])])
     for button in ref["top_buttons"]:
         key = "button.site" if button["id"] == "MT_BTN_SITE" else "button.regist"
         add(key, button["point"], ref_t[str(button["text_id"])])
