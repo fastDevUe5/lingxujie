@@ -2,54 +2,39 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-31",
-  "status": "done",
-  "phase": "replica baseline switched to installed 2026 client (C:\\MoyoI\\新墨香) per owner 2026-12-31 m00001; CN2025 fixed source = historical reference only; 2026 paks read-only consumption allowed with version hashes; 7 paks still blocked by MHClient-Connect lock",
+  "status": "blocked",
+  "phase": "主基准 = 研究区固定源 CN2025；本机已装 2026 版（C:\\MoyoI\\新墨香）仅按 owner m00148 在固定源缺失时只读补缺，补充项单列“2026 补充项”（DECISIONS D38 修订 D37）",
   "last_completed": {
     "id": "LXJ-742",
-    "commit": "a5e61cae",
-    "summary": "owner 2026-12-31 00:46 指令落地：复刻基准改为本机已装 2026 版客户端 C:\\MoyoI\\新墨香，不再以 CN2025 固定源为唯一基准；允许只读消费 2026 版 Map.pak 等资产并记录版本哈希；固定源仅历史参考；原客户端不修改、不绕过保护；需运行/联网仍标 needs_owner。新增 DECISIONS D37，更新 AGENTS.md 与 current.json，报告 Docs/reports/LXJ-742-installed-2026-baseline.md。未改任何资产/C++/Content/原客户端。",
-    "verified": "MHVerInfo.ver=CNMX26122301 15090101；sha256: MHClient-Connect.exe=59fc15de8c2ed93943d11042c0a553bfe751c390860f9645de9917d53132d583, MHVerInfo.ver=bb7d300deb1b14ae49197dd44c181c4dabe0a5184692e1e9a0e3c7fd69edcf01, AutopatchOption.opt=1f16c4940bcdb7e34cc3edc11eb6a22711c80a439dfd90fdbc7965578a1eac8f, MH.ico=553b2435891e35475c7d14ad93a8a11d06a5625a0cd2c9ada391233baf0a5b2b；7 个 pak 只读打开失败（IOException，MHClient-Connect pid 19040 独占锁）→ blocked；py Tools/preflight.py=ready。"
+    "commit": "3e614d43",
+    "summary": "LXJ-742 已完成：复刻基准记录与 2026 版客户端只读版本哈希（MHVerInfo.ver=CNMX26122301 15090101 等 4 文件），7 个 pak 被锁记录；D37 随后被 owner m00148 / D38 修订主基准口径。",
+    "verified": "a5e61cae/3fdcd503/3e614d43 已提交；Docs/reports/LXJ-742-installed-2026-baseline.md；py Tools/preflight.py 曾为 ready。"
   },
-  "next_task": null,
-  "next_candidates": [
-    {
-      "scope": "original_client_alignment",
-      "reason": "P1（blocked，needs_owner）：2026 版 7 个 .pak 被 MHClient-Connect(pid 19040) 独占锁；owner 关闭客户端或提供只读副本后补 7 个 pak SHA-256、只读列出 2026 Map.pak 条目名/大小，并用 2026 版 103.* 数据复验登录场景（含前景石路缘是否存在于 2026 版），不再以 CN2025 结论替代 2026 版"
-    },
-    {
-      "scope": "original_client_alignment",
-      "reason": "P2 C1：Shipping vs PIE 地面色差（(153,138,112) vs (184,174,156)）——只读比对 L_Login 后处理/曝光/色调映射与材质压缩产物（新客户端侧）"
-    },
-    {
-      "scope": "original_client_alignment",
-      "reason": "P3 C2：整幅偏暗/饱和（门木 ref(179,96,30) vs (127,37,0)）——同一光照/后处理参数下抽 arch 贴图源色 vs 渲染色；不改共享 master/全局默认"
-    },
-    {
-      "scope": "original_client_alignment",
-      "reason": "P4 C3：酒旗偏左约 40px/偏低约 30px、门板渲染宽 282 vs 参考 270——复核 LoginSceneCamera 取景与 PIE/Shipping 实际投影；改动前不动已验证 UV/镜头基线"
-    },
-    {
-      "scope": "workflow",
-      "reason": "P5 C4：uepy.sh 加 PIE 守卫；测量脚本统一用内容坐标裁切"
-    }
-  ],
+  "next_task": {
+    "id": "LXJ-743",
+    "file": "Docs/tasks/LXJ-743.md",
+    "objective": "owner m00148 授权：只读读取 2026 版 Map.pak 的 103.* 条目，比对固定源 CN2025 缺失的 103 灰石路缘几何，记录来源 PAK/条目/SHA-256/版本，报告单列“2026 补充项”；解阻前保持 blocked"
+  },
   "blocked": {
-    "reason": "2026 版 7 个 .pak（Map/Character/Effect/monster/Pet/NPC/Titan）被 MHClient-Connect(pid 19040) 独占锁，只读打开全部失败（IOException：文件正由另一进程使用）。按 owner 规则不结束进程、不提权、不绕过。等 owner 关闭客户端或提供只读副本后补哈希、条目清单与 2026 版 103 登录场景数据复验。"
+    "reason": "2026 版 Map.pak 仍被 MHClient-Connect.exe pid 19040 独占锁：2026-12-31 00:51 只读打开 PermissionError [Errno 13]（Tools/read_2026_pak.py 输出 PAK_BLOCKED exit 3），有界搜索未见 owner 提供的 2026 只读副本。按规则不结束进程、不提权、不绕过。等 owner 关闭原客户端（含 MHClient-Connect.exe）或提供 Map.pak 只读副本并告知路径。",
+    "needs_owner": true
   },
-  "owner_instruction": "owner 2026-12-31 00:46 (m00001)：复刻基准改为本机已装 2026 版客户端（C:\\MoyoI\\新墨香），不再以研究区固定源 CN2025 为唯一基准；允许只读消费 2026 版 Map.pak 等资产并记录版本哈希；固定源仅作历史参考；原客户端不修改、不绕过保护；需运行/联网仍标 needs_owner。",
+  "owner_instruction": "owner 2026-12-31 00:50 (m00148)：同意按需以 2026 已装版补缺，但主基准仍为固定源 CN2025。固定源缺失的 103 灰石路缘，允许只读读取 2026 版 Map.pak 对应条目做差异比对与补充导入；每条记录来源 PAK/条目/SHA-256/版本，报告中单独列为“2026 补充项”，不写成固定源 verified。不造替身、不改原资产、不跨版本移植原包。",
   "replica_baseline": {
+    "main_baseline": "研究区固定源 CN2025（C:\\Users\\tk\\Desktop\\moxiang-study\\client）",
+    "supplement_source": "本机已装 2026 版客户端 C:\\MoyoI\\新墨香（仅固定源缺失项，owner 授权后只读补缺，单列“2026 补充项”）",
     "client_root": "C:\\MoyoI\\新墨香",
     "version": "CNMX26122301 15090101",
-    "decision": "D37（Docs/DECISIONS.md）",
-    "report": "Docs/reports/LXJ-742-installed-2026-baseline.md",
-    "owner_instruction": "m00001（2026-12-31 00:46）",
-    "historical_reference_only": "研究区固定源 CN2025",
+    "decision": "D38（修订 D37，Docs/DECISIONS.md）",
+    "report": "Docs/reports/LXJ-743-2026-supplement-policy.md",
+    "owner_instruction": "m00148（2026-12-31 00:50）",
+    "historical_reference_only": "无（CN2025 已恢复为主基准）",
     "hash_recorded": {
       "MHClient-Connect.exe": "59fc15de8c2ed93943d11042c0a553bfe751c390860f9645de9917d53132d583",
       "MHVerInfo.ver": "bb7d300deb1b14ae49197dd44c181c4dabe0a5184692e1e9a0e3c7fd69edcf01",
       "AutopatchOption.opt": "1f16c4940bcdb7e34cc3edc11eb6a22711c80a439dfd90fdbc7965578a1eac8f",
       "MH.ico": "553b2435891e35475c7d14ad93a8a11d06a5625a0cd2c9ada391233baf0a5b2b"
     },
-    "pak_hashes": "blocked：7 个 .pak 被 MHClient-Connect(pid 19040) 独占锁，只读打开失败；不绕过，等 owner 解阻后补 SHA-256 与条目清单"
+    "pak_hashes": "blocked：7 个 2026 .pak 被 MHClient-Connect(pid 19040) 独占锁，只读打开 PermissionError；不绕过"
   }
 }
