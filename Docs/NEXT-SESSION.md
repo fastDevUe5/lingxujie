@@ -23236,3 +23236,53 @@ python Tools/log_scan.sh   # 实际为 bash Tools/log_scan.sh
 2. `p2_ui_panel_sample`：一个原版面板样张（A11 顶层仅 hypothesis_only/显式 holdout，未闭合不得宣称 UMG 完成）。
 3. `p2_stage_gate`：P2 阶段门（账本+门禁+负例审计，接入 `Tools/audit_original_import.py --phase P2 --strict`）。
 4. 仍待 owner 决定：B01–B10 `needs_owner` 非阻断项；A09/A11/C02/C03/A12/C04 残余语义 holdout。
+
+## 758. LXJ-715 P2-02 完成：原版 103 外景 8 摆件 MOD headless 导入/只读读回/36 摆件隔离样张地图（2026-12-30）
+
+### 做到哪（2026-12-30，LXJ-715 P2-02 原版 103 外景摆件局部场景样张）
+
+按 `Docs/tasks/LXJ-715-p2-scene-sample.md` 完成 P2-02：取固定原始 `extracted/Map/103.map` 的 36 个 `GX_OBJECT` 摆件行与 8 个原版 MOD（`login_flower00..03`/`login_tree00`/`login_light00`/`20_horse_01`/`20_horse_02`）→ 确定性转 8 个 glTF×2（两次独立运行字节一致）→ 官方 headless Interchange 导入 8 个 StaticMesh 到 `/Game/OriginalClient/P2/scene103` → 官方只读读回 8/8 → headless 官方编辑器 API 建隔离样张地图 `/Game/Maps/OriginalClient/L_OriginalClient_P2Scene`（36 StaticMeshActor + 诊断相机 `P2_SceneDiagCamera` + `P2_SceneDiagSun`/`P2_SceneDiagSky`，共 39 actor）→ 账本/schema/门禁/24 负例自测/报告。`staging_only=true`、`formal_import_admitted=false`、`runtime_claims=0`、`placeholder_refs=0`；材质/贴图未导入、103.stm 建筑（11 组 default_unverified）与 103.hfl 地面（A09 holdout）显式排除（8 条 holdout 保持未证）；P1 7 包、P2-01 7 包 + 地图 sha 不变；全程 headless，未触碰运行中的 GUI 编辑器 pid 16696、未改窗口布局。
+
+### 验证（2026-12-30 实测，全部可复制）
+
+```bash
+py Tools/original_import/p2_scene.py --check
+py Tools/original_import/p2_scene.py --self-test
+py Tools/original_import/p2_character.py --check
+py Tools/audit_original_import.py --phase P1 --strict
+py Tools/preflight.py
+bash Tools/log_scan.sh
+bash Tools/audit_tooling.sh
+py Tools/audit_data.py
+```
+
+实测输出：
+- `ORIGINAL_REPLICA_P2_SCENE: PASS meshes=8 placements=36 scene_readback=8/8 runtime_claims=0 placeholder_refs=0`
+- `ORIGINAL_REPLICA_P2_SCENE: SELF-TEST 24 false promotions rejected`
+- `ORIGINAL_REPLICA_P2_CHARACTER: PASS animations=4 skeleton_bones=66 slots=41 animation_readback=4/4 runtime_claims=0 placeholder_refs=0`
+- `ORIGINAL_IMPORT_P1: PASS sources=21 imported=7 deterministic=2/2 unproven_formal_assets=0 placeholder_refs=0`（SELF-TEST 33）
+- `PREFLIGHT: ready`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s)`；`bash Tools/audit_tooling.sh` → `RESULT: clean`。
+- `py Tools/audit_data.py`：`outputs 115/115 hashes match`、`skill doc : matches FIXED_PAYLOAD_17`，仍有 1 条历史 `PROBLEM: 1 input file hashes differ from the ledger`（inputs 10/11，与 LXJ-714 时相同、与 P2-02 无关，已如实登记未处理）。
+
+### 产物与提交
+- 工具（新）：`Tools/original_import/{p2_scene.py,export_p2_scene_gltf.py,ue_p2_scene_import.py,ue_p2_scene_readback.py,ue_p2_scene_map.py}`；`p2_scene.py` 支持 `--convert/--import/--readback/--map/--assemble/--check/--self-test`。
+- 清单（新）：`Assets/OriginalClient/manifests/p2-scene-plan.json`（32594 B，sha `36ae57b1…`）+ `.schema.json`、`p2-scene-ledger.json` + `.schema.json`。
+- 转换产物（入库）：`Assets/OriginalClient/converted/p2/scene103/*.gltf` 8 个（合计 12675 顶点 / 7838 三角形 / 118 primitives；字节 33492–110006）。
+- 证据（Saved 不入库）：`Saved/OriginalClient/p2-02/{convert,import,readback,map}/*-evidence.json`、`readback-output.json`、`map-output.json`、各 `ue.log`。
+- UE 产出（gitignore，不入库）：`Content/OriginalClient/P2/scene103/*.uasset` 8 个；`Content/Maps/OriginalClient/L_OriginalClient_P2Scene.umap`（69161 B，sha `b872ebf9…`）。
+- 报告：`Docs/reports/LXJ-715-p2-scene-sample-report.md`（新）；任务卡 `Docs/tasks/LXJ-715-p2-scene-sample.md` 已标 `done` 并在结果行指向本节。
+- 关键数：读回位置最大误差 `1.3359e-4 cm`（容差 0.01）、UV 最大误差 `5.0e-7`（容差 1e-4）、包围盒最大误差 `4.21e-5 cm`、槽名 8/8 一致且全为默认占位绑定；摆件位置/旋转/缩放误差均为 0.0；诊断相机 loc `[21000,-1200,2200]` rot `[-25,180,0]`（仅诊断，`diagnostic_only=true`）。
+- 8 条 holdout 保持未证：材质绑定、贴图绑定、103.stm 建筑排除、103.hfl 地面排除、诊断相机非原相机、运行时未证、网格保真非像素级、staging 非正式导入。
+
+### 证据覆盖与盲区
+- 覆盖：输入 9 文件 sha 对账；转换两次独立运行字节一致；导入 8 包类/路径/数量（≤12）；只读读回几何/UV/槽名/包围盒/占位绑定；地图 39 actor 创建与保存、36 摆件逐项变换对账、umap sha；P1/P2-01 基线不变；24 条假通过负例全拒。
+- 盲区：headless commandlet 内 `StaticMeshEditorSubsystem` 不可用，`uv_channels` 字段为 null（逐角 UV0 已由 mesh description 验证，通道数元数据未独立断言）；不验证材质/贴图绑定与原版外观（占位引擎材质）；不验证 103.stm/103.hfl；不验证运行时碰撞/导航/光照/性能（`nullrhi` 无渲染，`runtime_claims=0`）；不验证原客户端运行时。
+
+### 下一步（P2 候选，按序；需先建卡再领）
+
+1. `p2_ui_panel_sample`：按计划 §P2 做一个原版面板样张（A11 顶层仍 hypothesis_only/显式 holdout，未闭合不得宣称 UMG 完成）——下一步先建 `Docs/tasks/LXJ-716-p2-ui-panel-sample.md`（或按现有编号顺延）任务卡。
+2. `p2_stage_gate`：P2 阶段总门，接 `Tools/audit_original_import.py --phase P2 --strict`，汇总 character/scene/ui 样张与占位/未证计数。
+3. 仍待 owner 决定：B01–B10 `needs_owner` 非阻断项；A09/A11/C02/C03/A12/C04 残余语义 holdout 继续 fail-closed。
+
+### 与任务卡的冲突说明
+- 任务卡「交接」写 `status=done` 时 `next_task` 指向 `p2_ui_panel_sample` 卡；但仓库规则（`Tools/preflight.py:112-137` 与 AGENTS.md 接续入口）要求 `status=done` 时 `next_task` 必须为 null 且 `next_candidates` 必填，且 `p2_ui_panel_sample` 卡尚不存在。按仓库现状执行：`current.json` 用 `status=done` + `next_task=null`，`next_candidates[0]` 为 `p2_ui_panel_sample`。
