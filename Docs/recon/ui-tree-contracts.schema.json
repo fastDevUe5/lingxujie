@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ui-tree-contracts.schema.json",
+  "title": "LingXuJie P0 UI tree and C02 residual static consumer contract",
+  "description": "Closed static-only contract shape for A11 and C02 UI/pet/map residuals. Schema success never asserts runtime UI behavior.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "contract_set",
+    "claim_level",
+    "runtime_admitted",
+    "input_sha256",
+    "dll_sha256",
+    "subsystems",
+    "claims",
+    "holdouts",
+    "ui_staging",
+    "next_probes"
+  ],
+  "properties": {
+    "contract_version": { "const": 1 },
+    "contract_set": { "const": "p0-ui-tree-boundaries" },
+    "claim_level": { "const": "static_only" },
+    "runtime_admitted": { "const": false },
+    "input_sha256": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["a11", "c02", "a_ui_terrain", "consumer_contracts"],
+      "properties": {
+        "a11": { "$ref": "#/$defs/inputFile" },
+        "c02": { "$ref": "#/$defs/inputFile" },
+        "a_ui_terrain": { "$ref": "#/$defs/inputFile" },
+        "consumer_contracts": { "$ref": "#/$defs/inputFile" }
+      }
+    },
+    "dll_sha256": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["SS3DRendererForMuk.dll", "SS3DGeometryForMuk.dll"],
+      "properties": {
+        "SS3DRendererForMuk.dll": { "$ref": "#/$defs/sha256" },
+        "SS3DGeometryForMuk.dll": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "subsystems": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["A11", "C02"],
+      "properties": {
+        "A11": { "$ref": "#/$defs/subsystem" },
+        "C02": { "$ref": "#/$defs/subsystem" }
+      }
+    },
+    "claims": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 10,
+      "items": { "$ref": "#/$defs/claim" }
+    },
+    "holdouts": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "items": { "$ref": "#/$defs/holdout" }
+    },
+    "ui_staging": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["allowed_fields", "not_admitted_fields"],
+      "properties": {
+        "allowed_fields": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "interface_script_payload_decode_status",
+              "interface_script_charset_distribution",
+              "interface_script_block_counts",
+              "interface_script_property_counts",
+              "interface_script_text_id_candidates",
+              "renderer_font_cache_api_evidence"
+            ]
+          }
+        },
+        "not_admitted_fields": {
+          "type": "array",
+          "minItems": 11,
+          "maxItems": 11,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "widget_rectangle_pixels_relative_to_parent",
+              "anchor_selector_semantics",
+              "nine_slice_layout",
+              "z_order_and_modal_layering",
+              "child_clipping",
+              "input_event_dispatch",
+              "font_index_to_logfonta_mapping",
+              "text_id_to_display_text_mapping",
+              "runtime_pixel_format",
+              "pet_component_action_binding",
+              "map_ui_runtime_placement"
+            ]
+          }
+        }
+      }
+    },
+    "next_probes": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": { "type": "string", "minLength": 20 }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "inputFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "subsystem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_path", "source_status", "residual_status"],
+      "properties": {
+        "source_path": { "type": "string", "minLength": 1 },
+        "source_status": { "enum": ["verified", "hypothesis_only", "blocked", "partial"] },
+        "residual_status": { "enum": ["verified", "hypothesis_only", "blocked", "partial"] }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["artifact", "locator", "excerpt"],
+      "properties": {
+        "artifact": { "type": "string", "minLength": 1 },
+        "locator": { "type": "string", "minLength": 1 },
+        "excerpt": { "type": "string", "minLength": 8 }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "source_claim_id",
+        "gap",
+        "source_status",
+        "status",
+        "claim",
+        "evidence",
+        "limits",
+        "holdout"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "source_claim_id": { "type": "string", "minLength": 1 },
+        "gap": { "type": "string", "minLength": 1 },
+        "source_status": { "enum": ["verified", "hypothesis_only", "blocked", "partial"] },
+        "status": { "enum": ["verified", "hypothesis_only", "blocked"] },
+        "claim": { "type": "string", "minLength": 1 },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/evidence" }
+        },
+        "limits": { "type": "string", "minLength": 1 },
+        "holdout": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^H-[A-Z0-9-]+$" }
+        }
+      }
+    },
+    "holdout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source_claim_id", "status", "topic", "runtime_admitted"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^H-[A-Z0-9-]+$" },
+        "source_claim_id": { "type": "string", "minLength": 1 },
+        "status": { "enum": ["hypothesis_only", "blocked"] },
+        "topic": { "type": "string", "minLength": 1 },
+        "runtime_admitted": { "const": false }
+      }
+    }
+  }
+}

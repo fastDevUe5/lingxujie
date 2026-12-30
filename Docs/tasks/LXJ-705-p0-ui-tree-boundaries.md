@@ -1,7 +1,7 @@
 # 任务卡：LXJ-705（P0-09 UI 树/锚点/层级/事件边界闭合，A11 + C02 残余）
 
 > owner：agent；执行级别：`L2 核心`
-> 状态：`in_progress`
+> 状态：`done`
 > scope：`original_client_consumer_contracts`；基线提交：P0-08 工作提交（`Docs/tasks/LXJ-704-p0-hfl-material-consumer.md`）
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。结果是 ≤5 行并指向报告。
 
@@ -85,4 +85,6 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 待本卡完成后填写：闭合项与 holdout/blocked、验收输出、偏差与风险，并指向 `Docs/reports/LXJ-705-p0-ui-tree-boundaries.md`。
+- 闭合：A11 语料解码/语法/字体设备路径与 C02 UI/pet/map 冻结状态逐项对齐；10 claims（verified 4 / hypothesis_only 2 / blocked 4）、12 holdouts、UI staging 6 allowed + 11 not_admitted，全部 `runtime_admitted=false`。
+- 验收：`UI_TREE_CONTRACT: SELF-TEST 12...; PASS (A11+C02 residual; closed_or_explicit_holdout; runtime_admitted_false)`；HFL/MATERIAL/BIN 合同、`audit_recon_evidence`（RESULT OK）、`audit_original_client_plan`（PASS）、`preflight`（ready）全绿。
+- 偏差/风险：负例 12 > 卡要求 6；本轮未新增反汇编，未证布局/锚点/九宫格/字体与文本映射/层叠/事件/pet/map 运行时均保持 holdout；不宣称 UMG 或原版 UI 完成。详见 `Docs/reports/LXJ-705-p0-ui-tree-boundaries.md`。

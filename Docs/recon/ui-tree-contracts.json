@@ -1,0 +1,366 @@
+{
+  "contract_version": 1,
+  "contract_set": "p0-ui-tree-boundaries",
+  "claim_level": "static_only",
+  "runtime_admitted": false,
+  "input_sha256": {
+    "a11": {
+      "path": "Docs/recon/a11.json",
+      "sha256": "dd6003ab5dc6116d9f2d22e78d172686f22e43d1b6e3706c56ad594b99f0be43"
+    },
+    "c02": {
+      "path": "Docs/recon/c-c02.json",
+      "sha256": "3336f9b726bfec6795246db7ecc340c54f21b4e821da48cda6cf1ccc8b9961db"
+    },
+    "a_ui_terrain": {
+      "path": "Docs/recon/a-ui-terrain.md",
+      "sha256": "3e33cfc478e0a10ab836141ad0504127339cd655c42e0231acc76255f49cf177"
+    },
+    "consumer_contracts": {
+      "path": "Docs/recon/consumer-contracts.json",
+      "sha256": "640b57bad477b8d1cc10f9eca37d212b7090d8af661d44bd1f4416b49bf8c4f4"
+    }
+  },
+  "dll_sha256": {
+    "SS3DRendererForMuk.dll": "75d65e76f5a21b0c06e3bcb485927e5c88c8cd75d5c64fbf1ef78b43ec91ff70",
+    "SS3DGeometryForMuk.dll": "8d97819b1a5380ee40c534e9ea4c859576dbee65f82943a249b5e6a78a10579f"
+  },
+  "subsystems": {
+    "A11": {
+      "source_path": "Docs/recon/a11.json",
+      "source_status": "hypothesis_only",
+      "residual_status": "hypothesis_only"
+    },
+    "C02": {
+      "source_path": "Docs/recon/c-c02.json",
+      "source_status": "partial",
+      "residual_status": "blocked"
+    }
+  },
+  "claims": [
+    {
+      "id": "A11-C1",
+      "source_claim_id": "A11-C1",
+      "gap": "interface-script.payload-decode",
+      "source_status": "verified",
+      "status": "verified",
+      "claim": "220/220 InterfaceScript payloads decode to plaintext; codec version bases are 15042016 x65, 20040308 x13, 20150413 x130 and 20230131 x12; zero decode failures.",
+      "evidence": [
+        {
+          "artifact": "Docs/recon/a11.json",
+          "locator": "claims[A11-C1]",
+          "excerpt": "220/220 InterfaceScript payloads decode to plaintext; version bases recorded by the codec: 15042016 x65, 20040308 x13, 20150413 x130, 20230131 x12."
+        },
+        {
+          "artifact": "Docs/recon/a11.json",
+          "locator": "ui_decode_statistics.decoded_ok",
+          "excerpt": "decoded_ok=220, decode_failed=0, decode_mode aes-256-ecb=207 and simple=13."
+        }
+      ],
+      "limits": "Static payload decoding only. No client execution, screenshot, visual verification or runtime UI state.",
+      "holdout": []
+    },
+    {
+      "id": "A11-C2",
+      "source_claim_id": "A11-C2",
+      "gap": "interface-script.syntax-corpus",
+      "source_status": "verified",
+      "status": "verified",
+      "claim": "Decoded CRLF block syntax yields cp949 191 files and utf-8 29 files; 227 distinct block names instantiate 9405 blocks; 310 top-level dialogs have 196 distinct names.",
+      "evidence": [
+        {
+          "artifact": "Docs/recon/a11.json",
+          "locator": "claims[A11-C2]",
+          "excerpt": "charset distribution cp949 191 / utf-8 29; 227 distinct '#BLOCKNAME' tokens instantiate 9405 block instances; 310 top-level dialogs with 196 distinct names."
+        },
+        {
+          "artifact": "Docs/recon/a11.json",
+          "locator": "ui_parse_statistics",
+          "excerpt": "parse diagnostics are 31 lines across 12 files; they are unparsed structural lines, not decode failures."
+        }
+      ],
+      "limits": "Counts and syntax only. 31 parse diagnostic lines across 12 files remain outside structural parsing.",
+      "holdout": []
+    },
+    {
+      "id": "A11-C3",
+      "source_claim_id": "A11-C3",
+      "gap": "interface-script.property-and-font-index-candidates",
+      "source_status": "verified",
+      "status": "verified",
+      "claim": "The corpus exposes 225 distinct property names; #POINT 6069, #BASICIMAGE 3342, #ID 2913, #HYPERLINK 2810, #PAGEINFO 2767, #DIALOGUE 2561; 1459 text-ID-like tokens span 2..1444 with 665 distinct; #FONTIDX 1576 has values {0:1390,1:2,2:173,3:11} plus one #FONTINDEX spelling.",
+      "evidence": [
+        {
+          "artifact": "Docs/recon/a11.json",
+          "locator": "claims[A11-C3]",
+          "excerpt": "225 distinct '#PROP' names; #POINT 6069; text-ID-like tokens 1459 (range 2..1444, 665 distinct); #FONTIDX 1576 with values plus one '#FONTINDEX' spelling variant."
+        },
+        {
+          "artifact": "Docs/recon/a11.json",
+          "locator": "consumer_semantics.text_id / font",
+          "excerpt": "text_id and #FONTIDX index->LOGFONTA mapping are explicitly hypothesis_only in the frozen source."
+        }
+      ],
+      "limits": "Observed vocabulary and counts. Integer tokens are candidates for text resource IDs; font index to LOGFONTA/face mapping is not traced end to end.",
+      "holdout": ["H-UI-TEXT-MAP", "H-UI-FONT-MAP"]
+    },
+    {
+      "id": "A11-C4",
+      "source_claim_id": "A11-C4",
+      "gap": "widget.geometry-anchor-nine-slice",
+      "source_status": "hypothesis_only",
+      "status": "hypothesis_only",
+      "claim": "#POINT tuples look like x/y/w/h widget rectangles relative to a parent; #SCREENBASE/#WINDOWBASE look like anchor/layer selectors; nine-slice looks like it comes from image properties. These remain naming candidates, not proven semantics.",
+      "evidence": [
+        {
+          "artifact": "Docs/recon/a11.json",
+          "locator": "claims[A11-C4]",
+          "excerpt": "candidate from property names, not proven by executable code (no UI layout engine function located)."
+        },
+        {
+          "artifact": "Docs/recon/a11.json",
+          "locator": "limits[0]",
+          "excerpt": "UI geometry/anchor/nine-slice/layering/event semantics are payload-level candidates only; no UI layout engine decompilation was performed for them."
+        }
+      ],
+      "limits": "No executable layout-code proof; do not stage as pixel rectangles, anchors, parent-relative coordinates or nine-slice rules.",
+      "holdout": ["H-UI-RECT", "H-UI-ANCHOR", "H-UI-NINESLICE"]
+    },
+    {
+      "id": "A11-C5",
+      "source_claim_id": "A11-C5",
+      "gap": "renderer.text-font-device-path",
+      "source_status": "verified",
+      "status": "verified",
+      "claim": "Renderer text/font device path is statically verified: FUN_6400dc50 device creation calls FUN_64002f00 CreateFontCache; FUN_64010a40 caches LOGFONTA-keyed font objects; FUN_64019ffc and FUN_64003a20 call CreateFontIndirectA; FUN_640259a5 uses DrawTextA/W into a CreateDIBSection buffer and uploads to texture.",
+      "evidence": [
+        {
+          "artifact": "Docs/recon/a11.json",
+          "locator": "claims[A11-C5]",
+          "excerpt": "FUN_6400dc50 device creation calls FUN_64002f00 CreateFontCache; FUN_64010a40 caches LOGFONTA-keyed font objects; FUN_640259a5 rasterizes text via DrawTextA/W into a CreateDIBSection buffer and uploads to texture."
+        },
+        {
+          "artifact": "Docs/recon/a11.json",
+          "locator": "claims[A11-C5] VAs",
+          "excerpt": "0x6400dc50 / 0x64002f00 / 0x64010a40 / 0x64019ffc / 0x64003a20 / 0x640259a5"
+        }
+      ],
+      "limits": "Function/API-level evidence only. Exact rasterization flags, DIB pixel format and texture upload body were not fully decoded; no font-index mapping or rendered glyph appearance is claimed.",
+      "holdout": []
+    },
+    {
+      "id": "A11-C6",
+      "source_claim_id": "A11-C6",
+      "gap": "renderer.texture-pixel-format",
+      "source_status": "hypothesis_only",
+      "status": "hypothesis_only",
+      "claim": "FUN_64011280 allocates 4 bytes/pixel when format id is 0x15 and 2 bytes/pixel otherwise; exact pixel formats such as ARGB32/RGB565/A4R4G4B4 remain candidates. FUN_6400f1a0 reports a font counter at this+0x458.",
+      "evidence": [
+        {
+          "artifact": "Docs/recon/a11.json",
+          "locator": "claims[A11-C6]",
+          "excerpt": "FUN_64011280 allocates 4 bytes/pixel when format id == 0x15 else 2 bytes/pixel; exact pixel formats (ARGB32/RGB565/A4R4G4B4) are candidates only."
+        },
+        {
+          "artifact": "Docs/recon/a11.json",
+          "locator": "evidence[FUN_64011280]",
+          "excerpt": "if (param_3 == 0x15) { iVar4 = 4; } uVar5 = iVar4 * param_6 * param_7;"
+        }
+      ],
+      "limits": "Bytes per pixel per format id is proven; exact channel order, bit layout and runtime pixel format are not.",
+      "holdout": ["H-UI-PIXFMT"]
+    },
+    {
+      "id": "A11-C7",
+      "source_claim_id": "A11-C7",
+      "gap": "ui.layering-clipping-events-runtime",
+      "source_status": "blocked",
+      "status": "blocked",
+      "claim": "Window layering/z-order, modal or child clipping, input/mouse event dispatch, script VM execution and runtime UI state were not located in the reviewed static functions; they remain blocked for runtime admission.",
+      "evidence": [
+        {
+          "artifact": "Docs/recon/a11.json",
+          "locator": "claims[A11-C7]",
+          "excerpt": "Window layering/z-order rules, modal/child clipping, input event dispatch and runtime state changes were not located -> remain blocked B-class (requires running client / instrumentation), not claimed."
+        }
+      ],
+      "limits": "No runtime observation was performed. Do not infer z-order, clipping, focus, input handling or script effects from property names.",
+      "holdout": ["H-UI-LAYER", "H-UI-CLIP", "H-UI-EVENTS"]
+    },
+    {
+      "id": "C02-UI-WIDGETS",
+      "source_claim_id": "ui_widget_semantics",
+      "gap": "c02.ui-widget-semantics",
+      "source_status": "blocked",
+      "status": "blocked",
+      "claim": "The frozen C02 pack records 877 UI-related records (565 decoded, 312 partial) but its ui_widget_semantics is blocked: the C02 pack itself does not decode control rectangles, anchors or text IDs. A11 now decodes all 220 InterfaceScript payloads syntactically, but that does not establish C02 widget semantics or runtime layout.",
+      "evidence": [
+        {
+          "artifact": "Docs/recon/c-c02.json",
+          "locator": "ui_widget_semantics",
+          "excerpt": "877 records; status blocked; UI record ledger only establishes container/coverage facts and interface_script payloads have no decoded control rectangles, anchors, or text IDs in this static pack."
+        },
+        {
+          "artifact": "Docs/recon/a11.json",
+          "locator": "claims[A11-C4]",
+          "excerpt": "widget rectangle/anchor/nine-slice/layering/event semantics were not proven by the static UI review."
+        }
+      ],
+      "limits": "A11 payload decode is not a C02 semantic promotion. Frozen C02 pack remains partial; no control semantics, minimap UI or runtime widget behavior is admitted.",
+      "holdout": ["H-C02-UI-WIDGET"]
+    },
+    {
+      "id": "C02-PET-BINDING",
+      "source_claim_id": "pet_components",
+      "gap": "c02.pet-component-action-binding",
+      "source_status": "blocked",
+      "status": "blocked",
+      "claim": "55 pet CHX files are only a corpus count in prior research; the frozen C02 pack has no per-pet component/action binding. Pet data semantics remain blocked.",
+      "evidence": [
+        {
+          "artifact": "Docs/recon/c-c02.json",
+          "locator": "pet_components",
+          "excerpt": "status blocked; 55 pet CHX are only a corpus count in prior research; no verified per-pet component/action binding has been produced in this run. Do not claim pet data semantics."
+        }
+      ],
+      "limits": "No per-pet component, action, animation or UI binding is claimed; the corpus count alone is not a data contract.",
+      "holdout": ["H-C02-PET"]
+    },
+    {
+      "id": "C02-MAP-UI",
+      "source_claim_id": "map_placements",
+      "gap": "c02.map-placement-ui-runtime-boundary",
+      "source_status": "partial",
+      "status": "blocked",
+      "claim": "The frozen C02 pack records selected map placements (3.map: 26 rows, 9 distinct source names) with verbatim rotation fields. Runtime application to CHX/STM, frame/unit scale, minimap/UI consumption and any UE import remain unestablished, so this contract admits no UI or runtime placement semantics.",
+      "evidence": [
+        {
+          "artifact": "Docs/recon/c-c02.json",
+          "locator": "map_placements.3.map",
+          "excerpt": "object_rows 26, distinct_source_names 9, with rotation_class and quaternion fields retained from research."
+        },
+        {
+          "artifact": "Docs/recon/c-c02.json",
+          "locator": "limits",
+          "excerpt": "runtime application to CHX/STM is not established; no UE import was executed; no frame/unit scale constant is asserted."
+        }
+      ],
+      "limits": "Only selected row counts and fields exist in frozen C02. No map UI/minimap, placement runtime, unit scale or transform application is admitted.",
+      "holdout": ["H-C02-MAP-UI"]
+    }
+  ],
+  "holdouts": [
+    {
+      "id": "H-UI-RECT",
+      "source_claim_id": "A11-C4",
+      "status": "hypothesis_only",
+      "topic": "#POINT tuple is a parent-relative pixel rectangle",
+      "runtime_admitted": false
+    },
+    {
+      "id": "H-UI-ANCHOR",
+      "source_claim_id": "A11-C4",
+      "status": "hypothesis_only",
+      "topic": "#SCREENBASE/#WINDOWBASE values are anchor/layer selectors",
+      "runtime_admitted": false
+    },
+    {
+      "id": "H-UI-NINESLICE",
+      "source_claim_id": "A11-C4",
+      "status": "hypothesis_only",
+      "topic": "image property tuples define nine-slice layout",
+      "runtime_admitted": false
+    },
+    {
+      "id": "H-UI-TEXT-MAP",
+      "source_claim_id": "A11-C3",
+      "status": "hypothesis_only",
+      "topic": "integer tokens map to a text resource table and displayed strings",
+      "runtime_admitted": false
+    },
+    {
+      "id": "H-UI-FONT-MAP",
+      "source_claim_id": "A11-C3",
+      "status": "hypothesis_only",
+      "topic": "#FONTIDX values map to renderer LOGFONTA/face objects",
+      "runtime_admitted": false
+    },
+    {
+      "id": "H-UI-PIXFMT",
+      "source_claim_id": "A11-C6",
+      "status": "hypothesis_only",
+      "topic": "format id 0x15 and others map to exact ARGB32/RGB565/A4R4G4B4 channel layouts",
+      "runtime_admitted": false
+    },
+    {
+      "id": "H-UI-LAYER",
+      "source_claim_id": "A11-C7",
+      "status": "blocked",
+      "topic": "window layering and z-order rules",
+      "runtime_admitted": false
+    },
+    {
+      "id": "H-UI-CLIP",
+      "source_claim_id": "A11-C7",
+      "status": "blocked",
+      "topic": "modal and child clipping behavior",
+      "runtime_admitted": false
+    },
+    {
+      "id": "H-UI-EVENTS",
+      "source_claim_id": "A11-C7",
+      "status": "blocked",
+      "topic": "input/mouse event dispatch and UI script VM execution",
+      "runtime_admitted": false
+    },
+    {
+      "id": "H-C02-UI-WIDGET",
+      "source_claim_id": "C02-UI-WIDGETS",
+      "status": "blocked",
+      "topic": "C02 control rectangles, anchors, text IDs and minimap UI semantics",
+      "runtime_admitted": false
+    },
+    {
+      "id": "H-C02-PET",
+      "source_claim_id": "C02-PET-BINDING",
+      "status": "blocked",
+      "topic": "per-pet component, action, animation and UI binding",
+      "runtime_admitted": false
+    },
+    {
+      "id": "H-C02-MAP-UI",
+      "source_claim_id": "C02-MAP-UI",
+      "status": "blocked",
+      "topic": "map placement runtime application and minimap/UI consumption",
+      "runtime_admitted": false
+    }
+  ],
+  "ui_staging": {
+    "allowed_fields": [
+      "interface_script_payload_decode_status",
+      "interface_script_charset_distribution",
+      "interface_script_block_counts",
+      "interface_script_property_counts",
+      "interface_script_text_id_candidates",
+      "renderer_font_cache_api_evidence"
+    ],
+    "not_admitted_fields": [
+      "widget_rectangle_pixels_relative_to_parent",
+      "anchor_selector_semantics",
+      "nine_slice_layout",
+      "z_order_and_modal_layering",
+      "child_clipping",
+      "input_event_dispatch",
+      "font_index_to_logfonta_mapping",
+      "text_id_to_display_text_mapping",
+      "runtime_pixel_format",
+      "pet_component_action_binding",
+      "map_ui_runtime_placement"
+    ]
+  },
+  "next_probes": [
+    "Decompile the UI script interpreter that consumes UI objects in Renderer/Executive (search for '#POINT'/'#SCREENBASE'/'#TEXT' readers) to prove field offsets and rectangle/anchor rules.",
+    "Trace FUN_6401a0c2/FUN_6401a0e8 (callers of FUN_640259a5) to recover text draw arguments (font index, alignment, color, DIB format) and the text-ID lookup table.",
+    "Expand FUN_6401865a (font creation/lookup) and FUN_64013670 (texture create from file) for exact glyph/atlas and pixel-format claims."
+  ]
+}
