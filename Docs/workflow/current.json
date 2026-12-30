@@ -3,42 +3,45 @@
   "project": "LingXuJie",
   "updated": "2026-12-31",
   "status": "done",
-  "phase": "original_client_alignment / login scene: sign alpha fixed + 103 ground UNLIT fixed & Shipping-verified; stone curb blocked on locked live Map.pak; residual exposure/FOV offset open (2026-12-31 round6)",
+  "phase": "original_client_alignment / login scene: LXJ-741 closed per owner closeout instruction; residuals split into independent candidates; curb = fixed-source-absent (no substitute), Map.pak blocked pending owner",
   "last_completed": {
     "id": "LXJ-741",
     "file": "Docs/tasks/LXJ-741-login-ground-and-sign.md",
-    "commit": "69d7760d",
-    "summary": "LXJ-741 第六轮：103 本地地面材质 /Game/Moxiang/M_LZ_103_GroundTile 改 UNLIT（颜色→Emissive；只改 103 地图本地材质，不改固定源、不改 map17 共享 master、不改灯光/全局配置），工作提交 f552e467。GROUND_BUILD PASS、三场景 check PASS、材质读回 MSM_UNLIT；PIE 地面 (184,174,156)≈参考 (176,154,145)；UAT 重烤 00:34:36 paks → PACKAGE FRESH + INTEGRITY ok；启动器 PrintWindow 真截图 LXJ741_packaged_connect_dialog.png（00:35:06，连接对话框）：酒旗无黑框、地面浅灰粉石板带花瓣，中心列 (153,138,112)（旧 Lit 包 (191,148,100)）。仍 blocked：参考前景的连续浅灰石路缘/台阶在固定源 103.stm/103.map/103.hfl/tile index 里不存在，live Map.pak 被 MHClient-Connect 占用只读失败；未查明残差：Shipping vs PIE 暗差 15–25/255、整幅偏暗饱和、酒旗偏 40/30px 与门板宽 282 vs 270。报告 Docs/reports/LXJ-741-ground-sign-2026-12-31-round6.md。",
+    "commit": "f13702b6",
+    "summary": "LXJ-741 收口（owner 2026-12-31 00:43 指令）：酒旗黑框已修（Masked 全类 20 组审计，PIE+真 Shipping verified）；103 地面偏橙已修（只改 103 本地地面材质 /Game/Moxiang/M_LZ_103_GroundTile → UNLIT 颜色→Emissive，不改固定源/map17 共享 master/全局；f552e467；GROUND_BUILD PASS、三场景 check PASS、PIE (184,174,156)≈参考 (176,154,145)、真 Shipping (153,138,112)）；前景连续灰石路缘：固定源 CN2025 103 无此几何 → 「固定源无此几何」，不造替身、不跨版本移植；live Map.pak 被 MHClient-Connect(pid 19040) 独占锁 → blocked（owner 已关闭/将提供只读副本，解阻后再只读比对 2026 版 103 是否有版本差异，不再尝试读取）；Shipping/PIE 色差、整体偏暗饱和、酒旗偏移/门板宽 282 vs 270 拆为独立候选 C1–C3，不在本卡继续。报告 Docs/reports/LXJ-741-closeout-2026-12-31-round7.md。",
     "verified": [
-      "bash Tools/uepy.sh Saved/AgentScratch/lxj801_mat_inspect.py -> shading_model MSM_UNLIT; MP_BASE_COLOR None; MP_EMISSIVE_COLOR <- MaterialExpressionMultiply(Lerp, TextureSample)",
-      "bash Tools/uepy.sh Saved/AgentScratch/lxj802_reload_ground.py -> GROUND_BUILD: PASS (textures created=0 material created=0 tiles=4 cells=65536; terrain material set, level saved=True)",
-      "bash -c 'source Tools/env.sh >/dev/null 2>&1; source Tools/uepy.sh Tools/login_scene_check.py' -> LOGIN_SCENE: PASS failures=0 | level=L_Login mode=LXJLoginGameMode arch=20/20 props=36/36 lights=4 camera=LoginSceneCamera(PLAYER0) actors=62",
-      "bash -c 'source Tools/env.sh >/dev/null 2>&1; source Tools/uepy.sh Tools/charmake_scene_check.py' -> CHARMAKE_SCENE: PASS failures=0; select_scene_check.py -> SELECT_SCENE: PASS failures=0",
-      "py Tools/check_package_freshness.py -> PACKAGE FRESH (paks 2026-12-31 00:34:36, newest input 00:32:54) + INTEGRITY ok",
-      "py Saved/AgentScratch/lxj800_launcher_drive_pw.py -> PRINTWINDOW ok=1 rect=(552,215,1456,939); LXJ741_packaged_connect_dialog.png 1456x939 00:35:06; SHIP content col720 rows 808/812/816 = (151,136,109)/(153,138,112)/(163,128,110); ref col720 800-820 = (176..186,149..163,141..158)"
+      "酒旗黑框：20 组 arch alpha 审计（3 组有截断 alpha：daco00 38.51%、daco01 6.01%、54_nanju_water00 69.14%）；Masked 材质 M_LZ_103C_ARCH_BakedMasked；PIE 与真 Shipping 启动器截图 LXJ741_packaged_connect_dialog.png 酒旗白布无黑框",
+      "地面 UNLIT：GROUND_BUILD: PASS (created=0 tiles=4 cells=65536)；材质读回 MSM_UNLIT / MP_BASE_COLOR None / MP_EMISSIVE_COLOR <- Multiply(Lerp,TextureSample)",
+      "三场景 check：LOGIN_SCENE PASS failures=0 actors=62；CHARMAKE_SCENE PASS failures=0；SELECT_SCENE PASS failures=0",
+      "check_package_freshness.py -> PACKAGE FRESH + INTEGRITY ok；真启动器 PrintWindow 截图 1456x939；地面中心列 (153,138,112)，旧 Lit (191,148,100)，参考 (176,154,145)",
+      "编辑器布局复核：SetupLayout.ps1 -> editor 0,0 1494x864 / content 0,870 1494x516 / chat 1500,646 1040x740；EnumWindows 实测 LingXuJie - 虚幻编辑器 (0,0,1494x864)"
     ]
   },
   "next_task": null,
   "next_candidates": [
     {
       "scope": "original_client_alignment",
-      "reason": "P1（owner 动作）：关闭占用 C:\\MoyoI\\新墨香\\Map.pak 的 MHClient-Connect 进程或提供只读副本，只读比对已装 103.*（石路缘/取景版本差）"
+      "reason": "P1（blocked，owner 动作）：Map.pak 被 MHClient-Connect(pid 19040) 独占锁；owner 已关闭/将提供只读副本，解阻后只读比对 2026 版 103.* 是否有石路缘/取景版本差异（不绕过、不提权）"
     },
     {
       "scope": "original_client_alignment",
-      "reason": "P2：查 L_Login 独立后处理/曝光/灯光/色调映射（只改新客户端 L_Login 侧，不改共享 master）解释 Shipping vs PIE 暗差 15–25/255 与整幅偏暗饱和"
+      "reason": "P2 C1：Shipping vs PIE 地面色差（(153,138,112) vs (184,174,156)，约 15–25/255）——最小下一步：只读比对 Shipping 与 PIE 的 L_Login 后处理/曝光/色调映射与材质压缩产物（新客户端侧），先量后改"
     },
     {
       "scope": "original_client_alignment",
-      "reason": "P3：复核登录相机取景 dy≈-9px / FOV，解释酒旗偏左 40px/偏低 30px 与门板渲染宽 282 vs 参考 270"
+      "reason": "P3 C2：整幅偏暗/饱和（门木 ref(179,96,30) vs (127,37,0)）——最小下一步：同一光照/后处理参数下抽 arch 贴图源色 vs 渲染色（sRGB/TC/压缩），确认来源；不改共享 master/全局默认"
+    },
+    {
+      "scope": "original_client_alignment",
+      "reason": "P4 C3：酒旗偏左约 40px/偏低约 30px、门板渲染宽 282 vs 参考 270——最小下一步：复核 LoginSceneCamera 取景（dy≈-9 / FOV）与 PIE/Shipping 实际投影；改动前不动已验证 UV/镜头基线"
     },
     {
       "scope": "workflow",
-      "reason": "P4：uepy.sh 加 PIE 守卫；测量脚本统一用内容坐标裁切（Shipping 窗口含标题栏 32px/左边 8px）"
+      "reason": "P5 C4：uepy.sh 加 PIE 守卫；测量脚本统一用内容坐标裁切（Shipping 窗口含标题栏 32px/左边 8px）"
     }
   ],
   "blocked": {
-    "reason": "石路缘/台阶：固定源 103 无此几何（stm 20 组 / 103.map 36 对象 / hfl 全 0 / tile index 无路缘槽），参考来自 live 2026 客户端；C:\\MoyoI\\新墨香\\Map.pak 被 MHClient-Connect 占用，只读失败（IOException/PermissionError），不得绕过/提权；需 owner 关闭占用或给只读副本。另：Shipping vs PIE 地面暗差 15–25/255 与整体偏暗原因未查明（不改共享/全局）。"
+    "reason": "前景连续浅灰石路缘/台阶：固定源 CN2025 103 无此几何（103.stm 20 组 / 103.map 36 对象 / 103.hfl 全 0 / tile index 无路缘槽）→ 记为「固定源无此几何」，不造替身、不跨版本移植；参考来自 2026 live 客户端，C:\\MoyoI\\新墨香\\Map.pak 被 MHClient-Connect(pid 19040) 独占锁（IOException/PermissionError），owner 已关闭/将提供只读副本，解阻后再只读比对 2026 版 103 是否有版本差异；不在本卡重试读取。"
   },
-  "owner_instruction": "owner 2026-12-30 23:03 报告 L_Login「好像地面和左下角酒牌没有复刻正确」；2026-12-31 追加「进度才35%你怎么就停下来了」要求继续推进。AGENTS 2026-12-31：原版资产唯一真源、只读、禁替身、禁改共享 master/全局配置、卡头必填 原资产修改 字段。约束：不启动原客户端、不联网、不做 B01–B10、不关闭编辑器（PID 5652）、改 C++ 走 live_compile、临时脚本放 Saved/AgentScratch/。"
+  "owner_instruction": "owner 2026-12-31 00:43 收口指令：停止继续尝试读取被锁 Map.pak 或重试同一地面方案；固定源 CN2025 103 无连续灰石路缘记为「固定源无此几何」、不造替身不跨版本移植；Map.pak 独占锁标 blocked，owner 已关闭/将提供只读副本，解阻后再验 2026 版 103；Shipping/PIE 色差、整体偏暗饱和、酒牌偏移拆成独立候选不在本卡继续；本卡收尾写报告/任务卡/current.json/NEXT-SESSION、门禁后停，不要重启同一问题。"
 }

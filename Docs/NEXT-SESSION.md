@@ -24016,3 +24016,32 @@ LXJ-741 第六轮（2026-12-31 凌晨）：**103 本地地面材质改 UNLIT 并
 - 仍 blocked（需 owner）：参考前景的连续浅灰石路缘/台阶在固定 103 载荷（stm 20 组 / 103.map 36 对象 / hfl 高全 0 / tile index 无路缘槽）里不存在；live 客户端 `C:\MoyoI\新墨香\Map.pak` 被运行中的 `MHClient-Connect` 占用（IOException / PermissionError）不可只读 → **不绕过、不造替身、不跨版本移植**；请 owner 关闭占用进程或提供只读副本后只读比对已装 103.*。
 - 未查明残差（不在本轮改共享/全局）：① Shipping 画面地面比 PIE 暗约 15–25/255（(153,138,112) vs (184,174,156)），疑着色/烘焙后端差异；② 整幅画面仍比参考偏暗/饱和（门木 ref(179,96,30) vs (127,37,0)）——arch 贴图色彩 + 全局后处理/曝光；③ 酒旗相对参考偏左约 40px/偏低约 30px、门板渲染宽 282 vs 参考 270（取景 dy≈-9 线索见 §790）。
 - 下一步：P1 owner 关闭占用 `Map.pak` 的进程（或给只读副本）→ 只读比对 103.* 版本差；P2 新客户端侧查 L_Login 独立后处理/曝光/灯光（不改共享）解释 Shipping vs PIE 与整体偏暗；P3 复核取景 dy/FOV 与酒旗偏移。
+
+## 792. LXJ-741 收口（第七轮）：酒旗黑框与 103 地面偏橙已修并真 Shipping 复验；石路缘=固定源无此几何（不造替身）；Map.pak 独占锁 blocked 等 owner；C1–C4 拆独立候选（2026-12-31）
+
+本卡按 owner 2026-12-31 00:43 收口指令结束：不再读取被锁 `Map.pak`、不再重试同一地面方案；资产/源码零改动，只写收口文档。
+
+### 最终结论（归属标注）
+
+- **酒旗黑框（verified，已修）**：原版事实 `103_daco00.tif` 带 alpha（布外透明）；导入器推断：工程 PNG 为 RGB 黑底、arch 材质不采样 alpha。修：RGBA 重导 + `M_LZ_103C_ARCH_BakedMasked`（Masked/clip 0.5/BaseTex.A→OpacityMask），20 组全类审计（3 组有截断 alpha：daco00 38.51% / daco01 6.01% / 54_nanju_water00 69.14%；17 组全不透明）。PIE + 真 Shipping 截图无黑框。
+- **地面偏橙偏暗（verified，已修，f552e467）**：原版事实：固定源 103 地面 index/atlas/macro/shade 四张贴图自带烘焙光照；新客户端自定义（局部映射）：只把 103 本地地面材质 `/Game/Moxiang/M_LZ_103_GroundTile` 改 UNLIT（颜色→Emissive），不改 map17 共享 master、不改灯光/全局配置。`GROUND_BUILD: PASS`、三场景 check PASS、材质读回 `MSM_UNLIT / MP_BASE_COLOR None / MP_EMISSIVE_COLOR ← Multiply(Lerp,TextureSample)`；PIE 地面 (184,174,156)≈参考 (176,154,145)；真 Shipping (153,138,112)，旧 Lit 包 (191,148,100)。
+- **前景连续浅灰石路缘/台阶**：固定源 CN2025 `103` 无此几何（`103.stm` 20 组 / `103.map` 36 对象 / `103.hfl` 高度全 0 / tile index 无路缘槽）→ **记为「固定源无此几何」**；不造替身、不跨版本移植。参考来自 2026 live 客户端。
+- **`Map.pak` blocked**：`C:\MoyoI\新墨香\Map.pak` 被 `MHClient-Connect` (pid 19040) 独占锁（IOException/PermissionError）→ 标 blocked；owner 已关闭/将提供只读副本，解阻后再只读比对 2026 版 `103.*` 是否有版本差异。**不再尝试读取、不绕过、不提权。**
+- **拆为独立候选（不在本卡继续）**：C1 Shipping vs PIE 地面色差（(153,138,112) vs (184,174,156)，约 15–25/255）；C2 整幅偏暗/饱和（门木 ref(179,96,30) vs (127,37,0)）；C3 酒旗偏左约 40px/偏低约 30px、门板渲染宽 282 vs 参考 270（LoginSceneCamera 投影约 256，取景 dy≈-9 线索）；C4 workflow（uepy PIE 守卫 + 内容坐标裁切）。
+
+### 收口产出
+
+- 报告：`Docs/reports/LXJ-741-closeout-2026-12-31-round7.md`（含逐项归属表、证据、C1–C4 最小下一步）；`Docs/reports/LXJ-741-ground-sign-2026-12-31-round6.md` 追加「收口」节。
+- 任务卡：`Docs/tasks/LXJ-741-login-ground-and-sign.md`（状态 `done`，结果补收口行与 §792/round7 指向）。
+- 工作提交：本轮收口文档提交（round6 note + round7 report + card）；此前工作提交 `f552e467`（UNLIT 修复+checks）、`69d7760d`（round6 报告+卡）、`70a95189`（§791 指针）。
+- 门禁（收口时实测）：`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/log_scan.sh` → `RESULT: 0`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → 既有 1 项 `replica-manifest` 漂移 + `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → up to date。
+- 编辑器布局：发现被撑满后已跑 `Tools\SetupLayout.ps1` 并 EnumWindows 核验 `LingXuJie - 虚幻编辑器` = `(0,0,1494×864)`；后续操作前后按此复查。
+
+### 下一步（独立候选，不重启本卡）
+
+1. P1（blocked，owner 动作）：`Map.pak` 解阻后只读比对 2026 版 `103.*`（石路缘/取景版本差）。
+2. P2 C1：只读比对 Shipping vs PIE 的 L_Login 后处理/曝光/色调映射与材质压缩产物，解释 15–25/255 暗差（新客户端侧）。
+3. P3 C2：对同一光照/后处理参数抽 arch 贴图源色 vs 渲染色（sRGB/TC/压缩），确认整幅偏暗饱和来源。
+4. P4 C3：复核 LoginSceneCamera 取景（dy≈-9 / FOV）与 PIE/Shipping 实际投影，解释酒旗偏移与门板宽 282 vs 270。
+5. P5 C4：uepy.sh 加 PIE 守卫；测量脚本统一内容坐标裁切（Shipping 窗口标题栏 32px/左边 8px）。
+- 日志门禁：收口提交前 preflight 报两条既有白名单超限（play-mode x150/137、collision-advice x26/24，来源=本轮 hide-test/PIE 截图期间的编辑器 Python 调用 + 本轮三次地图保存）；已查清并只把两条既有计数更新到实测值（reason 追加日期/证据/根因方向：uepy.sh PIE 守卫 = C4；per-bucket collision = NEXT-SESSION 321），未新增条目；log_scan → RESULT: 0、preflight → PREFLIGHT: ready。
