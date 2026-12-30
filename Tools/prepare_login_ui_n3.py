@@ -106,6 +106,91 @@ def button_three_state(script_text, button_id):
     return [values[0:3], values[3:6], values[6:9]]
 
 
+# LXJ-729: text drawing attributes parsed by cScriptManager.cpp.  Initial values
+# (cScriptManager.cpp:2574-2648): active/nonactiveTextColor = {0,0,0}, fgColor = {0,0,0},
+# textXY = {5,6} (:2618), nTextAlign = TXT_LEFT|TXT_TOP (:2626; cWindowDef.h:105-109
+# TXT_LEFT=1, TXT_RIGHT=2, TXT_CENTER=4, TXT_TOP=128), shadowTextX/Y = 0 (:2645-2646),
+# dwShadowColor = {10,10,10} (:2647), bShadow = FALSE (:2648).
+# Parser: #TEXTXY :2784-2786, #TEXTCOLOR :2854-2860, #FGCOLOR :2866-2869, #SHADOW :2912-2913,
+# #SHADOWCOLOR :2915-2918, #SHADOWTEXTXY :2920-2922, #TEXTALIGN :2987-2991.
+# Application sites: WT_STATIC :3711-3715 (textXY, align, fgColor, shadow*);
+# WT_PUSHUPBUTTON :3754-3759 (textXY, align, shadow*); WT_EDITBOX :3836-3851 (align,
+# active/nonactive text color; no textXY/shadow*); WT_CHECKBOX :3812-3823 (fgColor only;
+# no textXY/align/shadow*).  Same facts as Tools/prepare_login_ui.py.
+TEXT_ALIGN_NAMES = {0: "left", 1: "right", 2: "center"}
+
+
+def _int_list(body, tag):
+    match = re.search(tag + r"\s+([\d\s]+)", body)
+    return [int(value) for value in match.group(1).split()] if match else None
+
+
+def _raw_align(body):
+    match = re.search(r"#TEXTALIGN\s+(-?\d+)", body)
+    return int(match.group(1)) if match else None
+
+
+def _align_name(body):
+    value = _raw_align(body)
+    if value is None:
+        return "left"
+    if value not in TEXT_ALIGN_NAMES:
+        raise SystemExit("unregistered #TEXTALIGN %d" % value)
+    return TEXT_ALIGN_NAMES[value]
+
+
+def _text_xy(body):
+    match = re.search(r"#TEXTXY\s+(-?\d+)\s+(-?\d+)", body)
+    return [int(match.group(1)), int(match.group(2))] if match else [5, 6]
+
+
+def _color(body, tag, default):
+    values = _int_list(body, tag)
+    return values[:3] if values else list(default)
+
+
+def _shadow_fields(body):
+    shadow = re.search(r"#SHADOW\s+(\d+)", body)
+    color = re.search(r"#SHADOWCOLOR\s+(\d+)\s+(\d+)\s+(\d+)", body)
+    xy = re.search(r"#SHADOWTEXTXY\s+(-?\d+)\s+(-?\d+)", body)
+    return {
+        "shadow": bool(shadow and int(shadow.group(1))),
+        "shadow_color": [int(value) for value in color.groups()] if color else [10, 10, 10],
+        "shadow_xy": [int(value) for value in xy.groups()] if xy else [0, 0],
+    }
+
+
+def static_draw(body):
+    """STATIC fields applied at WT_STATIC (align, textXY, fgColor)."""
+    return {"align": _raw_align(body), "align_name": _align_name(body), "text_xy": _text_xy(body),
+            "fg_color": _color(body, "#FGCOLOR", [0, 0, 0])}
+
+
+def editbox_draw(body):
+    """EDITBOX fields applied at WT_EDITBOX (active/nonactive text color, align)."""
+    colors = _int_list(body, "#TEXTCOLOR")
+    return {"text_color": colors[:3] if colors else [0, 0, 0],
+            "text_color_nonactive": colors[3:6] if colors and len(colors) >= 6 else [0, 0, 0],
+            "align": _raw_align(body), "align_name": _align_name(body)}
+
+
+def static_block(script_text, text_id):
+    """Body of the $STATIC block carrying #TEXT <text_id>."""
+    match = re.search(r"\$STATIC[^{]*\{([^{}]*#TEXT\s+" + str(text_id) + r"\b[^{}]*)\}", script_text)
+    if not match:
+        raise SystemExit("missing $STATIC #TEXT %d in IDDlg_N3" % text_id)
+    return match.group(1)
+
+
+def control_block(script_text, marker, control_id):
+    """Body of the $marker block carrying #ID <control_id>."""
+    match = re.search(r"\$" + marker + r"\s*\{([^{}]*#ID\s+" + re.escape(control_id) + r"\b[^{}]*)\}",
+                      script_text)
+    if not match:
+        raise SystemExit("missing $%s %s in IDDlg_N3" % (marker, control_id))
+    return match.group(1)
+
+
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -328,6 +413,28 @@ def build():
     if bottom_ok != N3_BOTTOM_BUTTON_RAW_THREE_STATE or bottom_end != N3_BOTTOM_BUTTON_RAW_THREE_STATE:
         raise SystemExit("N3 bottom button #BTNTEXT changed: %s / %s" % (bottom_ok, bottom_end))
 
+    # LXJ-729: text drawing attributes come straight from the decoded N3 script.
+    title_src = static_block(script_text, 170)
+    label_id_src = static_block(script_text, 23)
+    label_pwd_src = static_block(script_text, 24)
+    label_save_src = static_block(script_text, 1698)
+    edit_id_src = control_block(script_text, "EDITBOX", "MT_IDEDITBOX")
+    edit_pwd_src = control_block(script_text, "EDITBOX", "MT_PWDEDITBOX")
+    checkbox_src = control_block(script_text, "CHECKBOX", "MT_CB_IDSAVE")
+    top_site_src = control_block(script_text, "BTN", "MT_BTN_SITE")
+    top_regist_src = control_block(script_text, "BTN", "MT_BTN_REGIST")
+    ok_src = control_block(script_text, "BTN", "MT_OKBTN")
+    end_src = control_block(script_text, "BTN", "MT_ENDBTN")
+    if _shadow_fields(title_src) != {"shadow": True, "shadow_color": [10, 10, 10],
+                                     "shadow_xy": [1, 1]}:
+        raise SystemExit("N3 title #SHADOW changed: %s" % _shadow_fields(title_src))
+    for name, body in (("MT_BTN_SITE", top_site_src), ("MT_BTN_REGIST", top_regist_src),
+                       ("MT_OKBTN", ok_src), ("MT_ENDBTN", end_src), ("STATIC 23", label_id_src),
+                       ("STATIC 24", label_pwd_src), ("STATIC 1698", label_save_src)):
+        if _shadow_fields(body) != {"shadow": False, "shadow_color": [10, 10, 10],
+                                    "shadow_xy": [0, 0]}:
+            raise SystemExit("N3 %s #SHADOW changed: %s" % (name, _shadow_fields(body)))
+
     width, height, rgba = decode_tif_rgba(CN2025_TIF6)
     x0, y0, x1, y1 = CHECKBOX_CELL
     cw, ch = x1 - x0, y1 - y0
@@ -371,35 +478,54 @@ def build():
                    "offset": [0, -30], "plate_rect": [702, 0, 898, 150], "caption_rect": [0, 0, 196, 20],
                    "moveable": 1, "active": 0},
         "texts": {str(tid): EXPECTED_LIVE_TEXTS[tid] for tid in (170, 23, 24, 25, 224, 1198, 1199, 1698)},
-        "title": {"point": [15, 3, 0, 0], "text_id": 170, **font_fields(2)},
-        "labels": [{"point": [20, 32, 30, 18], "text_id": 23, **font_fields(0)},
-                   {"point": [20, 60, 30, 18], "text_id": 24, **font_fields(0)}],
+        "title": {"point": [15, 3, 0, 0], "text_id": 170, **static_draw(title_src),
+                  **font_fields(2), **_shadow_fields(title_src)},
+        "labels": [{"point": [20, 32, 30, 18], "text_id": 23, **static_draw(label_id_src),
+                    **font_fields(0), **_shadow_fields(label_id_src)},
+                   {"point": [20, 60, 30, 18], "text_id": 24, **static_draw(label_pwd_src),
+                    **font_fields(0), **_shadow_fields(label_pwd_src)}],
         "editboxes": [{"id": "MT_IDEDITBOX", "point": [58, 31, 120, 21], "rect": [852, 195, 972, 216],
-                       **font_fields(0)},
+                       **editbox_draw(edit_id_src), **font_fields(0)},
                       {"id": "MT_PWDEDITBOX", "point": [58, 59, 120, 21], "rect": [852, 195, 972, 216],
-                       "secret": True, **font_fields(0)}],
+                       "secret": True, **editbox_draw(edit_pwd_src), **font_fields(0)}],
         "bottom_buttons": [
             {"id": "MT_OKBTN", "point": [37, 114, 56, 19], "text_id": 25, "click_sound": 53,
              "normal": [791, 152, 847, 171], "over": [791, 171, 847, 190], "press": [791, 191, 847, 209],
-             **font_fields(0), "text_color_three_state": BOTTOM_BUTTON_CN2025_THREE_STATE},
+             "text_xy": _text_xy(ok_src), "text_align": _raw_align(ok_src),
+             "align_name": _align_name(ok_src), **font_fields(0), **_shadow_fields(ok_src),
+             "text_color_three_state": BOTTOM_BUTTON_CN2025_THREE_STATE},
             {"id": "MT_ENDBTN", "point": [107, 114, 56, 19], "text_id": 224, "click_sound": 54,
              "normal": [791, 152, 847, 171], "over": [791, 171, 847, 190], "press": [791, 191, 847, 209],
-             **font_fields(0), "text_color_three_state": BOTTOM_BUTTON_CN2025_THREE_STATE}],
+             "text_xy": _text_xy(end_src), "text_align": _raw_align(end_src),
+             "align_name": _align_name(end_src), **font_fields(0), **_shadow_fields(end_src),
+             "text_color_three_state": BOTTOM_BUTTON_CN2025_THREE_STATE}],
         "top_buttons": [
             {"id": "MT_BTN_SITE", "func": "MT_BtnCNFunc", "point": [25, -30, 70, 21], "text_id": 1198,
              "normal": [700, 692, 770, 713], "over": [700, 692, 770, 713], "press": [700, 734, 770, 755],
-             "text_xy": [0, 4], "text_color": [225, 225, 225], **font_fields(0),
+             "text_xy": _text_xy(top_site_src), "text_align": _raw_align(top_site_src),
+             "align_name": _align_name(top_site_src), "text_color": [225, 225, 225],
+             **font_fields(0), **_shadow_fields(top_site_src),
              "text_color_three_state": top_site},
             {"id": "MT_BTN_REGIST", "func": "MT_BtnCNFunc", "point": [102, -30, 70, 21], "text_id": 1199,
              "normal": [700, 692, 770, 713], "over": [700, 692, 770, 713], "press": [700, 734, 770, 755],
-             "text_xy": [0, 4], "text_color": [225, 225, 225], **font_fields(0),
+             "text_xy": _text_xy(top_regist_src), "text_align": _raw_align(top_regist_src),
+             "align_name": _align_name(top_regist_src), "text_color": [225, 225, 225],
+             **font_fields(0), **_shadow_fields(top_regist_src),
              "text_color_three_state": top_regist}],
         "checkbox": {"id": "MT_CB_IDSAVE", "func": "MT_CheckBoxIDSaveFunc", "point": [24, 86, 16, 16],
                      "check_image": [201, 751, 18, 769, 36], "checkbox_image": [201, 751, 0, 769, 18],
                      "setcheck": 0, "text_id": 1698, "text_point": [43, 84, 0, 0],
                      "page_201_file": page201[0].split("\t")[1], "strip_size": [18, 36],
                      "strip_checkbox_top": [0, 0, 18, 18], "strip_check_bottom": [0, 18, 18, 36],
-                     "text_font": 0, "text_font_px": FONT_PX[0], "text_font_pt": FONT_PX[0] * 72.0 / RENDER_DPI},
+                     "text_font": 0, "text_font_px": FONT_PX[0], "text_font_pt": FONT_PX[0] * 72.0 / RENDER_DPI,
+                     "fg_color": _color(checkbox_src, "#FGCOLOR", [0, 0, 0]),
+                     "text_align": _raw_align(label_save_src),
+                     "text_align_name": _align_name(label_save_src),
+                     "text_xy": _text_xy(label_save_src),
+                     "text_fg_color": _color(label_save_src, "#FGCOLOR", [0, 0, 0]),
+                     "text_shadow": _shadow_fields(label_save_src)["shadow"],
+                     "text_shadow_color": _shadow_fields(label_save_src)["shadow_color"],
+                     "text_shadow_xy": _shadow_fields(label_save_src)["shadow_xy"]},
         "owner_shot_measurement": {
             "dialog_rect_image_px": [622, 370, 818, 519], "checkbox_image_px": [647, 457, 663, 473],
             "top_button_1_image_px": [647, 340, 716, 360], "top_button_2_image_px": [724, 340, 793, 360],

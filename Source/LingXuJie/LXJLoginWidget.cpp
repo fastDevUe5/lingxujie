@@ -189,10 +189,21 @@ namespace
 		FSlateFontInfo Font = Block->GetFont();
 		Font.Size = Size;
 		Block->SetFont(Font);
-		Block->SetShadowOffset(FVector2D(1.f, 1.f));
-		Block->SetShadowColorAndOpacity(FLinearColor(0.04f, 0.04f, 0.04f, 1.f));
 		Block->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 		return Block;
+	}
+
+	// LXJ-729: cScriptManager.cpp:2648 bShadow defaults FALSE; WT_STATIC applies #SHADOWCOLOR (10,10,10)
+	// and #SHADOWTEXTXY (1,1) only when the script carries #SHADOW 1 (cScriptManager.cpp:3711-3715).
+	// In the fixed login scripts only the IDDlg.bin / IDDlg_N3.bin / ServerListDlg.bin title $STATIC has
+	// #SHADOW 1: labels, pushup buttons and the check box stay unshadowed (WT_PUSHUPBUTTON :3754-3759).
+	void LoginWidgetApplyScriptShadow(UTextBlock* Block)
+	{
+		if (Block)
+		{
+			Block->SetShadowOffset(FVector2D(1.f, 1.f));
+			Block->SetShadowColorAndOpacity(FLinearColor(10.f / 255.f, 10.f / 255.f, 10.f / 255.f, 1.f));
+		}
 	}
 
 	void LoginWidgetPlace(UCanvasPanel* Canvas, UWidget* Child, float X, float Y, float Width, float Height)
@@ -611,6 +622,7 @@ void ULXJLoginWidget::BuildTree()
 	// Title $STATIC (15,3) #TEXT 170 = 连接, #FONTIDX 2 = 14px (LXJ-727), white with a (1,1) shadow.
 	UTextBlock* Title = LoginWidgetMakeText(WidgetTree, TEXT("连接"), LoginWidgetScriptWhite,
 		LoginWidgetFontPointsFromPx(14), FName(TEXT("LoginTitle")));
+	LoginWidgetApplyScriptShadow(Title);
 	Title->SetJustification(ETextJustify::Left);
 	LoginWidgetPlace(Canvas, Title, 15.f, 3.f, 180.f, 16.f);
 
@@ -777,6 +789,7 @@ void ULXJLoginWidget::BuildServerList(UCanvasPanel* Root)
 
 	UTextBlock* Title = LoginWidgetMakeText(WidgetTree, TEXT("服务器列表"), LoginWidgetScriptWhite, 15,
 		FName(TEXT("ServerListTitleText")));
+	LoginWidgetApplyScriptShadow(Title);
 	Title->SetJustification(ETextJustify::Left);
 	LoginWidgetPlace(Canvas, Title, 15.f, 3.f, 180.f, 26.f);
 

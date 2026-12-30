@@ -1,6 +1,6 @@
 # 任务卡：LXJ-729（original_client_alignment）
 
-> 状态：`in_progress`；scope：`original_client_alignment`；基线提交：`3f06ff17`。
+> 状态：`done`；scope：`original_client_alignment`；基线提交：`3f06ff17`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。**结果最多 5 行**（提交、验收 PASS 行、偏差与风险）+ 指向 NEXT-SESSION 节号；完整证据写 NEXT-SESSION 或报告文件。
 
 ## 唯一目标
@@ -91,4 +91,7 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 待填（完成后 ≤5 行，详见 `Docs/reports/LXJ-729-login-text-draw-attributes.md` 与 NEXT-SESSION 第 772 节）。
+- 已完成：两份生成器回写 `text_xy`/`align_name`/`fg_color`/`shadow`/`shadow_color`/`shadow_xy`/`text_color_nonactive`，C++ 只有两处 `#SHADOW 1` 标题（连接 / 服务器列表）带阴影（10/255、(1,1)）；工作提交见 `current.json`、报告 `Docs/reports/LXJ-729-login-text-draw-attributes.md`。
+- 验收 PASS：两份 `--check`、重跑生成器无新增改动、`p4_ui_alignment.py --check`（重钉后 matched=97 deviation_registered=3）、`Live coding succeeded`、`LOGIN_PANEL: PASS failures=0`、PIE 两态截图 `Saved/Screenshots/LXJ729_pie_server_list.png` / `LXJ729_pie_login_dialog.png`、`audit_tooling.sh` clean、`log_scan.sh` 0、`preflight.py` ready。
+- 偏差：p4 账本源钉实际在 `Assets/OriginalClient/manifests/p4-ui-alignment.json`（非卡写的 `Tools/original_import/p4_ui_alignment.py`），连同 C++ sha256 一起重钉；未改工具本身。
+- 盲区：`#TEXTXY` 仍未用于 Slate 位置；`2002_EYA.ttf` 仍缺；未重烤 Shipping / 未跑 `RunTests`；详见 NEXT-SESSION 第 772 节与报告。

@@ -81,6 +81,57 @@ def three_state_color(values):
     return [values[0:3], values[3:6], values[6:9]]
 
 
+# LXJ-729: text drawing attributes parsed by cScriptManager.cpp.  Initial values
+# (cScriptManager.cpp:2574-2648): active/nonactiveTextColor = {0,0,0}, fgColor = {0,0,0},
+# textXY = {5,6} (:2618), nTextAlign = TXT_LEFT|TXT_TOP (:2626; cWindowDef.h:105-109
+# TXT_LEFT=1, TXT_RIGHT=2, TXT_CENTER=4, TXT_TOP=128), shadowTextX/Y = 0 (:2645-2646),
+# dwShadowColor = {10,10,10} (:2647), bShadow = FALSE (:2648).
+# Parser: #TEXTXY :2784-2786, #TEXTCOLOR :2854-2860 (active RGB then nonactive RGB),
+# #FGCOLOR :2866-2869, #SHADOW :2912-2913, #SHADOWCOLOR :2915-2918, #SHADOWTEXTXY :2920-2922,
+# #TEXTALIGN :2987-2991 (0 -> TXT_LEFT, 1 -> TXT_RIGHT, 2 -> TXT_CENTER).
+# Application sites: WT_STATIC :3711-3715 (textXY, align, fgColor, shadow*);
+# WT_PUSHUPBUTTON :3754-3759 (textXY, align, shadow*); WT_EDITBOX :3836-3851 (align,
+# active/nonactive text color; no textXY/shadow*); WT_CHECKBOX :3812-3823 (fgColor only;
+# no textXY/align/shadow*).
+TEXT_ALIGN_NAMES = {0: "left", 1: "right", 2: "center"}
+
+
+def text_align_name(body):
+    """align_name from raw #TEXTALIGN; missing keeps TXT_LEFT|TXT_TOP (left)."""
+    match = re.search(r"#TEXTALIGN\s+(-?\d+)", body)
+    if not match:
+        return "left"
+    value = int(match.group(1))
+    if value not in TEXT_ALIGN_NAMES:
+        raise SystemExit("unregistered #TEXTALIGN %d" % value)
+    return TEXT_ALIGN_NAMES[value]
+
+
+def text_xy_fields(body):
+    """text_xy from #TEXTXY; missing keeps textXY = {5,6} (cScriptManager.cpp:2618)."""
+    match = re.search(r"#TEXTXY\s+(-?\d+)\s+(-?\d+)", body)
+    if not match:
+        return [5, 6]
+    return [int(match.group(1)), int(match.group(2))]
+
+
+def shadow_fields(body):
+    """shadow / shadow_color / shadow_xy; defaults bShadow=FALSE, {10,10,10}, {0,0}."""
+    shadow = re.search(r"#SHADOW\s+(\d+)", body)
+    color = re.search(r"#SHADOWCOLOR\s+(\d+)\s+(\d+)\s+(\d+)", body)
+    xy = re.search(r"#SHADOWTEXTXY\s+(-?\d+)\s+(-?\d+)", body)
+    return {
+        "shadow": bool(shadow and int(shadow.group(1))),
+        "shadow_color": [int(value) for value in color.groups()] if color else [10, 10, 10],
+        "shadow_xy": [int(value) for value in xy.groups()] if xy else [0, 0],
+    }
+
+
+def color_or_default(body, tag, default):
+    values = int_list(body, tag)
+    return values[:3] if values else list(default)
+
+
 def decode_script():
     sys.path.insert(0, RESEARCH_TOOLS)
     from mhfile_codec import decode_record  # noqa: E402
@@ -207,8 +258,12 @@ def parse_layout(text, texts):
                 "point": point(body),
                 "text_id": int(text_match.group(1)),
                 "align": int_list(body, "#TEXTALIGN")[0] if int_list(body, "#TEXTALIGN") else None,
+                "align_name": text_align_name(body),
+                "text_xy": text_xy_fields(body),
+                "fg_color": color_or_default(body, "#FGCOLOR", [0, 0, 0]),
             }
             entry.update(font_fields(body))
+            entry.update(shadow_fields(body))
             statics.append(entry)
     if [entry["point"] for entry in statics] != [[15, 3, 0, 0], [20, 42, 30, 18], [20, 74, 30, 18]]:
         raise SystemExit("unexpected static points %s" % [entry["point"] for entry in statics])
@@ -231,7 +286,11 @@ def parse_layout(text, texts):
             "point": point(body),
             "image": image(body),
             "edit_size": edit_size,
-            "text_color": text_color[:3] if text_color else None,
+            "text_color": text_color[:3] if text_color else [0, 0, 0],
+            "text_color_nonactive": (text_color[3:6] if text_color and len(text_color) >= 6
+                                     else [0, 0, 0]),
+            "align": int_list(body, "#TEXTALIGN")[0] if int_list(body, "#TEXTALIGN") else None,
+            "align_name": text_align_name(body),
         }
         entry.update(font_fields(body))
         entry["secret"] = bool(secret and int(secret.group(1)) == 1)
@@ -264,10 +323,12 @@ def parse_layout(text, texts):
             "text_id": int(btn_text.group(1)) if btn_text else None,
             "text_xy": [int(text_xy.group(1)), int(text_xy.group(2))] if text_xy else None,
             "text_align": int(text_align.group(1)) if text_align else None,
+            "align_name": text_align_name(body),
             "text_color": three_state[0] if three_state else None,
             "text_color_three_state": three_state,
         }
         entry.update(font_fields(body))
+        entry.update(shadow_fields(body))
         entry["normal"] = image(body, "#BASICIMAGE")
         entry["over"] = image(body, "#OVERIMAGE")
         entry["press"] = image(body, "#PRESSIMAGE")

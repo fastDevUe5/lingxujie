@@ -61,9 +61,30 @@
       0
     ],
     "text_id": 170,
+    "align": null,
+    "align_name": "left",
+    "text_xy": [
+      0,
+      0
+    ],
+    "fg_color": [
+      255,
+      255,
+      255
+    ],
     "font": 2,
     "font_px": 14,
-    "font_pt": 10.5
+    "font_pt": 10.5,
+    "shadow": true,
+    "shadow_color": [
+      10,
+      10,
+      10
+    ],
+    "shadow_xy": [
+      1,
+      1
+    ]
   },
   "labels": [
     {
@@ -74,9 +95,30 @@
         18
       ],
       "text_id": 23,
+      "align": 1,
+      "align_name": "right",
+      "text_xy": [
+        5,
+        6
+      ],
+      "fg_color": [
+        255,
+        255,
+        255
+      ],
       "font": 0,
       "font_px": 11,
-      "font_pt": 8.25
+      "font_pt": 8.25,
+      "shadow": false,
+      "shadow_color": [
+        10,
+        10,
+        10
+      ],
+      "shadow_xy": [
+        0,
+        0
+      ]
     },
     {
       "point": [
@@ -86,9 +128,30 @@
         18
       ],
       "text_id": 24,
+      "align": 1,
+      "align_name": "right",
+      "text_xy": [
+        5,
+        6
+      ],
+      "fg_color": [
+        255,
+        255,
+        255
+      ],
       "font": 0,
       "font_px": 11,
-      "font_pt": 8.25
+      "font_pt": 8.25,
+      "shadow": false,
+      "shadow_color": [
+        10,
+        10,
+        10
+      ],
+      "shadow_xy": [
+        0,
+        0
+      ]
     }
   ],
   "editboxes": [
@@ -106,6 +169,18 @@
         972,
         216
       ],
+      "text_color": [
+        255,
+        255,
+        255
+      ],
+      "text_color_nonactive": [
+        255,
+        255,
+        255
+      ],
+      "align": null,
+      "align_name": "left",
       "font": 0,
       "font_px": 11,
       "font_pt": 8.25
@@ -125,6 +200,18 @@
         216
       ],
       "secret": true,
+      "text_color": [
+        255,
+        255,
+        255
+      ],
+      "text_color_nonactive": [
+        255,
+        255,
+        255
+      ],
+      "align": null,
+      "align_name": "left",
       "font": 0,
       "font_px": 11,
       "font_pt": 8.25
@@ -159,9 +246,25 @@
         847,
         209
       ],
+      "text_xy": [
+        11,
+        4
+      ],
+      "text_align": 2,
+      "align_name": "center",
       "font": 0,
       "font_px": 11,
       "font_pt": 8.25,
+      "shadow": false,
+      "shadow_color": [
+        10,
+        10,
+        10
+      ],
+      "shadow_xy": [
+        0,
+        0
+      ],
       "text_color_three_state": [
         [
           225,
@@ -208,9 +311,25 @@
         847,
         209
       ],
+      "text_xy": [
+        16,
+        4
+      ],
+      "text_align": 2,
+      "align_name": "center",
       "font": 0,
       "font_px": 11,
       "font_pt": 8.25,
+      "shadow": false,
+      "shadow_color": [
+        10,
+        10,
+        10
+      ],
+      "shadow_xy": [
+        0,
+        0
+      ],
       "text_color_three_state": [
         [
           225,
@@ -263,6 +382,8 @@
         0,
         4
       ],
+      "text_align": 2,
+      "align_name": "center",
       "text_color": [
         225,
         225,
@@ -271,6 +392,16 @@
       "font": 0,
       "font_px": 11,
       "font_pt": 8.25,
+      "shadow": false,
+      "shadow_color": [
+        10,
+        10,
+        10
+      ],
+      "shadow_xy": [
+        0,
+        0
+      ],
       "text_color_three_state": [
         [
           225,
@@ -321,6 +452,8 @@
         0,
         4
       ],
+      "text_align": 2,
+      "align_name": "center",
       "text_color": [
         225,
         225,
@@ -329,6 +462,16 @@
       "font": 0,
       "font_px": 11,
       "font_pt": 8.25,
+      "shadow": false,
+      "shadow_color": [
+        10,
+        10,
+        10
+      ],
+      "shadow_xy": [
+        0,
+        0
+      ],
       "text_color_three_state": [
         [
           225,
@@ -398,7 +541,33 @@
     ],
     "text_font": 0,
     "text_font_px": 11,
-    "text_font_pt": 8.25
+    "text_font_pt": 8.25,
+    "fg_color": [
+      0,
+      0,
+      0
+    ],
+    "text_align": null,
+    "text_align_name": "left",
+    "text_xy": [
+      5,
+      6
+    ],
+    "text_fg_color": [
+      255,
+      255,
+      255
+    ],
+    "text_shadow": false,
+    "text_shadow_color": [
+      10,
+      10,
+      10
+    ],
+    "text_shadow_xy": [
+      0,
+      0
+    ]
   },
   "owner_shot_measurement": {
     "dialog_rect_image_px": [

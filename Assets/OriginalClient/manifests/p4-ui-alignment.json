@@ -26,15 +26,15 @@
     "login_dialog": [
       {
         "path": "Assets/UI/char_login/char_login_layout.json",
-        "sha256": "b3a37b4ef3ec126a7d6fdaeb3c2a854d41194af2b9be60bacdf2caf60d70fc71"
+        "sha256": "c2d0887f4775357e48fe59658b64a573716dc197a0f948cb77c6e82a5635a2f8"
       },
       {
         "path": "Assets/UI/login_ui/login_ui_layout.json",
-        "sha256": "2992db6b24edb5e1fb333016c678e7e407bdecab683f9795ff8d0ccc368de82e"
+        "sha256": "07b8a80e4078a679684247bd3869af1fbdc6e2777c7708beebc307da1b0d89d4"
       },
       {
         "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-        "sha256": "7f63021457e9df1fc7cd091762550431469b91506336494846c29337e14f1932"
+        "sha256": "fa4eb7d16d4c8cdf074fd362b852d7b93548f3f9f96f40175a28f2ef9f7e9984"
       }
     ],
     "server_list": [
@@ -44,7 +44,7 @@
       },
       {
         "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-        "sha256": "7f63021457e9df1fc7cd091762550431469b91506336494846c29337e14f1932"
+        "sha256": "fa4eb7d16d4c8cdf074fd362b852d7b93548f3f9f96f40175a28f2ef9f7e9984"
       }
     ],
     "second_password": [
@@ -54,7 +54,7 @@
       },
       {
         "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-        "sha256": "7f63021457e9df1fc7cd091762550431469b91506336494846c29337e14f1932"
+        "sha256": "fa4eb7d16d4c8cdf074fd362b852d7b93548f3f9f96f40175a28f2ef9f7e9984"
       }
     ],
     "char_select": [
