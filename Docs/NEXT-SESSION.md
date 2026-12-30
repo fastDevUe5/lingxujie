@@ -23623,3 +23623,38 @@ py Tools/harvest_skill.py --check
 3. 其它候选不变：Shipping 重烤+启动器读回（`py Tools/check_package_freshness.py` → `Tools/Package.ps1 -Config Shipping`）；B01–B10 原版运行时观察需 owner 批准（未批准前不做）。
 
 **owner 校准照旧**：现阶段就是复刻原作客户端，验收标准“跟原作一样”；不启动原客户端、不联网、不做 B01–B10；只按研究区当前解码的 luna 源码固定源落地。
+
+## 777. LXJ-734 登录 UI list_ctrl 表头/行字号、文字原点与行色按固定源落地完成
+
+**任务**：LXJ-734（original_client_alignment）登录 UI 服务器列表 `list_ctrl` 表头/行字号、文字原点与行色按固定源落地 + Slate 读回。开卡 `a04e5532`，工作提交 `644a8ace`，报告 `Docs/reports/LXJ-734-listctrl-header-row-text.md`，卡 `Docs/tasks/LXJ-734-listctrl-header-row-text.md` 状态 `done`。
+
+**固定源依据**（UTF-8 副本 `Saved/AgentScratch/lxj734_utf8/`，与 `lunaref_ui_utf8/` 同源当前解码 luna 源码）：
+- `cListCtrl.cpp:18` `textRelRect = (3, 4)` 是表头与行单元格的文字原点相对偏移；`:103-116` 表头创建槽位 `(m_fontHeight + 4, m_fontHeight + 4, 8x, 8y)`（即 15..98, 15..34 画布内，100% 下文字向左上命中）而表头列 1 文字区为 `[98, 34, 120, 23]`（`col0w = 65/98` 见 `:72-96` 列布局、`PtIdxInRow`）；`:126-133` 行文本区 `[33/98, 57+25i, 65/120, 25]`（行高 25、首行 y 57 = 57+25*0）。
+- 字号 `:114`/`:129` `RenderFont` 用 `m_wFontIdx = 0`（`cReportItem.h:28/:84` 默认 `m_wFontIdx = 0`、`m_dwFontColor = RGB(255,255,255)`），`cFont.cpp` 映射 `FONT0` = 控件默认字体；`cWindowManager.cpp:205` `FONT0` 创建 `lfHeight = -11`，`:221-222` 逻辑坐标 → 物理像素按 100%/125%/150% 分级；本工程 1442x932 画布按 100% 档 → 11 px = 8.25 pt。
+- 行色 `cReportItem.h:84` 默认白 `RGB(255,255,255)`，选中项 `ServerListDialog.cpp:112` 设为 `RGB(255,219,0)`；参考截图 `Docs/reference/login_flow/01_server_list.png` 选中行采样 sRGB `(255,219,0)`，与代码一致。
+- 行按钮几何 `(30, 53+25i, 200, 25)` 来自 `cListCtrl` `PtIdxInRow`/`OverImage` 覆盖层（`cListCtrl.cpp` 行命中矩形），本卡未动。
+
+**改了什么**（工作提交 `644a8ace`，6 文件 +323/-150）：
+- `Source/LingXuJie/LXJLoginWidget.cpp`：新增匿名命名空间 `LoginWidgetServerRowColor(bool bSelected)`（选中 `FLinearColor::FromSRGBColor(FColor(255, 219, 0))`，未选中白）；`BuildServerList` 表头 `服务器名称` 改 8.25 pt、左对齐、`LoginWidgetApplyTextXY(HeaderText, 0, 0, 0)`、槽位 `(98, 34, 120, 23)`；四行 `NumberText`/`NameText` 槽位改 `(33, 57+25i, 65, 25)`/`(98, 57+25i, 120, 25)`、8.25 pt、左对齐、`ApplyTextXY(0,0,0)`、行色取 `LoginWidgetServerRowColor(bSelected)`；`SelectServer` 选中切换改用同一 helper；`RunPanelCheck` 新增 header/row 槽位、字号、对齐、颜色读回断言（`STextBlock` 的 `GetFont().Size`、`GetJustification()`、`GetColorAndOpacity()`）并在 INFO 行输出 `header 服务器名称 @98,34 120x23 (8.25pt); rows ... row text x 33/98, y 57+25i, 8.25pt`。
+- `Assets/UI/login_ui/server_list_layout.json`：`row_text_size` 由 13 改 `11 px (FONT0 lfHeight -11 = 8.25 pt)` 带 `unit = px`；`selected_color` 线性 `[1.0, 0.7084, 0.0, 1.0]` + `selected_color_srgb [255, 219, 0]`；新增 `source.list_ctrl_text` 证据对象；`blind_spots_lxj731.list_ctrl_text` 以 `RESOLVED by LXJ-734:` 开头保留原盲区描述；`dialog.list_ctrl.text_rel [3, 4]` + `text_rel_source`。
+- `Tools/original_import/p4_ui_alignment.py`：`inv_server()` 读 `text_rel` 推导表头/行文字矩形（`tx = lx + text_rel[0]`、`ty = ly + text_rel[1]`），`Assets/OriginalClient/manifests/p4-ui-alignment.json` 的 `server_list` 9 个元素 fixed/impl_rect 与 anchor 字面量改为文字矩形/新 `LoginWidgetPlace` 字面量，重钉 `LXJLoginWidget.cpp`、`server_list_layout.json` 的 sha256（`lxj734_ledger_update.py`）。改门禁工具超出卡允许清单，已登记为偏差（未改阈值/状态/计数）。
+- `Docs/reports/LXJ-734-listctrl-header-row-text.md`、本卡 `done` + 结果 4 行。
+
+**怎么验证的**：
+- `powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1` → `Live coding succeeded`（编辑器 PID 5652 不变）。
+- `bash Tools/uepy.sh Saved/AgentScratch/lxj731_load_login.py` → PIE `StartPIE` → `bash Tools/uepy.sh Tools/login_panel_check.py`：`Saved/AgentScratch/lxj734_check.txt` 末行 `LOGIN_PANEL: PASS failures=0 | INFO live-state buttons=2 state=server-list | INFO ... header 服务器名称 @98,34 120x23 (8.25pt); rows ... row text x 33/98, y 57+25i, 8.25pt ...`。首次在默认关卡报 `FAIL no login widget in the current world`（需先载 L_Login）；切换后首次 `FAIL live-state Button_ServerExit: normal state not shown before hover` 属已知 Slate 悬停瞬态，立即重跑即 PASS。
+- 截图 `Saved/AgentScratch/lxj734_shot_server.png`（1442×932，`SlateInspectorToolset.Screenshot`）；裁切对照 `lxj734_ref_server_2x.png`/`lxj734_rep_server_2x.png`（`lxj734_crop_compare.py`，宿主 Pillow `C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe`）。目视：表头/行字号与参考一致，第 1 行黄色 `(255,219,0)`，表头/行文字原点在文字带内。
+- `py Tools/original_import/p4_ui_alignment.py --check` → `ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 reference_conflict=0 screenshot_derived=0 blocked_source=0 omitted_by_original=0 deviation_registered=3 strict=not-requested`。
+- `bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/audit_data.py` → 末行 `skill doc : matches FIXED_PAYLOAD_17`（既有 BLK-001 研究区输入 hash 漂移 `PROBLEM : 1 input file hashes differ from the ledger`，非本卡引入）。
+- 收尾：StopPIE → `Saved/AgentScratch/lxj731_load_default.py`（`LXJ731 LOAD_DEFAULT True` 回 `/Game/Maps/L_ReplicaMap17`）→ `bash Tools/uepy.sh Tools/reset_view.py` → `Tools/Status.ps1`：编辑器 5652 运行、MCP 8000 listening、guard healthy、关卡 `L_ReplicaMap17` 287 actors、相机 `8950, -6200, 3900 yaw 0 pitch -2`、`default view: yes`、`windows: none`。
+
+**调试记录**：
+- 先按卡允许范围只改 C++/JSON 会使 `p4_ui_alignment --check` 的 `server_list` 断言失败（门禁从 JSON 推导的旧单元格带 `[95,30]`/`[30/95,53+25i]` 与固定源文字带 `[98,34]`/`[33/98,57+25i]` 差 3/4 px）→ 按数据驱动原则在 JSON 加 `text_rel` 并让 `inv_server()` 读它，同时更新 ledger；已登记超出卡允许文件清单。
+- 截图裁切时裸 `python` 不可用（Store 占位符），改用宿主 Pillow Python 路径跑 `lxj734_crop_compare.py`。
+
+**下一步（owner 20:44 指令：继续登录 UI 固定源余项，每卡写报告/交接后继续下一项，直到清完或真正 blocked）**：
+1. 下一张卡建议 LXJ-735：NumberPad 运行时键序。先找固定源/截图证据（`Saved/AgentScratch/lxj734_utf8/`、`lunaref_ui_utf8/`、`second_password_layout.json`、参考截图）；无证据不得自定。当前 `BuildSecondPassword` 键盘网格为 `7 8 9 / 4 5 6 / 1 2 3` + `0 (31,140 86x20)`、`删除 (131,140 37x20)`、`确认 (101,173 67x19)`；`RunPanelCheck` 已有 keypad 断言与 INFO 行。
+2. 之后按序：缺 `2002_EYA.ttf` 字族（研究区无该字体文件，先确认原版安装/素材包是否可得，不可得则如实 blocked 写卡点报告）；逐按钮三态截图（用 `SlateInspectorToolset` 的 `Hover`+`Screenshot`，见 LXJ-732 报告）。
+3. 其它候选不变：Shipping 重烤+启动器读回（`py Tools/check_package_freshness.py` → `Tools/Package.ps1 -Config Shipping`）；B01–B10 原版运行时观察需 owner 批准（未批准前不做）。
+
+**owner 校准照旧**：现阶段就是复刻原作客户端，验收标准“跟原作一样”；不启动原客户端、不联网、不做 B01–B10；只按研究区当前解码的 luna 源码固定源落地。
