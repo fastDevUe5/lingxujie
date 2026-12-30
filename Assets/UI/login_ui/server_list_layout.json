@@ -33,13 +33,11 @@
       "measured_dialog_image_px": [596, 229, 846, 616]
     },
     "unknown_tokens": [
-      "#HEADIMAGE (0,484)-(580,600) 580x116 (bitmap region meaning unverified; runtime skinned header is 200x20)",
-      "#LISTOVERIMAGE (0,1016,257)-(1017,267)",
       "#LISTSCALE 200 2.5",
       "CREATE 2",
-      "BTNTEXT three-colour form e.g. \"472 255 255 220 255 255 150 255 255 0\"",
       "^e as row-number column title"
-    ]
+    ],
+    "resolved_tokens_lxj726": "image tuples are (imageIndex x0 y0 x1 y1): #HEADIMAGE (0,484,580,684,600) = atlas (484,580)-(684,600) 200x20; #LISTOVERIMAGE (0,1016,257,1017,267) = atlas (1016,257)-(1017,267) 1x10 stretched over the 200x25 row; #BTNTEXT = text id + three RGB triplets (normal / over / press), e.g. 472 255 255 220 255 255 150 255 255 0"
   },
   "dialog": {
     "width": 251,
@@ -70,11 +68,13 @@
     },
     "plate_source": {
       "atlas": "/Game/UI/CharMake/T_CharMakeAtlas",
-      "title_strip": [702, 0, 898, 20],
-      "body": [702, 20, 898, 150],
-      "title_strip_local": [0, 0, 251, 29],
-      "body_local": [0, 29, 251, 360],
-      "note": "stretched 196x150 dialog plate in two pieces (approximation); the server-list original plate bitmap region is not imported yet"
+      "plate": [253, 0, 504, 389],
+      "plate_local": [0, 0, 251, 389],
+      "head": [484, 580, 684, 600],
+      "head_local": [30, 30, 200, 20],
+      "list_over": [1016, 257, 1017, 267],
+      "list_over_local": [30, 53, 200, 25],
+      "note": "LXJ-726: fixed ServerListDlg.bin #BASICIMAGE (0,253,0)-(504,389) is the single 251x389 plate at atlas (253,0)-(504,389); the LXJ-725 two-piece 196x150 approximation is removed. #LISTOVERIMAGE 1x10 is stretched by the row button brush over each 200x25 row."
     },
     "rows": [
       {"index": 1, "number": "1", "name": "剑啸苍穹(新服)", "selected": true},
@@ -95,7 +95,9 @@
         "text_align": 2,
         "text_xy": [0, 4],
         "atlas": {"normal": [702, 209, 777, 227], "over": [702, 228, 777, 246], "press": [702, 249, 777, 267]},
-        "text_color": [1.0, 0.93, 0.52, 1.0]
+        "text_color_rgb": {"normal": [255, 255, 220], "over": [255, 255, 150], "press": [255, 255, 0]},
+        "text_style": "FButtonStyle foreground per state + label FSlateColor::UseForeground() (fixed #BTNTEXT 472)",
+        "click_sound": "in_button_ok (SOUND 53)"
       },
       {
         "id": "Button_ServerExit",
@@ -106,7 +108,9 @@
         "text_align": 2,
         "text_xy": [0, 4],
         "atlas": {"normal": [702, 209, 777, 227], "over": [702, 228, 777, 246], "press": [702, 249, 777, 267]},
-        "text_color": [1.0, 1.0, 1.0, 1.0]
+        "text_color_rgb": {"normal": [225, 225, 225], "over": [255, 255, 150], "press": [255, 255, 0]},
+        "text_style": "FButtonStyle foreground per state + label FSlateColor::UseForeground() (fixed #BTNTEXT 473)",
+        "click_sound": "in_button_cancel (SOUND 54)"
       }
     ]
   }

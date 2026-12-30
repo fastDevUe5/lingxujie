@@ -55,6 +55,73 @@ namespace
 	const FLinearColor LoginWidgetScriptInk(225.f / 255.f, 225.f / 255.f, 225.f / 255.f, 1.f);
 	const FLinearColor LoginWidgetScriptWhite(1.f, 1.f, 1.f, 1.f);
 
+	// LXJ-726: fixed CN2025 ServerListDlg.bin / NumberPad.bin atlas regions.  Every
+	// #BASICIMAGE / #OVERIMAGE / #PRESSIMAGE / #HEADIMAGE / #LISTOVERIMAGE tuple is
+	// (imageIndex x0 y0 x1 y1); the index selects Image/2D/<name>.tif and index 0 is
+	// /Game/UI/CharMake/T_CharMakeAtlas (client Image/2D/1.tif, 1024x1024, imported as RGB).
+	const FBox2D LoginWidgetServerListPlateRect(FVector2D(253.f, 0.f), FVector2D(504.f, 389.f));
+	const FBox2D LoginWidgetServerListHeadRect(FVector2D(484.f, 580.f), FVector2D(684.f, 600.f));
+	const FBox2D LoginWidgetServerListOverRect(FVector2D(1016.f, 257.f), FVector2D(1017.f, 267.f));
+	const FBox2D LoginWidgetServerButtonNormal(FVector2D(702.f, 209.f), FVector2D(777.f, 227.f));
+	const FBox2D LoginWidgetServerButtonOver(FVector2D(702.f, 228.f), FVector2D(777.f, 246.f));
+	const FBox2D LoginWidgetServerButtonPress(FVector2D(702.f, 249.f), FVector2D(777.f, 267.f));
+	const FBox2D LoginWidgetNumberPadPlateRect(FVector2D(505.f, 0.f), FVector2D(701.f, 110.f));
+	const FBox2D LoginWidgetNumberPadBodyRect(FVector2D(505.f, 244.f), FVector2D(701.f, 344.f));
+	const FBox2D LoginWidgetNumberPadKeyNormal(FVector2D(702.f, 152.f), FVector2D(739.f, 171.f));
+	const FBox2D LoginWidgetNumberPadKeyOver(FVector2D(702.f, 171.f), FVector2D(739.f, 190.f));
+	const FBox2D LoginWidgetNumberPadKeyPress(FVector2D(702.f, 190.f), FVector2D(739.f, 209.f));
+	const FBox2D LoginWidgetNumberPadCloseNormal(FVector2D(899.f, 133.f), FVector2D(920.f, 152.f));
+	const FBox2D LoginWidgetNumberPadCloseOver(FVector2D(899.f, 113.f), FVector2D(920.f, 132.f));
+	const FBox2D LoginWidgetNumberPadClosePress(FVector2D(920.f, 113.f), FVector2D(941.f, 132.f));
+
+	FSlateBrush LoginWidgetMakeAtlasBrush(UTexture2D* Atlas, const FBox2D& Rect);
+
+	FLinearColor LoginWidgetScriptColor(int32 R, int32 G, int32 B)
+	{
+		return FLinearColor(R / 255.f, G / 255.f, B / 255.f, 1.f);
+	}
+
+	// LXJ-726: fixed #BTNTEXT triplets (normal / over / press).  Official engine path:
+	// FButtonStyle foreground colours (SlateTypes.h:546-557) drive SButton::UpdateForegroundColor
+	// (SButton.cpp:242-261); SButton paints its content through SCompoundWidget with
+	// FWidgetStyle foreground = the button style colour (SCompoundWidget.cpp:37-46), and a label
+	// whose colour is FSlateColor::UseForeground() resolves to that foreground
+	// (SlateColor.h:104-111/198-200, STextBlock.cpp:192/307).
+	FButtonStyle LoginWidgetMakeThreeStateStyle(UTexture2D* Atlas, const FBox2D& Normal, const FBox2D& Over,
+		const FBox2D& Press, const FLinearColor& NormalColor, const FLinearColor& OverColor,
+		const FLinearColor& PressColor)
+	{
+		FButtonStyle Style = FButtonStyle::GetDefault();
+		if (Atlas)
+		{
+			Style.SetNormal(LoginWidgetMakeAtlasBrush(Atlas, Normal));
+			Style.SetHovered(LoginWidgetMakeAtlasBrush(Atlas, Over));
+			Style.SetPressed(LoginWidgetMakeAtlasBrush(Atlas, Press));
+			Style.SetDisabled(LoginWidgetMakeAtlasBrush(Atlas, Normal));
+		}
+		Style.SetNormalForeground(FSlateColor(NormalColor));
+		Style.SetHoveredForeground(FSlateColor(OverColor));
+		Style.SetPressedForeground(FSlateColor(PressColor));
+		Style.SetDisabledForeground(FSlateColor(LoginWidgetDim));
+		return Style;
+	}
+
+	// Applies a fixed #BTNTEXT three-state style and switches the label to the button foreground.
+	void LoginWidgetApplyButtonTextStyle(UButton* Button, UTexture2D* Atlas, const FBox2D& Normal,
+		const FBox2D& Over, const FBox2D& Press, const FLinearColor& NormalColor,
+		const FLinearColor& OverColor, const FLinearColor& PressColor)
+	{
+		if (!Button)
+		{
+			return;
+		}
+		Button->SetStyle(LoginWidgetMakeThreeStateStyle(Atlas, Normal, Over, Press, NormalColor, OverColor, PressColor));
+		if (UTextBlock* Label = Cast<UTextBlock>(Button->GetContent()))
+		{
+			Label->SetColorAndOpacity(FSlateColor::UseForeground());
+		}
+	}
+
 	FSlateBrush LoginWidgetMakeAtlasBrush(UTexture2D* Atlas, const FBox2D& Rect)
 	{
 		FSlateBrush Brush;
@@ -298,11 +365,11 @@ namespace
 		if (Atlas)
 		{
 			LoginWidgetPlace(Canvas, LoginWidgetMakeAtlasImage(Tree, Atlas,
-				FBox2D(FVector2D(702.f, 0.f), FVector2D(898.f, 20.f)), FName(TEXT("SecondPasswordTitleBar"))),
-				0.f, 0.f, 196.f, 20.f);
+				LoginWidgetNumberPadPlateRect, FName(TEXT("SecondPasswordPlate"))),
+				0.f, 0.f, 196.f, 110.f);
 			LoginWidgetPlace(Canvas, LoginWidgetMakeAtlasImage(Tree, Atlas,
-				FBox2D(FVector2D(702.f, 20.f), FVector2D(898.f, 150.f)), FName(TEXT("SecondPasswordBody"))),
-				0.f, 20.f, 196.f, 190.f);
+				LoginWidgetNumberPadBodyRect, FName(TEXT("SecondPasswordBody"))),
+				0.f, 110.f, 196.f, 100.f);
 			LoginWidgetPlace(Canvas, LoginWidgetMakeAtlasImage(Tree, Atlas, LoginWidgetEditBoxRect,
 				FName(TEXT("SecondPasswordBoxBack"))), 38.f, 35.f, 120.f, 21.f);
 		}
@@ -317,18 +384,11 @@ namespace
 		Display->SetJustification(ETextJustify::Center);
 		LoginWidgetPlace(Canvas, Display, 38.f, 35.f, 120.f, 21.f);
 
-		// Close X (top-right): a UButton whose style is fully transparent (only the glyph is visible).
-		UButton* CloseKey = LoginWidgetMakeButton(Tree, Atlas, TEXT("X"), 15, LoginWidgetScriptWhite,
-			FName(TEXT("SecondPasswordKeyClose")), FName(TEXT("SecondPasswordCloseText")), nullptr);
-		{
-			FButtonStyle CloseStyle = FButtonStyle::GetDefault();
-			const FSlateBrush CloseClear = FSlateColorBrush(FLinearColor::Transparent);
-			CloseStyle.SetNormal(CloseClear);
-			CloseStyle.SetHovered(CloseClear);
-			CloseStyle.SetPressed(CloseClear);
-			CloseStyle.SetDisabled(CloseClear);
-			CloseKey->SetStyle(CloseStyle);
-		}
+		// LXJ-726: fixed NumberPad.bin close key (175,0 21x19) has three atlas images and no
+		// #BTNTEXT / text id, so it is a plain image button without a caption.
+		UButton* CloseKey = Tree->ConstructWidget<UButton>(UButton::StaticClass(), FName(TEXT("SecondPasswordKeyClose")));
+		LoginWidgetApplyButtonTextStyle(CloseKey, Atlas, LoginWidgetNumberPadCloseNormal, LoginWidgetNumberPadCloseOver,
+			LoginWidgetNumberPadClosePress, LoginWidgetScriptWhite, LoginWidgetScriptWhite, LoginWidgetScriptWhite);
 		CloseKey->SetVisibility(ESlateVisibility::Visible);
 		CloseKey->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordCloseClicked);
 		LoginWidgetPlace(Canvas, CloseKey, 175.f, 0.f, 21.f, 19.f);
@@ -344,6 +404,10 @@ namespace
 				UButton* Key = LoginWidgetMakeButton(Tree, Atlas, FString::FromInt(Digit), 11, LoginWidgetScriptWhite,
 					FName(*FString::Printf(TEXT("SecondPasswordKey%d"), Digit)),
 					FName(*FString::Printf(TEXT("SecondPasswordDigit%dText"), Digit)), nullptr);
+				// Fixed #BTNTEXT for digit ids: normal 255 255 255 / over 255 255 0 / press 255 255 0.
+				LoginWidgetApplyButtonTextStyle(Key, Atlas, LoginWidgetNumberPadKeyNormal, LoginWidgetNumberPadKeyOver,
+					LoginWidgetNumberPadKeyPress, LoginWidgetScriptColor(255, 255, 255),
+					LoginWidgetScriptColor(255, 255, 0), LoginWidgetScriptColor(255, 255, 0));
 				Key->SetVisibility(ESlateVisibility::Visible);
 				switch (Digit)
 				{
@@ -364,18 +428,31 @@ namespace
 
 		UButton* ZeroKey = LoginWidgetMakeButton(Tree, Atlas, TEXT("0"), 11, LoginWidgetScriptWhite,
 			FName(TEXT("SecondPasswordKey0")), FName(TEXT("SecondPasswordDigit0Text")), nullptr);
+		// Fixed #BTNTEXT 97: normal 255 255 255 / over 255 255 0 / press 255 255 0; rect 86x20 uses the
+		// wide 75x18 button image.
+		LoginWidgetApplyButtonTextStyle(ZeroKey, Atlas, LoginWidgetServerButtonNormal, LoginWidgetServerButtonOver,
+			LoginWidgetServerButtonPress, LoginWidgetScriptColor(255, 255, 255),
+			LoginWidgetScriptColor(255, 255, 0), LoginWidgetScriptColor(255, 255, 0));
 		ZeroKey->SetVisibility(ESlateVisibility::Visible);
 		ZeroKey->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordDigit0Clicked);
 		LoginWidgetPlace(Canvas, ZeroKey, 31.f, 140.f, 86.f, 20.f);
 
 		UButton* DeleteKey = LoginWidgetMakeButton(Tree, Atlas, TEXT("删除"), 11, LoginWidgetScriptWhite,
 			FName(TEXT("SecondPasswordKeyDelete")), FName(TEXT("SecondPasswordDeleteText")), nullptr);
+		// Fixed #BTNTEXT 267: normal 255 255 255 / over 255 255 0 / press 255 255 0; small key image.
+		LoginWidgetApplyButtonTextStyle(DeleteKey, Atlas, LoginWidgetNumberPadKeyNormal, LoginWidgetNumberPadKeyOver,
+			LoginWidgetNumberPadKeyPress, LoginWidgetScriptColor(255, 255, 255),
+			LoginWidgetScriptColor(255, 255, 0), LoginWidgetScriptColor(255, 255, 0));
 		DeleteKey->SetVisibility(ESlateVisibility::Visible);
 		DeleteKey->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordDeleteClicked);
 		LoginWidgetPlace(Canvas, DeleteKey, 131.f, 140.f, 37.f, 20.f);
 
 		UButton* ConfirmKey = LoginWidgetMakeButton(Tree, Atlas, TEXT("确认"), 12, FLinearColor(1.f, 0.93f, 0.52f, 1.f),
 			FName(TEXT("SecondPasswordKeyConfirm")), FName(TEXT("SecondPasswordConfirmText")), nullptr);
+		// Fixed #BTNTEXT 221: normal 225 225 100 / over 255 255 0 / press 255 255 0; wide button image.
+		LoginWidgetApplyButtonTextStyle(ConfirmKey, Atlas, LoginWidgetServerButtonNormal, LoginWidgetServerButtonOver,
+			LoginWidgetServerButtonPress, LoginWidgetScriptColor(225, 225, 100),
+			LoginWidgetScriptColor(255, 255, 0), LoginWidgetScriptColor(255, 255, 0));
 		ConfirmKey->SetVisibility(ESlateVisibility::Visible);
 		ConfirmKey->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordConfirmClicked);
 		LoginWidgetPlace(Canvas, ConfirmKey, 101.f, 173.f, 67.f, 19.f);
@@ -674,14 +751,11 @@ void ULXJLoginWidget::BuildServerList(UCanvasPanel* Root)
 		TEXT("/Game/UI/CharMake/T_CharMakeAtlas.T_CharMakeAtlas"));
 	if (Atlas)
 	{
-		// Approximation: the old 196x150 dialog plate split in two, title strip 251x29 + body
-		// 251x360 = 389.  The server-list BASICIMAGE (0,253,0)-(504,389) is not imported yet.
+		// LXJ-726: fixed ServerListDlg.bin #BASICIMAGE (0,253,0)-(504,389) is one 251x389 atlas
+		// image (LXJ-725 had approximated it with the 196x150 dialog plate in two stretched pieces).
 		LoginWidgetPlace(Canvas, LoginWidgetMakeAtlasImage(WidgetTree, Atlas,
-			FBox2D(FVector2D(702.f, 0.f), FVector2D(898.f, 20.f)), FName(TEXT("ServerListTitleBar"))),
-			0.f, 0.f, 251.f, 29.f);
-		LoginWidgetPlace(Canvas, LoginWidgetMakeAtlasImage(WidgetTree, Atlas,
-			FBox2D(FVector2D(702.f, 20.f), FVector2D(898.f, 150.f)), FName(TEXT("ServerListBody"))),
-			0.f, 29.f, 251.f, 360.f);
+			LoginWidgetServerListPlateRect, FName(TEXT("ServerListPlate"))),
+			0.f, 0.f, 251.f, 389.f);
 	}
 
 	UTextBlock* Title = LoginWidgetMakeText(WidgetTree, TEXT("服务器列表"), LoginWidgetScriptWhite, 15,
@@ -689,12 +763,14 @@ void ULXJLoginWidget::BuildServerList(UCanvasPanel* Root)
 	Title->SetJustification(ETextJustify::Left);
 	LoginWidgetPlace(Canvas, Title, 15.f, 3.f, 180.f, 26.f);
 
-	// Header strip sampled at (14,23,33) in the owner screenshot.
-	UBorder* Header = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), FName(TEXT("ServerListHeaderBar")));
-	Header->SetBrushColor(FLinearColor(0.018f, 0.028f, 0.040f, 0.94f));
-	Header->SetPadding(FMargin(0.f));
-	Header->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
-	LoginWidgetPlace(Canvas, Header, 30.f, 30.f, 200.f, 20.f);
+	// LXJ-726: the LISTCTRL header is the fixed #HEADIMAGE (0,484,580,684,600) = atlas
+	// (484,580)-(684,600) 200x20 (LXJ-725 mis-read the leading image index as part of the rect).
+	if (Atlas)
+	{
+		LoginWidgetPlace(Canvas, LoginWidgetMakeAtlasImage(WidgetTree, Atlas,
+			LoginWidgetServerListHeadRect, FName(TEXT("ServerListHead"))),
+			30.f, 30.f, 200.f, 20.f);
+	}
 
 	// Header labels sit left-aligned in their LISTCTRL columns: column 0 x=30 (^e, invisible),
 	// column 1 x=95 with width 120 (服务器名称) - the body top is 30+23 = 53.
@@ -725,8 +801,19 @@ void ULXJLoginWidget::BuildServerList(UCanvasPanel* Root)
 			FName(*FString::Printf(TEXT("ServerRow%dButton"), Row)));
 		FButtonStyle RowStyle = FButtonStyle::GetDefault();
 		RowStyle.SetNormal(FSlateColorBrush(FLinearColor::Transparent));
-		RowStyle.SetHovered(FSlateColorBrush(FLinearColor(1.f, 1.f, 1.f, 0.08f)));
-		RowStyle.SetPressed(FSlateColorBrush(FLinearColor(1.f, 1.f, 1.f, 0.16f)));
+		// Fixed #LISTOVERIMAGE (0,1016,257,1017,267) = atlas (1016,257)-(1017,267), a 1x10 strip
+		// stretched over the 200x25 row by the row button brush.
+		if (Atlas)
+		{
+			const FSlateBrush RowOver = LoginWidgetMakeAtlasBrush(Atlas, LoginWidgetServerListOverRect);
+			RowStyle.SetHovered(RowOver);
+			RowStyle.SetPressed(RowOver);
+		}
+		else
+		{
+			RowStyle.SetHovered(FSlateColorBrush(FLinearColor(1.f, 1.f, 1.f, 0.08f)));
+			RowStyle.SetPressed(FSlateColorBrush(FLinearColor(1.f, 1.f, 1.f, 0.16f)));
+		}
 		RowStyle.SetDisabled(FSlateColorBrush(FLinearColor::Transparent));
 		RowButton->SetStyle(RowStyle);
 		RowButton->SetVisibility(ESlateVisibility::Visible);
@@ -744,6 +831,12 @@ void ULXJLoginWidget::BuildServerList(UCanvasPanel* Root)
 	UButton* ConnectButton = LoginWidgetMakeButton(WidgetTree, Atlas, TEXT("连接"), 12,
 		FLinearColor(1.f, 0.93f, 0.52f, 1.f), FName(TEXT("Button_ServerConnect")),
 		FName(TEXT("ServerConnectText")), &ConnectText);
+	// Fixed #BTNTEXT 472: normal 255 255 220 / over 255 255 150 / press 255 255 0.
+	LoginWidgetApplyButtonTextStyle(ConnectButton, Atlas, LoginWidgetServerButtonNormal,
+		LoginWidgetServerButtonOver, LoginWidgetServerButtonPress,
+		LoginWidgetScriptColor(255, 255, 220), LoginWidgetScriptColor(255, 255, 150),
+		LoginWidgetScriptColor(255, 255, 0));
+	LoginSetButtonClickSound(ConnectButton, TEXT("/Game/Replica/Audio/Loose/interface/in_button_ok.in_button_ok"));
 	ConnectButton->OnClicked.AddDynamic(this, &ULXJLoginWidget::OnServerConnectClicked);
 	LoginWidgetPlace(Canvas, ConnectButton, 40.f, 350.f, 75.f, 19.f);
 
@@ -751,6 +844,12 @@ void ULXJLoginWidget::BuildServerList(UCanvasPanel* Root)
 	UButton* ExitButton = LoginWidgetMakeButton(WidgetTree, Atlas, TEXT("退出"), 12,
 		FLinearColor(1.f, 1.f, 1.f, 1.f), FName(TEXT("Button_ServerExit")),
 		FName(TEXT("ServerExitText")), &ExitText);
+	// Fixed #BTNTEXT 473: normal 225 225 225 / over 255 255 150 / press 255 255 0.
+	LoginWidgetApplyButtonTextStyle(ExitButton, Atlas, LoginWidgetServerButtonNormal,
+		LoginWidgetServerButtonOver, LoginWidgetServerButtonPress,
+		LoginWidgetScriptColor(225, 225, 225), LoginWidgetScriptColor(255, 255, 150),
+		LoginWidgetScriptColor(255, 255, 0));
+	LoginSetButtonClickSound(ExitButton, TEXT("/Game/Replica/Audio/Loose/interface/in_button_cancel.in_button_cancel"));
 	ExitButton->OnClicked.AddDynamic(this, &ULXJLoginWidget::OnServerExitClicked);
 	LoginWidgetPlace(Canvas, ExitButton, 140.f, 350.f, 75.f, 19.f);
 }
@@ -1060,6 +1159,40 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 		}
 	};
 
+	// LXJ-726: atlas brush check - resource must be T_CharMakeAtlas and the UV region must equal
+	// the fixed CN2025 rect (normalised by the 1024x1024 atlas size), tolerance 0.5 px.
+	auto CheckAtlasBrush = [&Check](const FSlateBrush& Brush, const TCHAR* What, const FBox2D& Rect)
+	{
+		UTexture2D* AtlasTexture = LoadObject<UTexture2D>(nullptr,
+			TEXT("/Game/UI/CharMake/T_CharMakeAtlas.T_CharMakeAtlas"));
+		const FBox2f Region(Brush.GetUVRegion());
+		const float MinU = Rect.Min.X / 1024.f;
+		const float MinV = Rect.Min.Y / 1024.f;
+		const float MaxU = Rect.Max.X / 1024.f;
+		const float MaxV = Rect.Max.Y / 1024.f;
+		Check(AtlasTexture != nullptr && Brush.GetResourceObject() == AtlasTexture &&
+			FMath::IsNearlyEqual(Region.Min.X, MinU, 0.0005f) && FMath::IsNearlyEqual(Region.Min.Y, MinV, 0.0005f) &&
+			FMath::IsNearlyEqual(Region.Max.X, MaxU, 0.0005f) && FMath::IsNearlyEqual(Region.Max.Y, MaxV, 0.0005f),
+			FString::Printf(TEXT("%s atlas brush != T_CharMakeAtlas (%g,%g)-(%g,%g)"),
+				What, Rect.Min.X, Rect.Min.Y, Rect.Max.X, Rect.Max.Y));
+	};
+	auto CheckButtonState = [&Check, &CheckAtlasBrush](const FButtonStyle& Style, const TCHAR* What,
+		const FBox2D& Normal, const FBox2D& Over, const FBox2D& Press,
+		const FLinearColor& NormalColor, const FLinearColor& OverColor, const FLinearColor& PressColor)
+	{
+		const FString Prefix(What);
+		CheckAtlasBrush(Style.Normal, *(Prefix + TEXT(" normal")), Normal);
+		CheckAtlasBrush(Style.Hovered, *(Prefix + TEXT(" over")), Over);
+		CheckAtlasBrush(Style.Pressed, *(Prefix + TEXT(" press")), Press);
+		Check(Style.NormalForeground.GetSpecifiedColor().Equals(NormalColor, 0.002f),
+			FString::Printf(TEXT("%s normal foreground != %s"), What,
+				*NormalColor.ToString()));
+		Check(Style.HoveredForeground.GetSpecifiedColor().Equals(OverColor, 0.002f),
+			FString::Printf(TEXT("%s over foreground != %s"), What, *OverColor.ToString()));
+		Check(Style.PressedForeground.GetSpecifiedColor().Equals(PressColor, 0.002f),
+			FString::Printf(TEXT("%s press foreground != %s"), What, *PressColor.ToString()));
+	};
+
 	UEditableTextBox* Id = Cast<UEditableTextBox>(Find(TEXT("LoginIdBox")));
 	UEditableTextBox* Password = Cast<UEditableTextBox>(Find(TEXT("LoginPasswordBox")));
 	// LXJ-561: the id box may legitimately hold text after typing / a restored saved account, so
@@ -1198,6 +1331,21 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	Check(TextOf(TEXT("ServerListHeaderText")) == TEXT("服务器名称"), TEXT("server list header text != 服务器名称"));
 	CheckPlacement(TEXT("ServerListTitleText"), 15.f, 3.f, 180.f, 26.f);
 	CheckPlacement(TEXT("ServerListHeaderText"), 95.f, 30.f, 120.f, 23.f);
+	UImage* ServerPlate = Cast<UImage>(Find(TEXT("ServerListPlate")));
+	Check(ServerPlate != nullptr, TEXT("ServerListPlate missing"));
+	if (ServerPlate)
+	{
+		CheckAtlasBrush(ServerPlate->GetBrush(), TEXT("ServerListPlate"), LoginWidgetServerListPlateRect);
+	}
+	Check(Find(TEXT("ServerListTitleBar")) == nullptr && Find(TEXT("ServerListBody")) == nullptr,
+		TEXT("server list still has the LXJ-725 approximated title/body images"));
+	UImage* ServerHead = Cast<UImage>(Find(TEXT("ServerListHead")));
+	Check(ServerHead != nullptr, TEXT("ServerListHead missing"));
+	if (ServerHead)
+	{
+		CheckAtlasBrush(ServerHead->GetBrush(), TEXT("ServerListHead"), LoginWidgetServerListHeadRect);
+	}
+	CheckPlacement(TEXT("ServerListHead"), 30.f, 30.f, 200.f, 20.f);
 	const TCHAR* ExpectedServerNames[4] = {TEXT("剑啸苍穹(新服)"), TEXT("群雄逐鹿"), TEXT("金戈铁马"), TEXT("卧虎藏龙")};
 	const TCHAR* ExpectedServerNumbers[4] = {TEXT("1"), TEXT("2"), TEXT("3"), TEXT("4")};
 	for (int32 Row = 0; Row < 4; ++Row)
@@ -1212,6 +1360,12 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 		UButton* RowButton = Cast<UButton>(Find(*(RowPrefix + TEXT("Button"))));
 		Check(RowButton != nullptr && RowButton->OnClicked.IsBound(),
 			FString::Printf(TEXT("server row %d button missing/no click binding"), Row));
+		CheckPlacement(*(RowPrefix + TEXT("Button")), 30.f, 53.f + 25.f * Row, 200.f, 25.f);
+		if (RowButton)
+		{
+			CheckAtlasBrush(RowButton->GetStyle().Hovered, *(RowPrefix + TEXT(" hover")), LoginWidgetServerListOverRect);
+			CheckAtlasBrush(RowButton->GetStyle().Pressed, *(RowPrefix + TEXT(" press")), LoginWidgetServerListOverRect);
+		}
 	}
 	// State-aware: after a real Slate click any row 0..3 may be the selected (yellow) one.
 	Check(SelectedServerIndex >= 0 && SelectedServerIndex <= 3, TEXT("selected server index out of range"));
@@ -1240,6 +1394,28 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 		TextOf(TEXT("ServerExitText")) == TEXT("退出"), TEXT("server exit button missing/disabled/text"));
 	CheckPlacement(TEXT("Button_ServerConnect"), 40.f, 350.f, 75.f, 19.f);
 	CheckPlacement(TEXT("Button_ServerExit"), 140.f, 350.f, 75.f, 19.f);
+	const FLinearColor ServerOk = LoginWidgetScriptColor(255, 255, 220);
+	const FLinearColor ServerInk = LoginWidgetScriptColor(225, 225, 225);
+	const FLinearColor ServerOver = LoginWidgetScriptColor(255, 255, 150);
+	const FLinearColor ServerPress = LoginWidgetScriptColor(255, 255, 0);
+	if (ServerConnect)
+	{
+		CheckButtonState(ServerConnect->GetStyle(), TEXT("Button_ServerConnect"),
+			LoginWidgetServerButtonNormal, LoginWidgetServerButtonOver, LoginWidgetServerButtonPress,
+			ServerOk, ServerOver, ServerPress);
+		const UTextBlock* Label = Cast<UTextBlock>(ServerConnect->GetContent());
+		Check(Label != nullptr && !Label->GetColorAndOpacity().IsColorSpecified(),
+			TEXT("server connect label is not using the button foreground colour"));
+	}
+	if (ServerExit)
+	{
+		CheckButtonState(ServerExit->GetStyle(), TEXT("Button_ServerExit"),
+			LoginWidgetServerButtonNormal, LoginWidgetServerButtonOver, LoginWidgetServerButtonPress,
+			ServerInk, ServerOver, ServerPress);
+		const UTextBlock* Label = Cast<UTextBlock>(ServerExit->GetContent());
+		Check(Label != nullptr && !Label->GetColorAndOpacity().IsColorSpecified(),
+			TEXT("server exit label is not using the button foreground colour"));
+	}
 
 	// ---- LXJ-557 + LXJ-725: second-password layer (fixed CN2025 NumberPad.bin) -------------------
 	USizeBox* SecondSize = Cast<USizeBox>(Find(TEXT("SecondPasswordSize")));
@@ -1270,6 +1446,20 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 			Check(false, TEXT("second password slot is not a canvas slot"));
 		}
 	}
+	UImage* SecondPlate = Cast<UImage>(Find(TEXT("SecondPasswordPlate")));
+	UImage* SecondBody = Cast<UImage>(Find(TEXT("SecondPasswordBody")));
+	Check(SecondPlate != nullptr && SecondBody != nullptr, TEXT("second password plate/body images missing"));
+	if (SecondPlate)
+	{
+		CheckAtlasBrush(SecondPlate->GetBrush(), TEXT("SecondPasswordPlate"), LoginWidgetNumberPadPlateRect);
+	}
+	if (SecondBody)
+	{
+		CheckAtlasBrush(SecondBody->GetBrush(), TEXT("SecondPasswordBody"), LoginWidgetNumberPadBodyRect);
+	}
+	Check(Find(TEXT("SecondPasswordTitleBar")) == nullptr, TEXT("second password title bar image should be replaced by the 196x110 plate"));
+	CheckPlacement(TEXT("SecondPasswordPlate"), 0.f, 0.f, 196.f, 110.f);
+	CheckPlacement(TEXT("SecondPasswordBody"), 0.f, 110.f, 196.f, 100.f);
 	Check(TextOf(TEXT("SecondPasswordTitleText")) == TEXT("二级密码"), TEXT("second password title text != 二级密码"));
 	Check(TextOf(TEXT("SecondPasswordPromptText")) == TEXT("请输入二级密码。"), TEXT("second password prompt text != 请输入二级密码。"));
 	Check(TextOf(TEXT("SecondPasswordWarning1Text")) == TEXT("二级密码仅用于游戏内，"), TEXT("second password warning 1 text mismatch"));
@@ -1284,6 +1474,10 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	// Fixed CN2025 NumberPad.bin key order (the 2026 screenshot's 4 2 3 / 5 8 1 / 9 7 6 is a
 	// recorded blind spot, not the baseline).
 	const int32 SecondPasswordKeyRows[3][3] = {{7, 8, 9}, {4, 5, 6}, {1, 2, 3}};
+	const FLinearColor PadLight = LoginWidgetScriptColor(255, 255, 255);
+	const FLinearColor PadOver = LoginWidgetScriptColor(255, 255, 0);
+	const FLinearColor PadPress = LoginWidgetScriptColor(255, 255, 0);
+	const FLinearColor PadConfirm = LoginWidgetScriptColor(225, 225, 100);
 	for (int32 Row = 0; Row < 3; ++Row)
 	{
 		for (int32 Col = 0; Col < 3; ++Col)
@@ -1298,6 +1492,15 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 				FString::Printf(TEXT("second password digit %d text mismatch"), Digit));
 			CheckPlacement(*FString::Printf(TEXT("SecondPasswordKey%d"), Digit),
 				31.f + 50.f * Col, 65.f + 25.f * Row, 37.f, 20.f);
+			if (KeyButton)
+			{
+				const FString KeyName = FString::Printf(TEXT("SecondPasswordKey%d"), Digit);
+				CheckButtonState(KeyButton->GetStyle(), *KeyName, LoginWidgetNumberPadKeyNormal,
+					LoginWidgetNumberPadKeyOver, LoginWidgetNumberPadKeyPress, PadLight, PadOver, PadPress);
+				const UTextBlock* Label = Cast<UTextBlock>(KeyButton->GetContent());
+				Check(Label != nullptr && !Label->GetColorAndOpacity().IsColorSpecified(),
+					FString::Printf(TEXT("%s label is not using the button foreground colour"), *KeyName));
+			}
 		}
 	}
 	CheckPlacement(TEXT("SecondPasswordKey0"), 31.f, 140.f, 86.f, 20.f);
@@ -1307,7 +1510,37 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	Check(TextOf(TEXT("SecondPasswordDigit0Text")) == TEXT("0"), TEXT("second password zero text != 0"));
 	Check(TextOf(TEXT("SecondPasswordDeleteText")) == TEXT("删除"), TEXT("second password delete text != 删除"));
 	Check(TextOf(TEXT("SecondPasswordConfirmText")) == TEXT("确认"), TEXT("second password confirm text != 确认"));
-	Check(TextOf(TEXT("SecondPasswordCloseText")) == TEXT("X"), TEXT("second password close text != X"));
+	Check(Find(TEXT("SecondPasswordCloseText")) == nullptr, TEXT("second password close key must not have a caption (fixed script has no text/BTNTEXT)"));
+	if (UButton* ZeroButton = Cast<UButton>(Find(TEXT("SecondPasswordKey0"))))
+	{
+		CheckButtonState(ZeroButton->GetStyle(), TEXT("SecondPasswordKey0"), LoginWidgetServerButtonNormal,
+			LoginWidgetServerButtonOver, LoginWidgetServerButtonPress, PadLight, PadOver, PadPress);
+		const UTextBlock* Label = Cast<UTextBlock>(ZeroButton->GetContent());
+		Check(Label != nullptr && !Label->GetColorAndOpacity().IsColorSpecified(),
+			TEXT("SecondPasswordKey0 label is not using the button foreground colour"));
+	}
+	if (UButton* DeleteButton = Cast<UButton>(Find(TEXT("SecondPasswordKeyDelete"))))
+	{
+		CheckButtonState(DeleteButton->GetStyle(), TEXT("SecondPasswordKeyDelete"), LoginWidgetNumberPadKeyNormal,
+			LoginWidgetNumberPadKeyOver, LoginWidgetNumberPadKeyPress, PadLight, PadOver, PadPress);
+		const UTextBlock* Label = Cast<UTextBlock>(DeleteButton->GetContent());
+		Check(Label != nullptr && !Label->GetColorAndOpacity().IsColorSpecified(),
+			TEXT("SecondPasswordKeyDelete label is not using the button foreground colour"));
+	}
+	if (UButton* ConfirmButton = Cast<UButton>(Find(TEXT("SecondPasswordKeyConfirm"))))
+	{
+		CheckButtonState(ConfirmButton->GetStyle(), TEXT("SecondPasswordKeyConfirm"), LoginWidgetServerButtonNormal,
+			LoginWidgetServerButtonOver, LoginWidgetServerButtonPress, PadConfirm, PadOver, PadPress);
+		const UTextBlock* Label = Cast<UTextBlock>(ConfirmButton->GetContent());
+		Check(Label != nullptr && !Label->GetColorAndOpacity().IsColorSpecified(),
+			TEXT("SecondPasswordKeyConfirm label is not using the button foreground colour"));
+	}
+	if (UButton* CloseButton = Cast<UButton>(Find(TEXT("SecondPasswordKeyClose"))))
+	{
+		CheckButtonState(CloseButton->GetStyle(), TEXT("SecondPasswordKeyClose"), LoginWidgetNumberPadCloseNormal,
+			LoginWidgetNumberPadCloseOver, LoginWidgetNumberPadClosePress, PadLight, PadLight, PadLight);
+		Check(CloseButton->GetContent() == nullptr, TEXT("second password close key content must be empty"));
+	}
 	for (const TCHAR* HitName : {TEXT("SecondPasswordKey0"), TEXT("SecondPasswordKeyDelete"), TEXT("SecondPasswordKeyConfirm"), TEXT("SecondPasswordKeyClose")})
 	{
 		UButton* HitButton = Cast<UButton>(Find(HitName));
@@ -1345,7 +1578,7 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 			TEXT("rows 1 剑啸苍穹(新服) [yellow] / 2 群雄逐鹿 / 3 金戈铁马 / 4 卧虎藏龙; buttons 连接 40,350 75x19 / 退出 140,350 75x19; ");
 		OutReport += FString::Printf(TEXT("second password 196x200 centre (0,-30): title 二级密码; prompt 请输入二级密码。(-390,215 998x20); ")
 			TEXT("warnings 二级密码仅用于游戏内， / 官方不会以任何形式要求玩家在“任何网页”中输入二级密码！; ")
-			TEXT("keypad UButton.OnClicked 7 8 9 / 4 5 6 / 1 2 3 + 0(wide @31,140 86x20)/删除(@131,140 37x20)/确认(@101,173 67x19)/close X(@175,0 21x19); masked display len=%d\n"),
+			TEXT("keypad UButton.OnClicked 7 8 9 / 4 5 6 / 1 2 3 + 0(wide @31,140 86x20)/删除(@131,140 37x20)/确认(@101,173 67x19)/close(@175,0 21x19 no caption); atlas plates 251x389 / 196x110+196x100; masked display len=%d\n"),
 			SecondPasswordCode().Len());
 	}
 	return Failures;

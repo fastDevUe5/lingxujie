@@ -2944,6 +2944,12 @@
    "reason": "2026-12-30 LXJ-710 P1-03 API probe: Saved/AgentScratch/p1-03_probe2.py converted an InterchangePipelineStackOverride SoftObjectPath to text and passed that text to unreal.load_object while testing whether the transient pipeline stayed addressable. Python rendered the struct as a placeholder, so the lookup warned. The probe already finished; the production headless importer/readback path does not make this lookup and logged no warning (ue_pilot.log Warning=0). The warning appears twice in the commandlet log: once live and once in the Warning/Error Summary.",
    "recorded": "2026-12-30",
    "count": 2
+  },
+  {
+   "pattern": "LogLiveCoding: Live coding succeeded, data type changes may cause packaging to fail if assets reference the new or updated data types",
+   "reason": "2026-12-30 LXJ-725 live_compile (literal-only LXJLoginWidget text/geometry edits) succeeded and re-instanced LXJLoginWidget; UE 5.8 LiveCodingModule.cpp:937-941 emits this warning unconditionally whenever a successful Live Coding compile had re-instancing (log line before it: Reload/Re-instancing Complete: 1 package changed, 1 class changed, 59 functions remapped). No data type changed; PIE login_panel_check PASS after it. Budget 1 per Live Coding success: if it appears again after another compile, review that compile's data-type impact before raising.",
+   "recorded": "2026-12-30",
+   "count": 1
   }
  ]
 }

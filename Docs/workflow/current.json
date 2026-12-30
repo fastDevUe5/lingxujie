@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-30",
-  "status": "done",
+  "status": "in_progress",
   "phase": "P4",
   "last_completed": {
     "id": "LXJ-725",
@@ -11,7 +11,11 @@
     "summary": "LXJ-725 完成：研究区 ServerListDlg.bin（1726 B sha 44707b1e…）与 NumberPad.bin（6270 B sha 2c7f0323…）经 mhfile_codec.decode_record 解出 CP949 固定源；两份 login_ui/*_layout.json 改写为固定源 schema（旧量测留 previous）；LXJLoginWidget.cpp/.h 服务器列表与二级密码两层几何/文字/颜色/键序按固定源改（列表 251x389 offset (0,-50)、表头列1 95,30,120x23 左对齐、行顶 53+25i、行号 30/宽65、行名 95/宽120、连接 40,350,75x19、退出 140,350,75x19；二级密码 196x200 offset (0,-30)、编辑框 38,35,120x21 黄、键序 7 8 9/4 5 6/1 2 3、0 键 31,140,86x20、删除 131,140,37x20、确认 101,173,67x19、关闭 175,0,21x19、提示 -390,215/250/270），自检 RunPanelCheck 同步；p4_ui_alignment.py inv_server/inv_second 改从新结构推导、负例改篡改 char_make 状态；P4 账本重生 matched=97 deviation_registered=3 screenshot_derived=0（server_list 14 + second_password 20 行升级）；报告 Docs/reports/LXJ-725-serverlist-numberpad-fixed-source.md。",
     "verified": "py Tools/original_import/p4_ui_alignment.py --check --self-test -> ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 reference_conflict=0 screenshot_derived=0 blocked_source=0 omitted_by_original=0 deviation_registered=3 strict=not-requested；SELF-TEST: PASS (baseline clean; 15 negative cases detected; strict rejects non-matched)；powershell -File Tools\\live_compile.ps1 -> Live coding succeeded（编辑器 PID 不变）；真实 PIE（L_Login, PlayMode_InEditorFloating）bash Tools/uepy.sh Tools/login_panel_check.py -> LOGIN_PANEL: PASS failures=0；截图 Saved/Screenshots/lxj725_pie_serverlist.png（1442x932）；收尾 StopPIE -> L_ReplicaMap17 -> reset_view VIEW: camera now at 8950, -6200, 3900 yaw 0 pitch -2；py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> up to date。盲区：键序与 2026 截图不同（机制未查明）；build_all.sh --skip-level 因编辑器占用 DLL LNK1104 失败未重跑 RunTests；未重烤 Shipping、未验证启动器。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-726",
+    "file": "Docs/tasks/LXJ-726-ui-atlas-fixed-source-textures.md",
+    "objective": "服务器列表/二级密码两层 UMG 换固定源原版 atlas 贴图（底板/表头/列表悬停/按钮三态/关闭X）与 BTNTEXT 三态前景色，同步布局 JSON 与 RunPanelCheck，验证 PIE 读回与截图。"
+  },
   "next_candidates": [
     {
       "scope": "original_client_alignment",
