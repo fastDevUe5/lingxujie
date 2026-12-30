@@ -3,47 +3,40 @@
   "project": "LingXuJie",
   "updated": "2026-12-31",
   "status": "done",
-  "phase": "original_client_alignment / login scene arch alpha fixed; ground blocked waiting owner (2026-12-31 round3: installed Map.pak 676,286,092 B differs in size from fixed source Map.pak 637,009,180 B; reading installed Map.pak fails PermissionError/file locked by another process; offline prediction rules out floor01 at any scale/flip under the fixed-source data)",
+  "phase": "original_client_alignment / login scene arch alpha fixed; ground blocked (2026-12-31 round4: login map excluded, index direction verified, macro-only hypothesis ruled out; installed Map.pak still locked by another process; asset unchanged)",
   "last_completed": {
     "id": "LXJ-741",
     "file": "Docs/tasks/LXJ-741-login-ground-and-sign.md",
-    "commit": "d4b48a58",
-    "summary": "LXJ-741 续查第三轮（2026-12-31）：核对数据源发现已装客户端 C:\\MoyoI\\新墨香\\Map.pak 为 676,286,092 B（mtime 2026-12-18 13:42:40），研究区固定源清单里 Map.pak 为 637,009,180 B（sha256 35ef6454…），项目 103 场景数据（extracted/Map/103.hfl 等）来自后者 → 推断两份 pak 版本不同，已装客户端 103 地面载荷可能不同（hypothesis，未验）。只读读取已装 Map.pak 失败：研究区 pak.py scan_pak 报 PermissionError [Errno 13]，.NET File.Open 报 IOException 文件正由另一进程使用 → 按 AGENTS 2026-12-31 规则 4 标 blocked，需 owner 关闭占用进程或提供只读副本；未绕过、未提权、未改原包。已装客户端 Resource/Map/103.ttb 解析为 1024x1024 uint16 全 0，不是 tile 图；Map103.bmhm 语义 open。离线 CPU 预测（lxj821/lxj822/lxj823）：按当前相机模型 floor01 detail/macro/fade 均值与参考接近但 NCC≈0，尺度 1/2/3/4/6/8 NCC 全≈0，v-flip/transpose 全 0 且 macro 色 (134,131,116) vs 正常 (184,155,149) → 同版本数据下 floor01 无法呈现参考花纹，支持版本差异假设。清理上轮 Unlit 实验遗留的 5 个未提交源码改动（git checkout --），资产本就是 MSM_DEFAULT_LIT，工作区干净；本轮无资产/代码改动，未重烤 Shipping。报告 Docs/reports/LXJ-741-ground-sign-2026-12-31-round3.md。",
+    "commit": "313f2a43",
+    "summary": "LXJ-741 第四轮：排除研究区 login 地图是登录背景（login_ch.tif 盔甲角色站土丘、login.hfl 108 tile、stm 84 候选园林小件）；核对地面 cell 索引 8 种变换，参考带与 A 原样（slot1 floor01 均值 179,155,147）一致，翻转全为 slot0 Tile_58_00（135,133,118）→ 方向正确；参考带每行 std 24–26 有花纹，macro std=0 → macro-only 假设排除。未查明项：打包图地面亮部偏暖偏暗（B 通道 73–93 vs 参考 141–154），数据预测却接近参考 → 疑材质/着色/色彩空间/曝光（H7）或斜视角过滤（H8）；取景门底低约 8px、缺连续浅灰路缘。清理上轮 Unlit 残留 2 文件（git checkout --），三个 scene check 补 masked 父材质期望并提交 313f2a43；资产零改动，未重烤 Shipping。报告 Docs/reports/LXJ-741-ground-sign-2026-12-31-round4.md。",
     "verified": [
-      "Get-Item C:\\MoyoI\\新墨香\\Map.pak -> 676286092 bytes, mtime 2026-12-18 13:42:40; research Docs/source-manifest.json -> Map.pak 637009180 bytes, sha256 35ef6454d64eaa1c1edd3362e9571ca209327793d5e64c18a3d10ba4942d6899, 4381 entries",
-      "py Tools (research pak.py scan_pak) opening C:\\MoyoI\\新墨香\\Map.pak -> PermissionError: [Errno 13] Permission denied; .NET File.Open(FileMode.Open, FileAccess.Read, FileShare.Read) -> IOException file in use by another process",
-      "lxj825_ttb.py: Resource/Map/103.ttb parsed 1024x1024 uint16 all zeros (distinct=1)",
-      "lxj821_predict.py: predicted band means detail/macro/fade approx (179,155,147)/(184,155,149)/(179,155,147) vs ref (~186-190,155-158,151-153); NCC -0.0022/0.0/-0.0022",
-      "lxj822_flipcheck.py: index normal orientation slot1 for z=18..24 cols 88..102, v-flip/transpose all 0; macro normal (184,155,149) vs flipped (134,131,116)",
-      "lxj823_scale.py: tile scale 1/2/3/4/6/8 NCC 0.0041/0.0078/-0.0345/-0.0059/-0.0101; full viewport only slot=1 (63360 px), direction normal",
-      "git status clean after git checkout -- Tools/build_charmake_ground.py Tools/charmake_scene_check.py Tools/login_scene_check.py Tools/select_scene_check.py Tools/replica_map_materials.py; asset verified MSM_DEFAULT_LIT (lxj819_verify_mat.txt)"
+      "git show --stat 313f2a43 -> Tools/charmake_scene_check.py Tools/login_scene_check.py Tools/select_scene_check.py masked parent expectation",
+      "lxj840_grid_transforms.py: transform A index=slot1 floor01 mean (179.2,154.8,147.1); B-H flip/transpose=slot0 Tile_58_00 mean (135.4,132.8,117.8); ref band mean (187.2,155.8,150.0)",
+      "lxj841_band_stats.py: ref rows 800-822 std 24-26 mean (176,153,142)..(194,158,154); packaged LXJ740 same rows mean (88,53,20)..(126,89,53) darkfrac 0.48-0.81; predicted detail mean (179,155,147) std~19, macro std 0",
+      "lxj830..832: login.hfl 128x128 cell_grid all 0, 108 tiles, login.stm 11 materials 84 objects; login_ch.tif armor character, login_bg.dds sky -> login map unrelated to Tian'an building exterior"
     ]
   },
   "next_task": null,
   "next_candidates": [
     {
       "scope": "original_client_alignment",
-      "reason": "P1（owner 动作）：请 owner 关闭占用 C:\\MoyoI\\新墨香\\Map.pak 的进程（或提供只读副本）；随后只读提取已装客户端 103.* 载荷与 extracted/Map/103.* 比对 sha/内容（AGENTS 新规：只读、记录条目名/哈希、不得绕过）"
+      "reason": "P1（owner 动作）：关闭占用 C:\\MoyoI\\新墨香\\Map.pak 的进程（或提供只读副本）；随后只读比对已装客户端 103.* 与 extracted/Map/103.*"
     },
     {
       "scope": "original_client_alignment",
-      "reason": "P2：若确认版本差异，决定是否按已装客户端数据重新只读提取/导入 103 场景（需 owner 批准；不改原资产、不跨版本移植）"
+      "reason": "P2: 查 H7 色彩空间/曝光对照（L_Login 后处理、曝光、光照参数）与 H8 纹理过滤/斜视角平滑实验（不改资产、先离线预测或临时材质沙盒）"
     },
     {
       "scope": "original_client_alignment",
-      "reason": "P3：查参考花瓣粒子/落花层在固定源的定义与我方缺失原因"
-    },
-    {
-      "scope": "original_client_alignment",
-      "reason": "P4：若需改共享地面材质（M_LZ_103_GroundTile / M_Map17_Ground）先征得 owner 批准并记录影响面"
+      "reason": "P3: 查参考连续浅灰路缘石条带归属（103_daco00 石件 / 103_floor 组）与取景 dy≈-9px 差异"
     },
     {
       "scope": "workflow",
-      "reason": "P5：给 Tools/uepy.sh 加 PIE 守卫；单像素/带级测量脚本统一用内容坐标裁切"
+      "reason": "P4: 给 Tools/uepy.sh 加 PIE 守卫；单像素/带级测量脚本统一用内容坐标裁切"
     }
   ],
   "blocked": {
-    "reason": "ground：根因未查明，已装客户端 Map.pak 被另一进程占用无法只读（PermissionError/IOException），按 AGENTS 2026-12-31 规则 4 标 blocked 等 owner；仅读已装客户端 Resource/Map 的 ttb/bmhm 可读部分不能确定地面贴图来源。verify：未重烤（本轮无最终资产变更）。flag（酒旗黑底框）已修并验证。"
+    "reason": "ground：根因未查明；已装客户端 Map.pak 被另一进程占用只读失败（IOException），按 AGENTS 2026-12-31 规则 4 标 blocked 等 owner；离线核对排除索引翻转与 macro-only。verify：本轮无最终资产变更，未重烤 Shipping。flag（酒旗黑底框）已修并验证。"
   },
-  "owner_instruction": "owner 2026-12-30 22:41 三条裁决（m00481）：①字体无所谓（SimSun 替代，owner_waived）；②③以本机安装的原作客户端 C:\\MoyoI\\新墨香 为唯一参照基线。D36：打包不关闭编辑器，用官方 UAT -build -nocompileeditor；内容变更后重烤 Shipping 并用真实启动器验证。owner 2026-12-30 23:03 报告 L_Login 画面「地面和左下角酒牌没有复刻正确」（m01387）。AGENTS 2026-12-31 新增：原版资产唯一真源、只读、禁替身、禁改共享 master、卡头必填 原资产修改 字段。约束：不启动原客户端、不联网、不做 B01–B10、不关闭编辑器（PID 5652）、改 C++ 走 live_compile、临时脚本放 Saved/AgentScratch/。"
+  "owner_instruction": "owner 2026-12-30 22:41 三条裁决：①字体无所谓（SimSun 替代）；②③以本机安装的原作客户端 C:\\MoyoI\\新墨香 为唯一参照基线。D36：打包不关闭编辑器，用官方 UAT -build -nocompileeditor；内容变更后重烤 Shipping 并用真实启动器验证。owner 2026-12-30 23:03 报告 L_Login 画面「地面和左下角酒牌没有复刻正确」。AGENTS 2026-12-31：原版资产唯一真源、只读、禁替身、禁改共享 master、卡头必填 原资产修改 字段。约束：不启动原客户端、不联网、不做 B01–B10、不关闭编辑器（PID 5652）、改 C++ 走 live_compile、临时脚本放 Saved/AgentScratch/。"
 }

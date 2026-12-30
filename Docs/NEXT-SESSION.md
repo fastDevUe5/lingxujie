@@ -23981,3 +23981,16 @@ cat Saved/AgentScratch/lxj802_pitch_eval_out.txt
 1. 请 owner 关闭正在占用 `C:\MoyoI\新墨香\Map.pak` 的进程（或给一份只读副本）；随后只读提取已装客户端 103.* 载荷与 `extracted/Map/103.*` 比对 sha/内容（AGENTS 新规：只读、记录条目名/哈希、不得绕过）。
 2. 比对如确为版本差异：决定是否按已装客户端数据重新提取/导入 103 场景（需 owner 批准，不改原资产、不跨版本移植）。
 3. 未修 ground、未重烤 Shipping；`flag`（酒旗黑底框）已修并验证；`close` 待地面收口后再做。
+
+## 789. LXJ-741 第四轮：login 地图排除、地面索引方向核对、macro-only 排除；资产零改动，ground 仍 blocked，提交 313f2a43（2026-12-31）
+
+### LXJ-741 第四轮（2026-12-31 凌晨）：login 地图排除、索引方向核对、macro-only 排除；资产零改动
+
+- 结论：**ground 仍 blocked**（根因未查明）；酒旗黑框已修（上轮，masked 父材质）；本轮资产零改动，未重烤 Shipping。
+- 排除项：
+  - 研究区 `login.hfl/login.stm/login_*` 是旧登录角色展示图/园林小件（`login_ch.tif`=盔甲角色站土丘、`login_bg.dds`=天空），与参考「天安楼室外」无关（脚本 `Saved/AgentScratch/lxj830..832_*`）。
+  - 地面索引方向：`lxj840_grid_transforms.py` 8 种 cell 查表变换，参考带 A(原样)=slot1 floor01 均值 (179.2,154.8,147.1)≈参考 (187.2,155.8,150.0)；B–H(翻转/transpose)=slot0 Tile_58_00 (135.4,132.8,117.8) → 方向正确。
+  - macro-only（H4）：参考带每行 std 24–26 有花纹；macro std=0 纯色 → 排除。
+- 仍未查明（hypothesis）：我方地面亮部 (162–181,118–134,73–93) 偏暖偏暗 vs 参考 (194,158,154)；数据链预测 detail 均值 (179,155,147) 却接近参考 → 疑材质/着色/色彩空间/全局曝光（H7）或斜视角过滤（H8）；取景我方门底低约 8px（dy≈-9px）、缺连续浅灰路缘（疑 103_daco00 石件）。
+- 工作区：`git checkout -- Tools/build_charmake_ground.py Tools/replica_map_materials.py` 还原上轮 Unlit 残留；三个 scene check 补 masked 父材质期望，提交 `313f2a43`。报告 `Docs/reports/LXJ-741-ground-sign-2026-12-31-round4.md`。
+- 下一步：等 owner 关闭占用 `C:\MoyoI\新墨香\Map.pak` 的进程（或提供只读副本）后只读比对已装 `103.*`；并行可做 H7 色彩空间/曝光对照（相机模型、后处理设置）与 H8 过滤实验；路缘石归属查 `103_daco00` 石件。
