@@ -1,0 +1,206 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "LXJ-715 P2-02 103 props staging sample plan",
+  "type": "object",
+  "required": ["schema_version", "plan_id", "phase", "card", "scope", "sample_id", "source_map", "input_hashes", "exporter", "policy", "models", "placements", "ue_import", "readback", "map", "holdouts", "formal_import_admitted", "runtime_claims"],
+  "additionalProperties": true,
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "plan_id": {"type": "string", "const": "p2-scene-sample-v1"},
+    "phase": {"type": "string", "const": "P2"},
+    "card": {"type": "string", "const": "LXJ-715"},
+    "scope": {"type": "string", "const": "p2_scene_sample"},
+    "sample_id": {"type": "string", "const": "scene103_props"},
+    "note": {"type": "string"},
+    "source_map": {"$ref": "#/definitions/source_ref"},
+    "input_hashes": {
+      "type": "object",
+      "additionalProperties": {"$ref": "#/definitions/source_ref"},
+      "minProperties": 9
+    },
+    "exporter": {
+      "type": "object",
+      "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+      "minProperties": 3
+    },
+    "policy": {
+      "type": "object",
+      "required": ["staging_only", "formal_import_admitted", "runtime_claims", "import_materials", "import_textures", "allow_candidate_only", "allow_overwrite_existing_assets", "max_generated_asset_packages", "independent_conversion_runs", "byte_for_byte", "headless", "visible_window", "launcher", "run_commandlet", "import_api", "target_root", "conversion_output_dir", "map_package_path", "p1_immutable_packages", "p2_character_immutable_packages", "p2_character_map_immutable"],
+      "additionalProperties": false,
+      "properties": {
+        "staging_only": {"type": "boolean", "const": true},
+        "formal_import_admitted": {"type": "boolean", "const": false},
+        "runtime_claims": {"type": "integer", "const": 0},
+        "import_materials": {"type": "boolean", "const": false},
+        "import_textures": {"type": "boolean", "const": false},
+        "allow_candidate_only": {"type": "boolean", "const": false},
+        "allow_overwrite_existing_assets": {"type": "boolean", "const": false},
+        "max_generated_asset_packages": {"type": "integer", "const": 12},
+        "independent_conversion_runs": {"type": "integer", "const": 2},
+        "byte_for_byte": {"type": "boolean", "const": true},
+        "headless": {"type": "boolean", "const": true},
+        "visible_window": {"type": "boolean", "const": false},
+        "launcher": {"type": "string", "minLength": 10},
+        "run_commandlet": {"type": "string", "const": "pythonscript"},
+        "import_api": {"type": "string", "minLength": 10},
+        "target_root": {"type": "string", "const": "/Game/OriginalClient/P2/scene103"},
+        "conversion_output_dir": {"type": "string", "const": "Assets/OriginalClient/converted/p2/scene103"},
+        "map_package_path": {"type": "string", "const": "/Game/Maps/OriginalClient/L_OriginalClient_P2Scene"},
+        "p1_immutable_packages": {"type": "array", "minItems": 7, "maxItems": 7, "items": {"$ref": "#/definitions/immutable_package"}},
+        "p2_character_immutable_packages": {"type": "array", "minItems": 7, "items": {"$ref": "#/definitions/immutable_package"}},
+        "p2_character_map_immutable": {"$ref": "#/definitions/immutable_package"}
+      }
+    },
+    "models": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": ["stem", "source_mod", "source_mod_sha256", "source_mod_byte_size", "gltf", "vertices", "triangles", "primitive_count", "material_names", "material_count", "flip_v", "bounds_min_m", "bounds_max_m"],
+        "additionalProperties": true,
+        "properties": {
+          "stem": {"type": "string", "minLength": 1},
+          "source_mod": {"type": "string", "minLength": 1},
+          "source_mod_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "source_mod_byte_size": {"type": "integer", "minimum": 1},
+          "gltf": {"type": "string", "minLength": 1},
+          "vertices": {"type": "integer", "minimum": 3},
+          "triangles": {"type": "integer", "minimum": 1},
+          "primitive_count": {"type": "integer", "minimum": 1},
+          "material_names": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+          "material_count": {"type": "integer", "minimum": 1},
+          "flip_v": {"type": "boolean"},
+          "bounds_min_m": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+          "bounds_max_m": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}}
+        }
+      }
+    },
+    "placements": {
+      "type": "array",
+      "minItems": 36,
+      "maxItems": 36,
+      "items": {
+        "type": "object",
+        "required": ["label", "model", "source_line", "location", "rotation", "scale", "flags", "apply_hfield", "hfl_cm", "cast_shadow"],
+        "additionalProperties": true,
+        "properties": {
+          "label": {"type": "string", "minLength": 1},
+          "model": {"type": "string", "minLength": 1},
+          "source_line": {"type": "integer", "minimum": 0},
+          "location": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+          "rotation": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+          "scale": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+          "flags": {"type": "integer", "minimum": 0},
+          "apply_hfield": {"type": "boolean"},
+          "hfl_cm": {"type": "number"},
+          "cast_shadow": {"type": "boolean"}
+        }
+      }
+    },
+    "ue_import": {
+      "type": "object",
+      "required": ["ue_target_path", "content_dir", "expected_package_names", "expected_packages", "expected_asset_classes", "expected_counts", "run_spec", "run_output"],
+      "additionalProperties": false,
+      "properties": {
+        "ue_target_path": {"type": "string", "const": "/Game/OriginalClient/P2/scene103"},
+        "content_dir": {"type": "string", "const": "Content/OriginalClient/P2/scene103"},
+        "expected_package_names": {"type": "array", "minItems": 8, "maxItems": 8, "items": {"type": "string", "minLength": 1}},
+        "expected_packages": {"type": "array", "minItems": 8, "maxItems": 8, "items": {"type": "string", "minLength": 1}},
+        "expected_asset_classes": {"type": "object", "minProperties": 8},
+        "expected_counts": {
+          "type": "object",
+          "required": ["static_mesh", "material", "texture", "total_packages", "max_generated_asset_packages"],
+          "additionalProperties": false,
+          "properties": {
+            "static_mesh": {"type": "integer", "const": 8},
+            "material": {"type": "integer", "const": 0},
+            "texture": {"type": "integer", "const": 0},
+            "total_packages": {"type": "integer", "const": 8},
+            "max_generated_asset_packages": {"type": "integer", "const": 12}
+          }
+        },
+        "run_spec": {"type": "string", "minLength": 1},
+        "run_output": {"type": "string", "minLength": 1}
+      }
+    },
+    "readback": {
+      "type": "object",
+      "required": ["input", "output", "tolerance", "expected_uv_channels", "expected_placeholder_slot_bindings", "default_material_names", "expected_mesh_readback", "runtime_claims", "placeholder_refs"],
+      "additionalProperties": false,
+      "properties": {
+        "input": {"type": "string", "minLength": 1},
+        "output": {"type": "string", "minLength": 1},
+        "tolerance": {
+          "type": "object",
+          "required": ["position_cm", "uv", "bounds_cm", "bounds_relative"],
+          "additionalProperties": false,
+          "properties": {
+            "position_cm": {"type": "number", "minimum": 0},
+            "uv": {"type": "number", "minimum": 0},
+            "bounds_cm": {"type": "number", "minimum": 0},
+            "bounds_relative": {"type": "number", "minimum": 0}
+          }
+        },
+        "expected_uv_channels": {"type": "integer", "const": 1},
+        "expected_placeholder_slot_bindings": {"type": "boolean", "const": true},
+        "default_material_names": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "expected_mesh_readback": {"type": "integer", "const": 8},
+        "runtime_claims": {"type": "integer", "const": 0},
+        "placeholder_refs": {"type": "integer", "const": 0}
+      }
+    },
+    "map": {
+      "type": "object",
+      "required": ["package_path", "file", "run_spec", "run_output", "static_mesh_actor_count", "diagnostic_camera", "lights", "placeholder_refs", "placeholder_asset_roots"],
+      "additionalProperties": false,
+      "properties": {
+        "package_path": {"type": "string", "const": "/Game/Maps/OriginalClient/L_OriginalClient_P2Scene"},
+        "file": {"type": "string", "const": "Content/Maps/OriginalClient/L_OriginalClient_P2Scene.umap"},
+        "run_spec": {"type": "string", "minLength": 1},
+        "run_output": {"type": "string", "minLength": 1},
+        "static_mesh_actor_count": {"type": "integer", "const": 36},
+        "diagnostic_camera": {
+          "type": "object",
+          "required": ["label", "diagnostic_only", "original_camera_or_fov_claim", "location", "rotation"],
+          "additionalProperties": false,
+          "properties": {
+            "label": {"type": "string", "const": "P2_SceneDiagCamera"},
+            "diagnostic_only": {"type": "boolean", "const": true},
+            "original_camera_or_fov_claim": {"type": "boolean", "const": false},
+            "location": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+            "rotation": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}}
+          }
+        },
+        "lights": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["label", "kind"]}},
+        "placeholder_refs": {"type": "integer", "const": 0},
+        "placeholder_asset_roots": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "holdouts": {"type": "array", "minItems": 6, "items": {"type": "object", "required": ["id", "detail"], "additionalProperties": true, "properties": {"id": {"type": "string", "minLength": 1}, "detail": {"type": "string", "minLength": 1}}}},
+    "formal_import_admitted": {"type": "boolean", "const": false},
+    "runtime_claims": {"type": "integer", "const": 0}
+  },
+  "definitions": {
+    "source_ref": {
+      "type": "object",
+      "required": ["path", "sha256", "byte_size"],
+      "additionalProperties": false,
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "byte_size": {"type": "integer", "minimum": 1}
+      }
+    },
+    "immutable_package": {
+      "type": "object",
+      "required": ["path", "sha256", "byte_size"],
+      "additionalProperties": false,
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "byte_size": {"type": "integer", "minimum": 1}
+      }
+    }
+  }
+}

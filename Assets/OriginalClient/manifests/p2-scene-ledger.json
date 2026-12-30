@@ -1,0 +1,2048 @@
+{
+  "schema_version": 1,
+  "ledger_id": "p2-scene-sample-ledger-v1",
+  "card": "LXJ-715",
+  "phase": "P2",
+  "scope": "p2_scene_sample",
+  "sample_id": "p2_scene_sample_103_props_36",
+  "generated_at": "2026-12-30T05:34:13Z",
+  "verdict": "pass",
+  "staging_only": true,
+  "formal_import_admitted": false,
+  "runtime_claims": 0,
+  "placeholder_refs": 0,
+  "plan": {
+    "path": "Assets/OriginalClient/manifests/p2-scene-plan.json",
+    "sha256": "36ae57b166a464e38a814d5bfd2d715100f527a61e4320f49e7412b46c62af22",
+    "byte_size": 32594
+  },
+  "source_manifest": {
+    "path": "Assets/OriginalClient/manifests/source-manifest.json",
+    "sha256": "8da28742a69bb716b318321e2f59de9887863d1eb8df6910b9c40719b88770a2",
+    "byte_size": 13401
+  },
+  "exporter": {
+    "Tools/original_import/export_p2_scene_gltf.py": "28452b221b2108fb5f81a4e9df04de376942672dac87bf472043d8cc3d5a092c",
+    "Tools/prepare_103_props.py": "16c107116930e0eebbff1254ed891f03633e4f0c41a53ec8fecae37d8d962e31",
+    "Tools/export_mod_gltf.py": "68b88c83aaf8fa10d5d949ca76b18f93bfe15a5861408c530146ee20c16cabcf"
+  },
+  "policy": {
+    "staging_only": true,
+    "formal_import_admitted": false,
+    "runtime_claims": 0,
+    "import_materials": false,
+    "import_textures": false,
+    "allow_candidate_only": false,
+    "allow_overwrite_existing_assets": false,
+    "max_generated_asset_packages": 12,
+    "independent_conversion_runs": 2,
+    "byte_for_byte": true,
+    "headless": true,
+    "visible_window": false,
+    "launcher": "C:/Program Files/Epic Games/UE_5.8/Engine/Binaries/Win64/UnrealEditor-Cmd.exe",
+    "run_commandlet": "pythonscript",
+    "import_api": "AssetImportTask + InterchangePipelineStackOverride + InterchangeGenericAssetsPipeline",
+    "target_root": "/Game/OriginalClient/P2/scene103",
+    "conversion_output_dir": "Assets/OriginalClient/converted/p2/scene103",
+    "map_package_path": "/Game/Maps/OriginalClient/L_OriginalClient_P2Scene"
+  },
+  "tools": {
+    "p2_scene": {
+      "path": "Tools/original_import/p2_scene.py",
+      "sha256": "2902f6861bce3b9c4d1453451ed805c88571982b0d55f008fccadc5e933251eb"
+    },
+    "ue_import": {
+      "path": "Tools/original_import/ue_p2_scene_import.py",
+      "sha256": "6efa3169ac1b30ff2e2731c6c26e5cb0c2a515faaf8e7f54171e34ef148afea2"
+    },
+    "ue_readback": {
+      "path": "Tools/original_import/ue_p2_scene_readback.py",
+      "sha256": "3277b3a0e62ec4ecc8d4879c4e71862625c4025f0513882289193fe505f0ee29"
+    },
+    "ue_map": {
+      "path": "Tools/original_import/ue_p2_scene_map.py",
+      "sha256": "f5cbb4813574787735e68cecfe0f82e062ea45c84945293ff8c7bc6a7aa93c3e"
+    }
+  },
+  "engine": {
+    "version": "5.8.4-58902052+++UE5+Release-5.8",
+    "launcher": "UnrealEditor-Cmd.exe",
+    "launcher_path": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe",
+    "commandlet": "pythonscript",
+    "headless": true,
+    "visible_window": false
+  },
+  "inputs": {
+    "source_root": "C:/Users/tk/Desktop/moxiang-study",
+    "source_map": {
+      "path": "extracted/Map/103.map",
+      "sha256": "dd71cb72fc44b202ad341f7565cc09fb4cd06ce7690b6c8ccb49a7de856aa4ab",
+      "byte_size": 5577,
+      "expected_sha256": "dd71cb72fc44b202ad341f7565cc09fb4cd06ce7690b6c8ccb49a7de856aa4ab",
+      "expected_byte_size": 5577
+    },
+    "files": [
+      {
+        "name": "20_horse_01.mod",
+        "path": "extracted/Map/20_horse_01.mod",
+        "sha256": "be413e062ab7146e655934a9dfca48470b552e2581e829e2c5be4e11c3328a08",
+        "byte_size": 68150,
+        "expected_sha256": "be413e062ab7146e655934a9dfca48470b552e2581e829e2c5be4e11c3328a08",
+        "expected_byte_size": 68150
+      },
+      {
+        "name": "20_horse_02.mod",
+        "path": "extracted/Map/20_horse_02.mod",
+        "sha256": "a57292716f45b7ac976460268223189b53bdf92ac4530f1f2f0e409f7ea1bdaf",
+        "byte_size": 67082,
+        "expected_sha256": "a57292716f45b7ac976460268223189b53bdf92ac4530f1f2f0e409f7ea1bdaf",
+        "expected_byte_size": 67082
+      },
+      {
+        "name": "login_flower00.mod",
+        "path": "extracted/Map/login_flower00.mod",
+        "sha256": "c4144fa1d73680afc2eefe2a65894de2a299f3c9a7b7fa8d49bb41d2b56123bc",
+        "byte_size": 57316,
+        "expected_sha256": "c4144fa1d73680afc2eefe2a65894de2a299f3c9a7b7fa8d49bb41d2b56123bc",
+        "expected_byte_size": 57316
+      },
+      {
+        "name": "login_flower01.mod",
+        "path": "extracted/Map/login_flower01.mod",
+        "sha256": "68002fcef8293aafa8a261b04b4e069f773a91473cd5eabfc5a72b2a61d4ce52",
+        "byte_size": 66700,
+        "expected_sha256": "68002fcef8293aafa8a261b04b4e069f773a91473cd5eabfc5a72b2a61d4ce52",
+        "expected_byte_size": 66700
+      },
+      {
+        "name": "login_flower02.mod",
+        "path": "extracted/Map/login_flower02.mod",
+        "sha256": "75bdb897322844225903e30084da3db447eff412f8f4a25c83fd89fc93e96936",
+        "byte_size": 32128,
+        "expected_sha256": "75bdb897322844225903e30084da3db447eff412f8f4a25c83fd89fc93e96936",
+        "expected_byte_size": 32128
+      },
+      {
+        "name": "login_flower03.mod",
+        "path": "extracted/Map/login_flower03.mod",
+        "sha256": "a7619621db91e8225654de692414dff09543495b3ecd6a62c7723a5c566d392e",
+        "byte_size": 47700,
+        "expected_sha256": "a7619621db91e8225654de692414dff09543495b3ecd6a62c7723a5c566d392e",
+        "expected_byte_size": 47700
+      },
+      {
+        "name": "login_light00.mod",
+        "path": "extracted/Map/login_light00.mod",
+        "sha256": "ae8fc6723d4e15eb469e4e9472ad8867225afbaac045e2402d0bcd30a2fcc6e6",
+        "byte_size": 132140,
+        "expected_sha256": "ae8fc6723d4e15eb469e4e9472ad8867225afbaac045e2402d0bcd30a2fcc6e6",
+        "expected_byte_size": 132140
+      },
+      {
+        "name": "login_tree00.mod",
+        "path": "extracted/Map/login_tree00.mod",
+        "sha256": "1eb3d602800be72298cebc7c5808683612da472edb28c73c2edaee49705ef4f3",
+        "byte_size": 124556,
+        "expected_sha256": "1eb3d602800be72298cebc7c5808683612da472edb28c73c2edaee49705ef4f3",
+        "expected_byte_size": 124556
+      }
+    ]
+  },
+  "conversion": {
+    "evidence": {
+      "path": "Saved/OriginalClient/p2-02/convert/convert-evidence.json",
+      "sha256": "8c5712af352176c80b8ee8666dd5d7a84467a31abdd2b269f14b0cfc2f6015c9",
+      "byte_size": 19472
+    },
+    "deterministic": true,
+    "independent_runs": 2,
+    "run1_run2_byte_identical": true,
+    "conversion_dir": "Assets/OriginalClient/converted/p2/scene103",
+    "stats_match_expected": true,
+    "models": [
+      {
+        "stem": "login_flower00",
+        "gltf": "Assets/OriginalClient/converted/p2/scene103/login_flower00.gltf",
+        "sha256": "b404b171f1037d80e30d839d02ca700d07b6743690d7c5c9d4b589b213f923d9",
+        "byte_size": 51711,
+        "vertices": 778,
+        "triangles": 984,
+        "primitive_count": 14,
+        "material_names": [
+          "flower00.TGA"
+        ],
+        "material_count": 1,
+        "flip_v": false,
+        "bounds_min_m": [
+          -0.8482,
+          -0.1806,
+          0.0864
+        ],
+        "bounds_max_m": [
+          0.2238,
+          1.3017,
+          1.4559
+        ]
+      },
+      {
+        "stem": "login_flower01",
+        "gltf": "Assets/OriginalClient/converted/p2/scene103/login_flower01.gltf",
+        "sha256": "8b35422b9e7dbc78d6782c7234b376961c97b465c7b533fa519293d62e06ee32",
+        "byte_size": 57461,
+        "vertices": 828,
+        "triangles": 1080,
+        "primitive_count": 18,
+        "material_names": [
+          "flower00.TGA"
+        ],
+        "material_count": 1,
+        "flip_v": false,
+        "bounds_min_m": [
+          -0.8063,
+          2.2659,
+          0.1136
+        ],
+        "bounds_max_m": [
+          1.881,
+          3.9805,
+          1.5566
+        ]
+      },
+      {
+        "stem": "login_flower02",
+        "gltf": "Assets/OriginalClient/converted/p2/scene103/login_flower02.gltf",
+        "sha256": "4557bfc05bace3df00ff9852dc2cd955f1de68f1b9ea3acd191e1e51c1b5eacd",
+        "byte_size": 33492,
+        "vertices": 565,
+        "triangles": 660,
+        "primitive_count": 5,
+        "material_names": [
+          "flower00.TGA"
+        ],
+        "material_count": 1,
+        "flip_v": false,
+        "bounds_min_m": [
+          -0.049,
+          -1.4774,
+          -0.0251
+        ],
+        "bounds_max_m": [
+          0.3493,
+          -1.2028,
+          0.3059
+        ]
+      },
+      {
+        "stem": "login_flower03",
+        "gltf": "Assets/OriginalClient/converted/p2/scene103/login_flower03.gltf",
+        "sha256": "0159cf0bdeee63f278ef9bc272fcae0c77d69bb842be39984517df8d440a9281",
+        "byte_size": 62221,
+        "vertices": 1150,
+        "triangles": 1500,
+        "primitive_count": 1,
+        "material_names": [
+          "flower00.TGA"
+        ],
+        "material_count": 1,
+        "flip_v": false,
+        "bounds_min_m": [
+          0.0797,
+          0.1245,
+          -0.0901
+        ],
+        "bounds_max_m": [
+          0.4967,
+          0.2731,
+          0.1375
+        ]
+      },
+      {
+        "stem": "login_tree00",
+        "gltf": "Assets/OriginalClient/converted/p2/scene103/login_tree00.gltf",
+        "sha256": "099c1c82f740b296a8302c32d7b2c16b1b6df5fb6b116bdeca4a17f2710f0b48",
+        "byte_size": 84792,
+        "vertices": 1162,
+        "triangles": 648,
+        "primitive_count": 36,
+        "material_names": [
+          "103_tree00.TIF",
+          "103_tree01.TIF"
+        ],
+        "material_count": 2,
+        "flip_v": true,
+        "bounds_min_m": [
+          -27.7069,
+          -27.3496,
+          -9.037
+        ],
+        "bounds_max_m": [
+          27.5146,
+          19.8233,
+          19.0965
+        ]
+      },
+      {
+        "stem": "login_light00",
+        "gltf": "Assets/OriginalClient/converted/p2/scene103/login_light00.gltf",
+        "sha256": "991014b39c94fd49a270cb13f35882c7738c1be89c3352ed252e13dd560ec70b",
+        "byte_size": 110006,
+        "vertices": 3424,
+        "triangles": 1752,
+        "primitive_count": 28,
+        "material_names": [
+          "103_daco00.TIF"
+        ],
+        "material_count": 1,
+        "flip_v": true,
+        "bounds_min_m": [
+          -3.9982,
+          -2.3764,
+          -9.8046
+        ],
+        "bounds_max_m": [
+          3.9613,
+          3.1715,
+          9.8207
+        ]
+      },
+      {
+        "stem": "20_horse_01",
+        "gltf": "Assets/OriginalClient/converted/p2/scene103/20_horse_01.gltf",
+        "sha256": "824f0bc6759ca2b8a2e4b00d341fd8bdecff972532ff6d1ca6a5efc2dc9c577f",
+        "byte_size": 39573,
+        "vertices": 2412,
+        "triangles": 618,
+        "primitive_count": 8,
+        "material_names": [
+          "20_camel_01 add.tga",
+          "b_horse01.tga"
+        ],
+        "material_count": 2,
+        "flip_v": false,
+        "bounds_min_m": [
+          -1.2285,
+          -1.3006,
+          -0.0055
+        ],
+        "bounds_max_m": [
+          0.352,
+          1.2237,
+          1.6726
+        ]
+      },
+      {
+        "stem": "20_horse_02",
+        "gltf": "Assets/OriginalClient/converted/p2/scene103/20_horse_02.gltf",
+        "sha256": "dbc0fcc8445c398b60ca3bfb22900e22be8d9f1c9edc04aaa5031974249cec7f",
+        "byte_size": 38202,
+        "vertices": 2356,
+        "triangles": 596,
+        "primitive_count": 8,
+        "material_names": [
+          "20_camel_01 add.tga",
+          "b_horse02.tga"
+        ],
+        "material_count": 2,
+        "flip_v": false,
+        "bounds_min_m": [
+          -1.1769,
+          -1.3006,
+          -0.0055
+        ],
+        "bounds_max_m": [
+          0.352,
+          1.1945,
+          1.6726
+        ]
+      }
+    ]
+  },
+  "import": {
+    "evidence": {
+      "path": "Saved/OriginalClient/p2-02/import/import-evidence.json",
+      "sha256": "f0fc6e6d0d15dba42215028175d3708cfe4514328e40a15d75e5a2c4c7d09645",
+      "byte_size": 12926
+    },
+    "run": {
+      "command": [
+        "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe",
+        "C:\\Users\\tk\\Desktop\\lingxujie\\LingXuJie.uproject",
+        "-run=pythonscript",
+        "-script=C:\\Users\\tk\\Desktop\\lingxujie\\Tools\\original_import\\ue_p2_scene_import.py",
+        "-unattended",
+        "-nop4",
+        "-nosplash",
+        "-nullrhi",
+        "-NoSound",
+        "-abslog=C:\\Users\\tk\\Desktop\\lingxujie\\Saved\\OriginalClient\\p2-02\\import\\ue.log"
+      ],
+      "exit_code": 0,
+      "seconds": 11.3,
+      "log": "Saved/OriginalClient/p2-02/import/ue.log",
+      "stdout": "Saved/OriginalClient/p2-02/import/ue.stdout.txt",
+      "stderr": "Saved/OriginalClient/p2-02/import/ue.stderr.txt"
+    },
+    "run_spec": {
+      "path": "Saved/OriginalClient/p2-02/import/run-spec.json",
+      "sha256": "42c5a5ef04ce3383ea4f5e3048556a47a424dad930fc315e4bb439e822c7c163",
+      "byte_size": 1922
+    },
+    "run_output": {
+      "path": "Saved/OriginalClient/p2-02/import/import-output.json",
+      "sha256": "f1a9215008dc6614ed84c33c46b172626c40b0d65987a2a6ba104e8f3419e350",
+      "byte_size": 8276
+    },
+    "engine_version": "5.8.4-58902052+++UE5+Release-5.8",
+    "importer_class": "unreal.AssetImportTask + unreal.InterchangeGenericAssetsPipeline",
+    "pipeline_override_class": "unreal.InterchangePipelineStackOverride",
+    "headless": true,
+    "visible_window": false,
+    "launcher": "UnrealEditor-Cmd.exe",
+    "commandlet": "pythonscript",
+    "ue_target_path": "/Game/OriginalClient/P2/scene103",
+    "content_dir": "Content/OriginalClient/P2/scene103",
+    "target_dir_empty_before": true,
+    "import_materials": false,
+    "import_textures": false,
+    "import_animations": false,
+    "import_skeletal_meshes": false,
+    "replace_existing": false,
+    "asset_count": 8,
+    "max_generated_asset_packages": 12,
+    "counts": {
+      "static_mesh": 8,
+      "material": 0,
+      "texture": 0,
+      "total_packages": 8
+    },
+    "sources": [
+      {
+        "stem": "login_flower00",
+        "gltf_path": "Assets/OriginalClient/converted/p2/scene103/login_flower00.gltf",
+        "gltf_sha256": "b404b171f1037d80e30d839d02ca700d07b6743690d7c5c9d4b589b213f923d9"
+      },
+      {
+        "stem": "login_flower01",
+        "gltf_path": "Assets/OriginalClient/converted/p2/scene103/login_flower01.gltf",
+        "gltf_sha256": "8b35422b9e7dbc78d6782c7234b376961c97b465c7b533fa519293d62e06ee32"
+      },
+      {
+        "stem": "login_flower02",
+        "gltf_path": "Assets/OriginalClient/converted/p2/scene103/login_flower02.gltf",
+        "gltf_sha256": "4557bfc05bace3df00ff9852dc2cd955f1de68f1b9ea3acd191e1e51c1b5eacd"
+      },
+      {
+        "stem": "login_flower03",
+        "gltf_path": "Assets/OriginalClient/converted/p2/scene103/login_flower03.gltf",
+        "gltf_sha256": "0159cf0bdeee63f278ef9bc272fcae0c77d69bb842be39984517df8d440a9281"
+      },
+      {
+        "stem": "login_tree00",
+        "gltf_path": "Assets/OriginalClient/converted/p2/scene103/login_tree00.gltf",
+        "gltf_sha256": "099c1c82f740b296a8302c32d7b2c16b1b6df5fb6b116bdeca4a17f2710f0b48"
+      },
+      {
+        "stem": "login_light00",
+        "gltf_path": "Assets/OriginalClient/converted/p2/scene103/login_light00.gltf",
+        "gltf_sha256": "991014b39c94fd49a270cb13f35882c7738c1be89c3352ed252e13dd560ec70b"
+      },
+      {
+        "stem": "20_horse_01",
+        "gltf_path": "Assets/OriginalClient/converted/p2/scene103/20_horse_01.gltf",
+        "gltf_sha256": "824f0bc6759ca2b8a2e4b00d341fd8bdecff972532ff6d1ca6a5efc2dc9c577f"
+      },
+      {
+        "stem": "20_horse_02",
+        "gltf_path": "Assets/OriginalClient/converted/p2/scene103/20_horse_02.gltf",
+        "gltf_sha256": "dbc0fcc8445c398b60ca3bfb22900e22be8d9f1c9edc04aaa5031974249cec7f"
+      }
+    ],
+    "packages": [
+      {
+        "package": "/Game/OriginalClient/P2/scene103/login_flower00",
+        "asset_name": "login_flower00",
+        "asset_class": "StaticMesh",
+        "object_path": "/Game/OriginalClient/P2/scene103/login_flower00.login_flower00",
+        "uasset": {
+          "path": "Content/OriginalClient/P2/scene103/login_flower00.uasset",
+          "sha256": "a70c8cd30d99488631e955b356c0a8b24f5ee1226de89025b4e14bd00543ce8d",
+          "byte_size": 56145
+        }
+      },
+      {
+        "package": "/Game/OriginalClient/P2/scene103/login_flower01",
+        "asset_name": "login_flower01",
+        "asset_class": "StaticMesh",
+        "object_path": "/Game/OriginalClient/P2/scene103/login_flower01.login_flower01",
+        "uasset": {
+          "path": "Content/OriginalClient/P2/scene103/login_flower01.uasset",
+          "sha256": "a3ed55d43eb51e20eb0acdf34971459ac08df378c31d489c141e5ae0a4c844cb",
+          "byte_size": 56559
+        }
+      },
+      {
+        "package": "/Game/OriginalClient/P2/scene103/login_flower02",
+        "asset_name": "login_flower02",
+        "asset_class": "StaticMesh",
+        "object_path": "/Game/OriginalClient/P2/scene103/login_flower02.login_flower02",
+        "uasset": {
+          "path": "Content/OriginalClient/P2/scene103/login_flower02.uasset",
+          "sha256": "f499a3953e42ae09a86719635e3d8f39da2682470228b9fb7a94590156f104dc",
+          "byte_size": 49568
+        }
+      },
+      {
+        "package": "/Game/OriginalClient/P2/scene103/login_flower03",
+        "asset_name": "login_flower03",
+        "asset_class": "StaticMesh",
+        "object_path": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "uasset": {
+          "path": "Content/OriginalClient/P2/scene103/login_flower03.uasset",
+          "sha256": "1920e5454afffa29904fb5ba52cc6c8bad25460a4bedbd23c074f63b04d74044",
+          "byte_size": 67696
+        }
+      },
+      {
+        "package": "/Game/OriginalClient/P2/scene103/login_tree00",
+        "asset_name": "login_tree00",
+        "asset_class": "StaticMesh",
+        "object_path": "/Game/OriginalClient/P2/scene103/login_tree00.login_tree00",
+        "uasset": {
+          "path": "Content/OriginalClient/P2/scene103/login_tree00.uasset",
+          "sha256": "70aa89067ede688f2db890b92a586962cf7bb437fd26173e4c1244ca8c9545ec",
+          "byte_size": 56109
+        }
+      },
+      {
+        "package": "/Game/OriginalClient/P2/scene103/login_light00",
+        "asset_name": "login_light00",
+        "asset_class": "StaticMesh",
+        "object_path": "/Game/OriginalClient/P2/scene103/login_light00.login_light00",
+        "uasset": {
+          "path": "Content/OriginalClient/P2/scene103/login_light00.uasset",
+          "sha256": "d8482b814fbe540b84e0e6012327fe1cef906d227475bd4000a4934cdc70fc03",
+          "byte_size": 79663
+        }
+      },
+      {
+        "package": "/Game/OriginalClient/P2/scene103/20_horse_01",
+        "asset_name": "20_horse_01",
+        "asset_class": "StaticMesh",
+        "object_path": "/Game/OriginalClient/P2/scene103/20_horse_01.20_horse_01",
+        "uasset": {
+          "path": "Content/OriginalClient/P2/scene103/20_horse_01.uasset",
+          "sha256": "36641575a83fe959991dbefafaf1742b1dfec3bf1fb4f75da1c80be7ef3eacc7",
+          "byte_size": 52399
+        }
+      },
+      {
+        "package": "/Game/OriginalClient/P2/scene103/20_horse_02",
+        "asset_name": "20_horse_02",
+        "asset_class": "StaticMesh",
+        "object_path": "/Game/OriginalClient/P2/scene103/20_horse_02.20_horse_02",
+        "uasset": {
+          "path": "Content/OriginalClient/P2/scene103/20_horse_02.uasset",
+          "sha256": "f84a23ccff1313aad723bbf0dadc5a63e1effb30a76e0b2502d51402eba3bf37",
+          "byte_size": 51947
+        }
+      }
+    ]
+  },
+  "readback": {
+    "evidence": {
+      "path": "Saved/OriginalClient/p2-02/readback/readback-evidence.json",
+      "sha256": "1f86174e7a2dc2db7bc953edd3f68b23f265e23cc77ca232383f3ce9206bcdbd",
+      "byte_size": 16719
+    },
+    "run": {
+      "command": [
+        "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe",
+        "C:\\Users\\tk\\Desktop\\lingxujie\\LingXuJie.uproject",
+        "-run=pythonscript",
+        "-script=C:\\Users\\tk\\Desktop\\lingxujie\\Tools\\original_import\\ue_p2_scene_readback.py",
+        "-unattended",
+        "-nop4",
+        "-nosplash",
+        "-nullrhi",
+        "-NoSound",
+        "-abslog=C:\\Users\\tk\\Desktop\\lingxujie\\Saved\\OriginalClient\\p2-02\\readback\\ue.log"
+      ],
+      "exit_code": 0,
+      "seconds": 10.4,
+      "log": "Saved/OriginalClient/p2-02/readback/ue.log",
+      "stdout": "Saved/OriginalClient/p2-02/readback/ue.stdout.txt",
+      "stderr": "Saved/OriginalClient/p2-02/readback/ue.stderr.txt"
+    },
+    "input": {
+      "path": "Saved/OriginalClient/p2-02/readback/readback-input.json",
+      "sha256": "d4d9df66ea7a33ab0591405a9827fb32b1dc65e90c16915f8c87fe073f993757",
+      "byte_size": 2733466
+    },
+    "output": {
+      "path": "Saved/OriginalClient/p2-02/readback/readback-output.json",
+      "sha256": "ac831b8dcfd34c584c2d002ebc7857bf9512fefdc7c37546523a7aad7a1c9ff7",
+      "byte_size": 15784
+    },
+    "engine_version": "5.8.4-58902052+++UE5+Release-5.8",
+    "ue_target_path": "/Game/OriginalClient/P2/scene103",
+    "read_only": true,
+    "import_api_called": false,
+    "save_api_called": false,
+    "expected_mesh_readback": 8,
+    "readback_ok_count": 8,
+    "packages_scanned": [
+      "/Game/OriginalClient/P2/scene103/20_horse_01",
+      "/Game/OriginalClient/P2/scene103/20_horse_02",
+      "/Game/OriginalClient/P2/scene103/login_flower00",
+      "/Game/OriginalClient/P2/scene103/login_flower01",
+      "/Game/OriginalClient/P2/scene103/login_flower02",
+      "/Game/OriginalClient/P2/scene103/login_flower03",
+      "/Game/OriginalClient/P2/scene103/login_light00",
+      "/Game/OriginalClient/P2/scene103/login_tree00"
+    ],
+    "tolerance": {
+      "position_cm": 0.01,
+      "uv": 0.0001,
+      "bounds_cm": 0.01,
+      "bounds_relative": 0.001
+    },
+    "meshes": [
+      {
+        "stem": "login_flower00",
+        "package_name": "/Game/OriginalClient/P2/scene103/login_flower00",
+        "object_path": "/Game/OriginalClient/P2/scene103/login_flower00.login_flower00",
+        "class_name": "StaticMesh",
+        "vertex_count": 778,
+        "triangle_count": 984,
+        "vertex_instance_count": 2952,
+        "position_bad": 0,
+        "position_max_err_cm": 5.4223632815819656e-05,
+        "triangle_bad": 0,
+        "winding_bad": 0,
+        "uv_corner_count": 2952,
+        "uv_bad": 0,
+        "uv_max_err": 5.000000000143778e-07,
+        "uv_channels": null,
+        "uv_channels_note": "StaticMeshEditorSubsystem unavailable in this process (commandlet); per-corner UV0 values are still verified via the mesh description",
+        "material_slot_count": 1,
+        "slot_names_match": true,
+        "placeholder_bindings": [
+          true
+        ],
+        "all_placeholder_bindings": true,
+        "bounds_bad": 0,
+        "bounds_max_err_cm": 1.5777587890397626e-05,
+        "bounds_tolerance_cm": 0.07711101484298706,
+        "mesh_bounds_ok": true,
+        "errors": [],
+        "ok": true
+      },
+      {
+        "stem": "login_flower01",
+        "package_name": "/Game/OriginalClient/P2/scene103/login_flower01",
+        "object_path": "/Game/OriginalClient/P2/scene103/login_flower01.login_flower01",
+        "class_name": "StaticMesh",
+        "vertex_count": 828,
+        "triangle_count": 1080,
+        "vertex_instance_count": 3240,
+        "position_bad": 0,
+        "position_max_err_cm": 5.96679687419055e-05,
+        "triangle_bad": 0,
+        "winding_bad": 0,
+        "uv_corner_count": 3240,
+        "uv_bad": 0,
+        "uv_max_err": 5.000000000143778e-07,
+        "uv_channels": null,
+        "uv_channels_note": "StaticMeshEditorSubsystem unavailable in this process (commandlet); per-corner UV0 values are still verified via the mesh description",
+        "material_slot_count": 1,
+        "slot_names_match": true,
+        "placeholder_bindings": [
+          true
+        ],
+        "all_placeholder_bindings": true,
+        "bounds_bad": 0,
+        "bounds_max_err_cm": 3.3203125013869794e-05,
+        "bounds_tolerance_cm": 0.3123223571777344,
+        "mesh_bounds_ok": true,
+        "errors": [],
+        "ok": true
+      },
+      {
+        "stem": "login_flower02",
+        "package_name": "/Game/OriginalClient/P2/scene103/login_flower02",
+        "object_path": "/Game/OriginalClient/P2/scene103/login_flower02.login_flower02",
+        "class_name": "StaticMesh",
+        "vertex_count": 565,
+        "triangle_count": 660,
+        "vertex_instance_count": 1980,
+        "position_bad": 0,
+        "position_max_err_cm": 5.329589842517635e-05,
+        "triangle_bad": 0,
+        "winding_bad": 0,
+        "uv_corner_count": 1980,
+        "uv_bad": 0,
+        "uv_max_err": 5.000000000143778e-07,
+        "uv_channels": null,
+        "uv_channels_note": "StaticMeshEditorSubsystem unavailable in this process (commandlet); per-corner UV0 values are still verified via the mesh description",
+        "material_slot_count": 1,
+        "slot_names_match": true,
+        "placeholder_bindings": [
+          true
+        ],
+        "all_placeholder_bindings": true,
+        "bounds_bad": 0,
+        "bounds_max_err_cm": 4.10083770745473e-05,
+        "bounds_tolerance_cm": 0.1340076,
+        "mesh_bounds_ok": true,
+        "errors": [],
+        "ok": true
+      },
+      {
+        "stem": "login_flower03",
+        "package_name": "/Game/OriginalClient/P2/scene103/login_flower03",
+        "object_path": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "class_name": "StaticMesh",
+        "vertex_count": 1150,
+        "triangle_count": 1500,
+        "vertex_instance_count": 4500,
+        "position_bad": 0,
+        "position_max_err_cm": 5.058898925724975e-05,
+        "triangle_bad": 0,
+        "winding_bad": 0,
+        "uv_corner_count": 4500,
+        "uv_bad": 0,
+        "uv_max_err": 5.000000000143778e-07,
+        "uv_channels": null,
+        "uv_channels_note": "StaticMeshEditorSubsystem unavailable in this process (commandlet); per-corner UV0 values are still verified via the mesh description",
+        "material_slot_count": 1,
+        "slot_names_match": true,
+        "placeholder_bindings": [
+          true
+        ],
+        "all_placeholder_bindings": true,
+        "bounds_bad": 0,
+        "bounds_max_err_cm": 2.4635314940901765e-05,
+        "bounds_tolerance_cm": 0.02881671762466431,
+        "mesh_bounds_ok": true,
+        "errors": [],
+        "ok": true
+      },
+      {
+        "stem": "login_tree00",
+        "package_name": "/Game/OriginalClient/P2/scene103/login_tree00",
+        "object_path": "/Game/OriginalClient/P2/scene103/login_tree00.login_tree00",
+        "class_name": "StaticMesh",
+        "vertex_count": 1162,
+        "triangle_count": 648,
+        "vertex_instance_count": 1944,
+        "position_bad": 0,
+        "position_max_err_cm": 0.00013359374997889972,
+        "triangle_bad": 0,
+        "winding_bad": 0,
+        "uv_corner_count": 1944,
+        "uv_bad": 0,
+        "uv_max_err": 4.967861175764199e-07,
+        "uv_channels": null,
+        "uv_channels_note": "StaticMeshEditorSubsystem unavailable in this process (commandlet); per-corner UV0 values are still verified via the mesh description",
+        "material_slot_count": 2,
+        "slot_names_match": true,
+        "placeholder_bindings": [
+          true,
+          true
+        ],
+        "all_placeholder_bindings": true,
+        "bounds_bad": 0,
+        "bounds_max_err_cm": 4.2089843645953806e-05,
+        "bounds_tolerance_cm": 2.76107655,
+        "mesh_bounds_ok": true,
+        "errors": [],
+        "ok": true
+      },
+      {
+        "stem": "login_light00",
+        "package_name": "/Game/OriginalClient/P2/scene103/login_light00",
+        "object_path": "/Game/OriginalClient/P2/scene103/login_light00.login_light00",
+        "class_name": "StaticMesh",
+        "vertex_count": 3424,
+        "triangle_count": 1752,
+        "vertex_instance_count": 5256,
+        "position_bad": 0,
+        "position_max_err_cm": 7.529296874508873e-05,
+        "triangle_bad": 0,
+        "winding_bad": 0,
+        "uv_corner_count": 5256,
+        "uv_bad": 0,
+        "uv_max_err": 5.000000000143778e-07,
+        "uv_channels": null,
+        "uv_channels_note": "StaticMeshEditorSubsystem unavailable in this process (commandlet); per-corner UV0 values are still verified via the mesh description",
+        "material_slot_count": 1,
+        "slot_names_match": true,
+        "placeholder_bindings": [
+          true
+        ],
+        "all_placeholder_bindings": true,
+        "bounds_bad": 0,
+        "bounds_max_err_cm": 3.2312011711610467e-05,
+        "bounds_tolerance_cm": 0.98126665,
+        "mesh_bounds_ok": true,
+        "errors": [],
+        "ok": true
+      },
+      {
+        "stem": "20_horse_01",
+        "package_name": "/Game/OriginalClient/P2/scene103/20_horse_01",
+        "object_path": "/Game/OriginalClient/P2/scene103/20_horse_01.20_horse_01",
+        "class_name": "StaticMesh",
+        "vertex_count": 2412,
+        "triangle_count": 618,
+        "vertex_instance_count": 1854,
+        "position_bad": 0,
+        "position_max_err_cm": 5.688476562681899e-05,
+        "triangle_bad": 0,
+        "winding_bad": 0,
+        "uv_corner_count": 1854,
+        "uv_bad": 0,
+        "uv_max_err": 4.98834610007659e-07,
+        "uv_channels": null,
+        "uv_channels_note": "StaticMeshEditorSubsystem unavailable in this process (commandlet); per-corner UV0 values are still verified via the mesh description",
+        "material_slot_count": 2,
+        "slot_names_match": true,
+        "placeholder_bindings": [
+          true,
+          true
+        ],
+        "all_placeholder_bindings": true,
+        "bounds_bad": 0,
+        "bounds_max_err_cm": 2.1394348138414898e-05,
+        "bounds_tolerance_cm": 0.1262126579284668,
+        "mesh_bounds_ok": true,
+        "errors": [],
+        "ok": true
+      },
+      {
+        "stem": "20_horse_02",
+        "package_name": "/Game/OriginalClient/P2/scene103/20_horse_02",
+        "object_path": "/Game/OriginalClient/P2/scene103/20_horse_02.20_horse_02",
+        "class_name": "StaticMesh",
+        "vertex_count": 2356,
+        "triangle_count": 596,
+        "vertex_instance_count": 1788,
+        "position_bad": 0,
+        "position_max_err_cm": 5.368652344373004e-05,
+        "triangle_bad": 0,
+        "winding_bad": 0,
+        "uv_corner_count": 1788,
+        "uv_bad": 0,
+        "uv_max_err": 4.98834610007659e-07,
+        "uv_channels": null,
+        "uv_channels_note": "StaticMeshEditorSubsystem unavailable in this process (commandlet); per-corner UV0 values are still verified via the mesh description",
+        "material_slot_count": 2,
+        "slot_names_match": true,
+        "placeholder_bindings": [
+          true,
+          true
+        ],
+        "all_placeholder_bindings": true,
+        "bounds_bad": 0,
+        "bounds_max_err_cm": 2.1394348138414898e-05,
+        "bounds_tolerance_cm": 0.12475271606445312,
+        "mesh_bounds_ok": true,
+        "errors": [],
+        "ok": true
+      }
+    ]
+  },
+  "map": {
+    "evidence": {
+      "path": "Saved/OriginalClient/p2-02/map/map-evidence.json",
+      "sha256": "cb773f00a354936895f25f594cb124b94d6c1dc39e30e2588cf81cc060860c62",
+      "byte_size": 24352
+    },
+    "run": {
+      "command": [
+        "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe",
+        "C:\\Users\\tk\\Desktop\\lingxujie\\LingXuJie.uproject",
+        "-run=pythonscript",
+        "-script=C:\\Users\\tk\\Desktop\\lingxujie\\Tools\\original_import\\ue_p2_scene_map.py",
+        "-unattended",
+        "-nop4",
+        "-nosplash",
+        "-nullrhi",
+        "-NoSound",
+        "-abslog=C:\\Users\\tk\\Desktop\\lingxujie\\Saved\\OriginalClient\\p2-02\\map\\ue.log"
+      ],
+      "exit_code": 0,
+      "seconds": 10.0,
+      "log": "Saved/OriginalClient/p2-02/map/ue.log",
+      "stdout": "Saved/OriginalClient/p2-02/map/ue.stdout.txt",
+      "stderr": "Saved/OriginalClient/p2-02/map/ue.stderr.txt"
+    },
+    "run_spec": {
+      "path": "Saved/OriginalClient/p2-02/map/run-spec.json",
+      "sha256": "6ab5fea3f77db36a1ac3ad8f779bdcf102a3cd29a5b7d61d4876863aca371703",
+      "byte_size": 16538
+    },
+    "run_output": {
+      "path": "Saved/OriginalClient/p2-02/map/map-output.json",
+      "sha256": "17e7c13d309af2b444b33852f5770a2f8962ebcb05dbdba8fe57b712f87568dc",
+      "byte_size": 23495
+    },
+    "engine_version": "5.8.4-58902052+++UE5+Release-5.8",
+    "package_path": "/Game/Maps/OriginalClient/L_OriginalClient_P2Scene",
+    "umap_rel": "Content/Maps/OriginalClient/L_OriginalClient_P2Scene.umap",
+    "umap": {
+      "path": "Content/Maps/OriginalClient/L_OriginalClient_P2Scene.umap",
+      "sha256": "b872ebf964268f5cb9a4da6ee334414d3779a28a5999da71fba5eecb80bcc26a",
+      "byte_size": 69161
+    },
+    "created_level": true,
+    "saved": true,
+    "static_mesh_actor_count": 36,
+    "placements_ok": 36,
+    "actors": [
+      {
+        "label": "MX_LZ_103_PROP_20_HORSE_01_13",
+        "stem": "20_horse_01",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/20_horse_01.20_horse_01",
+        "location": [
+          20117.6992,
+          -4413.23,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          1.2372000217437744,
+          -0.0
+        ],
+        "scale": [
+          1.8445,
+          1.7296,
+          1.7351
+        ],
+        "cast_shadow": true,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 0.0,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_20_HORSE_02_14",
+        "stem": "20_horse_02",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/20_horse_02.20_horse_02",
+        "location": [
+          20363.8008,
+          -4426.4102,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          2.3831000328063965,
+          -0.0
+        ],
+        "scale": [
+          1.9522,
+          1.8838,
+          1.9442
+        ],
+        "cast_shadow": true,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 0.0,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_LIGHT00_15",
+        "stem": "login_light00",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_light00.login_light00",
+        "location": [
+          18970.3008,
+          -4332.2598,
+          750.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          180.0,
+          -0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": true,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 0.0,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_TREE00_16",
+        "stem": "login_tree00",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_tree00.login_tree00",
+        "location": [
+          18893.5,
+          -6031.0298,
+          620.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          180.0,
+          -0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 0.0,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER00_17",
+        "stem": "login_flower00",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower00.login_flower00",
+        "location": [
+          19039.0,
+          -530.0,
+          -3.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          180.0,
+          -0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 0.0,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER01_18",
+        "stem": "login_flower01",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower01.login_flower01",
+        "location": [
+          19039.0,
+          -530.0,
+          -11.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          180.0,
+          -0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 0.0,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER02_19",
+        "stem": "login_flower02",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower02.login_flower02",
+        "location": [
+          19080.0,
+          -650.0,
+          2.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          180.0,
+          -0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 0.0,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER01_20",
+        "stem": "login_flower01",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower01.login_flower01",
+        "location": [
+          18628.1992,
+          -388.459,
+          -5.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          -130.72560119628906,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 0.0,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER01_21",
+        "stem": "login_flower01",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower01.login_flower01",
+        "location": [
+          19020.6758,
+          -799.3643,
+          -9.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          -118.12060546875003,
+          0.0
+        ],
+        "scale": [
+          0.8668,
+          0.5461,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 1e-05,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER00_22",
+        "stem": "login_flower00",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower00.login_flower00",
+        "location": [
+          18915.3008,
+          -520.572,
+          -3.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          180.0,
+          -0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 0.0,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER01_23",
+        "stem": "login_flower01",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower01.login_flower01",
+        "location": [
+          18636.4004,
+          -746.987,
+          -11.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          -151.92509460449222,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 1e-05,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_24",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          19143.4004,
+          -945.628,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          180.0,
+          -0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 0.0,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_25",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          19034.3008,
+          -901.081,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          180.0,
+          -0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 0.0,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_26",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          19251.4004,
+          -1170.64,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          171.97860717773438,
+          -0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 1e-05,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_27",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          18949.0996,
+          -998.165,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          180.0,
+          -0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 0.0,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_28",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          18928.0,
+          -764.685,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          -90.61859130859382,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 1e-05,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_29",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          18915.0996,
+          -1145.8101,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          171.97860717773438,
+          -0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 1e-05,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_30",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          18903.8008,
+          -800.92,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          -175.41630554199222,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 1e-05,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_31",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          19351.5,
+          -1190.13,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          -90.61859130859382,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 1e-05,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_32",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          18909.1992,
+          -640.228,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          163.9571990966797,
+          -0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 0.0,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_33",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          18967.3008,
+          -621.583,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          157.08169555664065,
+          -0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 0.0,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_34",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          19132.9004,
+          -676.614,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          174.27040100097656,
+          -0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 0.0,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_35",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          19067.5996,
+          -657.163,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          -6.966705322265625,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 1e-05,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_36",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          19157.3008,
+          -645.799,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          123.85009765625001,
+          -0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": true,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 0.0,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_37",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          18902.5,
+          -712.249,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          -90.61859130859382,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 1e-05,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_38",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          18940.3008,
+          -686.658,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          -175.41630554199222,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 1e-05,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_39",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          19200.9004,
+          -1250.76,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          171.97860717773438,
+          -0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 1e-05,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_40",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          19008.5,
+          -731.858,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          -90.61859130859382,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 1e-05,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_41",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          18936.0,
+          -1201.47,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          171.97860717773438,
+          -0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 1e-05,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_42",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          19236.5,
+          -1222.49,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          171.97860717773438,
+          -0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 1e-05,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_43",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          19134.6992,
+          -655.949,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          123.85009765625001,
+          -0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 0.0,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_44",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          19080.0996,
+          -671.023,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          174.27040100097656,
+          -0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 0.0,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_45",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          19113.0,
+          -769.974,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          -90.61859130859382,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 1e-05,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_46",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          19086.6992,
+          -770.409,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          -90.61859130859382,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 1e-05,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_47",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          19029.5,
+          -775.755,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          -90.61859130859382,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 1e-05,
+        "scale_err": 0.0,
+        "ok": true
+      },
+      {
+        "label": "MX_LZ_103_PROP_LOGIN_FLOWER03_48",
+        "stem": "login_flower03",
+        "class": "StaticMeshActor",
+        "mesh": "/Game/OriginalClient/P2/scene103/login_flower03.login_flower03",
+        "location": [
+          18974.0,
+          -800.557,
+          0.0
+        ],
+        "rotation_pitch_yaw_roll": [
+          0.0,
+          -90.61859130859382,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "cast_shadow": false,
+        "location_err_cm": 0.0,
+        "rotation_err_deg": 1e-05,
+        "scale_err": 0.0,
+        "ok": true
+      }
+    ],
+    "diagnostic_camera": {
+      "label": "P2_SceneDiagCamera",
+      "class": "CameraActor",
+      "location": [
+        21000.0,
+        -1200.0,
+        2200.0
+      ],
+      "rotation": [
+        -25.0,
+        180.0,
+        -0.0
+      ],
+      "diagnostic_only": true,
+      "original_camera_or_fov_claim": false
+    },
+    "lights": [
+      {
+        "label": "P2_SceneDiagSun",
+        "class": "DirectionalLight"
+      },
+      {
+        "label": "P2_SceneDiagSky",
+        "class": "SkyLight"
+      }
+    ],
+    "placeholder_refs": []
+  },
+  "baselines": {
+    "p1_immutable": {
+      "files": [
+        {
+          "path": "Content/OriginalClient/P1/boss01_stand/boss01_stand.uasset",
+          "sha256": "103adb3506528b03f538d4a08d7e13ea300d8c58ba8f09dda2943935aa552fec",
+          "byte_size": 425481,
+          "expected_sha256": "103adb3506528b03f538d4a08d7e13ea300d8c58ba8f09dda2943935aa552fec",
+          "expected_byte_size": 425481,
+          "unchanged": true
+        },
+        {
+          "path": "Content/OriginalClient/P1/boss01_stand/boss01_stand_Anim.uasset",
+          "sha256": "d6930dd46c7ceced6072fa2466a792ff8e0d02a9e57caf9d41bf2bcdb89bbfd1",
+          "byte_size": 387690,
+          "expected_sha256": "d6930dd46c7ceced6072fa2466a792ff8e0d02a9e57caf9d41bf2bcdb89bbfd1",
+          "expected_byte_size": 387690,
+          "unchanged": true
+        },
+        {
+          "path": "Content/OriginalClient/P1/boss01_stand/boss01_stand_PhysicsAsset.uasset",
+          "sha256": "0269345ce90f617e8d64e92ca016ed82d36e2da4bf0df3ced8b8a8b8a9685def",
+          "byte_size": 82581,
+          "expected_sha256": "0269345ce90f617e8d64e92ca016ed82d36e2da4bf0df3ced8b8a8b8a9685def",
+          "expected_byte_size": 82581,
+          "unchanged": true
+        },
+        {
+          "path": "Content/OriginalClient/P1/boss01_stand/boss01_stand_Skeleton.uasset",
+          "sha256": "1368747218f7e841594eb9f1bb96f22bc70f075c292e1f2691c3e0214c196613",
+          "byte_size": 15272,
+          "expected_sha256": "1368747218f7e841594eb9f1bb96f22bc70f075c292e1f2691c3e0214c196613",
+          "expected_byte_size": 15272,
+          "unchanged": true
+        },
+        {
+          "path": "Content/OriginalClient/P1/m_donew_base/m_donew.uasset",
+          "sha256": "2b4a31d56dab4f2b1569b465d522a7be107053c5a2ffc58367f868190e11a4af",
+          "byte_size": 90213,
+          "expected_sha256": "2b4a31d56dab4f2b1569b465d522a7be107053c5a2ffc58367f868190e11a4af",
+          "expected_byte_size": 90213,
+          "unchanged": true
+        },
+        {
+          "path": "Content/OriginalClient/P1/m_donew_base/m_donew_PhysicsAsset.uasset",
+          "sha256": "5cdd100a8baf11968aa0e46b8544e8ced449d26a218702a00c7be6b9277bf2a7",
+          "byte_size": 3130,
+          "expected_sha256": "5cdd100a8baf11968aa0e46b8544e8ced449d26a218702a00c7be6b9277bf2a7",
+          "expected_byte_size": 3130,
+          "unchanged": true
+        },
+        {
+          "path": "Content/OriginalClient/P1/m_donew_base/m_donew_Skeleton.uasset",
+          "sha256": "7365ed0555d175caf67105030e83aaf7e15bba80cb870e3ff78f60aaa9b8220d",
+          "byte_size": 2244,
+          "expected_sha256": "7365ed0555d175caf67105030e83aaf7e15bba80cb870e3ff78f60aaa9b8220d",
+          "expected_byte_size": 2244,
+          "unchanged": true
+        }
+      ],
+      "all_unchanged": true
+    },
+    "p2_01_immutable": {
+      "files": [
+        {
+          "path": "Content/OriginalClient/P2/boss01_sample/boss01_sample.uasset",
+          "sha256": "72e6a754a618cef31aa6a8916b7058024776a71813a02b1be229c4f26772b4c6",
+          "byte_size": 425661,
+          "expected_sha256": "72e6a754a618cef31aa6a8916b7058024776a71813a02b1be229c4f26772b4c6",
+          "expected_byte_size": 425661,
+          "unchanged": true
+        },
+        {
+          "path": "Content/OriginalClient/P2/boss01_sample/boss01_sample_PhysicsAsset.uasset",
+          "sha256": "4eb9597eac4d1b471c1c044f847394a236443085532b283008704772c70bc318",
+          "byte_size": 82593,
+          "expected_sha256": "4eb9597eac4d1b471c1c044f847394a236443085532b283008704772c70bc318",
+          "expected_byte_size": 82593,
+          "unchanged": true
+        },
+        {
+          "path": "Content/OriginalClient/P2/boss01_sample/boss01_sample_Skeleton.uasset",
+          "sha256": "39b86e7ef5535475668c24b0c9e9e534705cc542d5fa0ac170e182d5a64a76a9",
+          "byte_size": 15284,
+          "expected_sha256": "39b86e7ef5535475668c24b0c9e9e534705cc542d5fa0ac170e182d5a64a76a9",
+          "expected_byte_size": 15284,
+          "unchanged": true
+        },
+        {
+          "path": "Content/OriginalClient/P2/boss01_sample/boss01_sampleboss01_attack01.uasset",
+          "sha256": "a345587e89706d13fcfe02dd6d217b0ea3beeba5c6803372c43e4cb3cf7a39ca",
+          "byte_size": 1443960,
+          "expected_sha256": "a345587e89706d13fcfe02dd6d217b0ea3beeba5c6803372c43e4cb3cf7a39ca",
+          "expected_byte_size": 1443960,
+          "unchanged": true
+        },
+        {
+          "path": "Content/OriginalClient/P2/boss01_sample/boss01_sampleboss01_die.uasset",
+          "sha256": "d88974c05b74a34f71e553892664cb643e687836d8a447e70cdab140ce8aab1d",
+          "byte_size": 1461933,
+          "expected_sha256": "d88974c05b74a34f71e553892664cb643e687836d8a447e70cdab140ce8aab1d",
+          "expected_byte_size": 1461933,
+          "unchanged": true
+        },
+        {
+          "path": "Content/OriginalClient/P2/boss01_sample/boss01_sampleboss01_move.uasset",
+          "sha256": "62278966deb24311f6c03d7453df857fdf66de1e4b3db98852cd406993a731c2",
+          "byte_size": 275337,
+          "expected_sha256": "62278966deb24311f6c03d7453df857fdf66de1e4b3db98852cd406993a731c2",
+          "expected_byte_size": 275337,
+          "unchanged": true
+        },
+        {
+          "path": "Content/OriginalClient/P2/boss01_sample/boss01_sampleboss01_stand.uasset",
+          "sha256": "74c85fc6c5790a14e13c8c49ff2cf5660a357037f0cecc803c8f17a0689fb7a8",
+          "byte_size": 389936,
+          "expected_sha256": "74c85fc6c5790a14e13c8c49ff2cf5660a357037f0cecc803c8f17a0689fb7a8",
+          "expected_byte_size": 389936,
+          "unchanged": true
+        }
+      ],
+      "all_unchanged": true
+    },
+    "p2_01_map": {
+      "path": "Content/Maps/OriginalClient/L_OriginalClient_P2Character.umap",
+      "sha256": "62e02a5d8d28ae8ecc08e2106d0c6ae378a75871411929e26ce5be8d42dfdeb0",
+      "byte_size": 15539,
+      "expected_sha256": "62e02a5d8d28ae8ecc08e2106d0c6ae378a75871411929e26ce5be8d42dfdeb0",
+      "expected_byte_size": 15539,
+      "unchanged": true
+    }
+  },
+  "holdouts": [
+    {
+      "id": "P2_02_material_binding_unproven",
+      "status": "holdout",
+      "detail": "import_materials=false; 8 static meshes keep engine default placeholder slot bindings; original texture/material semantics unproven, not claimed as final art"
+    },
+    {
+      "id": "P2_02_texture_binding_unproven",
+      "status": "holdout",
+      "detail": "import_textures=false; no original texture is imported for this scene sample"
+    },
+    {
+      "id": "P2_02_arch_stm_excluded",
+      "status": "holdout",
+      "detail": "103.stm arch groups are excluded: 103_arch_uv_orientation has 11 default_unverified groups; 103.stm not in this sample"
+    },
+    {
+      "id": "P2_02_terrain_hfl_excluded",
+      "status": "holdout",
+      "detail": "103.hfl terrain is excluded (A09 HFL holdout); no terrain/ground is drawn or claimed"
+    },
+    {
+      "id": "P2_02_diagnostic_camera_not_original_camera",
+      "status": "holdout",
+      "detail": "P2_SceneDiagCamera position/yaw/pitch are diagnostic only; no original camera/FOV claim"
+    },
+    {
+      "id": "P2_02_runtime_unproven",
+      "status": "holdout",
+      "detail": "static doorless props only; no collision/navigation/lightmap/runtime performance/skinning/animation claim; runtime_claims=0"
+    },
+    {
+      "id": "P2_02_mesh_fidelity_not_pixel_verified",
+      "status": "holdout",
+      "detail": "readback compares glTF engineering data (positions/UV/triangles/slots/bounds); no pixel-level or original-client runtime appearance comparison"
+    },
+    {
+      "id": "P2_02_staging_only_not_formal_import",
+      "status": "holdout",
+      "detail": "outputs live under /Game/OriginalClient/P2/scene103 and /Game/Maps/OriginalClient; formal_import_admitted=false; not a default startup/delivery map"
+    }
+  ],
+  "evidence_paths": [
+    "Saved/OriginalClient/p2-02/convert/convert-evidence.json",
+    "Saved/OriginalClient/p2-02/import/import-evidence.json",
+    "Saved/OriginalClient/p2-02/readback/readback-evidence.json",
+    "Saved/OriginalClient/p2-02/map/map-evidence.json"
+  ]
+}

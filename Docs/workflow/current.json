@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-30",
-  "status": "done",
+  "status": "in_progress",
   "phase": "P2",
   "last_completed": {
     "id": "LXJ-714",
@@ -11,7 +11,11 @@
     "summary": "P2-01/LXJ-714 完成：boss01.mod + 4 ANM（stand/move/attack01/die）经官方导出器确定性转 glTF×2（字节一致，gltf sha f0611bf58c56e7ac（209658 B），bin sha 423fb52b（788464 B））→ 官方 headless UnrealEditor-Cmd 导入 7 包（boss01_sample_Skeleton/boss01_sample/boss01_sample_PhysicsAsset/boss01_sampleboss01_stand/move/attack01/die，按官方 Interchange 多动画命名规则修正计划）→ 官方 AnimPose 只读读回（66 骨/39 父子/root Bip01；41 槽全为 WorldGridMaterial 占位；4/4 动画：轨道 52/51/54/59、时长 2.0/1.0/9.0/8.6667、每动画 4 采样×66 骨，最大位置误差 7.049e-05 cm、最大角度 0.00134°、首末帧精确）→ staging 地图 /Game/Maps/OriginalClient/L_OriginalClient_P2Character（4 actor：P2_Boss01_Sample 设 FAnimationSingleNode、P2_DiagCamera、P2_DiagSun、P2_DiagSky；umap sha 62e02a5d8d28ae8e）→ 账本 p2-character-ledger.json + schema + 门禁/20 条负例自测；P1 7 包 sha 不变。新增 Tools/original_import/{p2_character,ue_p2_import,ue_p2_readback,ue_p2_map}.py、Assets/OriginalClient/manifests/p2-character-{plan,ledger}.json 与 .schema.json、Docs/reports/LXJ-714-p2-character-sample-report.md；卡已标 done。staging_only=true、formal_import_admitted=false、runtime_claims=0、placeholder_refs=0，7 条 holdout 保持未证。已知非阻塞：py Tools/audit_data.py 报 1 条兰州地图输入文件与旧账本不一致（11 输入中 10 一致），P2 未改任何地图输入，已在报告如实登记。",
     "verified": "py Tools/original_import/p2_character.py --check => ORIGINAL_REPLICA_P2_CHARACTER: PASS animations=4 skeleton_bones=66 slots=41 animation_readback=4/4 runtime_claims=0 placeholder_refs=0；--self-test => ORIGINAL_REPLICA_P2_CHARACTER: SELF-TEST 20 false promotions rejected；--assemble => ASSEMBLE: OK ledger=Assets/OriginalClient/manifests/p2-character-ledger.json verdict=pass；py Tools/audit_original_import.py --phase P1 --strict => ORIGINAL_IMPORT_P1: PASS sources=21 imported=7 deterministic=2/2 unproven_formal_assets=0 placeholder_refs=0（SELF-TEST 33）；py Tools/preflight.py => PREFLIGHT: ready；bash Tools/log_scan.sh => RESULT: 0 problem(s)；bash Tools/audit_tooling.sh => RESULT: clean；py Tools/harvest_skill.py --check => class register is up to date；py Tools/audit_data.py => 115/115 outputs, skill doc matches FIXED_PAYLOAD_17, 1 条历史地图输入账本差异（非 P2）。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-715",
+    "file": "Docs/tasks/LXJ-715-p2-scene-sample.md",
+    "objective": "P2-02 原版 103 外景摆件局部场景样张：8 个原版 MOD 确定性 glTF×2 → 官方 headless Interchange 导入 8 个 StaticMesh → 官方只读读回几何/UV/槽/包围盒 → 36 个摆件按 103.map 原变换放进隔离地图 L_OriginalClient_P2Scene → 账本/schema/门禁/自测/报告；holdout（材质贴图、103.stm 建筑、103.hfl 地面）不冒充。"
+  },
   "next_candidates": [
     {
       "scope": "p2_scene_sample",
