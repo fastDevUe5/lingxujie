@@ -1,0 +1,361 @@
+{
+  "contract_version": 1,
+  "contract_set": "P0-consumer-contracts",
+  "claim_level": "contract_only",
+  "evidence": {
+    "C01": {
+      "path": "Docs/recon/c-c01.json",
+      "sha256": "d8222cb35f0b5cc1e9ff71a4fd172266fd1b207754216ae08acfe1272571b3fc",
+      "role": "static identity/reference-closure evidence; not original loader runtime binding"
+    },
+    "C02": {
+      "path": "Docs/recon/c-c02.json",
+      "sha256": "3336f9b726bfec6795246db7ecc340c54f21b4e821da48cda6cf1ccc8b9961db",
+      "role": "selected CHX/model/action structure and selected map-object transform evidence; not runtime binding or UI/pet semantics"
+    }
+  },
+  "contracts": {
+    "C01": {
+      "gap": "C01",
+      "title": "Source identity, recursive reference closure, and extraction admission",
+      "claim_level": "contract_only",
+      "runtime_binding_executed": false,
+      "roots": [
+        {
+          "root": "pak:Map.pak#1040:3.map",
+          "label": "3.map",
+          "status": "partial",
+          "identity_resolution_complete": false,
+          "reachable_identity_count": 49,
+          "reference_edge_occurrences": 180,
+          "resolved_occurrences": 65,
+          "unresolved_or_ambiguous_occurrences": 115,
+          "root_hash_verified_against_manifest": true,
+          "extracted_file_hash_failures": [],
+          "admitted_for_import": false
+        },
+        {
+          "root": "pak:Map.pak#141:17.map",
+          "label": "17.map",
+          "status": "partial",
+          "identity_resolution_complete": false,
+          "reachable_identity_count": 37,
+          "reference_edge_occurrences": 303,
+          "resolved_occurrences": 157,
+          "unresolved_or_ambiguous_occurrences": 146,
+          "root_hash_verified_against_manifest": true,
+          "extracted_file_hash_failures": [],
+          "admitted_for_import": false
+        },
+        {
+          "root": "pak:monster.pak#3158:boss01.chx",
+          "label": "boss01.chx",
+          "status": "verified",
+          "identity_resolution_complete": true,
+          "reachable_identity_count": 16,
+          "reference_edge_occurrences": 21,
+          "resolved_occurrences": 21,
+          "unresolved_or_ambiguous_occurrences": 0,
+          "root_hash_verified_against_manifest": true,
+          "extracted_file_hash_failures": [],
+          "admitted_for_import": true
+        },
+        {
+          "root": "pak:Character.pak#676:m_donew.chx",
+          "label": "m_donew.chx",
+          "status": "verified",
+          "identity_resolution_complete": true,
+          "reachable_identity_count": 5,
+          "reference_edge_occurrences": 4,
+          "resolved_occurrences": 4,
+          "unresolved_or_ambiguous_occurrences": 0,
+          "root_hash_verified_against_manifest": true,
+          "extracted_file_hash_failures": [],
+          "admitted_for_import": true
+        }
+      ],
+      "verified_identity_sets": [
+        {
+          "root": "pak:monster.pak#3158:boss01.chx",
+          "files": [
+            {
+              "identity": "pak:monster.pak#3143:boss_01.mod",
+              "logical_path": "extracted/monster/boss_01.mod",
+              "size": 199275,
+              "sha256": "6de13b1571e9b8760ff7a99de40ba57f958c5ee41d0b4d6f87f01c42d5268ef2"
+            },
+            {
+              "identity": "pak:monster.pak#3144:boss01_turn.anm",
+              "logical_path": "extracted/monster/boss01_turn.anm",
+              "size": 88960,
+              "sha256": "341b3c5cad80595bf0add147f57412a0609361e8a979f94ec51c48d5a402596e"
+            },
+            {
+              "identity": "pak:monster.pak#3145:boss01_summon.anm",
+              "logical_path": "extracted/monster/boss01_summon.anm",
+              "size": 112480,
+              "sha256": "e7e2dc9b4ac969c532148d13d2fbdb9db84b482f7e6eb00423d50357c576268c"
+            },
+            {
+              "identity": "pak:monster.pak#3146:boss01_step.anm",
+              "logical_path": "extracted/monster/boss01_step.anm",
+              "size": 65120,
+              "sha256": "4a3d4352004b9ea60853e818fa6cf80db3668903beed1a0fd94ede66b7b4d4dc"
+            },
+            {
+              "identity": "pak:monster.pak#3147:boss01_stand.anm",
+              "logical_path": "extracted/monster/boss01_stand.anm",
+              "size": 92880,
+              "sha256": "9a84ac3acc8937b99676f92be5dff79c0c46b9598c359be6a409943480088320"
+            },
+            {
+              "identity": "pak:monster.pak#3148:boss01_regen.anm",
+              "logical_path": "extracted/monster/boss01_regen.anm",
+              "size": 228960,
+              "sha256": "73827784a12b2d10b1a2c38b7c97d435a01d3d81be94ac30ae1394aed5c4268f"
+            },
+            {
+              "identity": "pak:monster.pak#3149:boss01_move.anm",
+              "logical_path": "extracted/monster/boss01_move.anm",
+              "size": 52480,
+              "sha256": "d1b825a31211a28fd4f34ad2c7f18fb3c6d3309a4d2f827bb09e80a91cd0bcdb"
+            },
+            {
+              "identity": "pak:monster.pak#3150:boss01_diestop.anm",
+              "logical_path": "extracted/monster/boss01_diestop.anm",
+              "size": 15944,
+              "sha256": "859fe519d61d27e7c2f33ac74803c31d348fa47073bb5f89430891863fbf735a"
+            },
+            {
+              "identity": "pak:monster.pak#3151:boss01_die.anm",
+              "logical_path": "extracted/monster/boss01_die.anm",
+              "size": 404560,
+              "sha256": "2138869936760e6e8c09674f48aaeb01c6fc43480d5643a2ca11226cc235221f"
+            },
+            {
+              "identity": "pak:monster.pak#3152:boss01_cry.anm",
+              "logical_path": "extracted/monster/boss01_cry.anm",
+              "size": 367216,
+              "sha256": "307a165284871e94f4e476a62b693dee0f9077824cf65f77d1fcb0b5e66cc4f6"
+            },
+            {
+              "identity": "pak:monster.pak#3153:boss01_attack05.anm",
+              "logical_path": "extracted/monster/boss01_attack05.anm",
+              "size": 140960,
+              "sha256": "b25970f2d6f8b9e7c18e9119024cab7d4f678b13aa0cffc4c2d6e9e400aa8e90"
+            },
+            {
+              "identity": "pak:monster.pak#3154:boss01_attack04.anm",
+              "logical_path": "extracted/monster/boss01_attack04.anm",
+              "size": 229440,
+              "sha256": "e79db91ff5375be0c2cddbd9e0790e7f60d8867abad3d366f814837aff62ecde"
+            },
+            {
+              "identity": "pak:monster.pak#3155:boss01_attack03.anm",
+              "logical_path": "extracted/monster/boss01_attack03.anm",
+              "size": 220640,
+              "sha256": "996899a57b3bd1cb54ba93d8be60fd921439c51e543f67d9e4d502d80a0a240f"
+            },
+            {
+              "identity": "pak:monster.pak#3156:boss01_attack02.anm",
+              "logical_path": "extracted/monster/boss01_attack02.anm",
+              "size": 305280,
+              "sha256": "1cc076ffe55f3af64ade1f3f506c3e071f97a722348be30ca49cedde882169e4"
+            },
+            {
+              "identity": "pak:monster.pak#3157:boss01_attack01.anm",
+              "logical_path": "extracted/monster/boss01_attack01.anm",
+              "size": 375120,
+              "sha256": "8891419160990a8c6de71e0da2ed1e6325eb7c1657998f3be8a6c0d0a78e4003"
+            },
+            {
+              "identity": "pak:monster.pak#3158:boss01.chx",
+              "logical_path": "extracted/monster/boss01.chx",
+              "size": 458,
+              "sha256": "b8372f025f7abaab8c0c734500d4e716e6b08baa6dba8487f5b965b53e47a424"
+            }
+          ]
+        },
+        {
+          "root": "pak:Character.pak#676:m_donew.chx",
+          "files": [
+            {
+              "identity": "pak:Character.pak#1031:ef_broadsword001.mod",
+              "logical_path": "extracted/Character/ef_broadsword001.mod",
+              "size": 7756,
+              "sha256": "698fc742415f30696bab85c9cd2532bafc40579575475acf8b39235dae97124e"
+            },
+            {
+              "identity": "pak:Character.pak#1032:ef_broadsword001.anm",
+              "logical_path": "extracted/Character/ef_broadsword001.anm",
+              "size": 5296,
+              "sha256": "8fd12ef189018ede38764c501f8cdd610a5342b28fbaa1bb81f6ab84d2290c80"
+            },
+            {
+              "identity": "pak:Character.pak#675:m_donew.mod",
+              "logical_path": "extracted/Character/m_donew.mod",
+              "size": 21264,
+              "sha256": "324400b6128b93e5b8b9785e982269ff31feba19ab6e8afa0ca3d816f088598c"
+            },
+            {
+              "identity": "pak:Character.pak#676:m_donew.chx",
+              "logical_path": "extracted/Character/m_donew.chx",
+              "size": 154,
+              "sha256": "9c306ebbbc2a2e599b85c0350d02497feff7e22083089b3304f53c53f2f959e1"
+            },
+            {
+              "identity": "pak:Character.pak#677:m_donew.anm",
+              "logical_path": "extracted/Character/m_donew.anm",
+              "size": 195424,
+              "sha256": "a92ba6de2a9268afc7fb04c7293e1e8f4297656f853b1162e0a350cece45a906"
+            }
+          ]
+        }
+      ],
+      "import_gate": {
+        "allowed": "Only a root whose recursive identity closure is complete, whose root hash is verified against the source manifest, and for which every required extracted file hash verifies.",
+        "required_checks": [
+          "root_identity_exists_in_declared_source_pak",
+          "root_hash_verified_against_manifest",
+          "identity_resolution_complete",
+          "unresolved_or_ambiguous_occurrences_is_zero",
+          "extracted_file_hash_failures_empty",
+          "every_required_node_hash_ok"
+        ],
+        "partial_roots_may_not_be_imported_as_complete": true,
+        "forbid_asset_substitution": true,
+        "missing_identity_behavior": "Fail closed for the affected scope, record the missing identity, and never synthesize, rename, or substitute another asset as the original."
+      },
+      "dds_fallback": {
+        "candidate_resolved": 65,
+        "observations": 65,
+        "acceptance": "candidate_only_not_identity_resolution",
+        "runtime_binding": "not_run",
+        "identity_resolution": false,
+        "may_bind_as_source_identity": false
+      },
+      "unresolved_counts": {
+        "global_unresolved_reference_count": 3245,
+        "missing_texture_references": 65,
+        "missing_section_counts": {
+          "hfl_texture": 6657,
+          "mod": 17,
+          "motions": 57,
+          "object": 22,
+          "stm_material": 1519,
+          "texture": 65
+        }
+      },
+      "limitations": [
+        "identity closure is not original loader runtime binding",
+        "a resolved identity is never proof of animation/material slot interpretation"
+      ],
+      "source_manifest_sha256": "e4435753c20b1254298311b520b776c4a0448b19b808615a74240772e1ad335b"
+    },
+    "C02": {
+      "gap": "C02",
+      "title": "CHX/model/action structure and map-placement staging boundary",
+      "claim_level": "contract_only",
+      "source_acceptance": "selected CHX/model/action lists and selected map object transforms; UI rect/anchor/text-ID and full pet corpus remain blocked",
+      "runtime_binding_executed": false,
+      "verified_boundaries": {
+        "characters": [
+          {
+            "label": "boss01.chx",
+            "identity": "pak:monster.pak#3158:boss01.chx",
+            "sha256": "b8372f025f7abaab8c0c734500d4e716e6b08baa6dba8487f5b965b53e47a424",
+            "declared_model_count": 1,
+            "status": "verified_structure",
+            "models": [
+              {
+                "name": "boss_01.MOD",
+                "motions_declared": 20,
+                "motions_parsed": 20
+              }
+            ],
+            "material_binding": "not_established"
+          },
+          {
+            "label": "m_donew.chx",
+            "identity": "pak:Character.pak#676:m_donew.chx",
+            "sha256": "9c306ebbbc2a2e599b85c0350d02497feff7e22083089b3304f53c53f2f959e1",
+            "declared_model_count": 2,
+            "status": "verified_structure",
+            "models": [
+              {
+                "name": "Ef_BroadSword001.MOD",
+                "motions_declared": 1,
+                "motions_parsed": 1
+              },
+              {
+                "name": "m_donew.MOD",
+                "motions_declared": 1,
+                "motions_parsed": 1
+              }
+            ],
+            "material_binding": "not_established"
+          }
+        ],
+        "map_placement_staging": [
+          {
+            "map": "3.map",
+            "object_rows": 26,
+            "distinct_source_names": 9,
+            "allowed_use": "staging and cross-check data only; runtime coordinate, rotation, and scale application requires separate verification",
+            "admitted_for_runtime": false
+          },
+          {
+            "map": "17.map",
+            "object_rows": 137,
+            "distinct_source_names": 16,
+            "allowed_use": "staging and cross-check data only; runtime coordinate, rotation, and scale application requires separate verification",
+            "admitted_for_runtime": false
+          }
+        ]
+      },
+      "holdouts": [
+        {
+          "scope": "ui_widget_semantics",
+          "status": "blocked",
+          "records": 877,
+          "roles": {
+            "ui_image": 539,
+            "interface_script": 220,
+            "minimap_metadata": 54,
+            "ui_data_table": 37,
+            "mouse_cursor": 10,
+            "patcher_asset": 8,
+            "patcher_text": 5,
+            "launcher_config": 2,
+            "launcher_icon": 1,
+            "launcher_config_opaque": 1
+          },
+          "coverage_states": {
+            "decoded": 565,
+            "partial": 312
+          },
+          "reason": "UI record ledger only establishes container/coverage facts and interface_script payloads have no decoded control rectangles, anchors, or text IDs in this static pack. needs semantic decoder / runtime observation.",
+          "runtime_admitted": false
+        },
+        {
+          "scope": "pet_components",
+          "status": "blocked",
+          "corpus_count": 55,
+          "reason": "55 pet CHX are only a corpus count in prior research; no verified per-pet component/action binding has been produced in this run. Do not claim pet data semantics.",
+          "runtime_admitted": false
+        }
+      ],
+      "limits": [
+        "map object rotation field is retained verbatim from research; its runtime application to CHX/STM is not established",
+        "no UE import was executed by this script",
+        "no frame/unit scale constant is asserted"
+      ],
+      "runtime_claims": {
+        "frame_or_unit_scale": "not_asserted",
+        "map_rotation_application": "not_established",
+        "ui_rect_anchor_text_id": "blocked",
+        "pet_binding": "blocked"
+      }
+    }
+  }
+}

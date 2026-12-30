@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "consumer-contracts.schema.json",
+  "title": "Original-client P0 consumer contracts",
+  "description": "Machine-checked, fail-closed consumption contracts derived from static research evidence. contract_only does not assert original runtime behavior or UE asset validity.",
+  "type": "object",
+  "required": ["contract_version", "contract_set", "claim_level", "evidence", "contracts"],
+  "additionalProperties": false,
+  "properties": {
+    "contract_version": {"const": 1},
+    "contract_set": {"const": "P0-consumer-contracts"},
+    "claim_level": {"const": "contract_only"},
+    "evidence": {
+      "type": "object",
+      "required": ["C01", "C02"],
+      "additionalProperties": false,
+      "properties": {
+        "C01": {"type": "object", "required": ["path", "sha256", "role"], "additionalProperties": false, "properties": {"path": {"const": "Docs/recon/c-c01.json"}, "sha256": {"type": "string", "minLength": 64, "pattern": "^[0-9a-f]{64}$"}, "role": {"type": "string", "minLength": 1}}},
+        "C02": {"type": "object", "required": ["path", "sha256", "role"], "additionalProperties": false, "properties": {"path": {"const": "Docs/recon/c-c02.json"}, "sha256": {"type": "string", "minLength": 64, "pattern": "^[0-9a-f]{64}$"}, "role": {"type": "string", "minLength": 1}}}
+      }
+    },
+    "contracts": {
+      "type": "object",
+      "required": ["C01", "C02"],
+      "additionalProperties": false,
+      "properties": {
+        "C01": {
+          "type": "object",
+          "required": ["gap", "title", "claim_level", "runtime_binding_executed", "source_manifest_sha256", "roots", "verified_identity_sets", "import_gate", "dds_fallback", "unresolved_counts", "limitations"],
+          "additionalProperties": false,
+          "properties": {
+            "gap": {"const": "C01"},
+            "title": {"type": "string", "minLength": 1},
+            "claim_level": {"const": "contract_only"},
+            "runtime_binding_executed": {"const": false},
+            "source_manifest_sha256": {"type": "string", "minLength": 64, "pattern": "^[0-9a-f]{64}$"},
+            "roots": {
+              "type": "array", "minItems": 4, "maxItems": 4,
+              "items": {
+                "type": "object",
+                "required": ["root", "label", "status", "identity_resolution_complete", "reachable_identity_count", "reference_edge_occurrences", "resolved_occurrences", "unresolved_or_ambiguous_occurrences", "root_hash_verified_against_manifest", "extracted_file_hash_failures", "admitted_for_import"],
+                "additionalProperties": false,
+                "properties": {
+                  "root": {"type": "string", "minLength": 1},
+                  "label": {"type": "string", "minLength": 1},
+                  "status": {"enum": ["verified", "partial"]},
+                  "identity_resolution_complete": {"type": "boolean"},
+                  "reachable_identity_count": {"type": "integer", "minimum": 0},
+                  "reference_edge_occurrences": {"type": "integer", "minimum": 0},
+                  "resolved_occurrences": {"type": "integer", "minimum": 0},
+                  "unresolved_or_ambiguous_occurrences": {"type": "integer", "minimum": 0},
+                  "root_hash_verified_against_manifest": {"type": "boolean"},
+                  "extracted_file_hash_failures": {"type": "array", "items": {"type": "string"}},
+                  "admitted_for_import": {"type": "boolean"}
+                }
+              }
+            },
+            "verified_identity_sets": {
+              "type": "array", "minItems": 2, "maxItems": 2,
+              "items": {
+                "type": "object",
+                "required": ["root", "files"],
+                "additionalProperties": false,
+                "properties": {
+                  "root": {"type": "string", "minLength": 1},
+                  "files": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "required": ["identity", "logical_path", "size", "sha256"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "identity": {"type": "string", "minLength": 1},
+                        "logical_path": {"type": "string", "minLength": 1},
+                        "size": {"type": "integer", "minimum": 0},
+                        "sha256": {"type": "string", "minLength": 64, "pattern": "^[0-9a-f]{64}$"}
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "import_gate": {
+              "type": "object",
+              "required": ["allowed", "required_checks", "partial_roots_may_not_be_imported_as_complete", "forbid_asset_substitution", "missing_identity_behavior"],
+              "additionalProperties": false,
+              "properties": {
+                "allowed": {"type": "string", "minLength": 1},
+                "required_checks": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+                "partial_roots_may_not_be_imported_as_complete": {"const": true},
+                "forbid_asset_substitution": {"const": true},
+                "missing_identity_behavior": {"type": "string", "minLength": 1}
+              }
+            },
+            "dds_fallback": {
+              "type": "object",
+              "required": ["candidate_resolved", "observations", "acceptance", "runtime_binding", "identity_resolution", "may_bind_as_source_identity"],
+              "additionalProperties": false,
+              "properties": {
+                "candidate_resolved": {"type": "integer", "minimum": 0},
+                "observations": {"type": "integer", "minimum": 0},
+                "acceptance": {"const": "candidate_only_not_identity_resolution"},
+                "runtime_binding": {"const": "not_run"},
+                "identity_resolution": {"const": false},
+                "may_bind_as_source_identity": {"const": false}
+              }
+            },
+            "unresolved_counts": {
+              "type": "object",
+              "required": ["global_unresolved_reference_count", "missing_texture_references", "missing_section_counts"],
+              "additionalProperties": false,
+              "properties": {
+                "global_unresolved_reference_count": {"type": "integer", "minimum": 0},
+                "missing_texture_references": {"type": "integer", "minimum": 0},
+                "missing_section_counts": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}
+              }
+            },
+            "limitations": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+          }
+        },
+        "C02": {
+          "type": "object",
+          "required": ["gap", "title", "claim_level", "source_acceptance", "runtime_binding_executed", "verified_boundaries", "holdouts", "limits", "runtime_claims"],
+          "additionalProperties": false,
+          "properties": {
+            "gap": {"const": "C02"},
+            "title": {"type": "string", "minLength": 1},
+            "claim_level": {"const": "contract_only"},
+            "source_acceptance": {"type": "string", "minLength": 1},
+            "runtime_binding_executed": {"const": false},
+            "verified_boundaries": {
+              "type": "object",
+              "required": ["characters", "map_placement_staging"],
+              "additionalProperties": false,
+              "properties": {
+                "characters": {
+                  "type": "array", "minItems": 2, "maxItems": 2,
+                  "items": {
+                    "type": "object",
+                    "required": ["label", "identity", "sha256", "declared_model_count", "status", "models", "material_binding"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "label": {"type": "string", "minLength": 1},
+                      "identity": {"type": "string", "minLength": 1},
+                      "sha256": {"type": "string", "minLength": 64, "pattern": "^[0-9a-f]{64}$"},
+                      "declared_model_count": {"type": "integer", "minimum": 0},
+                      "status": {"const": "verified_structure"},
+                      "models": {
+                        "type": "array", "minItems": 1,
+                        "items": {
+                          "type": "object",
+                          "required": ["name", "motions_declared", "motions_parsed"],
+                          "additionalProperties": false,
+                          "properties": {"name": {"type": "string", "minLength": 1}, "motions_declared": {"type": "integer", "minimum": 0}, "motions_parsed": {"type": "integer", "minimum": 0}}
+                        }
+                      },
+                      "material_binding": {"const": "not_established"}
+                    }
+                  }
+                },
+                "map_placement_staging": {
+                  "type": "array", "minItems": 2, "maxItems": 2,
+                  "items": {
+                    "type": "object",
+                    "required": ["map", "object_rows", "distinct_source_names", "allowed_use", "admitted_for_runtime"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "map": {"enum": ["3.map", "17.map"]},
+                      "object_rows": {"type": "integer", "minimum": 0},
+                      "distinct_source_names": {"type": "integer", "minimum": 0},
+                      "allowed_use": {"type": "string", "minLength": 1},
+                      "admitted_for_runtime": {"const": false}
+                    }
+                  }
+                }
+              }
+            },
+            "holdouts": {
+              "type": "array", "minItems": 2, "maxItems": 2,
+              "items": {
+                "type": "object",
+                "required": ["scope", "status", "reason", "runtime_admitted"],
+                "additionalProperties": false,
+                "properties": {
+                  "scope": {"enum": ["ui_widget_semantics", "pet_components"]},
+                  "status": {"const": "blocked"},
+                  "records": {"type": "integer", "minimum": 0},
+                  "corpus_count": {"type": "integer", "minimum": 0},
+                  "roles": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+                  "coverage_states": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+                  "reason": {"type": "string", "minLength": 1},
+                  "runtime_admitted": {"const": false}
+                }
+              }
+            },
+            "limits": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+            "runtime_claims": {
+              "type": "object",
+              "required": ["frame_or_unit_scale", "map_rotation_application", "ui_rect_anchor_text_id", "pet_binding"],
+              "additionalProperties": false,
+              "properties": {
+                "frame_or_unit_scale": {"const": "not_asserted"},
+                "map_rotation_application": {"const": "not_established"},
+                "ui_rect_anchor_text_id": {"const": "blocked"},
+                "pet_binding": {"const": "blocked"}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
