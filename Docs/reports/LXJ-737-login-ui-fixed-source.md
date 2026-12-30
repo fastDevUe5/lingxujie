@@ -3,7 +3,7 @@
 - 阶段 goal：`goal-eff1ee84-c939-4327-b220-21bd2452de9a`（树 `tree-8da7e7b91114d819`「登录 UI 固定源复刻收口」）；本阶段按 owner 指令不逐项开任务卡，故无 `Docs/tasks/LXJ-737-*.md`。
 - 基线：`b971608c`（`docs(handoff): point current.json at 94b24730 (LXJ-736 blocked)`）
 - 范围：登录 3 面板（login_dialog / server_list / second_password，共 49 项）的固定源复刻证据收口；不改 char_select / char_make，不启动原客户端、不联网、不做 B01–B10、不关闭编辑器。
-- 结论：**阶段收口完成**——① 原版私有字体 `2002_EYA.ttf` 仍离线不可得（blocked），以 Windows SimSun 合理替代并记 `hypothesis_only`（C1），UFont 资产已落盘；② 全项盘点表 49 项 = verified 41 / hypothesis_only 8 / needs_owner 0 / blocked 0（收口时 43/6，LXJ-737-fix 把保存账号两元素改记 `hypothesis_only` 并登记 deviation_registered），另下游 51 项仅静态账本、横切 C1–C11、盲区 O1–O11；③ 单次 PIE 内 22 个按钮 × 正常/悬停/按下三态全部读回并截图，**22/22 verified**（69 张 PNG + 3 张联系表 + 汇总表）；④ 账簿重钉 sha、全套门禁通过、PIE 已停、默认关卡/默认视角已还原；⑤ 收口后按 owner 报画面修 **LXJ-737-fix**：「保存账号」行重叠密码已修（派生落位 `hypothesis_only` + `RunPanelCheck` 不相交断言 + 三面板 PASS + 4x 截图）。
+- 结论：**阶段收口完成**——① 原版私有字体 `2002_EYA.ttf` 仍离线不可得（blocked），以 Windows SimSun 合理替代并记 `hypothesis_only`（C1），UFont 资产已落盘；② 全项盘点表 49 项 = verified 42 / hypothesis_only 7 / needs_owner 0 / blocked 0（收口时 43/6，LXJ-737-fix 把保存账号两元素改记 `hypothesis_only` 并登记 deviation_registered；LXJ-738 把 `server_list` 的 `row.1.number` 改记 verified），另下游 51 项仅静态账本、横切 C1–C11、盲区 O1–O11；③ 单次 PIE 内 22 个按钮 × 正常/悬停/按下三态全部读回并截图，**22/22 verified**（69 张 PNG + 3 张联系表 + 汇总表）；④ 账簿重钉 sha、全套门禁通过、PIE 已停、默认关卡/默认视角已还原；⑤ 收口后按 owner 报画面修 **LXJ-737-fix**：「保存账号」行重叠密码已修（派生落位 `hypothesis_only` + `RunPanelCheck` 不相交断言 + 三面板 PASS + 4x 截图）；⑥ 收口后 **LXJ-738** 裁决选中行色为参考截图实测 sRGB(255,219,0)（CN2025 `$LISTCTRL -> cListCtrl` 路径，不用兄弟版本 `cListDialog` 的 255,234,0）+ 机械门禁 `Tools/audit_server_list_color.py` PASS，详见 `Docs/reports/LXJ-738-server-list-row-color.md`。
 
 ## 1. 交付物与复现命令
 
@@ -33,9 +33,9 @@
 ## 3. 子项「全项盘点（stage-inventory）」
 
 - `Saved/AgentScratch/lxj737_stage_inventory.md`：账本 `p4-ui-alignment.json`（sha256 `029241173c5ac69193d4bff98990fa2beeddc4cf62791b27e0d4ecbff3db5cdb`，重钉前）summary `panels=5 elements=100 matched=97 deviation_registered=3`（LXJ-737-fix 后 `matched=95 deviation_registered=5`）。
-- 计数：登录 3 面板 49 项 = **verified 41 / hypothesis_only 8 / needs_owner 0 / blocked 0**（收口时 43/6；LXJ-737-fix 后保存账号 checkbox.box / checkbox.text 2 项改记 hypothesis_only 派生落位）；下游 char_select(15)+char_make(36)=51 项 `out_of_stage_static`（其中 3 项 owner 已裁决 deviation_registered）；横切 C1–C11（hypothesis_only 8 / blocked 1 / verified 2）；盲区 O1–O11。
+- 计数：登录 3 面板 49 项 = **verified 42 / hypothesis_only 7 / needs_owner 0 / blocked 0**（收口时 43/6；LXJ-737-fix 后保存账号 checkbox.box / checkbox.text 2 项改记 hypothesis_only 派生落位；LXJ-738 后 `server_list` row.1.number 改记 verified）；下游 char_select(15)+char_make(36)=51 项 `out_of_stage_static`（其中 3 项 owner 已裁决 deviation_registered）；横切 C1–C11（hypothesis_only 8 / blocked 1 / verified 2）；盲区 O1–O11。
 - 运行时证据：`Tools/login_panel_check.py`（PIE 内 `bash Tools/uepy.sh Tools/login_panel_check.py`）与 `lxj737_stage1.py` 的 `LOGIN_PANEL: PASS failures=0`；各面板 `INFO state ... dialog ...`、`INFO live-state buttons=13`（登录/服务器各按钮 + 行按钮由 RunPanelCheck 静态刷读取，本阶段三态遍历补证）。
-- 8 项 hypothesis_only（其中 `row.1.number` 选中黄 C4 由 LXJ-738 转为 verified）：`server_list` 的 `row.1.number`（选中行黄色测量值 255,219,0，C4）、4 个服务器名 `row.1.name`/`row.2.name`/`row.3.name`/`row.4.name`（2026 截图样本，C5）、`second_password` 的 `prompt.0`「请输入二级密码。」（仅 2026 截图可见，C6），以及 LXJ-737-fix 后 `login_dialog` 的 `checkbox.box` / `checkbox.text`（CN2025 无该控件，派生落位 24,96,16,16 / 43,94,90,18，C11）。字体替代（C1）影响所有带字元素的字族，但元素本身的几何/文本/样式均已 verified（保存账号两项除外，几何为派生）。
+- 7 项 hypothesis_only（LXJ-738 已将 `row.1.number` 选中黄 C4 转为 verified，不再计入）：4 个服务器名 `row.1.name`/`row.2.name`/`row.3.name`/`row.4.name`（2026 截图样本，C5）、`second_password` 的 `prompt.0`「请输入二级密码。」（仅 2026 截图可见，C6），以及 LXJ-737-fix 后 `login_dialog` 的 `checkbox.box` / `checkbox.text`（CN2025 无该控件，派生落位 24,96,16,16 / 43,94,90,18，C11）。字体替代（C1）影响所有带字元素的字族，但元素本身的几何/文本/样式均已 verified（保存账号两项除外，几何为派生）。
 
 ## 4. 子项「按钮三态批量遍历（lxj737-button-tri-state）」
 
