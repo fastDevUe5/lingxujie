@@ -136,3 +136,9 @@ NO_V_FLIP = set(NO_V_FLIP_REASONS)
 | # | 决策 | 理由 |
 | --- | --- | --- |
 | D36 | **打包不关闭编辑器，走官方 UAT `-build -nocompileeditor`**：`Tools/Package.ps1` 在运行中的 `UnrealEditor` 存在（或 `/ -NoEditorBuild`）时跳过 Editor 目标，只编游戏目标（Build.bat 带 `-NoHotReloadFromIDE`），再 `BuildCookRun -build -nocompileeditor -cook -stage -pak -archive`；旧包改名为 `<Archive>.prev`；内容变更后要重烤 Shipping 并用真实启动器验证，只有编辑器 PIE 不算交付。 | owner 问「为什么一定要关编辑器？官方推荐方式应该不是这样的吧」（m01032）；查 `Engine/Source/Programs/UnrealBuildTool/System/HotReload.cs:270-277` 与 UAT `ProjectParams.cs:743` / `BuildProjectCommand.Automation.cs:90`，`-nocompileeditor` 就是官方跳过 Editor 目标的开关。落地与证据见 `Docs/reports/LXJ-740-launcher-repack.md`。 | |
+
+## 10. 复刻基准改为本机已装 2026 版（2026-12-31，LXJ-742，owner m00001）
+
+| # | 决策 | 理由 |
+| --- | --- | --- |
+| D37 | **复刻基准 = 本机已装 2026 版客户端 `C:\MoyoI\新墨香`**：以它的实际文件与实测表现为准；研究区固定源 CN2025 **仅作历史参考**，不再是唯一基准。**允许只读消费 2026 版 `Map.pak` 等资产**（不得写入/替换/绕过保护），每次读取记录条目名、大小与 SHA-256 版本哈希。原客户端仍不修改、不绕过保护；**需要运行原客户端或联网的动作仍标 `needs_owner`**。覆盖 D34 的“研究区解出的客户端”口径，并把 D35 的“已装客户端基线”从行为参照升级为含 2026 版资产的唯一复刻基准。 | owner 2026-12-31 00:46 指令（m00001）；落地证据见 `Docs/reports/LXJ-742-installed-2026-baseline.md`。当前 7 个 `.pak` 被 `MHClient-Connect`(pid 19040) 独占锁，只读打开失败 → blocked，不绕过，等 owner 关闭客户端或提供只读副本后补哈希与条目清单。 |

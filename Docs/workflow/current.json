@@ -3,7 +3,7 @@
   "project": "LingXuJie",
   "updated": "2026-12-31",
   "status": "done",
-  "phase": "original_client_alignment / login scene: LXJ-741 closed per owner closeout instruction; residuals split into independent candidates; curb = fixed-source-absent (no substitute), Map.pak blocked pending owner",
+  "phase": "replica baseline switched to installed 2026 client (C:\\MoyoI\\新墨香) per owner 2026-12-31 m00001; CN2025 fixed source = historical reference only; 2026 paks read-only consumption allowed with version hashes; baseline record LXJ-742 done, pak access blocked by MHClient-Connect lock",
   "last_completed": {
     "id": "LXJ-741",
     "file": "Docs/tasks/LXJ-741-login-ground-and-sign.md",
@@ -17,11 +17,25 @@
       "编辑器布局复核：SetupLayout.ps1 -> editor 0,0 1494x864 / content 0,870 1494x516 / chat 1500,646 1040x740；EnumWindows 实测 LingXuJie - 虚幻编辑器 (0,0,1494x864)"
     ]
   },
+  "replica_baseline": {
+    "client_root": "C:\\MoyoI\\新墨香",
+    "version": "CNMX26122301 15090101 (MHVerInfo.ver)",
+    "decision": "Docs/DECISIONS.md D37",
+    "report": "Docs/reports/LXJ-742-installed-2026-baseline.md",
+    "owner_instruction": "owner 2026-12-31 00:46 (m00001): 目标改为复刻本机已装 2026 版客户端，不再以研究区固定源 CN2025 为唯一基准；允许只读消费 2026 版 Map.pak 等资产并记录版本哈希；固定源仅作历史参考；原客户端不修改、不绕过保护；需运行/联网仍标 needs_owner。",
+    "hash_recorded": {
+      "MHVerInfo.ver": "bb7d300deb1b14ae49197dd44c181c4dabe0a5184692e1e9a0e3c7fd69edcf01",
+      "AutopatchOption.opt": "1f16c4940bcdb7e34cc3edc11eb6a22711c80a439dfd90fdbc7965578a1eac8f",
+      "MHClient-Connect.exe": "59fc15de8c2ed93943d11042c0a553bfe751c390860f9645de9917d53132d583",
+      "MH.ico": "553b2435891e35475c7d14ad93a8a11d06a5625a0cd2c9ada391233baf0a5b2b"
+    },
+    "pak_hashes": "blocked: 7 paks (Map/Character/Effect/monster/Pet/NPC/Titan) locked by MHClient-Connect pid 19040; sizes known, SHA-256 not yet computable"
+  },
   "next_task": null,
   "next_candidates": [
     {
       "scope": "original_client_alignment",
-      "reason": "P1（blocked，owner 动作）：Map.pak 被 MHClient-Connect(pid 19040) 独占锁；owner 已关闭/将提供只读副本，解阻后只读比对 2026 版 103.* 是否有石路缘/取景版本差异（不绕过、不提权）"
+      "reason": "P1（blocked，needs_owner）：2026 客户端 7 个 .pak 被 MHClient-Connect(pid 19040) 独占锁，只读打开失败；等 owner 关闭客户端或提供只读副本后：补全 2026 版各 pak SHA-256，只读列出 2026 Map.pak 条目名/大小，并按 2026 版 103.* 数据复验登录场景（含前景石路缘是否存在于 2026 版），不再以 CN2025 固定源结论替代 2026 版"
     },
     {
       "scope": "original_client_alignment",
@@ -41,7 +55,7 @@
     }
   ],
   "blocked": {
-    "reason": "前景连续浅灰石路缘/台阶：固定源 CN2025 103 无此几何（103.stm 20 组 / 103.map 36 对象 / 103.hfl 全 0 / tile index 无路缘槽）→ 记为「固定源无此几何」，不造替身、不跨版本移植；参考来自 2026 live 客户端，C:\\MoyoI\\新墨香\\Map.pak 被 MHClient-Connect(pid 19040) 独占锁（IOException/PermissionError），owner 已关闭/将提供只读副本，解阻后再只读比对 2026 版 103 是否有版本差异；不在本卡重试读取。"
+    "reason": "2026 版 7 个 .pak（Map/Character/Effect/monster/Pet/NPC/Titan）被 MHClient-Connect(pid 19040) 独占锁，只读打开全部失败（IOException：文件正由另一进程使用）。按 owner 规则不结束进程、不提权、不绕过。等 owner 关闭客户端或提供只读副本后补哈希、条目清单与 2026 版 103 登录场景数据复验。"
   },
-  "owner_instruction": "owner 2026-12-31 00:43 收口指令：停止继续尝试读取被锁 Map.pak 或重试同一地面方案；固定源 CN2025 103 无连续灰石路缘记为「固定源无此几何」、不造替身不跨版本移植；Map.pak 独占锁标 blocked，owner 已关闭/将提供只读副本，解阻后再验 2026 版 103；Shipping/PIE 色差、整体偏暗饱和、酒牌偏移拆成独立候选不在本卡继续；本卡收尾写报告/任务卡/current.json/NEXT-SESSION、门禁后停，不要重启同一问题。"
+  "owner_instruction": "owner 2026-12-31 00:46 (m00001)：复刻基准改为本机已装 2026 版客户端（C:\\MoyoI\\新墨香），不再以研究区固定源 CN2025 为唯一基准；允许只读消费 2026 版 Map.pak 等资产并记录版本哈希；固定源仅作历史参考；原客户端不修改、不绕过保护；需运行/联网仍标 needs_owner。"
 }
