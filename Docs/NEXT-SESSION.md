@@ -23658,3 +23658,39 @@ py Tools/harvest_skill.py --check
 3. 其它候选不变：Shipping 重烤+启动器读回（`py Tools/check_package_freshness.py` → `Tools/Package.ps1 -Config Shipping`）；B01–B10 原版运行时观察需 owner 批准（未批准前不做）。
 
 **owner 校准照旧**：现阶段就是复刻原作客户端，验收标准“跟原作一样”；不启动原客户端、不联网、不做 B01–B10；只按研究区当前解码的 luna 源码固定源落地。
+
+## 778. LXJ-735 二级密码 NumberPad 键序按固定源确认、输入上限修正为 4 位完成
+
+**任务**：LXJ-735（original_client_alignment）二级密码 NumberPad 键序/点击语义按固定源确认，并修正输入上限 16→4。开卡 `d5d8e72e`，工作提交 `fe139331`，报告 `Docs/reports/LXJ-735-numberpad-key-order.md`，卡 `Docs/tasks/LXJ-735-numberpad-key-order.md` 状态 `done`。
+
+**固定源依据**（UTF-8 副本 `Saved/AgentScratch/lxj735_utf8/cNumberPadDialog.cpp.txt` / `.h.txt`、脚本 `Saved/AgentScratch/lxj725_NumberPad_cp949.txt`）：
+- `NumberPad.bin`（CN2025，6270 B sha256 `2c7f0323…`）L141-272：行 y 65/90/115、三列 x 31/81/131 依次 `7 8 9 / 4 5 6 / 1 2 3`（`#ID NUMBERPAD_7` … `NUMBERPAD_3`、`#FUNC NumberPad_DlgFunc`）；0 键 `NUMBERPAD_0` (31,140,86,20)、删除 `NUMBERPAD_BACKSPACE` (131,140,37,20)、确认 (101,173,67,19)。
+- `cNumberPadDialog.h` L43-58 `enum NUMBER_BUTTONS { e_Btn_0=0, …, e_Btn_9, e_Btn_BackSpace, e_Btn_Max }`；`.cpp` L108-118 `m_pNumberBtn[count] = (cButton*)GetWindowForID(NUMBERPAD_0+count)`（ID 0..9 直接对应数字 0..9）；L128-153 `OnActionEvent`：`NUMBERPAD_BACKSPACE → DecreaseUnit()`，`switch(id)` `case NUMBERPAD_0: nNumber=0; … case NUMBERPAD_9: nNumber=9;` 后 `IncreaseUnit(nNumber)`——**无洗牌/重排/随机/改标签代码**。
+- `IncreaseUnit` L163-176 满 4 位（`MAX_CIPHER`）丢弃多余输入；`DecreaseUnit` L186-196 删末位；`PrintNumberToNumberBox` L205-265 只向 `MT_SECURITYPW` 显示星号；`SetActive` L291-299 每次打开 `Initialize()` 清空。
+- 数据面旁证：`image_msg` 两版（CN2025 `bf81d0d0…` / 2026 已装版 `4ff1aab0…`）id 84..97、221、267、1020 文本完全相同（1..9、0、确认/删除/二级密码）；2026 已装版 `NumberPad.bin` 与研究区逐字节相同（6270 B `2c7f0323…`），脚本目录仅此一份；2026 exe/dll 内无 NumberPad 字符串可定位。
+- 项目现状：`LXJLoginWidget.cpp` `BuildSecondPasswordLayer` `KeyDigits[3][3] = {{7,8,9},{4,5,6},{1,2,3}}`，每键按 `Digit` 绑定 `OnSecondPasswordDigit<Digit>Clicked`，位置 `(31+50*Col, 65+25*Row, 37, 20)` —— 键序/绑定/位置与固定源一致；但输入上限原为 `Code.Len() < 16`（LXJ-562），与固定源 `MAX_CIPHER 4` 不符。
+
+**改了什么**（工作提交 `fe139331`，5 文件 +139/-18）：
+- `Source/LingXuJie/LXJLoginWidget.cpp`：新增 `constexpr int32 SecondPasswordMaxDigits = 4`（L397）；`SecondPasswordAppendDigit`（L409 起）改为 `if (Code.Len() < SecondPasswordMaxDigits)`（L412）并注明 `IncreaseUnit`/`MAX_CIPHER 4` 出处；`RunPanelCheck`（L2023-2043）新增读回探针：依次追加 1..5 → 断言码 `1234`、显示 `****`；`OnSecondPasswordDeleteClicked()` → 断言码 `123`、显示 `***`；随后清空并 `SecondPasswordRefreshDisplay` 恢复。键序/布局/交互未改，不新增 UPROPERTY/UFUNCTION/UCLASS。
+- `Assets/UI/login_ui/second_password_layout.json`：`source.keypad_label_note`、`behaviour.note` 改为固定源结论（键序 789/456/123、按 `NUMBERPAD_x` 进入 x、无运行时洗牌；2026 截图 `4 2 3 / 5 8 1 / 9 7 6` 与可得静态证据矛盾、来源无法查明，按盲区保留）；新增 `source.keypad_impl_evidence`（源码行号与关键语句）；`behaviour.max_digits = 4`；几何/atlas/`keypad.rows`/`image_msg_ids` 未改。
+- `Assets/OriginalClient/manifests/p4-ui-alignment.json`（`Saved/AgentScratch/lxj735_repin.py`）：`LXJLoginWidget.cpp` sha256 `04a75a0803d3d4d47ef09cc248e4e39b9345fa7ec963e410015e109150ca02c3`、`second_password_layout.json` sha256 `5a845e5105f12b0468e4b6ec8e8fc0dac7d96be0f60589106de1dd3137af8aff`；`updated_by` 更新。
+- `Docs/reports/LXJ-735-numberpad-key-order.md`、本卡 `done` + 结果 5 行。
+
+**怎么验证的**：
+- `py Tools/original_import/p4_ui_alignment.py --check` → `ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 reference_conflict=0 screenshot_derived=0 blocked_source=0 omitted_by_original=0 deviation_registered=3 strict=not-requested`。
+- `powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1` → `Live coding succeeded`（21:27:59，PID 5652 不变）。
+- `bash Tools/uepy.sh Saved/AgentScratch/lxj731_load_login.py` → StartPIE → `Saved/AgentScratch/lxj735_sequence.py`（点连接 → 登录 → 二级密码）→ `Tools/login_panel_check.py`：server-list / connect-dialog PASS（`lxj735_report_server-list.txt`、`lxj735_report_poll.txt`、`lxj735_report_connect-dialog.txt`）；second-password 首次 `LOGIN_PANEL: FAIL failures=1`——`FAIL live-state SecondPasswordKey0: normal state not shown before hover (hovered=1 pressed=0 border=Hovered)`（`lxj735_report_second-password.txt`，已知 Slate 悬停时序瞬态）；按 7 8 9 4 5 五次键后 `LOGIN_PANEL: PASS failures=0`（`lxj735_report_second-password-after-typing.txt`，含 keypad 读回 INFO）。
+- 截图 `Saved/AgentScratch/lxj735_shot_numberpad.png`、`lxj735_shot_numberpad_typed.png`（1442×932；后者只显示 `****`，视觉确认 4 位上限）。
+- `bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；日志含 `LOGIN: second password digit appended (len=4)`、`LOGIN: second password delete (len=3)`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/audit_data.py` → 末行 `skill doc : matches FIXED_PAYLOAD_17`，exit 1 仍是既有 `PROBLEM: 1 input file hashes differ from the ledger`。
+- 收尾：StopPIE → `Saved/AgentScratch/lxj731_load_default.py` → `bash Tools/uepy.sh Tools/reset_view.py` → `Tools/Status.ps1`：editor running pid 5652、MCP 8000 listening、guard healthy、level `/Game/Maps/L_ReplicaMap17` 287 actors、camera `8950,-6200,3900 yaw 0 pitch -2`、`default view: yes`、`windows: none`。
+
+**调试记录**：
+- `audit_data.py` exit 1 已用 `Saved/AgentScratch/lxj735_audit_probe.py` 证明为既有研究区外源漂移：`C:\Users\tk\Desktop\moxiang-study\Docs\replica-manifest.json` 当前 81603 B sha256 `883c4cfb25d84f682a00ce32d8c25912931663c8c99d1d871a4d3646d6bf1e08`（mtime 2026/12/29 22:02:57），ledger 记 83294 B `96bfea43…`；研究区 commit `17779c2`（2026-12-29 22:08:39）已提交且工作区干净，非本卡引入，研究区只读不改。
+- 初版卡写"不改 C++"，实施中确认上限不符，按目标改上限 + 探针后已回写卡面允许项；证据 JSON 首次重钉后又有文案修订，`lxj735_repin.py` 重新执行一次。
+
+**下一步（owner 20:44 指令：继续登录 UI 固定源余项，每卡写报告/交接后继续下一项，直到清完或真正 blocked）**：
+1. 下一项：**缺 `2002_EYA.ttf` 字族**。研究区当前无该字体文件；先只读检查原版安装目录/素材包是否可得（不启动客户端、不联网），有则按官方路径落地并读回；无则如实 `blocked` 写卡点报告（不编造、不找替代商用字体冒充）。
+2. 之后：逐按钮三态截图（用 `SlateInspectorToolset` 的 `Hover` + `Screenshot`，见 LXJ-732 报告）。
+3. 其它候选不变：p4_ship_verify（Shipping 重烤 + 启动器读回，需先与 owner 确认）；B01–B10 原版运行时观察需 owner 批准，未批准前不做。
+
+**owner 校准照旧**：现阶段就是复刻原作客户端，验收标准"跟原作一样"；不启动原客户端、不联网、不做 B01–B10；只按研究区当前解码的 luna 源码固定源落地；编辑器 PID 5652 运行中不要关闭；改 C++ 走 live_compile。

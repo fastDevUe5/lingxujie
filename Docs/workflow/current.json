@@ -2,42 +2,35 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-30",
-  "status": "in_progress",
+  "status": "done",
   "phase": "original_client_alignment / login UI fixed source remainder",
   "last_completed": {
-    "id": "LXJ-734",
-    "file": "Docs/tasks/LXJ-734-listctrl-header-row-text.md",
-    "commit": "644a8ace",
-    "summary": "LXJ-734 完成：登录 UI 服务器列表 list_ctrl 的表头/行字号改为 8.25pt（FONT0 lfHeight -11），表头文字区 [98,34,120,23]、行文字区 [33/98,57+25i,65/120,25]（固定源 cListCtrl.cpp:18 textRelRect (3,4) + PtIdxInRow 列布局），行色默认白、选中 sRGB (255,219,0)（cReportItem.h:84 / ServerListDialog.cpp:112 / 参考截图）；RunPanelCheck 新增读回断言并在 INFO 行输出。JSON row_text_size/selected_color/text_rel 同步，p4-ui-alignment 门禁 inv_server 读 text_rel 并重钉 ledger。工作提交 644a8ace，报告 Docs/reports/LXJ-734-listctrl-header-row-text.md，卡 done。",
+    "id": "LXJ-735",
+    "file": "Docs/tasks/LXJ-735-numberpad-key-order.md",
+    "commit": "fe139331",
+    "summary": "LXJ-735 完成：固定源 cNumberPadDialog.cpp/.h + NumberPad.bin L141-272 + 两版 image_msg 证明键序 789/456/123、NUMBERPAD_x 进入数字 x、无运行时洗牌；项目 BuildSecondPasswordLayer 键序/绑定/位置已一致，但输入上限原为 16（LXJ-562）与固定源 MAX_CIPHER 4 不符，已改 SecondPasswordMaxDigits=4 并在 RunPanelCheck L2023-2043 加读回探针（5 次按键 1..5 → 1234/****，删除 → 123/***）。second_password_layout.json 写入证据与 behaviour.max_digits=4，p4-ui-alignment ledger 重钉 LXJLoginWidget.cpp 04a75a08… 与 second_password_layout.json 5a845e51…。工作提交 fe139331，报告 Docs/reports/LXJ-735-numberpad-key-order.md，卡 done。",
     "verified": [
-      "Tools/live_compile.ps1 -> Live coding succeeded (PID 5652)",
-      "PIE L_Login login_panel_check.py -> LOGIN_PANEL: PASS failures=0 (Saved/AgentScratch/lxj734_check.txt)",
       "py Tools/original_import/p4_ui_alignment.py --check -> PASS panels=5 elements=100 matched=97 deviation_registered=3",
+      "Tools/live_compile.ps1 -> Live coding succeeded (PID 5652)",
+      "PIE sequence L_Login -> server-list/connect-dialog PASS; second-password first FAIL failures=1 SecondPasswordKey0 hovered=1 (known Slate hover transient), after 5 presses LOGIN_PANEL: PASS failures=0 (Saved/AgentScratch/lxj735_report_second-password-after-typing.txt)",
+      "screenshots lxj735_shot_numberpad.png / lxj735_shot_numberpad_typed.png (typed shows **** after 7 8 9 4 5)",
       "bash Tools/log_scan.sh -> RESULT: 0",
       "py Tools/preflight.py -> PREFLIGHT: ready",
       "bash Tools/audit_tooling.sh -> RESULT: clean",
       "py Tools/harvest_skill.py --check -> class register is up to date",
-      "py Tools/audit_data.py -> last line 'skill doc : matches FIXED_PAYLOAD_17' (pre-existing BLK-001 input hash drift problem unchanged)",
+      "py Tools/audit_data.py -> last line 'skill doc : matches FIXED_PAYLOAD_17' (pre-existing research BLK-001 input hash drift, replica-manifest.json changed in research commit 17779c2, not this card)",
       "StopPIE -> lxj731_load_default.py -> Tools/reset_view.py -> Status.ps1: default view yes, windows none, editor 5652, level L_ReplicaMap17"
     ]
   },
-  "next_task": {
-    "id": "LXJ-735",
-    "file": "Docs/tasks/LXJ-735-numberpad-key-order.md",
-    "objective": "用固定源实现源码（cNumberPadDialog.cpp/h）+ NumberPad 脚本 + 两版 image_msg 钉死二级密码键序 789/456/123 与 ID→数字直连、无洗牌，确认项目实现一致并把证据写入 second_password_layout.json（重钉 ledger sha256），PIE 读回并截图；2026 截图的 423/581/976 如实记为盲区。"
-  },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "original_client_alignment",
-      "reason": "NumberPad 运行时键序——先找固定源/截图证据（Saved/AgentScratch/lxj734_utf8/、lunaref_ui_utf8/、second_password_layout.json、参考截图）；无证据不得自定。建议 LXJ-735。"
+      "reason": "缺 2002_EYA.ttf 字族——研究区当前无该字体文件；先只读检查原版安装目录/素材包是否可得（不启动客户端、不联网），可得则按官方路径落地并读回，不可得则如实 blocked 写卡点报告；不编造、不拿替代字体冒充。建议 LXJ-736。"
     },
     {
       "scope": "original_client_alignment",
-      "reason": "缺 2002_EYA.ttf 字族——研究区无该字体文件，先确认原版安装/素材包是否可得，不可得则如实 blocked 写卡点报告。"
-    },
-    {
-      "scope": "original_client_alignment",
-      "reason": "逐按钮三态截图——用 SlateInspectorToolset 的 Hover+Screenshot（见 LXJ-732 报告）。"
+      "reason": "逐按钮三态截图——用 SlateInspectorToolset 的 Hover + Screenshot（见 LXJ-732 报告）。"
     },
     {
       "scope": "original_client_alignment",
