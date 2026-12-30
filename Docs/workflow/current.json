@@ -1,15 +1,19 @@
 {
   "schema_version": 1,
   "project": "LingXuJie",
-  "updated": "2026-12-30",
+  "updated": "2026-12-31",
   "status": "done",
-  "phase": "original_client_alignment / login scene arch alpha fixed; ground+sign findings blocked for owner decision",
+  "phase": "original_client_alignment / login scene arch alpha fixed; ground+sign findings blocked for owner decision (continuation 2026-12-31: unlit + pitch hypotheses refuted and reverted)",
   "last_completed": {
     "id": "LXJ-741",
     "file": "Docs/tasks/LXJ-741-login-ground-and-sign.md",
-    "commit": "5a3c4bd7",
-    "summary": "LXJ-741：owner 报 L_Login（103 室外天安楼）Shipping 画面「地面和左下角酒牌没有复刻正确」。A（已修 verified）：全类审计 20 组 arch alpha，固定源仅 103_daco00(38.51%)/103_daco01(6.01%)/54_nanju_water00(69.14%) 有截断 alpha；从研究区 TIF 生成 RGBA PNG（研究区只读），Tools/build_creation_scene.py 新增 ARCH_BAKED_MASKED_MASTER=M_LZ_103C_ARCH_BakedMasked（BLEND_MASKED / BaseTex.A→MP_OPACITY_MASK / opacity_mask_clip_value=0.5）+ reimport_texture_in_place（AssetImportTask replace_existing=True 就地重导）+ 三组 MIC parent 改指 Masked，其余 17 组保持 Opaque；PIE 与 Shipping 截图酒旗/灯笼/叶卡黑框消失。B（未修，blocked/未查明）：参考前景浅灰石路缘/台阶 + 浅色石板地来自 live 2026 客户端截图，固定 103 载荷（103.stm 20 组全量、103.map 36 对象、103.hfl 全 0、tile 索引全 slot1、无高度）里没有这段几何；我方 y767-796 木色带 = MX_LZ_103_DOOR00 门板 quad（逐组 hide+差分定位）；地面偏橙根因 = 共享 master M_Map17_Ground 为 DefaultLit 被暖日光染色（未改，跨场景影响），酒牌偏 40/30px 与门板渲染偏大原因未查明。Shipping 以 UAT 重烤（编辑器 PID 5652 保持运行）→ PACKAGE FRESH，真启动器 launch ok pid=20252 + 新截图 LXJ741_packaged_*.png。门禁：preflight ready、audit_tooling clean、log_scan 0（play-mode allowlist 47→87）、harvest up to date。新报告 Docs/reports/LXJ-741-login-ground-and-sign.md、Gotchas #172。",
+    "commit": "cbfbcd14",
+    "summary": "LXJ-741：owner 报 L_Login（103 室外天安楼）Shipping 画面「地面和左下角酒牌没有复刻正确」。A（已修 verified）：全类审计 20 组 arch alpha，固定源仅 103_daco00(38.51%)/103_daco01(6.01%)/54_nanju_water00(69.14%) 有截断 alpha；从研究区 TIF 生成 RGBA PNG（研究区只读），Tools/build_creation_scene.py 新增 ARCH_BAKED_MASKED_MASTER=M_LZ_103C_ARCH_BakedMasked（BLEND_MASKED / BaseTex.A→MP_OPACITY_MASK / opacity_mask_clip_value=0.5）+ reimport_texture_in_place（AssetImportTask replace_existing=True 就地重导）+ 三组 MIC parent 改指 Masked，其余 17 组保持 Opaque；PIE 与 Shipping 截图酒旗/灯笼/叶卡黑框消失。B（未修，blocked/未查明）：参考前景浅灰石路缘/台阶 + 浅色石板地来自 live 2026 客户端截图，固定 103 载荷（103.stm 20 组全量、103.map 36 对象、103.hfl 全 0、tile 索引全 slot1、无高度）里没有这段几何；我方 y767-796 木色带 = MX_LZ_103_DOOR00 门板 quad（逐组 hide+差分定位）；地面偏橙根因 = 共享 master M_Map17_Ground 为 DefaultLit 被暖日光染色（未改，跨场景影响），酒牌偏 40/30px 与门板渲染偏大原因未查明。Shipping 以 UAT 重烤（编辑器 PID 5652 保持运行）→ PACKAGE FRESH，真启动器 launch ok pid=20252 + 新截图 LXJ741_packaged_*.png。门禁：preflight ready、audit_tooling clean、log_scan 0（play-mode allowlist 47→87）、harvest up to date。新报告 Docs/reports/LXJ-741-login-ground-and-sign.md、Gotchas #172。 续查（2026-12-31，报告追加节/提交 cbfbcd14）：地面 Unlit 试验无效（lit vs unlit 整图 mean abs diff 1.509）已回滚；地面数据链复核正确（index=slot1 floor01、shade 白、macro (184,155,149)≈参考均值 (180,155,145)）→ 偏色根因仍未查明；Sobel 对齐最佳 (dx=0,dy=-9px,scale=1.0) NCC 0.3525（零位移 0.2983）；相机 pitch 5.916→5.576 更差（0.3126）已还原（读回 5.916/FOV 50.648/actors 62）。石路缘/门板/酒牌偏移仍 blocked。",
     "verified": [
+      "lxj786_pie_unlit.png vs lxj751_pie_login.png: unlit ground test mean abs diff 1.509, bottom band still dark orange (lxj787_bandc.py) -> ground-colour hypothesis refuted; reverted lxj799_revert_unlit.py -> shading_now MSM_DEFAULT_LIT",
+      "lxj797_align.py Sobel-edge NCC: baseline zero-shift 0.2983, best (dx=0, dy=-9px, scale 1.0) 0.3525 against lxj742_ref_content_1440x900.png",
+      "lxj800_pitch_set.py + lxj801_pitch_pie.py + lxj802_pitch_eval.py: pitch 5.576 gave zero-shift 0.2860 / best 0.3126 (worse than 0.3528) -> reverted; lxj793_camprobe.py readback pitch=5.916 yaw=-98.946 loc=(19621.267,-896.823,419.001) fov=50.648 total actors=62",
+      "HFL/material data recheck (lxj76x scripts): visible ground cells sample slot1 Tile_103_floor01; shade (255,255,255); macro (184,155,149) ~ reference ground mean (180,155,145)",
       "lxj747_alpha20.json: 20 arch TIF alpha 审计，仅 103_daco00 (frac<128 0.3851)、103_daco01 (0.0601)、54_nanju_water00 (0.6914) 有透明 alpha，其余 17 组 alpha=255",
       "lxj750_rebuild_out.txt -> LOGIN_SCENE_BUILD: PASS；lxj753_out.txt 读回 M_LZ_103C_ARCH_BakedMasked BLEND_MASKED/clip=0.5，3 组 MIC parent=BakedMasked",
       "Saved/AgentScratch/lxj751_pie_login.png (+lxj751_sign_pie3x.png) PIE 酒旗布外透墙无黑框",
@@ -23,7 +27,7 @@
   "next_candidates": [
     {
       "scope": "original_client_alignment",
-      "reason": "P1：地面偏橙偏暗根因已定位——M_LZ_103_GroundTile 的共享 master M_Map17_Ground (Tools/replica_map_materials.py:90/1212) 是 DefaultLit 被登录暖日光染色；参考读数 (184,155,149)=地面 macro 图读数（原作固定管线烘焙 unlit）。改烘焙 Unlit gamma-space 影响地图17/103 等全场景并触发 used==expected 基线，需新卡 + 跨场景回归（未获 owner 批准，本轮未改）"
+      "reason": "P1（降级）：地面偏暗偏橙根因仍未查明——Unlit 试验无效（已回滚），index/shade/macro 数据正确；不是 DefaultLit 被暖日光染色的假说（已否）。下一步新卡：编辑器 PIE 内读地面材质实际采样/曝光/Tonemapper/色彩空间，做直出对照逐项排除（跨场景风险，未获 owner 批准前不改共享 master）"
     },
     {
       "scope": "original_client_alignment",
@@ -55,7 +59,7 @@
     }
   ],
   "blocked": {
-    "reason": "B1/B3：参考前景石路缘/台阶在固定 103 载荷里无几何（stm/map/hfl/tile 全查无），live 2026 客户端 Map.pak 读报 PermissionError；酒牌偏移来源未查明。需 owner 决定（授权读 Map.pak / 记已知差异 / 批准替身）。B2 地面偏橙根因已查清但改共享 master 影响全场景未获批准。"
+    "reason": "B1/B3：参考前景石路缘/台阶在固定 103 载荷里无几何（stm/map/hfl/tile 全查无），live 2026 客户端 Map.pak 读报 PermissionError；酒牌偏移约左40/下30px、门板约280 vs 256px 来源未查明；Sobel 对齐显示整体约 9px 纵向差（pitch 调整更差已还原），地面偏色根因（unlit 试验已否）仍未查明。需 owner 决定（授权读 Map.pak / 记已知差异 / 批准替身）或新卡继续查渲染管线。"
   },
-  "owner_instruction": "owner 2026-12-30 22:41 三条裁决（m00481）：①字体无所谓（2002_EYA.ttf 接受 SimSun 替代，owner_waived）；②③按本机安装的原作客户端 C:\\MoyoI\\新墨香 为唯一参照基线，不纠结版本、不比较版本。owner 追问 m01000/m01032 后新增 D36：打包不关闭编辑器，用官方 UAT -build -nocompileeditor；内容变更后要重烤 Shipping 并用真实启动器验证。owner 2026-12-30 23:03 报告 L_Login Shipping 画面「好像地面和左下角酒牌没有复刻正确」（m01387）：酒旗黑框已修；地面/石路缘/酒牌偏移查清固定源无几何且 live Map.pak 不可读，待 owner 决定（见 next_candidates P1/P2）。此前约束不变：不启动原客户端、不联网、不做 B01–B10、不关闭编辑器（PID 5652 保持运行）、改 C++ 走 live_compile、临时脚本放 Saved/AgentScratch/。"
+  "owner_instruction": "owner 2026-12-30 22:41 三条裁决（m00481）：①字体无所谓（2002_EYA.ttf 接受 SimSun 替代，owner_waived）；②③按本机安装的原作客户端 C:\\MoyoI\\新墨香 为唯一参照基线，不纠结版本、不比较版本。owner 追问 m01000/m01032 后新增 D36：打包不关闭编辑器，用官方 UAT -build -nocompileeditor；内容变更后要重烤 Shipping 并用真实启动器验证。owner 2026-12-30 23:03 报告 L_Login Shipping 画面「好像地面和左下角酒牌没有复刻正确」（m01387）：酒旗黑框已修；地面/石路缘/酒牌偏移查清固定源无几何且 live Map.pak 不可读，待 owner 决定（见 next_candidates P1/P2）。此前约束不变：不启动原客户端、不联网、不做 B01–B10、不关闭编辑器（PID 5652 保持运行）、改 C++ 走 live_compile、临时脚本放 Saved/AgentScratch/。 续查轮（2026-12-31）仍守约束：不关编辑器(PID 5652)、不启动原客户端、不联网、不做 B01–B10、临时脚本在 Saved/AgentScratch/。"
 }

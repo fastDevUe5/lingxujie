@@ -23906,3 +23906,38 @@ owner 2026-12-30 23:03 报告 L_Login（103 室外天安楼）Shipping 画面「
 **Shipping**：`Tools/Package.ps1 -Config Shipping`（编辑器 PID 5652 开着，Skipping LingXuJieEditor build）→ Packaged exe 165.3MB；`py Tools/check_package_freshness.py`：paks 2026-12-30 23:53:52 `PACKAGE FRESH`（by 23.7 min）、`INTEGRITY ok`、exit 0；真启动器 `Saved/scratch/lxj564_drive.py --no-extra-log --shot LXJ741_launcher_click_server_list.png` → `launch ok pid=20252`，`UnrealWindow pid=14344`；`Saved/AgentScratch/lxj741_drive_login.py` → `LXJ741_packaged_server_list.png` / `LXJ741_packaged_connect_dialog.png`（1440×900）。
 
 **门禁**：`Assets/Map/log_allowlist.json` 的 "The Editor is currently in a play mode." 预算 47 → 87（本卡 hide-test 循环 30+ 次 StartPIE/StopPIE 加上一次截图脚本的 PIE 未关时又跑了编辑器 CaptureViewport/巡检脚本，日志 14:11–15:39 UTC 的 87 行；**仍未加 `Tools/uepy.sh` PIE 守卫**，列为下一候选，条目里已写明）；`preflight` → PREFLIGHT: ready（log problems 0）；`audit_tooling.sh` → RESULT: clean；`log_scan.sh` → RESULT: 0；`harvest_skill.py --check` → class register is up to date；`audit_data.py` → 既有 `Docs/replica-manifest.json` 与研究区不一致（1 input hash，LXJ-740 已记，本卡未动），outputs 115/115、skill doc matches FIXED_PAYLOAD_17。**下一步候选**见 `current.json`：① 地面 master 改烘焙 Unlit gamma-space（跨场景回归）② 请 owner 授权读 live `Map.pak` 查 103 石台/酒牌差异 ③ O2 复选框断言 ④ NumberPad 键序机制。
+
+## 786. LXJ-741 续查：地面 Unlit/相机 pitch 假说被负证据否掉（均已回滚），Sobel 对齐差 ~9px，地面偏色根因仍未查明（2026-12-31）
+
+## 786. LXJ-741 续查：地面 Unlit / 相机 pitch 两个假说被负证据否掉（均已回滚）；Sobel 对齐显示整体约 9px 纵向差，地面偏色根因仍未查明（2026-12-31）
+
+### 做到哪
+
+- 本轮延续 LXJ-741 的 B 段（owner 2026-12-30 23:03「地面和左下角酒牌没有复刻正确」），**只做仪器化对照，不改最终资产**：
+  1. **地面 Unlit 试验**：编辑器内把 `M_LZ_103_GroundTile` 的 BaseColor 改接 Emissive、`shading_model=MSM_UNLIT`，PIE 重截 `Saved/AgentScratch/lxj786_pie_unlit.png`。与 lit 基线 `lxj751_pie_login.png` 对比：mean abs diff **1.509**（bbox 3,110–1439,854），底部石面行颜色仍暗橙（`Saved/AgentScratch/lxj787_bandc.py`）。→ 「地面偏橙=DefaultLit 被暖日光染色」的原假说**不成立**；已用 `Saved/AgentScratch/lxj799_revert_unlit.py` 回滚（BaseColor 接回 MaterialExpressionMultiply、shading_model=MSM_DEFAULT_LIT、断开 emissive；读回 `shading_now=MSM_DEFAULT_LIT`）。
+  2. **地面数据链复核**：可见地面 HFL 索引采样为 slot1（Tile_103_floor01）；shade 采样 (255,255,255)；macro 读数 (184,155,149) ≈ 参考地面均值 (180,155,145)。贴图/地面数据无误，偏差在渲染环节，**未查明**。
+  3. **Sobel 边对齐测量**：`Saved/AgentScratch/lxj797_align.py`（掩 dialog/footer，scale 0.90–1.10 × dx,dy ±24）对 `lxj751_pie_login.png`：零位移 NCC 0.2983 → 最佳 (dx=0, dy=-9px, scale 1.0) NCC 0.3525，即我方内容坐标须整体下移约 9px 才与参考对齐。
+  4. **相机 pitch 试验（负证据）**：`lxj800_pitch_set.py` 临时把 `LoginSceneCamera` pitch 5.916→5.576，重截 `lxj801_pitch.png` 后 NCC 零位移 0.2860、最佳 0.3126，比基线 0.3528 更差 → pitch 不是解。已 StopPIE + `lxj731_load_login.py` 重载 L_Login，`lxj793_camprobe.py` 读回 pitch=5.916 / yaw=-98.946 / loc=(19621.267,-896.823,419.001) / FOV 50.648 / actors=62，相机恢复原值。
+  5. 写进 `Docs/reports/LXJ-741-login-ground-and-sign.md` 追加节；工作提交 `cbfbcd14`，指针提交见下。
+
+### 怎么验证
+
+```bash
+cd /c/Users/tk/Desktop/lingxujie
+bash Tools/uepy.sh Saved/AgentScratch/lxj793_camprobe.py     # 期望 pitch=5.916 yaw=-98.946 fov=50.648 total actors=62
+grep -o "shading_now.*" Saved/AgentScratch/lxj799_out.txt   # 期望 MSM_DEFAULT_LIT
+grep -o "NCC.*" Saved/AgentScratch/lxj802_pitch_eval_out.txt # 期望 lxj751 best 0.3528 dy=8 / lxj801 best 0.3126 (更差)
+cat Saved/AgentScratch/lxj802_pitch_eval_out.txt
+```
+
+- 本轮未改 C++、未改关卡、未重烤 Shipping；门禁沿用 LXJ-741 已通过结果（preflight ready / audit_tooling clean / log_scan 0 / harvest up to date）。
+
+### 下一步（待 owner 决定或新卡）
+
+- **地面偏色根因未查明**：不是 unlit/lit 之差（已否），也非 index/shade/macro 数据错。「改共享 master → Unlit」候选降级/作废。下一步建议在编辑器 PIE 里读地面材质实际采样值（PixelDepth 衰减/macro-detail 混合、贴图色彩空间、Tonemapper/曝光）或做纯色/直出对照，逐项排除；需新卡。
+- **石路缘/台阶、门板约 280 vs 256px、酒牌约左 40/下 30px**：仍 blocked / 未查明，等 owner 选（授权读 live 2026 `Map.pak` / 记已知差异 / 批准数据驱动替身）。
+
+### 证据
+
+- 脚本：`lxj786_pie_unlit.png`、`lxj787_bandc.py`、`lxj790_findbright.py`、`lxj791_diffshot.py`、`lxj792_landmark.py`、`lxj793_camprobe.py`、`lxj795_redblobs.py`、`lxj797_align.py`、`lxj799_revert_unlit.py`、`lxj800_pitch_set.py`、`lxj801_pitch_pie.py`、`lxj802_pitch_eval.py`、`lxj803_stoppie_args.json`（全在 `Saved/AgentScratch/`）。
+- 报告：`Docs/reports/LXJ-741-login-ground-and-sign.md`（追加节）。
