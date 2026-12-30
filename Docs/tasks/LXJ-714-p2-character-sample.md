@@ -2,7 +2,7 @@
 
 > owner/agent：`lead`
 > 等级：L2 核心（P2 样张）
-> 状态：`in_progress`
+> 状态：`done`
 > scope：`p2_character_sample`
 
 ## 唯一目标
@@ -95,4 +95,7 @@ py Tools/audit_original_import.py --phase P1 --strict
 
 ## 结果（≤5 行）
 
-- 待完成。
+- 已完成：boss01 + 4 动作（stand/move/attack01/die）确定性 glTF×2（字节一致）→ 官方 headless 导入 7 包 → 只读读回 66 骨/41 槽/4/4 动画（16 采样，最大误差 7.05e-05 cm / 0.00134°）→ staging 地图 `L_OriginalClient_P2Character`（4 actor，1 个 P2 SkeletalMeshActor）。
+- 门禁：`py Tools/original_import/p2_character.py --check` → `ORIGINAL_REPLICA_P2_CHARACTER: PASS animations=4 skeleton_bones=66 slots=41 animation_readback=4/4 runtime_claims=0 placeholder_refs=0`；`--self-test` → `SELF-TEST 20 false promotions rejected`；P1 回归 PASS。
+- 7 条 holdout 保持未证（材质/贴图、运行时动画/蒙皮、诊断相机、网格保真、staging 非正式导入）；`staging_only=true`、`formal_import_admitted=false`。
+- 证据与盲区：`Docs/reports/LXJ-714-p2-character-sample-report.md`、`Docs/NEXT-SESSION.md` 第 757 节；账本 `Assets/OriginalClient/manifests/p2-character-ledger.json`。

@@ -1,0 +1,381 @@
+{
+  "schema_version": 1,
+  "plan_id": "p2-character-sample-v1",
+  "phase": "P2",
+  "card": "LXJ-714",
+  "scope": "p2_character_sample",
+  "source_manifest": {
+    "path": "Assets/OriginalClient/manifests/source-manifest.json",
+    "sha256": "8da28742a69bb716b318321e2f59de9887863d1eb8df6910b9c40719b88770a2"
+  },
+  "exporter": {
+    "path": "Tools/export_mod_anim_gltf.py",
+    "sha256": "2c8a6f1871c6d581fa2039349fdcae6a1a3ef3d40e7a7dfd5ef31811fbfffcc4"
+  },
+  "policy": {
+    "staging_only": true,
+    "formal_import_admitted": false,
+    "runtime_claims": 0,
+    "import_materials": false,
+    "import_textures": false,
+    "allow_candidate_only": false,
+    "allow_overwrite_existing_assets": false,
+    "max_generated_asset_packages": 12,
+    "independent_conversion_runs": 2,
+    "byte_for_byte": true,
+    "headless": true,
+    "visible_window": false,
+    "launcher": "UnrealEditor-Cmd.exe",
+    "run_commandlet": "pythonscript",
+    "import_api": "AssetImportTask + InterchangePipelineStackOverride + InterchangeGenericAssetsPipeline",
+    "target_root": "/Game/OriginalClient/P2/boss01_sample",
+    "conversion_output_dir": "Assets/OriginalClient/converted/p2/monster/boss01",
+    "readback_required": true,
+    "p1_immutable_packages": [
+      {
+        "path": "Content/OriginalClient/P1/boss01_stand/boss01_stand.uasset",
+        "sha256": "103adb3506528b03f538d4a08d7e13ea300d8c58ba8f09dda2943935aa552fec",
+        "byte_size": 425481
+      },
+      {
+        "path": "Content/OriginalClient/P1/boss01_stand/boss01_stand_Anim.uasset",
+        "sha256": "d6930dd46c7ceced6072fa2466a792ff8e0d02a9e57caf9d41bf2bcdb89bbfd1",
+        "byte_size": 387690
+      },
+      {
+        "path": "Content/OriginalClient/P1/boss01_stand/boss01_stand_PhysicsAsset.uasset",
+        "sha256": "0269345ce90f617e8d64e92ca016ed82d36e2da4bf0df3ced8b8a8b8a9685def",
+        "byte_size": 82581
+      },
+      {
+        "path": "Content/OriginalClient/P1/boss01_stand/boss01_stand_Skeleton.uasset",
+        "sha256": "1368747218f7e841594eb9f1bb96f22bc70f075c292e1f2691c3e0214c196613",
+        "byte_size": 15272
+      },
+      {
+        "path": "Content/OriginalClient/P1/m_donew_base/m_donew.uasset",
+        "sha256": "2b4a31d56dab4f2b1569b465d522a7be107053c5a2ffc58367f868190e11a4af",
+        "byte_size": 90213
+      },
+      {
+        "path": "Content/OriginalClient/P1/m_donew_base/m_donew_PhysicsAsset.uasset",
+        "sha256": "5cdd100a8baf11968aa0e46b8544e8ced449d26a218702a00c7be6b9277bf2a7",
+        "byte_size": 3130
+      },
+      {
+        "path": "Content/OriginalClient/P1/m_donew_base/m_donew_Skeleton.uasset",
+        "sha256": "7365ed0555d175caf67105030e83aaf7e15bba80cb870e3ff78f60aaa9b8220d",
+        "byte_size": 2244
+      }
+    ],
+    "candidate_only_files_excluded": [
+      "extracted/monster/boss_mob01.dds"
+    ]
+  },
+  "sample": {
+    "sample_id": "boss01",
+    "domain": "monster",
+    "mod": {
+      "path": "extracted/monster/boss_01.mod",
+      "sha256": "6de13b1571e9b8760ff7a99de40ba57f958c5ee41d0b4d6f87f01c42d5268ef2",
+      "byte_size": 199275,
+      "source_kind": "fixed_source"
+    },
+    "expected_stats": {
+      "nodes": 67,
+      "meshes": 1,
+      "primitives": 41,
+      "vertices": 4205,
+      "triangles": 1710,
+      "materials": 41,
+      "skins": 1,
+      "joints": 66,
+      "animations": 4,
+      "animation_channels": 218
+    },
+    "expected_skeleton": {
+      "bone_count": 66,
+      "root_bones": [
+        "Bip01"
+      ],
+      "joint_count": 66
+    },
+    "expected_slots": {
+      "count": 41,
+      "order": "descending_mat41_to_mat1",
+      "names": [
+        "boss_01_mat41",
+        "boss_01_mat40",
+        "boss_01_mat39",
+        "boss_01_mat38",
+        "boss_01_mat37",
+        "boss_01_mat36",
+        "boss_01_mat35",
+        "boss_01_mat34",
+        "boss_01_mat33",
+        "boss_01_mat32",
+        "boss_01_mat31",
+        "boss_01_mat30",
+        "boss_01_mat29",
+        "boss_01_mat28",
+        "boss_01_mat27",
+        "boss_01_mat26",
+        "boss_01_mat25",
+        "boss_01_mat24",
+        "boss_01_mat23",
+        "boss_01_mat22",
+        "boss_01_mat21",
+        "boss_01_mat20",
+        "boss_01_mat19",
+        "boss_01_mat18",
+        "boss_01_mat17",
+        "boss_01_mat16",
+        "boss_01_mat15",
+        "boss_01_mat14",
+        "boss_01_mat13",
+        "boss_01_mat12",
+        "boss_01_mat11",
+        "boss_01_mat10",
+        "boss_01_mat9",
+        "boss_01_mat8",
+        "boss_01_mat7",
+        "boss_01_mat6",
+        "boss_01_mat5",
+        "boss_01_mat4",
+        "boss_01_mat3",
+        "boss_01_mat2",
+        "boss_01_mat1"
+      ],
+      "engine_placeholder": "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+      "original_material_binding_proven": false
+    }
+  },
+  "conversion": {
+    "job_id": "boss01_sample",
+    "output_basename": "boss01_sample",
+    "output_gltf": "Assets/OriginalClient/converted/p2/monster/boss01/boss01_sample.gltf",
+    "output_bin": "Assets/OriginalClient/converted/p2/monster/boss01/boss01_sample.bin",
+    "clip_names": [
+      "boss01_stand",
+      "boss01_move",
+      "boss01_attack01",
+      "boss01_die"
+    ],
+    "anm_inputs": [
+      {
+        "path": "extracted/monster/boss01_stand.anm",
+        "clip_name": "boss01_stand",
+        "sha256": "9a84ac3acc8937b99676f92be5dff79c0c46b9598c359be6a409943480088320",
+        "byte_size": 92880,
+        "track_count": 47,
+        "key_count": 3360,
+        "start_tick": 160,
+        "end_tick": 9600,
+        "duration_seconds": 2.0,
+        "first_key_digest": "7621f28d2a5c2b7ab9597e081eb747b23b9500249efc56d23cc466553dac1493",
+        "last_key_digest": "77edb1e6b4f338c6f9dabafd25ae5c24c6629be247c176c5beee412e06c4124a"
+      },
+      {
+        "path": "extracted/monster/boss01_move.anm",
+        "clip_name": "boss01_move",
+        "sha256": "d1b825a31211a28fd4f34ad2c7f18fb3c6d3309a4d2f827bb09e80a91cd0bcdb",
+        "byte_size": 52480,
+        "track_count": 46,
+        "key_count": 1620,
+        "start_tick": 160,
+        "end_tick": 4800,
+        "duration_seconds": 1.0,
+        "first_key_digest": "784af068b76efd6da7e17113aff0b4ae39f80b986f18c336d1edced104bd0d6d",
+        "last_key_digest": "b65e86456f529fa31a775878e439fa626108ba4b22856d997798ddbac1615280"
+      },
+      {
+        "path": "extracted/monster/boss01_attack01.anm",
+        "clip_name": "boss01_attack01",
+        "sha256": "8891419160990a8c6de71e0da2ed1e6325eb7c1657998f3be8a6c0d0a78e4003",
+        "byte_size": 375120,
+        "track_count": 49,
+        "key_count": 15390,
+        "start_tick": 160,
+        "end_tick": 43200,
+        "duration_seconds": 9.0,
+        "first_key_digest": "9a82f23cc65989cede67d1f6ae27ce4381e6ba3b3caef891af56cda758cf2cbb",
+        "last_key_digest": "81976e1728cee9fce6364e6c8cae34024b3407a2a0552f45aca851104e45a8d5"
+      },
+      {
+        "path": "extracted/monster/boss01_die.anm",
+        "clip_name": "boss01_die",
+        "sha256": "2138869936760e6e8c09674f48aaeb01c6fc43480d5643a2ca11226cc235221f",
+        "byte_size": 404560,
+        "track_count": 55,
+        "key_count": 16640,
+        "start_tick": 160,
+        "end_tick": 41600,
+        "duration_seconds": 8.666667,
+        "first_key_digest": "b05f2dfd6543df4d802a9e9b2f8971a18ad1d80912bc9d13a146b70976f73d03",
+        "last_key_digest": "8f75208d527f6afacdb272759897c02e083b4a369e514f8bbc1ed1d14bb5b844"
+      }
+    ],
+    "expected_animations": [
+      {
+        "name": "boss01_stand",
+        "source_anm": "extracted/monster/boss01_stand.anm",
+        "duration_seconds": 2.0,
+        "first_key_time": 0.03333333333333333,
+        "channel_count": 52,
+        "track_count": 52,
+        "ue_track_count": 52,
+        "ue_static_track_bones": ["Bip01 R Finger01", "Bone12", "Bone16", "Bone20", "Bone24", "Bone28", "Bone32"],
+        "ue_track_contract_source": "InterchangeAnimSequenceFactory.cpp:555-713 (bone-granularity tracks per animated payload bone; static one-key tracks for non-animated skeleton nodes, path :663-713); extras observed in official readback output Saved/OriginalClient/p2-01/readback/readback-output.json",
+        "gltf_key_count": 60
+      },
+      {
+        "name": "boss01_move",
+        "source_anm": "extracted/monster/boss01_move.anm",
+        "duration_seconds": 1.0,
+        "first_key_time": 0.03333333333333333,
+        "channel_count": 51,
+        "track_count": 51,
+        "ue_track_count": 51,
+        "ue_static_track_bones": ["Bip01 R Finger01", "Bone12", "Bone16", "Bone20", "Bone24", "Bone28", "Bone32"],
+        "ue_track_contract_source": "InterchangeAnimSequenceFactory.cpp:555-713 (bone-granularity tracks per animated payload bone; static one-key tracks for non-animated skeleton nodes, path :663-713); extras observed in official readback output Saved/OriginalClient/p2-01/readback/readback-output.json",
+        "gltf_key_count": 30
+      },
+      {
+        "name": "boss01_attack01",
+        "source_anm": "extracted/monster/boss01_attack01.anm",
+        "duration_seconds": 9.0,
+        "first_key_time": 0.03333333333333333,
+        "channel_count": 54,
+        "track_count": 54,
+        "ue_track_count": 54,
+        "ue_static_track_bones": ["Bip01 R Finger01", "Bone12", "Bone16", "Bone20", "Bone24", "Bone28", "Bone32"],
+        "ue_track_contract_source": "InterchangeAnimSequenceFactory.cpp:555-713 (bone-granularity tracks per animated payload bone; static one-key tracks for non-animated skeleton nodes, path :663-713); extras observed in official readback output Saved/OriginalClient/p2-01/readback/readback-output.json",
+        "gltf_key_count": 270
+      },
+      {
+        "name": "boss01_die",
+        "source_anm": "extracted/monster/boss01_die.anm",
+        "duration_seconds": 8.666666666666666,
+        "first_key_time": 0.03333333333333333,
+        "channel_count": 61,
+        "track_count": 61,
+        "ue_track_count": 59,
+        "ue_static_track_bones": ["Bone12", "Bone16", "Bone20", "Bone24", "Bone28", "Bone32"],
+        "ue_track_contract_source": "InterchangeAnimSequenceFactory.cpp:555-713 (bone-granularity tracks per animated payload bone; static one-key tracks for non-animated skeleton nodes, path :663-713); extras observed in official readback output Saved/OriginalClient/p2-01/readback/readback-output.json",
+        "gltf_key_count": 260
+      }
+    ]
+  },
+  "ue_import": {
+    "ue_target_path": "/Game/OriginalClient/P2/boss01_sample",
+    "content_dir": "Content/OriginalClient/P2/boss01_sample",
+    "expected_packages": [
+      "boss01_sample",
+      "boss01_sample_PhysicsAsset",
+      "boss01_sample_Skeleton",
+      "boss01_sampleboss01_stand",
+      "boss01_sampleboss01_move",
+      "boss01_sampleboss01_attack01",
+      "boss01_sampleboss01_die"
+    ],
+    "expected_asset_classes": {
+      "boss01_sample": "SkeletalMesh",
+      "boss01_sample_PhysicsAsset": "PhysicsAsset",
+      "boss01_sample_Skeleton": "Skeleton",
+      "boss01_sampleboss01_stand": "AnimSequence",
+      "boss01_sampleboss01_move": "AnimSequence",
+      "boss01_sampleboss01_attack01": "AnimSequence",
+      "boss01_sampleboss01_die": "AnimSequence"
+    },
+    "expected_counts": {
+      "skeletal_mesh": 1,
+      "skeleton": 1,
+      "anim_sequence": 4,
+      "physics_asset": 1,
+      "total_packages": 7,
+      "max_generated_asset_packages": 12
+    },
+    "run_spec": "Saved/OriginalClient/p2-01/import/run-spec.json",
+    "run_output": "Saved/OriginalClient/p2-01/import/import-output.json"
+  },
+  "readback": {
+    "input": "Saved/OriginalClient/p2-01/readback/ue/readback-input.json",
+    "output": "Saved/OriginalClient/p2-01/readback/readback-output.json",
+    "tolerance": {
+      "duration_seconds": 0.001,
+      "position_cm": 0.01,
+      "angle_deg": 0.1
+    },
+    "sample_times_policy": "four points per animation: 0.0, first key time, duration/2, duration",
+    "animation_readback_expected": 4,
+    "skeleton_bones": 66,
+    "slot_count": 41,
+    "runtime_claims": 0,
+    "placeholder_refs": 0
+  },
+  "map": {
+    "package_path": "/Game/Maps/OriginalClient/L_OriginalClient_P2Character",
+    "file": "Content/Maps/OriginalClient/L_OriginalClient_P2Character.umap",
+    "run_spec": "Saved/OriginalClient/p2-01/map/run-spec.json",
+    "run_output": "Saved/OriginalClient/p2-01/map/map-output.json",
+    "skeletal_mesh_actor": {
+      "label": "P2_Boss01_Sample",
+      "mesh": "/Game/OriginalClient/P2/boss01_sample/boss01_sample.boss01_sample",
+      "animation": "/Game/OriginalClient/P2/boss01_sample/boss01_sampleboss01_stand.boss01_sampleboss01_stand",
+      "expected_count": 1
+    },
+    "diagnostic_camera": {
+      "label": "P2_DiagCamera",
+      "diagnostic_only": true,
+      "original_camera_or_fov_claim": false
+    },
+    "lights": [
+      "P2_DiagSun",
+      "P2_DiagSky"
+    ],
+    "placeholder_refs": 0,
+    "placeholder_asset_roots": [
+      "/Engine/BasicShapes/",
+      "/Game/LingXuJie/Placeholder"
+    ]
+  },
+  "holdouts": [
+    {
+      "id": "P2_01_material_binding_unproven",
+      "status": "holdout",
+      "detail": "material slots use the engine default placeholder; original material binding is unproven and no P2 material is imported"
+    },
+    {
+      "id": "P2_01_texture_binding_unproven_candidate_excluded",
+      "status": "holdout",
+      "detail": "candidate-only boss_mob01.dds is excluded; no P2 texture is imported"
+    },
+    {
+      "id": "P2_01_animation_runtime_unproven",
+      "status": "holdout",
+      "detail": "AnimSequence data is read back offline; runtime playback / state machine / AI is not verified"
+    },
+    {
+      "id": "P2_01_skin_weights_runtime_unproven",
+      "status": "holdout",
+      "detail": "skin weights are imported by the official pipeline; runtime deformation is not pixel-verified"
+    },
+    {
+      "id": "P2_01_diagnostic_camera_not_original_camera",
+      "status": "holdout",
+      "detail": "the sample map camera is a diagnostic view only, not the original camera or FOV"
+    },
+    {
+      "id": "P2_01_mesh_fidelity_not_pixel_verified",
+      "status": "holdout",
+      "detail": "mesh silhouette/texture fidelity is not verified as final art"
+    },
+    {
+      "id": "P2_01_staging_only_not_formal_import",
+      "status": "holdout",
+      "detail": "sample stays staging_only; formal import admission requires later gates"
+    }
+  ],
+  "formal_import_admitted": false,
+  "runtime_claims": 0
+}
