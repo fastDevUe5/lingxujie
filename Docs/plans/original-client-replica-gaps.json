@@ -1,0 +1,557 @@
+{
+  "schema_version": 1,
+  "project": "LingXuJie",
+  "plan": "Docs/plans/original-client-replica-plan.md",
+  "source_baseline": {
+    "route_report": "Docs/reports/LXJ-694-original-client-replica-route.md",
+    "semantics_report": "Docs/reports/LXJ-695-original-asset-consumer-semantics.md",
+    "boss01_report": "Docs/reports/LXJ-696-original-client-boss01-sample.md",
+    "static_evidence_audit": "Tools/audit_recon_evidence.py"
+  },
+  "asset_policy": {
+    "sole_source": ["mod", "anm", "tga", "chx", "bin"],
+    "pipeline": ["deterministic_import", "ue_native_assets", "runtime_consumption"],
+    "self_produced_replacement_allowed": false,
+    "placeholder_delivery_allowed": false,
+    "delete_or_migrate_block_fixtures": false
+  },
+  "phases": [
+    {
+      "id": "P0",
+      "title": "消费端语义补全",
+      "goal": "把 8 维/26 缺口映射、C/A 静态结论转为可执行导入/运行时契约，闭合残余或明确 holdout，登记 B needs_owner；不改运行时玩法、不导入正式资产。",
+      "entry_gate": "LXJ-696 样张与 LXJ-695 静态证据已存在",
+      "exit_gate": "8/26/5/16/10 审计 PASS；P0-01..P0-10 全部完成或残余明确 holdout/blocked；P0-11 阶段报告通过；不依赖 B 运行"
+    },
+    {
+      "id": "P1",
+      "title": "确定性导入管线",
+      "goal": "把固定源经确定性转换与 UE 官方导入落为带 provenance 的原生资产，可重复读回；未证项 fail-closed 或 staging。",
+      "entry_gate": "P0 阶段门通过",
+      "exit_gate": "确定性 2/2、官方导入/读回 PASS、来源门禁与 holdout 清单完整；不生成自产替换资产"
+    },
+    {
+      "id": "P2",
+      "title": "最小场景/角色/动画/UI 复刻",
+      "goal": "用原版 UE 原生资产建立一名角色、至少 3 条有证据动作、一个闭合局部场景、一个原版 UI 面板的隔离样张。",
+      "entry_gate": "P1 阶段门通过且对应 P0 语义闭合",
+      "exit_gate": "角色/动作/场景/UI 读回与画面证据 PASS；无占位/未证正式资产；无 B 运行时声明"
+    },
+    {
+      "id": "P3",
+      "title": "玩法流程",
+      "goal": "建立原版 UI 驱动的离线前端流程、证据化输入/镜头适配、原版可证目录；B 依赖玩法保持 needs_owner/deferred。",
+      "entry_gate": "P2 阶段门通过",
+      "exit_gate": "离线前端/UI/目录/输入适配静态门 PASS；10 项 B needs_owner 保持且无未批准保真声明"
+    },
+    {
+      "id": "P4",
+      "title": "存档/交互闭环",
+      "goal": "建立版本化离线适配存档、本地名册/设置与基于原版 UI 的保存/读取/退出/删除交互闭环；不冒充原版持久化协议。",
+      "entry_gate": "P3 静态阶段门通过",
+      "exit_gate": "离线存读档往返/迁移/损坏处理/UI 流程 PASS；明确离线适配；B10 原版时机保持 needs_owner"
+    }
+  ],
+  "dimensions": [
+    {
+      "id": "D1",
+      "name": "资产加载",
+      "primary_phase": "P1",
+      "supporting_phases": ["P0", "P2", "P3", "P4"],
+      "gap": "无原版导入入口；引用/材质/贴图/音频身份与表语义未全证；占位来源门不能用于复刻验收",
+      "acceptance": "P0 契约台账；P1 确定性导入与 provenance 门禁；P2+ 运行时只消费 UE 原生资产"
+    },
+    {
+      "id": "D2",
+      "name": "角色",
+      "primary_phase": "P2",
+      "supporting_phases": ["P0", "P1", "P3", "P4"],
+      "gap": "仅静态方块角色，无原版骨架/蒙皮/部件；创建与名册绑定未证",
+      "acceptance": "P2 clean 角色骨架/槽/蒙皮与动作样张；P3 创建/选角可证部分；P4 离线名册"
+    },
+    {
+      "id": "D3",
+      "name": "场景",
+      "primary_phase": "P2",
+      "supporting_phases": ["P0", "P1", "P3"],
+      "gap": "仅方块场地；无原版 MAP/STM/HFL/物件/灯光/碰撞；3.map/17.map 引用不闭环",
+      "acceptance": "P0 A09 闭合或 holdout；P2 一个闭合原版局部场景；未闭合整图不冒充"
+    },
+    {
+      "id": "D4",
+      "name": "动画",
+      "primary_phase": "P2",
+      "supporting_phases": ["P0", "P1", "P3", "P4"],
+      "gap": "角色静止；无 AnimSequence；ANM 采样、时间域、动作语义与 CHX 槽绑定仍有未证项",
+      "acceptance": "P0 采样/上界契约；P1 导入与读回；P2 至少 3 个有证据动作；不特判 first"
+    },
+    {
+      "id": "D5",
+      "name": "UI",
+      "primary_phase": "P2",
+      "supporting_phases": ["P0", "P1", "P3", "P4"],
+      "gap": "只有英文调试 HUD；无原版 UMG/字体/布局；A11 上层渲染/事件未闭合",
+      "acceptance": "P0 UI 树/布局/事件闭合或 holdout；P2 一个原版面板样张；P3/P4 原版界面流程"
+    },
+    {
+      "id": "D6",
+      "name": "操作",
+      "primary_phase": "P3",
+      "supporting_phases": ["P0", "P2", "P4"],
+      "gap": "WASD/左键/空格/G-L-R 自测键，无原版键位、鼠标捕获与镜头证据",
+      "acceptance": "P0 B01 申请；P2 仅诊断相机；P3 证据化输入或明标离线适配；P4 UI 输入闭环"
+    },
+    {
+      "id": "D7",
+      "name": "玩法",
+      "primary_phase": "P3",
+      "supporting_phases": ["P0", "P1", "P2", "P4"],
+      "gap": "木桩冷却扣血；无原版战斗/AI/物品/成长；B02-B05/B08/B09 未观察",
+      "acceptance": "P3 静态门仅收可证前端/目录/交互；B 依赖战斗/AI/数值/宠物保持 needs_owner，不冒充"
+    },
+    {
+      "id": "D8",
+      "name": "存档",
+      "primary_phase": "P4",
+      "supporting_phases": ["P0", "P1", "P2", "P3"],
+      "gap": "单个 NXJ_Prototype_Save；无原版设置/账号记忆/名册；B10 本地时机与服务端持久化未证",
+      "acceptance": "P4 版本化离线适配存档、名册/设置与 UI 交互闭环；原版协议/时机不声称"
+    }
+  ],
+  "gaps": [
+    {
+      "id": "C01",
+      "category": "C",
+      "title": "文件/容器/数量/引用身份与格式边界",
+      "primary_phase": "P0",
+      "supporting_phases": ["P1", "P2"],
+      "static_status": "partial",
+      "p0_task": "LXJ-698",
+      "p0_treatment": "身份/哈希/引用闭包转 manifest 与 fail-closed 契约；缺失节点只 holdout",
+      "downstream_gate": "P1 来源/引用门禁；P2 每项 provenance",
+      "needs_owner": false
+    },
+    {
+      "id": "C02",
+      "category": "C",
+      "title": "部件/动作名、地图坐标、UI 控件/文本 ID/锚点",
+      "primary_phase": "P0",
+      "supporting_phases": ["P1", "P2", "P3"],
+      "static_status": "partial",
+      "p0_task": "LXJ-698",
+      "p0_treatment": "只进 staging；UI rect/pet 盲区显式登记，不生成正式 DataAsset",
+      "downstream_gate": "P1 staging；P2 装配；P3 UI；未证盲区 holdout",
+      "needs_owner": false
+    },
+    {
+      "id": "C03",
+      "category": "C",
+      "title": "BIN 表值/名称/ID/候选列",
+      "primary_phase": "P0",
+      "supporting_phases": ["P1", "P3", "P4"],
+      "static_status": "partial",
+      "p0_task": "LXJ-703",
+      "p0_treatment": "110 表仅 staging；无一列命名，禁止直接成为 DataTable 玩法字段",
+      "downstream_gate": "P1 只导入有证据列；P3/P4 才可按证据消费",
+      "needs_owner": false
+    },
+    {
+      "id": "C04",
+      "category": "C",
+      "title": "场景相机节点/原版包围盒/相对比例",
+      "primary_phase": "P0",
+      "supporting_phases": ["P2"],
+      "static_status": "partial",
+      "p0_task": "LXJ-700",
+      "p0_treatment": "raw mesh-local bbox 与候选相机仅作诊断 staging，不写运行时真值",
+      "downstream_gate": "P2 比例/相机诊断；原版相机需 B/C 证据",
+      "needs_owner": false
+    },
+    {
+      "id": "A01",
+      "category": "A",
+      "title": "MOD 10 贴图槽/材质状态绑定",
+      "primary_phase": "P0",
+      "supporting_phases": ["P1", "P2"],
+      "static_status": "verified",
+      "p0_task": "LXJ-699",
+      "p0_treatment": "材质 flag/槽/阶段契约；slot1/stage0 与 S SetMaterial 残余在 P0-08 闭合或 holdout",
+      "downstream_gate": "P1 材质/贴图导入；P2 多槽材质",
+      "needs_owner": false
+    },
+    {
+      "id": "A02",
+      "category": "A",
+      "title": "BLK-002 两顶点零权重如何蒙皮",
+      "primary_phase": "P0",
+      "supporting_phases": ["P1", "P2"],
+      "static_status": "verified",
+      "p0_task": "LXJ-700",
+      "p0_treatment": "保留原始零权重、不归一化/不 clamp/不跳过；导入报告登记真实顶点",
+      "downstream_gate": "P1 试验/读回；P2 蒙皮验收；UE 行为不得悄悄回退",
+      "needs_owner": false
+    },
+    {
+      "id": "A03",
+      "category": "A",
+      "title": "MOD plane 分支 (flag&0xF)==3",
+      "primary_phase": "P0",
+      "supporting_phases": [],
+      "static_status": "verified",
+      "p0_task": "LXJ-700",
+      "p0_treatment": "语料 0 样本；保持排除、不伪造样本、不进入当前切片",
+      "downstream_gate": "不作为 P1/P2 入口；不阻塞其他项",
+      "needs_owner": false
+    },
+    {
+      "id": "A04",
+      "category": "A",
+      "title": "ANM FPS/ticks、first_frame、key_step=2/3/5 采样",
+      "primary_phase": "P0",
+      "supporting_phases": ["P1", "P2"],
+      "static_status": "verified",
+      "p0_task": "LXJ-701",
+      "p0_treatment": "key 数组/插值/无符号钳制契约；FPS/ticks 与 header 消费者仍未证，闭合或 holdout",
+      "downstream_gate": "P1 采样导入；P2 动画读回",
+      "needs_owner": false
+    },
+    {
+      "id": "A05",
+      "category": "A",
+      "title": "ANM first=0xFFFFFFFF 时间上界/哨兵",
+      "primary_phase": "P0",
+      "supporting_phases": ["P1", "P2"],
+      "static_status": "verified",
+      "p0_task": "LXJ-701",
+      "p0_treatment": "first 为惰性字段；不写哨兵/循环/错误分支，按 last 上界与真实 key",
+      "downstream_gate": "P1 去特判导入；P2 不把 first 当特殊语义",
+      "needs_owner": false
+    },
+    {
+      "id": "A06",
+      "category": "A",
+      "title": "同名 ANM、缺失引用、跨 PAK 查找顺序",
+      "primary_phase": "P0",
+      "supporting_phases": ["P1", "P2"],
+      "static_status": "verified",
+      "p0_task": "LXJ-702",
+      "p0_treatment": "精确小写 basename、无扩展名回退；跨 PAK 胜出未证，首切片只用无冲突闭包",
+      "downstream_gate": "P1 查找/缺失 fail-closed；P2 只用闭包样本",
+      "needs_owner": false
+    },
+    {
+      "id": "A07",
+      "category": "A",
+      "title": "TGA/TIF/DDS alpha、颜色键、遮罩、sRGB、UV/过滤/寻址",
+      "primary_phase": "P0",
+      "supporting_phases": ["P1", "P2"],
+      "static_status": "verified",
+      "p0_task": "LXJ-699",
+      "p0_treatment": "贴图状态/alpha/过滤寻址契约；上传终局、DDS mip/cube、未分析格式 holdout",
+      "downstream_gate": "P1 贴图导入；P2 角色/UI 贴图",
+      "needs_owner": false
+    },
+    {
+      "id": "A08",
+      "category": "A",
+      "title": "同 stem DDS、大小写、缺失贴图解析与名字链",
+      "primary_phase": "P0",
+      "supporting_phases": ["P1", "P2"],
+      "static_status": "verified",
+      "p0_task": "LXJ-699",
+      "p0_treatment": "Renderer 同 stem 优先、FileStorage 精确查找两阶段契约；HFL/MTL/STM 调用点残余转 P0-08",
+      "downstream_gate": "P1 provenance；P2 仅用身份闭环贴图",
+      "needs_owner": false
+    },
+    {
+      "id": "A09",
+      "category": "A",
+      "title": "HFL tile→材质槽/方向→地面 UV/混合",
+      "primary_phase": "P0",
+      "supporting_phases": ["P1", "P2"],
+      "static_status": "hypothesis_only",
+      "p0_task": "LXJ-704",
+      "p0_treatment": "已证 tile 桶/方向计数；地面 UV/混合/层数/材质阶段闭合或 holdout，不用程序材质顶替",
+      "downstream_gate": "闭合后才进 P1 地形 pilot/P2 场景；否则 holdout",
+      "needs_owner": false
+    },
+    {
+      "id": "A10",
+      "category": "A",
+      "title": "CHX 多模型/多材质/多动作槽合并与选槽",
+      "primary_phase": "P0",
+      "supporting_phases": ["P1", "P2"],
+      "static_status": "verified",
+      "p0_task": "LXJ-702",
+      "p0_treatment": "槽 last-write-wins 装配契约；动态槽选择/虚函数细节未证部分 holdout",
+      "downstream_gate": "P1 装配/读回；P2 多部件角色",
+      "needs_owner": false
+    },
+    {
+      "id": "A11",
+      "category": "A",
+      "title": "UI atlas/字体/九宫格/拉伸/窗口层级/事件",
+      "primary_phase": "P0",
+      "supporting_phases": ["P1", "P2", "P3"],
+      "static_status": "hypothesis_only",
+      "p0_task": "LXJ-705",
+      "p0_treatment": "220/220 数据/入口已证子项；层级/Z 序/裁剪/锚点/9-slice/字体/事件闭合或 holdout",
+      "downstream_gate": "P1 staging；P2 原版面板；P3 交互；未闭合不得称 UMG 完成",
+      "needs_owner": false
+    },
+    {
+      "id": "A12",
+      "category": "A",
+      "title": "SoundList/BEFF 事件、循环、音量、声道、空间化时序",
+      "primary_phase": "P0",
+      "supporting_phases": ["P1", "P3"],
+      "static_status": "verified",
+      "p0_task": "LXJ-703",
+      "p0_treatment": "循环/距离/音量契约；SoundList→事件 ID→播放调用仍 blocked，不声称事件表可导入",
+      "downstream_gate": "P1 音频资产；P3 事件播放仅在有证据后",
+      "needs_owner": false
+    },
+    {
+      "id": "B01",
+      "category": "B",
+      "title": "原版键位、鼠标捕获、镜头旋转/缩放/回正",
+      "primary_phase": "P0",
+      "supporting_phases": ["P2", "P3"],
+      "static_status": "needs_owner",
+      "p0_task": "LXJ-706",
+      "p0_treatment": "仅登记申请/观察表，不运行原客户端",
+      "downstream_gate": "只阻塞原版输入/镜头保真扩展；不阻塞非 B 阶段门",
+      "needs_owner": true
+    },
+    {
+      "id": "B02",
+      "category": "B",
+      "title": "攻击前摇/命中帧/后摇/连段/取消",
+      "primary_phase": "P0",
+      "supporting_phases": ["P3"],
+      "static_status": "needs_owner",
+      "p0_task": "LXJ-706",
+      "p0_treatment": "仅登记申请/观察表，不运行原客户端",
+      "downstream_gate": "只阻塞原版战斗节奏扩展；不阻塞非 B 阶段门",
+      "needs_owner": true
+    },
+    {
+      "id": "B03",
+      "category": "B",
+      "title": "怪物 AI/巡逻/仇恨/死亡/刷新",
+      "primary_phase": "P0",
+      "supporting_phases": ["P3"],
+      "static_status": "needs_owner",
+      "p0_task": "LXJ-706",
+      "p0_treatment": "仅登记申请/观察表，不运行原客户端",
+      "downstream_gate": "只阻塞 AI 保真扩展；不阻塞非 B 阶段门",
+      "needs_owner": true
+    },
+    {
+      "id": "B04",
+      "category": "B",
+      "title": "战斗数值/技能效果/读条/冷却/判定",
+      "primary_phase": "P0",
+      "supporting_phases": ["P1", "P3"],
+      "static_status": "needs_owner",
+      "p0_task": "LXJ-706",
+      "p0_treatment": "仅登记申请/观察表；C03 只 staging，不运行原客户端",
+      "downstream_gate": "只阻塞原版数值/技能玩法；目录/staging 可继续",
+      "needs_owner": true
+    },
+    {
+      "id": "B05",
+      "category": "B",
+      "title": "掉落/经验/升级/装备强化/经济规则",
+      "primary_phase": "P0",
+      "supporting_phases": ["P1", "P3", "P4"],
+      "static_status": "needs_owner",
+      "p0_task": "LXJ-706",
+      "p0_treatment": "仅登记申请/观察表，不生成原版概率/公式",
+      "downstream_gate": "只阻塞原版经济数值玩法；不阻塞离线适配",
+      "needs_owner": true
+    },
+    {
+      "id": "B06",
+      "category": "B",
+      "title": "角色创建选项真实顺序/绑定/预览默认值",
+      "primary_phase": "P0",
+      "supporting_phases": ["P2", "P3"],
+      "static_status": "needs_owner",
+      "p0_task": "LXJ-706",
+      "p0_treatment": "仅登记申请/观察表；C 类静态 UI 可继续",
+      "downstream_gate": "只阻塞真实绑定/默认值；P2 静态面板可继续",
+      "needs_owner": true
+    },
+    {
+      "id": "B07",
+      "category": "B",
+      "title": "服务器列表→连接→登录→二级密码→创建/选角→世界，取消/注销/删除/返回",
+      "primary_phase": "P0",
+      "supporting_phases": ["P3"],
+      "static_status": "needs_owner",
+      "p0_task": "LXJ-706",
+      "p0_treatment": "仅登记申请/观察表；不联网、不运行官方服",
+      "downstream_gate": "只阻塞真实/联网转移；P3 离线状态机可继续",
+      "needs_owner": true
+    },
+    {
+      "id": "B08",
+      "category": "B",
+      "title": "宠物/泰坦召唤、跟随、战斗、合成/等级/技能",
+      "primary_phase": "P0",
+      "supporting_phases": ["P1", "P3", "P4"],
+      "static_status": "needs_owner",
+      "p0_task": "LXJ-706",
+      "p0_treatment": "仅登记申请/观察表；资源目录可先行",
+      "downstream_gate": "只阻塞宠物玩法；不阻塞其他阶段",
+      "needs_owner": true
+    },
+    {
+      "id": "B09",
+      "category": "B",
+      "title": "NPC 对话/商店/任务/脚本流程",
+      "primary_phase": "P0",
+      "supporting_phases": ["P3"],
+      "static_status": "needs_owner",
+      "p0_task": "LXJ-706",
+      "p0_treatment": "仅登记申请/观察表；静态文本/脚本目录可先行",
+      "downstream_gate": "只阻塞运行时状态机；不阻塞静态目录",
+      "needs_owner": true
+    },
+    {
+      "id": "B10",
+      "category": "B",
+      "title": "本地设置/账号名记忆/退出与保存时机；服务端角色持久化",
+      "primary_phase": "P0",
+      "supporting_phases": ["P2", "P3", "P4"],
+      "static_status": "needs_owner",
+      "p0_task": "LXJ-706",
+      "p0_treatment": "仅登记申请/观察表；P4 离线适配可继续",
+      "downstream_gate": "只阻塞原版持久化/时机声明；不阻塞 P4 离线适配门",
+      "needs_owner": true
+    }
+  ],
+  "static_p0_order": ["C01", "C02", "C03", "C04", "A01", "A07", "A08", "A02", "A03", "A04", "A05", "A06", "A10", "A12", "A09", "A11"],
+  "p0_tasks": [
+    {
+      "sequence": 1,
+      "key": "p0-01",
+      "task_id": "LXJ-697",
+      "title": "建立 8 维/26 缺口机器台账与审计门禁",
+      "depends_on": [],
+      "card": "Docs/tasks/LXJ-697-p0-semantics-ledger.md",
+      "report": "Docs/reports/LXJ-697-p0-semantics-ledger.md",
+      "status": "done"
+    },
+    {
+      "sequence": 2,
+      "key": "p0-02",
+      "task_id": "LXJ-698",
+      "title": "来源身份与引用闭包契约",
+      "depends_on": ["LXJ-697"],
+      "card": "Docs/tasks/LXJ-698-p0-source-contracts.md",
+      "report": "Docs/reports/LXJ-698-p0-source-contracts.md",
+      "status": "active"
+    },
+    {
+      "sequence": 3,
+      "key": "p0-03",
+      "task_id": "LXJ-699",
+      "title": "材质/贴图与两阶段查找契约",
+      "depends_on": ["LXJ-697"],
+      "card": "Docs/tasks/LXJ-699-p0-material-texture-contracts.md",
+      "report": "Docs/reports/LXJ-699-p0-material-texture-contracts.md",
+      "status": "pending"
+    },
+    {
+      "sequence": 4,
+      "key": "p0-04",
+      "task_id": "LXJ-700",
+      "title": "几何/蒙皮/零权重/plane 契约",
+      "depends_on": ["LXJ-697"],
+      "card": "Docs/tasks/LXJ-700-p0-geometry-skin-contracts.md",
+      "report": "Docs/reports/LXJ-700-p0-geometry-skin-contracts.md",
+      "status": "pending"
+    },
+    {
+      "sequence": 5,
+      "key": "p0-05",
+      "task_id": "LXJ-701",
+      "title": "动画采样与时间域契约",
+      "depends_on": ["LXJ-697"],
+      "card": "Docs/tasks/LXJ-701-p0-animation-contracts.md",
+      "report": "Docs/reports/LXJ-701-p0-animation-contracts.md",
+      "status": "pending"
+    },
+    {
+      "sequence": 6,
+      "key": "p0-06",
+      "task_id": "LXJ-702",
+      "title": "文件查找与 CHX 槽装配契约",
+      "depends_on": ["LXJ-697"],
+      "card": "Docs/tasks/LXJ-702-p0-lookup-chx-contracts.md",
+      "report": "Docs/reports/LXJ-702-p0-lookup-chx-contracts.md",
+      "status": "pending"
+    },
+    {
+      "sequence": 7,
+      "key": "p0-07",
+      "task_id": "LXJ-703",
+      "title": "BIN staging 与音频契约",
+      "depends_on": ["LXJ-697"],
+      "card": "Docs/tasks/LXJ-703-p0-bin-audio-contracts.md",
+      "report": "Docs/reports/LXJ-703-p0-bin-audio-contracts.md",
+      "status": "pending"
+    },
+    {
+      "sequence": 8,
+      "key": "p0-08",
+      "task_id": "LXJ-704",
+      "title": "HFL/MTL/STM 残余调用点闭合",
+      "depends_on": ["LXJ-699", "LXJ-703"],
+      "card": "Docs/tasks/LXJ-704-p0-hfl-mtl-stm-closure.md",
+      "report": "Docs/reports/LXJ-704-p0-hfl-mtl-stm-closure.md",
+      "status": "pending"
+    },
+    {
+      "sequence": 9,
+      "key": "p0-09",
+      "task_id": "LXJ-705",
+      "title": "UI 树/布局/事件边界闭合",
+      "depends_on": ["LXJ-698"],
+      "card": "Docs/tasks/LXJ-705-p0-ui-closure.md",
+      "report": "Docs/reports/LXJ-705-p0-ui-closure.md",
+      "status": "pending"
+    },
+    {
+      "sequence": 10,
+      "key": "p0-10",
+      "task_id": "LXJ-706",
+      "title": "登记 B01-B10 needs_owner 申请",
+      "depends_on": ["LXJ-697"],
+      "card": "Docs/tasks/LXJ-706-p0-b-needs-owner.md",
+      "report": "Docs/reports/LXJ-706-p0-b-needs-owner.md",
+      "status": "pending"
+    },
+    {
+      "sequence": 11,
+      "key": "p0-11",
+      "task_id": "LXJ-707",
+      "title": "P0 集成验收与阶段门",
+      "depends_on": ["LXJ-698", "LXJ-699", "LXJ-700", "LXJ-701", "LXJ-702", "LXJ-703", "LXJ-704", "LXJ-705", "LXJ-706"],
+      "card": "Docs/tasks/LXJ-707-p0-phase-gate.md",
+      "report": "Docs/reports/LXJ-707-p0-phase-gate.md",
+      "status": "pending"
+    }
+  ],
+  "execution_protocol": {
+    "phase_goal": "P0",
+    "max_goal_rounds": 150,
+    "first_card": "LXJ-697",
+    "continue_after_card": true,
+    "stop_only_on": ["phase_gate_pass", "genuine_blocked"],
+    "b_policy": "needs_owner_not_blocking_non_b_subsets",
+    "per_card_outputs": ["report", "task_card", "current.json", "NEXT-SESSION.md", "git_commit"]
+  }
+}
