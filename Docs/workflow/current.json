@@ -2,34 +2,30 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-30",
-  "status": "in_progress",
-  "phase": "LXJ-696 original-client clean character sample: build deterministic .mod/.anm -> glTF -> official UE import -> local sample level for boss01 (66 bones); m_donew was reclassified as an effect, not a character",
+  "status": "done",
+  "phase": "LXJ-696 original-client boss01 sample complete: deterministic mod/anm -> glTF -> official UE Interchange import -> dedicated sample map; next candidates are fidelity pass, placeholder retirement, or approved runtime observation",
   "last_completed": {
-    "id": "LXJ-695",
-    "file": "Docs/tasks/LXJ-695-original-asset-consumer-semantics.md",
-    "commit": "957a21bf",
-    "summary": "按 owner m00274 优先级完成 C 类 4 条静态数据推断与 A 类 12 条 P0 反汇编消费端语义，全部写入 Docs/recon/c-*.json、a01..a12.json 与 6 份 a-*.md，并完成总报告 LXJ-695 与证据审计工具。A 类 10 verified（A01-A08、A10、A12）、2 hypothesis_only（A09、A11）；C 类 4 条静态推断交付但保留 partial：C01 8,337 缺失引用与身份闭包已量化，3/17.map 配对与顺序未定；C02 UI/宠物 blocked；C03 110 表可解码但字段未命名；C04 仅 raw bbox/相机候选，非运行时 AABB。关键证据：A02 零权重静默塌缩须 fail-closed；A04/A05 ANM 索引 0xFFFFFFFF 为无动画；A06 FileStorage 仅归一化 basename 查缓存、同名后注册覆盖、缺失 ANM 返回 0xffffffff；A08 Renderer 先试同 stem .dds 再按原扩展名。B 类 10 条保持 needs_owner 未运行；未联网、未运行官方服/原客户端、未绕反作弊、未改运行时代码或资产。",
-    "verified": "py Tools/audit_recon_evidence.py => RESULT: OK (16 files; A verified=10 hypothesis_only=2; C partial=4)；py -m py_compile Tools/recon_c_pack.py Tools/audit_recon_evidence.py 通过；py Tools/preflight.py => PREFLIGHT: ready；bash Tools/audit_tooling.sh => RESULT: clean；bash Tools/log_scan.sh => RESULT: 0 problem(s)；git commit 957a21bf (27 files, +10789)；git diff --check 无输出。"
-  },
-  "next_task": {
     "id": "LXJ-696",
     "file": "Docs/tasks/LXJ-696-original-client-boss01-sample.md",
-    "objective": "用 boss01.chx clean 闭包（base 模型在 boss_01.mod；同 stem DDS boss_mob01.dds）完成确定性转换 + UE 官方 Interchange 到 SkeletalMesh/AnimSequence/Texture2D 并放入专用本地样张关卡。"
+    "commit": "854e5134",
+    "summary": "Implemented Tools/lxj696_convert.py, lxj696_import.py, lxj696_verify.py. Frozen and converted boss01 clean closure (66 bones, 16 mesh blocks, 41 primitives, 41 materials, 2.0s animation, 52 channels). Official AssetImportTask/Interchange produced SkeletalMesh/AnimSequence/PhysicsAsset/Texture2D/Material; all 41 slots bound to M_Boss01; dedicated map L_OriginalClientBoss01 displays OriginBoss01 with AnimationMode=ANIMATION_SINGLE_NODE and AnimToPlay=Boss01_Anim. Sample silhouette verified by CaptureViewport after fixing Interchange Y-up roll to the existing build_character convention (roll=90,yaw=180,lift=817.18); editor restored to L_Character default view.",
+    "verified": "LXJ696_CONVERT PASS (66 bones, 16 mesh blocks, 41 primitives, 41 materials, animation=boss01_stand, 52 channels, 2.000s, deterministic). LXJ696_IMPORT PASS. LXJ696_VERIFY PASS (bones=66, slots=41, anims=1, textures=1, materials=1, actor=OriginBoss01). log_scan RESULT: 0 problem(s) worth reading; preflight PREFLIGHT: ready; audit_tooling RESULT: clean after work commit 854e5134."
   },
+  "next_task": null,
   "next_candidates": [
     {
-      "scope": "original_asset_vertical_slice_import",
-      "reason": "C 类与 A 类 P0 静态证据已收口；下一步可由 owner 批准进入实现，把已验证的 C/A 规则落入“确定性导入 → UE 官方原生资产 → 运行时消费”管线。先做清洁 CHX 角色与 103/17 局部场景样张；C03 未命名字段不得先入运行时，A09/A11 未证实规则不得先写。"
+      "scope": "original_asset_character_fidelity_pass",
+      "reason": "boss01 sample proves asset consumption only. Next close material/animation fidelity: BLK-002 and A11 material semantics, real per-slot mapping and black-block attribution, then PIE frame playback. Read-only research first; do not run original client."
     },
     {
       "scope": "new_client_placeholder_retirement",
-      "reason": "LXJ-694 遗留的独立 P0 清理卡尚未执行：方块场景/占位美术须退出交付与常规启动，仅可保留为自动化测试夹具；需单独开卡并先清点 /Game/NewClient 与 L_NewClient_Arena 引用，避免误删。"
+      "reason": "Owner requires block placeholders to be test fixtures only, not external delivery. Clean/remove /Game/NewClient and L_NewClient_Arena default/delivery references on a separate card after checking references; never delete user files or research area."
     },
     {
       "scope": "original_asset_B_runtime_observation",
-      "reason": "10 条 B 类行为（A09/A11 时钟与材质排序、A12 完整事件表、C01 跨 PAK 重名顺序、C02 运行时 AABB/挂点、C04 角色碰撞等）保持 needs_owner；必须由 owner 单独申请批准运行原客户端做行为对照后才能开卡，未批不运行、不联网、不运行官方服。"
+      "reason": "B-class runtime behaviors remain needs_owner; requires explicit owner approval to run original client for behavioral comparison. Not approved, do not run/network/bypass anti-cheat."
     }
   ],
   "blocked": null,
-  "owner_instruction": "按 owner m01185 同意，先写 LXJ-696 任务卡并开始搭转换与 UE 导入样张；初稿的 m_donew 实测是 2 骨特效，不是角色，改用 clean 闭包内真正的 66 骨 boss01.chx（boss_01.mod + boss01_stand.anm + boss_mob01.dds）。只做一个真正角色样张，暂不做全地图/全角色/UI/宠物/存档，不改占位方块关卡；不联网、不运行原客户端/官方服、不绕反作弊，不删改固定源。"
+  "owner_instruction": "Owner m01185 agreed to proceed with LXJ-696 after the route critique. Constraints: no network, no official server, no running original client without separate approval, no anti-cheat bypass, no modifying fixed sources or runtime placeholder levels; original assets remain isolated to prototype area; placeholders are test fixtures, not acceptance imagery."
 }

@@ -22538,3 +22538,64 @@ py Tools/preflight.py                # PREFLIGHT: ready
 1. 若 owner 批准进入实现：把本轮已验证的 C/A 规则落入“确定性导入 → UE 原生资产”管线，先做清洁 CHX 角色与 103/17 局部场景样张；C03 未命名字段不得先入运行时，A09/A11 不得先写规则。
 2. B 类 10 条运行时观察保持 `needs_owner`，需 owner 明确允许运行原客户端做行为对照后再开卡。
 3. 方块场景/占位美术退出交付仍是未执行的独立 P0 清理卡；不得让占位成为对外验收画面。
+
+## 741. LXJ-696 完成：boss01 原版角色样张经 UE Interchange 导入并读回（2026-12-30）
+
+### 本轮结论
+
+- 按 owner 同意推进的 LXJ-696，完成第一条**原版角色 clean 闭包**样张链路（不是方块占位）：`boss01.chx` → `boss01_stand.gltf/bin` → UE 官方 `AssetImportTask`（Interchange）→ 原生 `SkeletalMesh`/`AnimSequence`/`Texture2D`/`Material` → 专用地图 `L_OriginalClientBoss01` 显示 `OriginBoss01`。
+- 读回实测：**66 骨、41 材质槽（41/41 绑定 `M_Boss01`）、1 条 2.000 s `boss01_stand` 单节点动画、1 张 512² 原版贴图、1 个 SkeletalMesh**；样张关卡无占位几何。**这是资产可消费的样张，不等于复刻完成。**
+- 范围校正：原提议的 `m_donew` 实测只有 2 骨、7 个效果网格块，是特效不是角色；已改用 clean 闭包、66 骨的 `boss01`，并在卡与报告记录。`m_donew` 留作后续特效样张。
+- 样张截图：`Saved/LXJ696/boss01_sample.png`（`CaptureViewport`，相机 -1300,0,500）；渲染可以看到原版 Boss 的石质盔甲与大剑。
+
+### 资产/工具交付
+
+- 新工具：`Tools/lxj696_convert.py`、`Tools/lxj696_import.py`、`Tools/lxj696_verify.py`。
+- 入库的文本中间件：`Assets/Moxiang/ue_import/LXJ696/boss01_stand.gltf`（`.bin`、`.png` 属大二进制不入库，由转换器重建）。
+- 不入库的 UE 输出：`Content/OriginalClient/Boss01/...`、`Content/Maps/L_OriginalClientBoss01.umap`；证据：`Saved/LXJ696/conversion.json`、`import.json`、`verify.json`、`boss01_capture_raw.json`、`import-commandlet.log`、`verify-commandlet.log`。
+- 报告：`Docs/reports/LXJ-696-original-client-boss01-sample.md`；任务卡：`Docs/tasks/LXJ-696-original-client-boss01-sample.md`（`done`）。
+
+### 输入与转换事实
+
+- 冻结源哈希（不修改研究区）：`boss_01.mod` 199275 B / `6de13b15…`，`boss01_stand.anm` 92880 B / `9a84ac3a…`，`boss_mob01.dds` 174888 B / `30ad8640…`，`boss01.chx` / `b8372f02…`。
+- 转换：`nodes=67, meshes=1, mesh_blocks=16, primitives=41, verts=4205, tris=1710, joints=66, materials=41, animation=boss01_stand, channels=52, targets=45, duration=2.000s`；两次导出 gltf/bin 哈希一致（`deterministic=true`）。
+- 如实边界：`boss01_stand` 47 轨只匹配 45/66 骨，未强配或重置零权重；没有做 Blender 资产或占位替换。
+
+### 朝向修正与样张限制
+
+- 首张读回画面角色横躺；原因是 glTF 骨/动画高度轴为 Z，Interchange 按 Y-up 导入后落到世界 Y（不是根节点 Bip01 的 -90° Z 旋转）。按 `Tools/build_character.py` 既有约定用 `Rotator(pitch=0,yaw=180,roll=90)` 并重新按地面抬起；保存后 `actor_location=(0,0,817.1829)`。这是样张级的已测工程约定，不是通用客户端坐标语义。
+- 材质是单贴图样张：41 个 Interchange MaterialInstance 全被一个 `M_Boss01` 覆盖，只连了 `TextureSample(T_Boss01_Body) → BaseColor` 和 `Constant 0.85 → Roughness`；**未还原 BLK-002 完整材质参数/多贴图/遮罩/顶点色/材质顺序**。画面有大黑块（原贴图也有黑区，但尚未证明是原版真实材质结果）。
+- **未运行原客户端、未联网、未跑官方服、未绕反作弊**；未做同屏/同动作对照，不能声称镜头/比例/动作节奏已与原客户端一致。也没有做 PIE 逐帧播放验证，只验证了单节点动画接线。
+- 收尾时已切回 `/Game/Maps/L_Character` 并恢复默认视口 `8950,-6200,3900 yaw 0 pitch -2`（`Status.ps1`：`default view: yes`）。
+
+### 验证（实测）
+
+```bash
+py Tools/lxj696_convert.py
+# LXJ696_CONVERT: PASS bones=66 mesh_blocks=16 primitives=41 verts=4205 tris=1710 materials=41 animation=boss01_stand channels=52 targets=45 duration=2.000s deterministic=True png=512x512
+# headless import（UnrealEditor-Cmd -run=pythonscript，详见卡/报告）
+# LXJ696_IMPORT: PASS skel=Boss01_Skeleton bones=66 anim=Boss01_Anim material=M_Boss01 level=/Game/Maps/L_OriginalClientBoss01
+# headless verify（UnrealEditor-Cmd -run=pythonscript）
+# LXJ696_VERIFY: PASS bones=66 slots=41 anims=1 textures=1 materials=1 actor=OriginBoss01
+bash Tools/log_scan.sh
+# RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# PREFLIGHT: ready
+bash Tools/audit_tooling.sh
+# RESULT: clean
+```
+
+- 工作提交：`854e5134`（6 files）；指针提交由 `Tools/handoff.py` 写入。
+- 读回注意：`-nullrhi` 下 `MaterialEditingLibrary.get_used_textures()` 返回空，不能据此判贴图未连；已改为校验已保存材质图的 BaseColor 输入节点（`TextureSample` 持有 `T_Boss01_Body`）和 Roughness 输入节点，并保留节点数检查。
+
+### 下一步候选（当前 `status=done`、`next_task=null`；未自动开新卡）
+
+1. `original_asset_character_fidelity_pass`（建议优先）：补 `boss01` 样张的材质/动画消费语义（BLK-002、A11、41 槽真实材质映射与黑块归因；必要时为每条属性做读回），并做一次 PIE/逐帧播放验证；先只读研究区证据，不运行原客户端。这是从“能显示”走向“像原版”的前置。
+2. `new_client_placeholder_retirement`：清理/移出 `/Game/NewClient` 方块资产与 `L_NewClient_Arena` 默认启动/交付引用，只留不入包的自动化夹具；需单独卡、先查引用后再删，不能误删人的文件/研究区。
+3. `original_asset_B_runtime_observation`：B 类 10 条行为观察仍需 owner 单独批准运行原客户端后开卡；未批准不运行、不联网、不绕反作弊。
+
+### 盲区与提示
+
+- 本样张只覆盖 1 个角色、1 个动作、1 张贴图；其他 19 个动作、其他角色、宠物、UI、场景、存档仍未开始。
+- 原版素材仅在隔离原型区，版权/发行需另行清理或授权，不承诺法律零风险。
+- 不要把“单贴图黑块 / 编辑器 billboard 图标 / 固定朝向 roll 90”当成已经修好；它们是已记录的限制/约定。
