@@ -1209,6 +1209,31 @@ def _node(library, material, cls, x, y):
     return library.create_material_expression(material, cls, x, y)
 
 
+def ground_shading_ok(material, want_unlit):
+    """True when an existing ground material already has the requested shading model.
+
+    UNLIT_GROUND (LXJ-741): the 103 tile atlas + macro + VCH shade carry the original
+    client's baked lighting, so the DefaultLit recipe gets re-lit by our warm sun and
+    reads dark orange instead of the reference light grey-pink stone.  The fix is a
+    map-local decision on the new client's /Game/Moxiang ground material; the shared
+    /Game/Replica master of map 17 is never touched.
+    """
+    if material is None:
+        return False
+    try:
+        library = unreal.MaterialEditingLibrary
+        shading = material.get_editor_property("shading_model")
+        emissive = library.get_material_property_input_node(
+            material, unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+        base = library.get_material_property_input_node(
+            material, unreal.MaterialProperty.MP_BASE_COLOR)
+    except Exception:  # noqa: BLE001 - older assets may lack the reflected accessors
+        return False
+    if want_unlit:
+        return shading == unreal.MaterialShadingModel.MSM_UNLIT and emissive is not None
+    return shading != unreal.MaterialShadingModel.MSM_UNLIT and base is not None
+
+
 def make_ground_material(plan):
     """Official UMaterial graph, copied from the proven old M_Moxiang_Ground recipe.
 
@@ -1229,9 +1254,10 @@ def make_ground_material(plan):
     material = unreal.EditorAssetLibrary.load_asset(MASTER_GROUND) if asset_exists(
         MASTER_GROUND) else None
     expected_paths = {normalize_object_path(paths[key]) for key in GROUND_TEXTURE_KEYS}
+    want_unlit = bool(plan.get("ground", {}).get("unlit"))
     if material is not None:
         used = material_texture_references(material)
-        if used == expected_paths:
+        if used == expected_paths and ground_shading_ok(material, want_unlit):
             return 0
         log("  FIX_GROUND_MATERIAL used=%s" % sorted(str(item) for item in used))
         if not unreal.EditorAssetLibrary.delete_asset(MASTER_GROUND):
@@ -1413,14 +1439,24 @@ def make_ground_material(plan):
     colour = node(unreal.MaterialExpressionMultiply, 200, 100)
     link(blended, "", colour, "A", "detail_rgb")
     link(shade, "RGB", colour, "B", "shade_rgb")
-    if not library.connect_material_property(
-            colour, "", unreal.MaterialProperty.MP_BASE_COLOR):
-        raise RuntimeError("connect ground base color failed")
-    roughness = node(unreal.MaterialExpressionConstant, 200, 320)
-    roughness.set_editor_property("r", 0.9)
-    if not library.connect_material_property(
-            roughness, "", unreal.MaterialProperty.MP_ROUGHNESS):
-        raise RuntimeError("connect ground roughness failed")
+    if want_unlit:
+        # The tile/macro/shade textures already contain the baked client lighting, so feed
+        # the colour straight to Emissive and make the material UNLIT (the baked arch
+        # master uses the same convention).  Applies to the map-local /Game/Moxiang
+        # material only; map 17's /Game/Replica master stays DefaultLit.
+        material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+        if not library.connect_material_property(
+                colour, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR):
+            raise RuntimeError("connect ground emissive failed")
+    else:
+        if not library.connect_material_property(
+                colour, "", unreal.MaterialProperty.MP_BASE_COLOR):
+            raise RuntimeError("connect ground base color failed")
+        roughness = node(unreal.MaterialExpressionConstant, 200, 320)
+        roughness.set_editor_property("r", 0.9)
+        if not library.connect_material_property(
+                roughness, "", unreal.MaterialProperty.MP_ROUGHNESS):
+            raise RuntimeError("connect ground roughness failed")
     library.recompile_material(material)
     unreal.EditorAssetLibrary.save_loaded_asset(material)
     used = material_texture_references(material)

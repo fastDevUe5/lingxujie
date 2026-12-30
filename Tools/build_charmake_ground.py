@@ -54,6 +54,13 @@ def build_plan():
             "cell_width": 256,
             "extent": 51200.0,
             "atlas": {"columns": P.ATLAS_COLUMNS},
+            # UNLIT_GROUND (LXJ-741): the 103 tile/macro/shade textures already carry the
+            # original client's baked ground lighting.  A DefaultLit material re-lights
+            # them with our warm sun and renders dark orange at the login camera, so the
+            # map-local material is built UNLIT (colour -> Emissive).  New-client local
+            # mapping only; the fixed source assets and map 17's /Game/Replica master are
+            # untouched.
+            "unlit": True,
         },
     }
 

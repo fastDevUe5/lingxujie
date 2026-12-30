@@ -229,6 +229,9 @@ else:
     used_refs = material_texture_refs(ground_material)
     if used_refs != expected_refs:
         failures.append("ground material textures %s != %s" % (sorted(used_refs), sorted(expected_refs)))
+    ground_shading = ground_material.get_editor_property("shading_model")
+    if ground_shading != unreal.MaterialShadingModel.MSM_UNLIT:
+        failures.append("ground material shading_model %s != MSM_UNLIT" % (ground_shading,))
 for key, path in GROUND_TEXTURES.items():
     texture = unreal.EditorAssetLibrary.load_asset(path) if \
         unreal.EditorAssetLibrary.does_asset_exist(path) else None
