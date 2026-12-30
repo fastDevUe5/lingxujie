@@ -808,8 +808,11 @@ void ULXJLoginWidget::BuildServerList(UCanvasPanel* Root)
 			0.f, 0.f, 251.f, 389.f);
 	}
 
-	UTextBlock* Title = LoginWidgetMakeText(WidgetTree, TEXT("服务器列表"), LoginWidgetScriptWhite, 15,
-		FName(TEXT("ServerListTitleText")));
+	// LXJ-731: fixed ServerListDlg.bin title $STATIC carries #FONTIDX 2 (14 px), #SHADOW 1 with
+	// #SHADOWCOLOR 10 10 10 / #SHADOWTEXTXY 1 1, #FGCOLOR 255 255 255 and no #TEXTALIGN (default left).
+	// The earlier 15 was the raw FONTIDX passed as Slate points (20 px); 14 px = 10.5 pt.
+	UTextBlock* Title = LoginWidgetMakeText(WidgetTree, TEXT("服务器列表"), LoginWidgetScriptWhite,
+		LoginWidgetFontPointsFromPx(14), FName(TEXT("ServerListTitleText")));
 	LoginWidgetApplyScriptShadow(Title);
 	Title->SetJustification(ETextJustify::Left);
 	LoginWidgetPlace(Canvas, Title, 15.f, 3.f, 180.f, 26.f);
@@ -825,6 +828,9 @@ void ULXJLoginWidget::BuildServerList(UCanvasPanel* Root)
 
 	// Header labels sit left-aligned in their LISTCTRL columns: column 0 x=30 (^e, invisible),
 	// column 1 x=95 with width 120 (服务器名称) - the body top is 30+23 = 53.
+	// LXJ-731: blind spot - cScriptManager.cpp:3884-3891 applies no text attribute to WT_LISTCTRL and
+	// cListCtrl's own defaults are not in the research decompile set, so the 13 pt header/row font is
+	// an approximation, not derived from the fixed script (see server_list_layout.json blind_spots_lxj731).
 	UTextBlock* HeaderText = LoginWidgetMakeText(WidgetTree, TEXT("服务器名称"), LoginWidgetScriptWhite, 13,
 		FName(TEXT("ServerListHeaderText")));
 	HeaderText->SetJustification(ETextJustify::Left);
@@ -879,7 +885,9 @@ void ULXJLoginWidget::BuildServerList(UCanvasPanel* Root)
 	}
 
 	UTextBlock* ConnectText = nullptr;
-	UButton* ConnectButton = LoginWidgetMakeButton(WidgetTree, Atlas, TEXT("连接"), 12,
+	// LXJ-731: fixed #TEXTALIGN 2 (centre, set by LoginWidgetMakeButton), no #FONTIDX -> default
+	// FONT0 = 11 px, no #SHADOW; colours come from #BTNTEXT below.
+	UButton* ConnectButton = LoginWidgetMakeButton(WidgetTree, Atlas, TEXT("连接"), LoginWidgetFontPointsFromPx(11),
 		FLinearColor(1.f, 0.93f, 0.52f, 1.f), FName(TEXT("Button_ServerConnect")),
 		FName(TEXT("ServerConnectText")), &ConnectText);
 	// Fixed #BTNTEXT 472: normal 255 255 220 / over 255 255 150 / press 255 255 0.
@@ -892,7 +900,7 @@ void ULXJLoginWidget::BuildServerList(UCanvasPanel* Root)
 	LoginWidgetPlace(Canvas, ConnectButton, 40.f, 350.f, 75.f, 19.f);
 
 	UTextBlock* ExitText = nullptr;
-	UButton* ExitButton = LoginWidgetMakeButton(WidgetTree, Atlas, TEXT("退出"), 12,
+	UButton* ExitButton = LoginWidgetMakeButton(WidgetTree, Atlas, TEXT("退出"), LoginWidgetFontPointsFromPx(11),
 		FLinearColor(1.f, 1.f, 1.f, 1.f), FName(TEXT("Button_ServerExit")),
 		FName(TEXT("ServerExitText")), &ExitText);
 	// Fixed #BTNTEXT 473: normal 225 225 225 / over 255 255 150 / press 255 255 0.
@@ -1247,6 +1255,40 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	CheckFontPoints(TEXT("CancelButtonText"), LoginWidgetFontPointsFromPx(11));
 	CheckFontPoints(TEXT("SiteButtonText"), LoginWidgetFontPointsFromPx(11));
 	CheckFontPoints(TEXT("RegisterButtonText"), LoginWidgetFontPointsFromPx(11));
+	// LXJ-731: fixed statement colour read-back. #FGCOLOR on a $STATIC / checkbox label sets the
+	// UTextBlock colour directly; pushup button labels use FSlateColor::UseForeground() and take the
+	// active #BTNTEXT colour from the button style (asserted with CheckButtonState above).
+	auto CheckTextColor = [&Find, &Check](const TCHAR* WidgetName, int32 R, int32 G, int32 B)
+	{
+		const UTextBlock* Block = Cast<UTextBlock>(Find(WidgetName));
+		Check(Block != nullptr, FString::Printf(TEXT("%s missing (colour)"), WidgetName));
+		if (Block)
+		{
+			const FLinearColor Actual = Block->GetColorAndOpacity().GetSpecifiedColor();
+			Check(Actual.Equals(LoginWidgetScriptColor(R, G, B), 0.002f),
+				FString::Printf(TEXT("%s colour (%d,%d,%d)/255 != (%d,%d,%d)/255"), WidgetName,
+					FMath::RoundToInt(Actual.R * 255.f), FMath::RoundToInt(Actual.G * 255.f),
+					FMath::RoundToInt(Actual.B * 255.f), R, G, B));
+		}
+	};
+	// LXJ-731: fixed IDDlg.bin / IDDlg_N3.bin text attributes: title $STATIC #FONTIDX 2 (14 px),
+	// #SHADOW 1, #FGCOLOR 255 255 255; the two labels and the 保存账号 label #FGCOLOR 255 255 255
+	// with no #SHADOW; every pushup button has #TEXTALIGN 2 (centre) and no #SHADOW.
+	CheckShadow(TEXT("LoginTitle"), true);
+	CheckTextColor(TEXT("LoginTitle"), 255, 255, 255);
+	CheckTextColor(TEXT("LoginIdLabel"), 255, 255, 255);
+	CheckTextColor(TEXT("LoginPasswordLabel"), 255, 255, 255);
+	for (const TCHAR* NoShadowName : {TEXT("LoginIdLabel"), TEXT("LoginPasswordLabel"),
+		TEXT("LoginSaveAccountText"), TEXT("LoginButtonText"), TEXT("CancelButtonText"),
+		TEXT("SiteButtonText"), TEXT("RegisterButtonText")})
+	{
+		CheckShadow(NoShadowName, false);
+	}
+	CheckTextColor(TEXT("LoginSaveAccountText"), 255, 255, 255);
+	CheckTextJustify(TEXT("LoginButtonText"), ETextJustify::Center);
+	CheckTextJustify(TEXT("CancelButtonText"), ETextJustify::Center);
+	CheckTextJustify(TEXT("SiteButtonText"), ETextJustify::Center);
+	CheckTextJustify(TEXT("RegisterButtonText"), ETextJustify::Center);
 	CheckTextJustify(TEXT("LoginTitle"), ETextJustify::Left);
 	CheckTextJustify(TEXT("LoginIdLabel"), ETextJustify::Right);
 	CheckTextJustify(TEXT("LoginPasswordLabel"), ETextJustify::Right);
@@ -1326,6 +1368,19 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 		TEXT("id edit box font != 11px"));
 	Check(Password && FMath::IsNearlyEqual(Password->GetWidgetStyle().TextStyle.Font.Size,
 		LoginWidgetFontPointsFromPx(11), 0.01f), TEXT("password edit box font != 11px"));
+	// LXJ-731: fixed edit box #FGCOLOR 255 255 255 / non-active 255 255 255 (cScriptManager.cpp:3832-3857
+	// SetActiveTextColor / SetNonactiveTextColor -> FEditableTextBoxStyle ForegroundColor /
+	// FocusedForegroundColor).
+	Check(Id && Id->GetWidgetStyle().ForegroundColor.GetSpecifiedColor().Equals(
+			LoginWidgetScriptColor(255, 255, 255), 0.002f) &&
+		Id->GetWidgetStyle().FocusedForegroundColor.GetSpecifiedColor().Equals(
+			LoginWidgetScriptColor(255, 255, 255), 0.002f),
+		TEXT("id edit box text colour != 255,255,255 (normal/focused)"));
+	Check(Password && Password->GetWidgetStyle().ForegroundColor.GetSpecifiedColor().Equals(
+			LoginWidgetScriptColor(255, 255, 255), 0.002f) &&
+		Password->GetWidgetStyle().FocusedForegroundColor.GetSpecifiedColor().Equals(
+			LoginWidgetScriptColor(255, 255, 255), 0.002f),
+		TEXT("password edit box text colour != 255,255,255 (normal/focused)"));
 
 	UButton* Login = Cast<UButton>(Find(TEXT("Button_Login")));
 	UButton* Cancel = Cast<UButton>(Find(TEXT("Button_Cancel")));
@@ -1485,6 +1540,21 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	Check(TextOf(TEXT("ServerListHeaderText")) == TEXT("服务器名称"), TEXT("server list header text != 服务器名称"));
 	CheckPlacement(TEXT("ServerListTitleText"), 15.f, 3.f, 180.f, 26.f);
 	CheckPlacement(TEXT("ServerListHeaderText"), 95.f, 30.f, 120.f, 23.f);
+	// LXJ-731: fixed ServerListDlg.bin title $STATIC #FONTIDX 2 (14 px), #SHADOW 1, #FGCOLOR 255 255 255,
+	// no #TEXTALIGN (default left); 连接/退出 pushup buttons #FONTIDX default 0 (11 px), #TEXTALIGN 2
+	// (centre), no #SHADOW (#BTNTEXT colours asserted through the button styles below). The LISTCTRL
+	// header/rows (#FONTIDX/#SHADOW/#FGCOLOR are not applied by cScriptManager for WT_LISTCTRL and the
+	// cListCtrl defaults are not in the decompile set) stay an unasserted blind spot.
+	CheckFontPoints(TEXT("ServerListTitleText"), LoginWidgetFontPointsFromPx(14));
+	CheckTextJustify(TEXT("ServerListTitleText"), ETextJustify::Left);
+	CheckShadow(TEXT("ServerListTitleText"), true);
+	CheckTextColor(TEXT("ServerListTitleText"), 255, 255, 255);
+	CheckFontPoints(TEXT("ServerConnectText"), LoginWidgetFontPointsFromPx(11));
+	CheckFontPoints(TEXT("ServerExitText"), LoginWidgetFontPointsFromPx(11));
+	CheckTextJustify(TEXT("ServerConnectText"), ETextJustify::Center);
+	CheckTextJustify(TEXT("ServerExitText"), ETextJustify::Center);
+	CheckShadow(TEXT("ServerConnectText"), false);
+	CheckShadow(TEXT("ServerExitText"), false);
 	UImage* ServerPlate = Cast<UImage>(Find(TEXT("ServerListPlate")));
 	Check(ServerPlate != nullptr, TEXT("ServerListPlate missing"));
 	if (ServerPlate)

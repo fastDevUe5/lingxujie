@@ -37,7 +37,11 @@
       "CREATE 2",
       "^e as row-number column title"
     ],
-    "resolved_tokens_lxj726": "image tuples are (imageIndex x0 y0 x1 y1): #HEADIMAGE (0,484,580,684,600) = atlas (484,580)-(684,600) 200x20; #LISTOVERIMAGE (0,1016,257,1017,267) = atlas (1016,257)-(1017,267) 1x10 stretched over the 200x25 row; #BTNTEXT = text id + three RGB triplets (normal / over / press), e.g. 472 255 255 220 255 255 150 255 255 0"
+    "resolved_tokens_lxj726": "image tuples are (imageIndex x0 y0 x1 y1): #HEADIMAGE (0,484,580,684,600) = atlas (484,580)-(684,600) 200x20; #LISTOVERIMAGE (0,1016,257,1017,267) = atlas (1016,257)-(1017,267) 1x10 stretched over the 200x25 row; #BTNTEXT = text id + three RGB triplets (normal / over / press), e.g. 472 255 255 220 255 255 150 255 255 0",
+    "blind_spots_lxj731": {
+      "list_ctrl_text": "cScriptManager.cpp:3884-3891 (WT_LISTCTRL) applies no text attributes (#TEXTALIGN/#SHADOW/#FGCOLOR/#FONTIDX are only applied through cWindow::SetFontIdx(fontIdx) and the cListCtrl's own defaults); cListCtrl source is not in the research decompile set. Header/row font (current 13 pt) and colours are therefore NOT derived from the fixed script and stay unverified.",
+      "text_xy_semantics": "#TEXTXY is parsed (cScriptManager.cpp:2784-2786 textXY.x/y = fp->GetDword()) and handed to SetTextXY, but the cStatic/cButton/cPushupButton/cEditBox render code is not in the decompile set; recorded only, not applied."
+    }
   },
   "dialog": {
     "width": 251,
@@ -50,7 +54,7 @@
     "offset": [0, -50],
     "caption_rect": [0, 0, 251, 21],
     "basic_image": [0, 253, 0, 504, 389],
-    "title": {"text": "服务器列表", "text_id": 471, "point": [15, 3, 0, 0], "font_index": 2, "align": "left"},
+    "title": {"text": "服务器列表", "text_id": 471, "point": [15, 3, 0, 0], "align": null, "align_name": "left", "text_xy": [0, 0], "fg_color": [255, 255, 255], "font": 2, "font_px": 14, "font_pt": 10.5, "shadow": true, "shadow_color": [10, 10, 10], "shadow_xy": [1, 1]},
     "list_ctrl": {
       "id": "SL_LISTCTRL",
       "point": [30, 30, 200, 350],
@@ -93,7 +97,14 @@
         "text_id": 472,
         "rect": [40, 350, 75, 19],
         "text_align": 2,
+        "align_name": "center",
         "text_xy": [0, 4],
+        "font": 0,
+        "font_px": 11,
+        "font_pt": 8.25,
+        "shadow": false,
+        "shadow_color": [10, 10, 10],
+        "shadow_xy": [0, 0],
         "atlas": {"normal": [702, 209, 777, 227], "over": [702, 228, 777, 246], "press": [702, 249, 777, 267]},
         "text_color_rgb": {"normal": [255, 255, 220], "over": [255, 255, 150], "press": [255, 255, 0]},
         "text_style": "FButtonStyle foreground per state + label FSlateColor::UseForeground() (fixed #BTNTEXT 472)",
@@ -106,7 +117,14 @@
         "text_id": 473,
         "rect": [140, 350, 75, 19],
         "text_align": 2,
+        "align_name": "center",
         "text_xy": [0, 4],
+        "font": 0,
+        "font_px": 11,
+        "font_pt": 8.25,
+        "shadow": false,
+        "shadow_color": [10, 10, 10],
+        "shadow_xy": [0, 0],
         "atlas": {"normal": [702, 209, 777, 227], "over": [702, 228, 777, 246], "press": [702, 249, 777, 267]},
         "text_color_rgb": {"normal": [225, 225, 225], "over": [255, 255, 150], "press": [255, 255, 0]},
         "text_style": "FButtonStyle foreground per state + label FSlateColor::UseForeground() (fixed #BTNTEXT 473)",

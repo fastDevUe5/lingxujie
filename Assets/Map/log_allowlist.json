@@ -2950,6 +2950,12 @@
    "reason": "2026-12-30 LXJ-725 live_compile (literal-only LXJLoginWidget text/geometry edits) succeeded and re-instanced LXJLoginWidget; UE 5.8 LiveCodingModule.cpp:937-941 emits this warning unconditionally whenever a successful Live Coding compile had re-instancing (log line before it: Reload/Re-instancing Complete: 1 package changed, 1 class changed, 59 functions remapped). No data type changed; PIE login_panel_check PASS after it. Budget 1 per Live Coding success: if it appears again after another compile, review that compile's data-type impact before raising.",
    "recorded": "2026-12-30",
    "count": 1
+  },
+  {
+   "pattern": "SlateInspectorToolset: Could not resolve ref 'w19'",
+   "reason": "2026-12-30 LXJ-731: the first SlateInspector Snapshot call of this session reused the widget ref w19 left over from the previous session's snapshot. The toolset assigns refs per snapshot and they expire across sessions/PIE restarts, so the call returned 'Could not resolve ref' and resolved no window; the same tool with ref \"\" immediately returned every window. The message is one recorded tool-misuse line, not a product defect; correct usage is to take a fresh Snapshot first (recorded count 1).",
+   "recorded": "2026-12-30",
+   "count": 1
   }
  ]
 }

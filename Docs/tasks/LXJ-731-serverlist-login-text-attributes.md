@@ -1,6 +1,6 @@
 # 任务卡：LXJ-731（original_client_alignment）
 
-> 状态：`in_progress`；scope：`original_client_alignment`；基线提交：`35037f7c`。
+> 状态：`done`；scope：`original_client_alignment`；基线提交：`35037f7c`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。**结果最多 5 行**（提交、验收 PASS 行、偏差与风险）+ 指向 NEXT-SESSION 节号；完整证据写 NEXT-SESSION 或报告文件。
 
 ## 唯一目标
@@ -82,4 +82,6 @@ py Tools/audit_data.py
 
 ## 结果（≤5 行）
 
-- 待填（完成后写）。
+- 完成：`server_list_layout.json` 补全 `ServerListDlg.bin` 标题/按钮文字属性（`font/font_px/font_pt/shadow*/fg_color/align_name/text_xy`）；`BuildServerList` 标题 15→10.5 pt、按钮 12→8.25 pt；`RunPanelCheck` 增 `CheckTextColor` 与服务器列表/登录框文字色、字号、阴影、对齐读回断言；报告 `Docs/reports/LXJ-731-serverlist-login-text-attributes.md`，证据见 NEXT-SESSION 第 774 节。
+- 验收：`Live coding succeeded` → `LOGIN_PANEL: PASS failures=0` → `ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 deviation_registered=3` → `log_scan RESULT: 0` → `PREFLIGHT: ready`。
+- 偏差：`Assets/Map/log_allowlist.json` 增 1 条（本轮跨会话复用旧 Slate ref `w19` 的操作失误，`count:1`）；`char_login_layout.json` / `login_ui_layout.json` 无需改；字族（2002_EYA）、`#TEXTXY` 语义、`list_ctrl` 13 pt 表头/行字号与颜色、Shipping 重烤与 RunTests 仍为盲区。
