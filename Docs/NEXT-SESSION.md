@@ -22788,3 +22788,42 @@ py Tools/preflight.py
 ### 下一步
 
 立即开始 **P0-06（LXJ-702）**：按 `Docs/tasks/LXJ-702-p0-file-lookup-chx.md` 冻结 A06 文件查找/缺失回退与 A10 CHX 槽装配契约，生成封闭 JSON/schema、只读审计与至少 18 个负例，写报告并交接后继续 P0-07；不要停在等逐卡放行。
+
+## 747. LXJ-702 完成：A06/A10 文件查找与 CHX 槽装配契约及 18 负例审计（2026-12-30）
+
+### 做到哪
+
+- **P0-06（LXJ-702）完成**：新增 `Docs/recon/file-lookup-chx-contracts.json`、`Docs/recon/file-lookup-chx-contracts.schema.json`、`Tools/audit_file_lookup_chx_contracts.py`、报告 `Docs/reports/LXJ-702-p0-file-lookup-chx.md`，任务卡已改为 `done`。
+- A06 冻结：去路径 + ASCII 小写 basename、保留扩展名、无候选扩展名回退；缺失 ANM 返回 0 后继续解析；FileStorage `this+0xc` 表与 `this+0x2c` 模式 2/1/other 语义（实际模式未证）；首切片 621 组同名、57 个缺失 ANM、12,194 次 `NULL.ANM` 字面量引用。
+- A10 冻结：MOD/CHR/CHX 分派、CHX-only gate `FUN_6500f390`、槽数组 `this+0x3c` stride 8 + count `this+0x7c`、按槽 index 的 last-write-wins、旧 teardown 顺序与 `FUN_6500ec30` 升序装配；运行时/thunk/vtable 细节保持 holdout。
+- 新增下一卡 `Docs/tasks/LXJ-703-p0-bin-staging-audio.md`（P0-07：C03 BIN staging + A12 音频契约）。
+
+### 怎么验证的
+
+```powershell
+py Tools/audit_file_lookup_chx_contracts.py --gap A06
+py Tools/audit_file_lookup_chx_contracts.py --gap A10
+py Tools/audit_file_lookup_chx_contracts.py --all
+py Tools/audit_animation_time_contracts.py --all
+py Tools/audit_geometry_skinning_contracts.py --all
+py Tools/audit_material_texture_contracts.py --all
+py Tools/audit_recon_evidence.py
+py Tools/audit_original_client_plan.py
+py Tools/preflight.py
+```
+
+- A06 PASS：`FILE_LOOKUP_CHX_CONTRACT: PASS A06 (static_only; normalized_basename_lookup_no_extension_fallback; missing_anm_nonfatal)`；A10 PASS：`PASS A10 (static_only; slot_last_write_wins_ascending_assembly; holdouts_kept)`。
+- `--all`：`SELF-TEST 18 false promotions rejected` + `PASS (2 contracts; false-promotion negatives rejected)`；A06 6 组向量 + A10 4 组向量独立复算通过。
+- 回归：动画契约 25 负例 PASS；几何蒙皮契约 14 负例 PASS；材质贴图契约 8 负例 PASS；证据审计 `RESULT: OK (16 files; A verified=10 hypothesis_only=2; C partial=4)`；计划审计 `PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11`；`preflight.py` `PREFLIGHT: ready`（log/workflow/retro/handoff/kb 全 0）。
+- 工作提交：`3a0d22b1`（6 files changed）。
+
+### 关键决策与边界
+
+- 审计输出前缀最终定为 `FILE_LOOKUP_CHX_CONTRACT:`（任务卡验收块已同步）；A06-C8 与 V5 仅是“后注册覆盖”算法模型，`registration_order_proven=false`、`runtime_actual_winners_proven=false`。
+- A06/A10 的所有运行时、跨 PAK 实际顺序、FileStorage 实际模式、vtable/每帧合并语义均未提升；`A06-H1..H4`、`A10-H1..H4` 保持 holdout。
+- 审计源码中的 token 必须用 ASCII，避免 Windows 控制台编码问题；跨 PAK V5 取“首次被覆盖的键”（`a.anm`），不取最后注册键。
+- 本卡未联网、未运行原客户端、未绕过反作弊；未创建/替换任何游戏资产，未动方块工程验证资产。
+
+### 下一步
+
+立即开始 **P0-07（LXJ-703）**：按 `Docs/tasks/LXJ-703-p0-bin-staging-audio.md` 冻结 C03 的 110 表 staging-only 约束（不得命名列/不得声称可导入 DataTable）和 A12 SoundLib 循环/音量/距离契约，固定 A12 事件映射 blocked / 时序 hypothesis_only，写 18 负例审计、报告并提交；完成后继续 P0-08，不要停在等逐卡放行。

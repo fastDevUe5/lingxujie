@@ -5,16 +5,16 @@
   "status": "in_progress",
   "phase": "P0 消费端语义补全",
   "last_completed": {
-    "id": "LXJ-701",
-    "file": "Docs/tasks/LXJ-701-p0-animation-time-contracts.md",
-    "commit": "013e0b49",
-    "summary": "P0-05（LXJ-701）A04/A05 动画时间契约完成：冻结采样公式/边界/play 上界，新增契约、schema、只读审计、报告，更新任务卡为 done；回归门禁通过并创建工作提交，打开下一卡 P0-06（LXJ-702）。",
-    "verified": "audit_animation_time_contracts.py --gap A04/--gap A05/--all 全 PASS 且拒绝 25 个错误提升/篡改负例；audit_recon_evidence.py RESULT: OK；audit_geometry_skinning_contracts.py --all PASS（14 负例）；audit_material_texture_contracts.py --all PASS（8 负例）；audit_original_client_plan.py PASS；preflight.py PREFLIGHT: ready；git commit 013e0b49。"
-  },
-  "next_task": {
     "id": "LXJ-702",
     "file": "Docs/tasks/LXJ-702-p0-file-lookup-chx.md",
-    "objective": "按 P0-06 任务卡冻结 A06 文件查找/缺失回退与 A10 CHX 槽装配契约、固定规则向量与至少 18 个只读负例，保持运行时/跨 PAK 顺序 holdout；写报告并交接后继续 P0-07。"
+    "commit": "3a0d22b1",
+    "summary": "P0-06（LXJ-702）A06/A10 文件查找/缺失与 CHX 槽装配契约完成：新增封闭契约、schema、只读审计、报告，任务卡改 done；A06/A10 单卡与 --all 全 PASS，拒绝 18 个负例；回归门禁通过并创建工作提交，打开下一卡 P0-07（LXJ-703）。",
+    "verified": "audit_file_lookup_chx_contracts.py --gap A06/--gap A10/--all 全 PASS（18 负例；A06 6 向量+A10 4 向量）；audit_recon_evidence.py RESULT: OK；audit_animation_time_contracts.py --all PASS（25 负例）；audit_geometry_skinning_contracts.py --all PASS（14 负例）；audit_material_texture_contracts.py --all PASS（8 负例）；audit_original_client_plan.py PASS；preflight.py PREFLIGHT: ready；git commit 3a0d22b1。"
+  },
+  "next_task": {
+    "id": "LXJ-703",
+    "file": "Docs/tasks/LXJ-703-p0-bin-staging-audio.md",
+    "objective": "按 P0-07 任务卡冻结 C03 110 表 staging-only 约束（不得命名列、不得导入 DataTable/玩法字段）与 A12 SoundLib 循环/音量/距离静态契约，事件映射 blocked、时序 hypothesis_only，固定 18 负例审计；写报告并交接后继续 P0-08。"
   },
   "next_candidates": [],
   "blocked": null,
