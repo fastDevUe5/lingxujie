@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "task": "LXJ-723",
-  "updated_by": "LXJ-734 (list_ctrl header/row font, text rect and colours landed from cListCtrl.cpp/cReportItem.h; inv_server adds text_rel; ledger rows rebound to the fixed text rect; pins re-pinned)",
+  "updated_by": "LXJ-735 (NumberPad runtime key order resolved from the fixed-source implementation cNumberPadDialog.cpp/cNumberPadDialog.h: NUMBERPAD_0+count link, OnActionEvent switch id->digit, no shuffle; second_password_layout.json evidence fields updated; LXJLoginWidget.cpp input cap corrected 16->4 per MAX_CIPHER 4 + RunPanelCheck readback probe; pins re-pinned)",
   "title": "P4-03 original-client login / server list / second password / character select / character creation UI alignment ledger",
   "generated": "2026-12-30",
   "gate": "py Tools/original_import/p4_ui_alignment.py --check",
@@ -34,7 +34,7 @@
       },
       {
         "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-        "sha256": "54a6256d3ae0efe36e227980898cf1787edb7375cf7fc3477c99796aa37d4932"
+        "sha256": "04a75a0803d3d4d47ef09cc248e4e39b9345fa7ec963e410015e109150ca02c3"
       }
     ],
     "server_list": [
@@ -44,17 +44,17 @@
       },
       {
         "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-        "sha256": "54a6256d3ae0efe36e227980898cf1787edb7375cf7fc3477c99796aa37d4932"
+        "sha256": "04a75a0803d3d4d47ef09cc248e4e39b9345fa7ec963e410015e109150ca02c3"
       }
     ],
     "second_password": [
       {
         "path": "Assets/UI/login_ui/second_password_layout.json",
-        "sha256": "9551974dfefdbd4525fdbab4c1605e8b1333dea54ceffb90c40c16853c07911f"
+        "sha256": "5a845e5105f12b0468e4b6ec8e8fc0dac7d96be0f60589106de1dd3137af8aff"
       },
       {
         "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-        "sha256": "54a6256d3ae0efe36e227980898cf1787edb7375cf7fc3477c99796aa37d4932"
+        "sha256": "04a75a0803d3d4d47ef09cc248e4e39b9345fa7ec963e410015e109150ca02c3"
       }
     ],
     "char_select": [

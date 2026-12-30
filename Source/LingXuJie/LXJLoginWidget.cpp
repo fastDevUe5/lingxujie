@@ -392,6 +392,10 @@ namespace
 		return Code;
 	}
 
+	// LXJ-735: fixed source cNumberPadDialog.h L30 #define MAX_CIPHER 4; cNumberPadDialog.cpp
+	// IncreaseUnit (L163-176) drops an extra key press once 4 digits are already entered.
+	constexpr int32 SecondPasswordMaxDigits = 4;
+
 	void SecondPasswordRefreshDisplay(ULXJLoginWidget* Owner)
 	{
 		if (UTextBlock* Display = Cast<UTextBlock>(Owner->GetWidgetFromName(TEXT("SecondPasswordDisplay"))))
@@ -400,11 +404,12 @@ namespace
 		}
 	}
 
-	// LXJ-562: shared body for the ten UButton digit handlers (max 16, masked display, length-only log).
+	// LXJ-562 + LXJ-735: shared body for the ten UButton digit handlers (max 4 digits per the
+	// fixed source MAX_CIPHER 4; masked display, length-only log).
 	void SecondPasswordAppendDigit(ULXJLoginWidget* Owner, int32 Digit)
 	{
 		FString& Code = SecondPasswordCode();
-		if (Code.Len() < 16)
+		if (Code.Len() < SecondPasswordMaxDigits)
 		{
 			Code.AppendChar(static_cast<TCHAR>(TCHAR('0') + Digit));
 		}
@@ -2015,6 +2020,27 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	UTextBlock* SecondDisplay = Cast<UTextBlock>(Find(TEXT("SecondPasswordDisplay")));
 	Check(SecondDisplay != nullptr && SecondDisplay->GetText().ToString().Len() == SecondPasswordCode().Len(),
 		TEXT("second password masked display length != code length"));
+	// LXJ-735: fixed source cNumberPadDialog.cpp IncreaseUnit caps the code at MAX_CIPHER 4
+	// (an extra key press past 4 digits is dropped) and DecreaseUnit removes the last digit.
+	{
+		FString& Code = SecondPasswordCode();
+		Code.Reset();
+		for (int32 Press = 0; Press < 5; ++Press)
+		{
+			SecondPasswordAppendDigit(this, Press + 1);
+		}
+		Check(Code == TEXT("1234"),
+			FString::Printf(TEXT("second password cap: 5 presses 1..5 must keep 1234 (max 4), got %s"), *Code));
+		Check(SecondDisplay != nullptr && SecondDisplay->GetText().ToString() == TEXT("****"),
+			TEXT("second password cap: masked display must show 4 stars after 5 presses"));
+		OnSecondPasswordDeleteClicked();
+		Check(Code == TEXT("123"),
+			FString::Printf(TEXT("second password delete: expected 123 after one delete, got %s"), *Code));
+		Check(SecondDisplay != nullptr && SecondDisplay->GetText().ToString() == TEXT("***"),
+			TEXT("second password delete: masked display must show 3 stars after one delete"));
+		Code.Reset();
+		SecondPasswordRefreshDisplay(this);
+	}
 
 	const bool bServerListVisible = ServerListSize &&
 		ServerListSize->GetVisibility() != ESlateVisibility::Collapsed;
