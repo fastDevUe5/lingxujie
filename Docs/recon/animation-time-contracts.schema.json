@@ -1,0 +1,337 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "animation-time-contracts.schema.json",
+  "title": "P0-05 animation/time consumer static contracts",
+  "description": "Closed machine contract for A04 and A05. All runtime, FPS, header-first, ticks/speed, duplicate-key dynamic behavior and key_step release interpretations stay held out.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schema_version", "scope", "phase", "contracts"],
+  "properties": {
+    "$schema": {"type": "string", "minLength": 1},
+    "schema_version": {"const": 1},
+    "scope": {"const": "original_client_consumer_contracts"},
+    "phase": {"const": "P0-05"},
+    "contracts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["A04", "A05"],
+      "properties": {
+        "A04": {"$ref": "#/$defs/A04"},
+        "A05": {"$ref": "#/$defs/A05"}
+      }
+    }
+  },
+  "$defs": {
+    "stringArray": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "vec2Number": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {"type": "number"}
+    },
+    "vec3Number": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {"type": "number"}
+    },
+    "vec4Number": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {"type": "number"}
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "sourceArtifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "holdout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "subject", "status", "runtime_admitted"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "subject": {"type": "string", "minLength": 1},
+        "status": {
+          "type": "string",
+          "enum": ["unproven", "hypothesis_only", "unresolved", "out_of_scope", "no_sample_excluded", "unknown", "blocked"]
+        },
+        "runtime_admitted": {"const": false}
+      }
+    },
+    "testVector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "inputs", "expected", "note"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "kind": {
+          "type": "string",
+          "enum": [
+            "pos_clamp_interp",
+            "scale_clamp_interp",
+            "rot_clamp_interp",
+            "bst_tie_left",
+            "pos_bound_clamp",
+            "header_first_lazy"
+          ]
+        },
+        "inputs": {"type": "object"},
+        "expected": {"type": "object"},
+        "note": {"type": "string", "minLength": 1}
+      }
+    },
+    "A04Sampler": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["function", "count_offset", "array_offset", "array_stride", "key_frame_offset", "value_offset", "interpolation"],
+      "properties": {
+        "function": {"type": "string", "minLength": 1},
+        "count_offset": {"type": "string", "minLength": 1},
+        "array_offset": {"type": "string", "minLength": 1},
+        "array_stride": {"type": "string", "minLength": 1},
+        "key_frame_offset": {"type": "string", "minLength": 1},
+        "value_offset": {"type": "string", "minLength": 1},
+        "interpolation": {"type": "string", "enum": ["linear", "slerp"]}
+      }
+    },
+    "A04Samplers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pos", "rot", "scale"],
+      "properties": {
+        "pos": {"$ref": "#/$defs/A04Sampler"},
+        "rot": {"$ref": "#/$defs/A04Sampler"},
+        "scale": {"$ref": "#/$defs/A04Sampler"}
+      }
+    },
+    "A04BinarySearch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key_field", "comparator", "insert_equal_direction", "exact_hit", "duplicate_dynamic_resolution_proven"],
+      "properties": {
+        "key_field": {"const": "record+0x04"},
+        "comparator": {"const": "unsigned"},
+        "insert_equal_direction": {"const": "left"},
+        "exact_hit": {"const": "returns_record_at_first_equal_node"},
+        "duplicate_dynamic_resolution_proven": {"const": false}
+      }
+    },
+    "A04Ratio": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["formula", "mod_2_32_fixup", "float32_addend", "context"],
+      "properties": {
+        "formula": {"type": "string", "minLength": 1},
+        "mod_2_32_fixup": {"const": true},
+        "float32_addend": {"const": 4294967296.0},
+        "context": {"type": "string", "minLength": 1}
+      }
+    },
+    "A04Formulas": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pos", "scale", "rot"],
+      "properties": {
+        "pos": {"type": "string", "minLength": 1},
+        "scale": {"type": "string", "minLength": 1},
+        "rot": {"type": "string", "minLength": 1}
+      }
+    },
+    "A04KeyStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["located_reader", "consumer", "table_index_scale", "numeric_role", "interpretation_as_release_proven", "values_2_3_5_behavior_in_located_path"],
+      "properties": {
+        "located_reader": {"const": "FUN_63013730"},
+        "consumer": {"const": "FUN_63007150"},
+        "table_index_scale": {"const": "key_step*0x10"},
+        "numeric_role": {"const": "none"},
+        "interpretation_as_release_proven": {"const": false},
+        "values_2_3_5_behavior_in_located_path": {"const": "identical"}
+      }
+    },
+    "A04ExecutiveClamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["function", "slot_cap", "last_frame", "reads_header_first", "reads_ticks_or_speed", "lower_clamp", "loop", "error_return", "virtual_call_target_traced"],
+      "properties": {
+        "function": {"const": "FUN_63016480"},
+        "slot_cap": {"const": "unsigned_min_time_slotDesc_1"},
+        "last_frame": {"const": "unsigned_min_time_animObj_0x0c_header_last"},
+        "reads_header_first": {"const": false},
+        "reads_ticks_or_speed": {"const": false},
+        "lower_clamp": {"const": false},
+        "loop": {"const": false},
+        "error_return": {"const": false},
+        "virtual_call_target_traced": {"const": false}
+      }
+    },
+    "A04": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gap", "claim_level", "source_status", "runtime_binding_executed", "runtime_output_observed",
+        "ue_import_behavior_proven", "evidence", "source_dll_sha256", "frame_domain",
+        "unsigned_clamp_to_key_endpoints", "unsigned_clamp_to_zero", "loop_or_wrap",
+        "binary_search_duplicate_policy", "key_step_numeric_role", "fps_ticks_time_to_frame_consumer_proven",
+        "samplers", "binary_search", "ratio", "formulas", "key_step", "executive_clamp",
+        "remove_sentinel_branches", "test_vectors", "holdout"
+      ],
+      "properties": {
+        "gap": {"const": "A04"},
+        "claim_level": {"const": "static_only"},
+        "source_status": {"const": "verified"},
+        "runtime_binding_executed": {"const": false},
+        "runtime_output_observed": {"const": false},
+        "ue_import_behavior_proven": {"const": false},
+        "evidence": {"$ref": "#/$defs/evidence"},
+        "source_dll_sha256": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["SS3DGeometryForMuk.dll", "SS3DRendererForMuk.dll", "SS3DExecutiveForMuk.dll"],
+          "properties": {
+            "SS3DGeometryForMuk.dll": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+            "SS3DRendererForMuk.dll": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+            "SS3DExecutiveForMuk.dll": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+          }
+        },
+        "frame_domain": {"const": "uint32"},
+        "unsigned_clamp_to_key_endpoints": {"const": true},
+        "unsigned_clamp_to_zero": {"const": false},
+        "loop_or_wrap": {"const": false},
+        "binary_search_duplicate_policy": {"const": "left"},
+        "key_step_numeric_role": {"const": "none"},
+        "fps_ticks_time_to_frame_consumer_proven": {"const": false},
+        "samplers": {"$ref": "#/$defs/A04Samplers"},
+        "binary_search": {"$ref": "#/$defs/A04BinarySearch"},
+        "ratio": {"$ref": "#/$defs/A04Ratio"},
+        "formulas": {"$ref": "#/$defs/A04Formulas"},
+        "key_step": {"$ref": "#/$defs/A04KeyStep"},
+        "executive_clamp": {"$ref": "#/$defs/A04ExecutiveClamp"},
+        "remove_sentinel_branches": {"$ref": "#/$defs/stringArray"},
+        "test_vectors": {"type": "array", "minItems": 8, "items": {"$ref": "#/$defs/testVector"}},
+        "holdout": {"type": "array", "minItems": 6, "items": {"$ref": "#/$defs/holdout"}}
+      }
+    },
+    "A05Header": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "ticks", "first", "last", "speed", "object_num", "key_step"],
+      "properties": {
+        "version": {"const": 1},
+        "ticks": {"const": 160},
+        "first": {"const": "0xFFFFFFFF"},
+        "last": {"const": 74},
+        "speed": {"const": 30},
+        "object_num": {"const": 45},
+        "key_step": {"const": 1}
+      }
+    },
+    "A05LocatedConsumers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["executive", "pos_sampler", "rot_sampler", "scale_sampler", "bst_search", "bst_insert", "loader"],
+      "properties": {
+        "executive": {"const": "FUN_63016480"},
+        "pos_sampler": {"const": "FUN_63013a80"},
+        "rot_sampler": {"const": "FUN_630140d0"},
+        "scale_sampler": {"const": "FUN_63013ba0"},
+        "bst_search": {"const": "FUN_630060d0"},
+        "bst_insert": {"const": "FUN_63006060"},
+        "loader": {"const": "FUN_63013770"}
+      }
+    },
+    "A05EffectiveDomain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pos", "rot", "scale"],
+      "properties": {
+        "pos": {"const": [0, 74]},
+        "rot": {"const": [0, 74]},
+        "scale": {"const": "absent"}
+      }
+    },
+    "A05RecordCounts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pos_records", "pos_distinct_frames", "rot_records", "rot_distinct_frames", "scale_records"],
+      "properties": {
+        "pos_records": {"const": 1064},
+        "pos_distinct_frames": {"const": 75},
+        "rot_records": {"const": 2432},
+        "rot_distinct_frames": {"const": 75},
+        "scale_records": {"const": 0}
+      }
+    },
+    "A05SentinelScan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["compares_against_0xffffffff_in_animation_path", "unrelated_occurrences", "scope"],
+      "properties": {
+        "compares_against_0xffffffff_in_animation_path": {"const": false},
+        "unrelated_occurrences": {"type": "string", "minLength": 1},
+        "scope": {"type": "string", "minLength": 1}
+      }
+    },
+    "A05": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gap", "claim_level", "source_status", "runtime_binding_executed", "runtime_output_observed",
+        "ue_import_behavior_proven", "evidence", "source_artifacts", "header", "header_first_value",
+        "header_first_ignored_by_located_consumers", "header_first_runtime_role_proven", "key_endpoint_bounds",
+        "header_last_upper_bound", "below_key_range_clamp_to_zero", "below_key_range_note",
+        "above_header_last_hold_last", "sentinel_special_case", "loop", "located_consumers",
+        "effective_sampling_domain", "record_counts", "sentinel_scan", "remove_sentinel_branches",
+        "test_vectors", "holdout"
+      ],
+      "properties": {
+        "gap": {"const": "A05"},
+        "claim_level": {"const": "static_only"},
+        "source_status": {"const": "verified"},
+        "runtime_binding_executed": {"const": false},
+        "runtime_output_observed": {"const": false},
+        "ue_import_behavior_proven": {"const": false},
+        "evidence": {"$ref": "#/$defs/evidence"},
+        "source_artifacts": {"type": "array", "minItems": 1, "maxItems": 1, "items": {"$ref": "#/$defs/sourceArtifact"}},
+        "header": {"$ref": "#/$defs/A05Header"},
+        "header_first_value": {"const": 4294967295},
+        "header_first_ignored_by_located_consumers": {"const": true},
+        "header_first_runtime_role_proven": {"const": false},
+        "key_endpoint_bounds": {"const": [0, 74]},
+        "header_last_upper_bound": {"const": 74},
+        "below_key_range_clamp_to_zero": {"const": true},
+        "below_key_range_note": {"type": "string", "minLength": 1},
+        "above_header_last_hold_last": {"const": true},
+        "sentinel_special_case": {"const": false},
+        "loop": {"const": false},
+        "located_consumers": {"$ref": "#/$defs/A05LocatedConsumers"},
+        "effective_sampling_domain": {"$ref": "#/$defs/A05EffectiveDomain"},
+        "record_counts": {"$ref": "#/$defs/A05RecordCounts"},
+        "sentinel_scan": {"$ref": "#/$defs/A05SentinelScan"},
+        "remove_sentinel_branches": {"$ref": "#/$defs/stringArray"},
+        "test_vectors": {"type": "array", "minItems": 7, "items": {"$ref": "#/$defs/testVector"}},
+        "holdout": {"type": "array", "minItems": 5, "items": {"$ref": "#/$defs/holdout"}}
+      }
+    }
+  }
+}

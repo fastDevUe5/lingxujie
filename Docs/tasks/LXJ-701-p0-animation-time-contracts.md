@@ -1,7 +1,7 @@
 # 任务卡：LXJ-701（P0-05 动画采样/`first`/上界契约，A04/A05）
 
 > owner：agent；执行级别：`L2 核心`
-> 状态：`in_progress`
+> 状态：`done`
 > scope：`original_client_consumer_contracts`；基线提交：`b77225e6`（P0-03 交接指针）
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。结果是 ≤5 行并指向报告。
 
@@ -50,7 +50,7 @@ py Tools/audit_animation_time_contracts.py --gap A04
 py Tools/audit_animation_time_contracts.py --gap A05
 # ANIMATION_TIME_CONTRACT: PASS A05 (static_only; first_lazy_no_sentinel_branch; upper_bound_and_test_vectors_verified)
 py Tools/audit_animation_time_contracts.py --all
-# ANIMATION_TIME_CONTRACT: SELF-TEST 10 false promotions rejected
+# ANIMATION_TIME_CONTRACT: SELF-TEST 25 false promotions rejected
 # ANIMATION_TIME_CONTRACT: PASS (2 contracts; false-promotion negatives rejected)
 py Tools/audit_geometry_skinning_contracts.py --all
 # GEOMETRY_SKINNING_CONTRACT: PASS (3 contracts; false-promotion negatives rejected)
@@ -81,4 +81,7 @@ py Tools/audit_original_client_plan.py
 
 ## 结果（≤5 行）
 
-- 待本卡完成后填写：提交、验收输出、偏差与风险。
+- 已冻结 A04/A05 封闭契约与 schema；A04 8 组、A05 7 组测试向量独立复算通过；`--gap A04/A05`、`--all` 全 PASS，25 个错误提升/篡改负例全部拒绝。
+- 已验证：geometry `--all` PASS（14 负例）、material `--all` PASS（8 负例）、`audit_recon_evidence` RESULT: OK、`audit_original_client_plan` PASS、`preflight` ready、`git diff --check` 干净。
+- 偏差/风险：`a04.json` 的 `block_layout` 摘要偏移与反编译代码冲突，契约以代码偏移为准；`FPS/ticks/time→frame`、`first` 运行时角色、`key_step` 释放槽语义、动态重复键仍为 holdout，未执行原客户端。
+- 完整证据：`Docs/reports/LXJ-701-p0-animation-time-contracts.md`

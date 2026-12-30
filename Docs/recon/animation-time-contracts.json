@@ -1,0 +1,464 @@
+{
+  "$schema": "./animation-time-contracts.schema.json",
+  "schema_version": 1,
+  "scope": "original_client_consumer_contracts",
+  "phase": "P0-05",
+  "contracts": {
+    "A04": {
+      "gap": "A04",
+      "claim_level": "static_only",
+      "source_status": "verified",
+      "runtime_binding_executed": false,
+      "runtime_output_observed": false,
+      "ue_import_behavior_proven": false,
+      "evidence": {
+        "path": "Docs/recon/a04.json",
+        "sha256": "76f6a163181aeb3bec447191b4eafb9f02418ff190672896adb5fcd04363edee"
+      },
+      "source_dll_sha256": {
+        "SS3DGeometryForMuk.dll": "8d97819b1a5380ee40c534e9ea4c859576dbee65f82943a249b5e6a78a10579f",
+        "SS3DRendererForMuk.dll": "75d65e76f5a21b0c06e3bcb485927e5c88c8cd75d5c64fbf1ef78b43ec91ff70",
+        "SS3DExecutiveForMuk.dll": "520b3752e744199e2c206c144a364b49547f6aa52d2d7960104ea0c5aae22439"
+      },
+      "frame_domain": "uint32",
+      "unsigned_clamp_to_key_endpoints": true,
+      "unsigned_clamp_to_zero": false,
+      "loop_or_wrap": false,
+      "binary_search_duplicate_policy": "left",
+      "key_step_numeric_role": "none",
+      "fps_ticks_time_to_frame_consumer_proven": false,
+      "samplers": {
+        "pos": {
+          "function": "FUN_63013a80",
+          "count_offset": "block+0x08",
+          "array_offset": "block+0x9c",
+          "array_stride": "0x14",
+          "key_frame_offset": "record+0x04",
+          "value_offset": "record+0x08",
+          "interpolation": "linear"
+        },
+        "rot": {
+          "function": "FUN_630140d0",
+          "count_offset": "block+0x04",
+          "array_offset": "block+0x98",
+          "array_stride": "0x18",
+          "key_frame_offset": "record+0x04",
+          "value_offset": "record+0x08",
+          "interpolation": "slerp"
+        },
+        "scale": {
+          "function": "FUN_63013ba0",
+          "count_offset": "block+0x0c",
+          "array_offset": "block+0xa0",
+          "array_stride": "0x24",
+          "key_frame_offset": "record+0x04",
+          "value_offset": "record+0x08",
+          "interpolation": "linear"
+        }
+      },
+      "binary_search": {
+        "key_field": "record+0x04",
+        "comparator": "unsigned",
+        "insert_equal_direction": "left",
+        "exact_hit": "returns_record_at_first_equal_node",
+        "duplicate_dynamic_resolution_proven": false
+      },
+      "ratio": {
+        "formula": "r = float((t - flo) mod 2^32 corrected by adding 4294967296.0 when the signed 32-bit difference is negative) / float((fhi - flo) mod 2^32 corrected the same way)",
+        "mod_2_32_fixup": true,
+        "float32_addend": 4294967296.0,
+        "context": "sampler bracket arithmetic only; no FPS or ticks multiplication/division"
+      },
+      "formulas": {
+        "pos": "P = P_lo + (P_hi - P_lo) * r",
+        "scale": "S = S_lo + (S_hi - S_lo) * r",
+        "rot": "Q = slerp(Q_lo, Q_hi, r), then MatrixFromQuaternion(Q)"
+      },
+      "key_step": {
+        "located_reader": "FUN_63013730",
+        "consumer": "FUN_63007150",
+        "table_index_scale": "key_step*0x10",
+        "numeric_role": "none",
+        "interpretation_as_release_proven": false,
+        "values_2_3_5_behavior_in_located_path": "identical"
+      },
+      "executive_clamp": {
+        "function": "FUN_63016480",
+        "slot_cap": "unsigned_min_time_slotDesc_1",
+        "last_frame": "unsigned_min_time_animObj_0x0c_header_last",
+        "reads_header_first": false,
+        "reads_ticks_or_speed": false,
+        "lower_clamp": false,
+        "loop": false,
+        "error_return": false,
+        "virtual_call_target_traced": false
+      },
+      "remove_sentinel_branches": [
+        "删除任何依据 header.first_frame（animObj+0x08）设置采样下界、哨兵值或循环起点的分支",
+        "删除任何把 ticks（+0x04）或 speed（+0x10）用于 FPS/ticks→frame 换算的实现路径（time→frame producer 未定位）",
+        "删除任何让 key_step 2/3/5 参与采样步长、乘除、跳帧或索引帧选择的路径（已定位路径只有表索引 key_step*0x10 与释放槽）",
+        "删除任何把无符号帧比较改成有符号下界、回绕或错误返回的分支"
+      ],
+      "test_vectors": [
+        {
+          "id": "A04-V1-pos-below-first",
+          "kind": "pos_clamp_interp",
+          "inputs": {
+            "t": 0,
+            "keys": [
+              {"frame": 1, "value": [10.0, 20.0, 30.0]},
+              {"frame": 3, "value": [14.0, 24.0, 34.0]}
+            ]
+          },
+          "expected": {"sampled_t": 1, "branch": "exact", "output": [10.0, 20.0, 30.0]},
+          "note": "uint32 t below first key clamps to first key endpoint, not to zero and not to header first."
+        },
+        {
+          "id": "A04-V2-pos-bracket",
+          "kind": "pos_clamp_interp",
+          "inputs": {
+            "t": 2,
+            "keys": [
+              {"frame": 1, "value": [10.0, 20.0, 30.0]},
+              {"frame": 3, "value": [14.0, 24.0, 34.0]}
+            ]
+          },
+          "expected": {"sampled_t": 2, "branch": "bracket", "output": [12.0, 22.0, 32.0]},
+          "note": "r = (2-1)/(3-1) = 0.5; linear vector interpolation."
+        },
+        {
+          "id": "A04-V3-pos-above-last",
+          "kind": "pos_clamp_interp",
+          "inputs": {
+            "t": 99,
+            "keys": [
+              {"frame": 1, "value": [10.0, 20.0, 30.0]},
+              {"frame": 3, "value": [14.0, 24.0, 34.0]}
+            ]
+          },
+          "expected": {"sampled_t": 3, "branch": "exact", "output": [14.0, 24.0, 34.0]},
+          "note": "t above last key clamps to last key endpoint and holds last value."
+        },
+        {
+          "id": "A04-V4-pos-uint-max",
+          "kind": "pos_clamp_interp",
+          "inputs": {
+            "t": 4294967295,
+            "keys": [
+              {"frame": 0, "value": [0.0, 0.0, 0.0]},
+              {"frame": 4, "value": [8.0, 8.0, 8.0]}
+            ]
+          },
+          "expected": {"sampled_t": 4, "branch": "exact", "output": [8.0, 8.0, 8.0]},
+          "note": "0xFFFFFFFF is just an unsigned frame above last; no sentinel/wrap branch in the sampler."
+        },
+        {
+          "id": "A04-V5-scale-linear",
+          "kind": "scale_clamp_interp",
+          "inputs": {
+            "t": 1,
+            "keys": [
+              {"frame": 0, "value": [1.0, 2.0, 3.0]},
+              {"frame": 4, "value": [5.0, 6.0, 7.0]}
+            ]
+          },
+          "expected": {"sampled_t": 1, "branch": "bracket", "output": [2.0, 3.0, 4.0]},
+          "note": "scale sampler uses the same linear bracket form as position."
+        },
+        {
+          "id": "A04-V6-rot-exact",
+          "kind": "rot_clamp_interp",
+          "inputs": {
+            "t": 5,
+            "keys": [
+              {"frame": 1, "quat": [0.0, 0.0, 0.0, 1.0]},
+              {"frame": 5, "quat": [0.0, 0.0, 0.7071067811865476, 0.7071067811865476]}
+            ]
+          },
+          "expected": {
+            "sampled_t": 5,
+            "branch": "exact",
+            "output": [0.0, 0.0, 0.7071067811865476, 0.7071067811865476]
+          },
+          "note": "exact rotation key is returned directly (xyzw), then converts to a matrix."
+        },
+        {
+          "id": "A04-V7-rot-slerp-midpoint",
+          "kind": "rot_clamp_interp",
+          "inputs": {
+            "t": 2,
+            "keys": [
+              {"frame": 1, "quat": [0.0, 0.0, 0.0, 1.0]},
+              {"frame": 3, "quat": [0.0, 0.0, 0.7071067811865476, 0.7071067811865476]}
+            ]
+          },
+          "expected": {
+            "sampled_t": 2,
+            "branch": "bracket",
+            "output": [0.0, 0.0, 0.3826834323650898, 0.9238795325112867]
+          },
+          "note": "Unit quaternions with positive dot product, r=0.5; no claim about negative-dot sign handling beyond the located slerp call."
+        },
+        {
+          "id": "A04-V8-bst-tie-left",
+          "kind": "bst_tie_left",
+          "inputs": {
+            "records": [
+              {"frame": 0, "value": [10.0, 0.0, 0.0]},
+              {"frame": 0, "value": [20.0, 0.0, 0.0]},
+              {"frame": 2, "value": [30.0, 0.0, 0.0]}
+            ],
+            "insert_order": [1, 0, 2],
+            "query": 0
+          },
+          "expected": {
+            "root_record_index": 1,
+            "root_frame": 0,
+            "root_left_record_index": 0,
+            "exact_lookup_record_index": 1,
+            "output": [20.0, 0.0, 0.0]
+          },
+          "note": "Model of the located BST algorithm (equal insertion goes left; exact search returns the first equal node reached). Dynamic duplicate selection was not executed; this is not a runtime observation."
+        }
+      ],
+      "holdout": [
+        {
+          "id": "A04-H1",
+          "subject": "FPS=30, frame=floor(elapsed*30), and the wall-clock-to-frame producer",
+          "status": "hypothesis_only",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A04-H2",
+          "subject": "header first_frame reader or purpose outside the located animation functions",
+          "status": "unproven",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A04-H3",
+          "subject": "header ticks (+0x04) and speed (+0x10) consumers and ticks-to-frame conversion",
+          "status": "unproven",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A04-H4",
+          "subject": "FUN_63016480 virtual call 0x63009b20 target and the caller/time unit",
+          "status": "unresolved",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A04-H5",
+          "subject": "key_step interpretation as release slot and any use outside located functions",
+          "status": "hypothesis_only",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A04-H6",
+          "subject": "duplicate-key exact-hit record value and dynamic playback outcome",
+          "status": "unproven",
+          "runtime_admitted": false
+        }
+      ]
+    },
+    "A05": {
+      "gap": "A05",
+      "claim_level": "static_only",
+      "source_status": "verified",
+      "runtime_binding_executed": false,
+      "runtime_output_observed": false,
+      "ue_import_behavior_proven": false,
+      "evidence": {
+        "path": "Docs/recon/a05.json",
+        "sha256": "ea46c542cf1f255152d94232524f698192e8f8277148270ebd6b862e1e18f97e"
+      },
+      "source_artifacts": [
+        {
+          "path": "C:\\Users\\tk\\Desktop\\moxiang-study\\extracted\\Pet\\p_tigerbaby_07.anm",
+          "sha256": "03e751c1c7a37253a21dc8772dc08b642e0b6d3ae1d70c266576c596d7f8fe2a"
+        }
+      ],
+      "header": {
+        "version": 1,
+        "ticks": 160,
+        "first": "0xFFFFFFFF",
+        "last": 74,
+        "speed": 30,
+        "object_num": 45,
+        "key_step": 1
+      },
+      "header_first_value": 4294967295,
+      "header_first_ignored_by_located_consumers": true,
+      "header_first_runtime_role_proven": false,
+      "key_endpoint_bounds": [0, 74],
+      "header_last_upper_bound": 74,
+      "below_key_range_clamp_to_zero": true,
+      "below_key_range_note": "For uint32 t and key endpoints [0,74], t<0 is impossible; effective lower boundary is key frame 0. No explicit Executive lower clamp was located; this field records the effective boundary only.",
+      "above_header_last_hold_last": true,
+      "sentinel_special_case": false,
+      "loop": false,
+      "located_consumers": {
+        "executive": "FUN_63016480",
+        "pos_sampler": "FUN_63013a80",
+        "rot_sampler": "FUN_630140d0",
+        "scale_sampler": "FUN_63013ba0",
+        "bst_search": "FUN_630060d0",
+        "bst_insert": "FUN_63006060",
+        "loader": "FUN_63013770"
+      },
+      "effective_sampling_domain": {
+        "pos": [0, 74],
+        "rot": [0, 74],
+        "scale": "absent"
+      },
+      "record_counts": {
+        "pos_records": 1064,
+        "pos_distinct_frames": 75,
+        "rot_records": 2432,
+        "rot_distinct_frames": 75,
+        "scale_records": 0
+      },
+      "sentinel_scan": {
+        "compares_against_0xffffffff_in_animation_path": false,
+        "unrelated_occurrences": "SEH local_4 initialisers in 630136a0/63013f10/63014050 and an unrelated slot-chain marker at slotEntry+200 in 63016310",
+        "scope": "textual Ghidra C decompilation plus disasm; not an exhaustive data-flow proof across all threads/modules"
+      },
+      "remove_sentinel_branches": [
+        "删除 header.first_frame == 0xFFFFFFFF 作为未初始化/错误哨兵的判断与错误返回",
+        "删除把 header.first_frame 作为循环起点、循环回绕或首帧下界的路径",
+        "删除 header.first_frame 的归一化（如 -1→0）、写回或从结构剔除",
+        "删除超过 header.last_frame 时回绕到 0 或返回缺失记录的分支，保持末帧 hold",
+        "删除假设时间 < first 会触发有符号下界/underflow 的分支（调用方帧参数为 uint32）"
+      ],
+      "test_vectors": [
+        {
+          "id": "A05-V1-t0",
+          "kind": "pos_bound_clamp",
+          "inputs": {
+            "t": 0,
+            "keys": [
+              {"frame": 0, "value": [0.0, 0.0, 0.0]},
+              {"frame": 74, "value": [74.0, 0.0, 0.0]}
+            ]
+          },
+          "expected": {"sampled_t": 0, "branch": "exact", "output": [0.0, 0.0, 0.0]},
+          "note": "first key endpoint 0 is sampled directly; header first is ignored."
+        },
+        {
+          "id": "A05-V2-t37",
+          "kind": "pos_bound_clamp",
+          "inputs": {
+            "t": 37,
+            "keys": [
+              {"frame": 0, "value": [0.0, 0.0, 0.0]},
+              {"frame": 74, "value": [74.0, 0.0, 0.0]}
+            ]
+          },
+          "expected": {"sampled_t": 37, "branch": "bracket", "output": [37.0, 0.0, 0.0]},
+          "note": "interior frame r=37/74=0.5; linear hold/interpolation uses key endpoints."
+        },
+        {
+          "id": "A05-V3-t74",
+          "kind": "pos_bound_clamp",
+          "inputs": {
+            "t": 74,
+            "keys": [
+              {"frame": 0, "value": [0.0, 0.0, 0.0]},
+              {"frame": 74, "value": [74.0, 0.0, 0.0]}
+            ]
+          },
+          "expected": {"sampled_t": 74, "branch": "exact", "output": [74.0, 0.0, 0.0]},
+          "note": "upper key endpoint 74 equality is kept and uses the last key directly."
+        },
+        {
+          "id": "A05-V4-t75-hold-last",
+          "kind": "pos_bound_clamp",
+          "inputs": {
+            "t": 75,
+            "keys": [
+              {"frame": 0, "value": [0.0, 0.0, 0.0]},
+              {"frame": 74, "value": [74.0, 0.0, 0.0]}
+            ]
+          },
+          "expected": {"sampled_t": 74, "branch": "exact", "output": [74.0, 0.0, 0.0]},
+          "note": "above header last 74 clamps to 74 and holds last key; no wrap."
+        },
+        {
+          "id": "A05-V5-t100-hold-last",
+          "kind": "pos_bound_clamp",
+          "inputs": {
+            "t": 100,
+            "keys": [
+              {"frame": 0, "value": [0.0, 0.0, 0.0]},
+              {"frame": 74, "value": [74.0, 0.0, 0.0]}
+            ]
+          },
+          "expected": {"sampled_t": 74, "branch": "exact", "output": [74.0, 0.0, 0.0]},
+          "note": "further above last also holds last key."
+        },
+        {
+          "id": "A05-V6-t-uint-max-hold-last",
+          "kind": "pos_bound_clamp",
+          "inputs": {
+            "t": 4294967295,
+            "keys": [
+              {"frame": 0, "value": [0.0, 0.0, 0.0]},
+              {"frame": 74, "value": [74.0, 0.0, 0.0]}
+            ]
+          },
+          "expected": {"sampled_t": 74, "branch": "exact", "output": [74.0, 0.0, 0.0]},
+          "note": "0xFFFFFFFF in the query/clamp position is an unsigned above-last value, not a sentinel/wrap branch."
+        },
+        {
+          "id": "A05-V7-header-first-lazy",
+          "kind": "header_first_lazy",
+          "inputs": {
+            "header_first": 4294967295,
+            "header_last": 74,
+            "key_bounds": [0, 74],
+            "t": 37
+          },
+          "expected": {
+            "effective_lower_bound": 0,
+            "effective_upper_bound": 74,
+            "sampled_t": 37,
+            "sentinel_branch": false,
+            "header_first_used": false
+          },
+          "note": "header first is stored but not used by located consumers; bounds come from key endpoints and header last."
+        }
+      ],
+      "holdout": [
+        {
+          "id": "A05-H1",
+          "subject": "header first reader in non-located functions or another DLL/module",
+          "status": "unproven",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A05-H2",
+          "subject": "time argument origin ([ESP+0x214]) and virtual call 0x63009b20 target/unit",
+          "status": "unresolved",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A05-H3",
+          "subject": "duplicate-key exact record choice and its dynamic timing impact",
+          "status": "unproven",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A05-H4",
+          "subject": "exhaustive 0xFFFFFFFF scan/data-flow across all threads/modules",
+          "status": "unproven",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A05-H5",
+          "subject": "playback loop scheduling outside located functions",
+          "status": "unproven",
+          "runtime_admitted": false
+        }
+      ]
+    }
+  }
+}
