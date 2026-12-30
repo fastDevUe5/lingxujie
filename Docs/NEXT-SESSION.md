@@ -23177,3 +23177,62 @@ P1_GATES_AUDIT: PASS gates=6 formal=9 staging=4 holdout=3 owner=10 runtime_claim
 2. `p2_scene_sample`：一个引用与语义闭合的原版局部场景样张（HFL/17.map 未闭合整图保持 holdout，不用程序材质顶替）。
 3. `p2_ui_panel_sample`：一个原版面板样张（A11 顶层仍 hypothesis_only/显式 holdout，未闭合不得宣称 UMG 完成）。
 4. 仍待 owner 决定：B01–B10 `needs_owner` 非阻塞项；A09/A11/C02/C03/A12/C04 残余语义 holdout。
+
+## 757. LXJ-714 P2-01 完成：原版 boss01 角色样张 headless 导入/读回/样张地图（2026-12-30）
+
+### 做到哪（2026-12-30，LXJ-714 P2-01 原客户端角色样张）
+
+按 `Docs/tasks/LXJ-714-p2-character-sample.md` 完成 P2-01：boss01（`extracted/monster/boss_01.mod` + 4 个 ANM：stand/move/attack01/die）→ 官方导出器确定性转 glTF ×2 → 官方 headless 导入 → 官方 AnimPose 只读读回 → staging 样张地图 → 账本/schema/门禁/自测。`staging_only=true`、`formal_import_admitted=false`、`runtime_claims=0`、`placeholder_refs=0`；未导入任何材质/贴图（`import_materials=false`、`import_textures=false`），候选 `extracted/monster/boss_mob01.dds` 未进入转换/导入/读回/地图。
+
+关键官方依据与修正（详见 `Docs/reports/LXJ-714-p2-character-sample-report.md`）：
+- 多动画命名：Interchange 在 glTF 含多个动画时把动画资产命名为「source base 文件名 + 动画名」（`InterchangeGenericAnimationPipeline.cpp:291-302`），单动画才走 `_Anim`（`InterchangeGenericAssetsPipeline.cpp:1949-1958`）。实测 7 包：`boss01_sample_Skeleton`、`boss01_sample`、`boss01_sample_PhysicsAsset`、`boss01_sampleboss01_stand/move/attack01/die`；计划已按官方结果改正（`expected_packages`/`expected_asset_classes`/`map.skeletal_mesh_actor.animation`）。
+- 读回用官方 `AnimPose`（`AnimPoseExtensions.get_anim_pose_at_time` + `get_bone_pose(AnimPoseSpaces.LOCAL)`，`AnimDataEvalType.SOURCE`、不 retarget、不取 root motion）——`AnimationBlueprintLibrary.GetRawTrack*` 在 5.8 是 deprecated no-op。
+- UE 骨级轨道数 ≠ glTF 通道数：每个动画为 glTF 被动骨集合 ∪ UE 过渡性 static one-key 轨道；die 59 条（53 动画骨 + 6 条 static one-key，UE 导入器为未直接动画骨补一条 bind pose 关键帧，来源 `InterchangeAnimSequenceFactory.cpp:663-713`）。计划 `ue_track_count` 记录实测官方行为 52/51/54/59（非断言自算 58/57/60/67）。
+- 头less `UnrealEditor-Cmd.exe -run=pythonscript` 下 `LevelEditorSubsystem`/`EditorActorSubsystem` 可用；地图 actor 动画用官方 `SkeletalMeshComponent.set_override_animation_data(FAnimationSingleNode)`（原用 `get_anim_instance()` 序列化后丢动画，已弃用）。
+
+### 验证（2026-12-30 实测，全部可复制）
+
+```bash
+py Tools/original_import/p2_character.py --convert
+py Tools/original_import/p2_character.py --import
+py Tools/original_import/p2_character.py --readback
+py Tools/original_import/p2_character.py --map
+py Tools/original_import/p2_character.py --assemble
+py Tools/original_import/p2_character.py --check
+py Tools/original_import/p2_character.py --self-test
+py Tools/audit_original_import.py --phase P1 --strict
+py Tools/preflight.py
+python Tools/log_scan.sh   # 实际为 bash Tools/log_scan.sh
+```
+
+实测输出：
+- `CONVERT: OK gltf=f0611bf58c56e7ac (209658 bytes) deterministic run1==run2 animations=4 channels=218`
+- `IMPORT: OK packages=7 mesh=1 skeleton=1 anim=4 physics=1`
+- 读回证据 `Saved/OriginalClient/p2-01/readback/readback-evidence.json`：4/4 动画 pass；每动画 4 采样（0 / first_key / duration/2 / duration）× 66 骨 = 528 姿态；最大位置误差 7.049e-05 cm（容差 0.01 cm），最大角度误差 0.00134°（容差 0.1°）；首/末帧精确（容差 1e-9）；Skeleton 66 骨、39 对父子、root `Bip01`；SkeletalMesh 41 槽、41 绑定、全为 `/Engine/EngineMaterials/WorldGridMaterial` 占位；`original_material_binding_proven=false`。
+- `MAP: OK actors=4 umap=62e02a5d8d28ae8e (15539 bytes)`
+- `ASSEMBLE: OK ledger=Assets/OriginalClient/manifests/p2-character-ledger.json verdict=pass`
+- `ORIGINAL_REPLICA_P2_CHARACTER: PASS animations=4 skeleton_bones=66 slots=41 animation_readback=4/4 runtime_claims=0 placeholder_refs=0`
+- `ORIGINAL_REPLICA_P2_CHARACTER: SELF-TEST 20 false promotions rejected`
+- `ORIGINAL_IMPORT_P1: PASS sources=21 imported=7 deterministic=2/2 unproven_formal_assets=0 placeholder_refs=0`（P1 7 包 sha 全一致，`p1_baseline.unchanged=true`）
+- `PREFLIGHT: ready`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s)`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/harvest_skill.py --check` → `class register is up to date`。
+- `py Tools/audit_data.py`：固定载荷输出 115/115、`skill doc : matches FIXED_PAYLOAD_17`，但有 1 条 `PROBLEM: 1 input file hashes differ from the ledger`（inputs 10/11；属于兰州地图重建输入与旧账本不一致，P2 未改任何地图输入，已在报告如实登记，未掩盖）。
+
+### 产物与提交
+- 工具：`Tools/original_import/p2_character.py`（新；`--convert/--import/--readback/--map/--assemble/--check/--self-test`）、`ue_p2_import.py`、`ue_p2_readback.py`、`ue_p2_map.py`（新）。
+- 清单：`Assets/OriginalClient/manifests/p2-character-plan.json` + `p2-character-plan.schema.json`、`p2-character-ledger.json` + `p2-character-ledger.schema.json`（新）。
+- 转换产物：`Assets/OriginalClient/converted/p2/monster/boss01/boss01_sample.gltf`（sha256 `f0611bf58c56e7ac…`，209658 B）与 `.bin`（sha256 `423fb52b…`，788464 B；`.bin` 被 .gitignore 忽略，不入库，可由 `--convert` 重建）。
+- 证据：`Saved/OriginalClient/p2-01/{convert/convert-evidence.json,import/import-evidence.json,readback/readback-evidence.json,map/map-evidence.json}`（Saved 不入库）：gltf stats 67 nodes / 1 mesh / 41 primitives / 4205 vertices / 1710 triangles / 41 materials / 1 skin / 66 joints / 4 animations / 218 channels。
+- UE 产出（被 .gitignore 忽略，不入库）：`Content/OriginalClient/P2/boss01_sample/*.uasset`（7 包）、`Content/Maps/OriginalClient/L_OriginalClient_P2Character.umap`（sha 62e02a5d8d28ae8e）。
+- 报告：`Docs/reports/LXJ-714-p2-character-sample-report.md`（新）；任务卡 `Docs/tasks/LXJ-714-p2-character-sample.md` 已标 `done`。
+- 7 条 holdout 保持未证：材质绑定、贴图/candidate 排除、运行时动画语义、蒙皮权重运行时、诊断相机非原相机、网格保真非像素级、staging 非正式导入。
+
+### 证据覆盖与盲区
+- 覆盖：转换确定性（两次独立运行字节一致）、导入包清单/类/路径/引擎版本、只读读回（Skeleton 骨层级与参考姿态、41 槽名序与占位绑定、4 动画时长/首末/轨道名/4 采样姿态与 glTF 源逐骨比对）、地图内容（4 actor、1 个 P2 SkeletalMeshActor 的 mesh 与 FAnimationSingleNode 动画引用、诊断相机/灯光标签）、P1 不可变基线、20 条假通过负例全拒、文件引用与 sha 锚点。
+- 盲区：不验证运行时 gameplay 语义与真实渲染（`runtime_claims=0`，`nullrhi` 无渲染）；不验证原版材质/贴图绑定（全为引擎占位）；不验证蒙皮变形/权重运行时效果；读回精度只覆盖 4 个采样时间点与 66 骨局部姿态，不覆盖全部帧/插值曲线形状；不验证 UE 资产在玩家视角的最终视觉保真；`.uasset/.umap/.bin` 不入库意味着克隆后需重跑命令重建。
+
+### 下一步（P2 候选，按序；需先建卡再领）
+
+1. `p2_scene_sample`：按计划 §P2 做一个引用与语义闭合的原版局部场景样张（HFL/17.map 未闭合整图保持 holdout，不用程序材质顶替）。
+2. `p2_ui_panel_sample`：一个原版面板样张（A11 顶层仅 hypothesis_only/显式 holdout，未闭合不得宣称 UMG 完成）。
+3. `p2_stage_gate`：P2 阶段门（账本+门禁+负例审计，接入 `Tools/audit_original_import.py --phase P2 --strict`）。
+4. 仍待 owner 决定：B01–B10 `needs_owner` 非阻断项；A09/A11/C02/C03/A12/C04 残余语义 holdout。
