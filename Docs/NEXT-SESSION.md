@@ -24005,3 +24005,14 @@ cat Saved/AgentScratch/lxj802_pitch_eval_out.txt
   - **同区域对比（ref vs 打包）**：天空 (70,149,254) vs (49,126,180)；粉树 (203,191,185) vs (116,91,76)；屋瓦 (113,102,86) vs (97,81,61)；左墙 (84,80,63) vs (68,55,33)；门木 (179,96,30) vs (150,58,0)；旗布 (148,82,28) vs (130,50,0)；草/木基 (138,86,39) vs (116,52,12)；地面中 (196,162,156) vs (160,122,77)。
   - 结论（measured）：整幅画面我方都更暗、更饱和、蓝通道偏低甚至归零 → 地面偏暗偏暖不是地面材料独有，而是全场景色彩/曝光/色调映射差异（H7）为主；上轮 unlit 只是把带均值从 (114,79,38) 提到 (152,136,107)，仍低于参考 (176,156,145)。
 - 下一步：查 L_Login 全局后处理/曝光/色彩分级/灯光/雾（仅新客户端侧、L_Login 独立配置，不改共享 master）；全局色彩对齐后再评估 103 专用地面材质 lit/unlit 与 gamma 约定；仍待 owner 释放 `Map.pak` 以核对已装 `103.*`。报告 `Docs/reports/LXJ-741-ground-sign-2026-12-31-round5.md`。
+
+## 791. LXJ-741 第六轮：103 地面材质 UNLIT（新客户端局部映射）已修并真 Shipping 复验；酒旗黑框已修；石路缘 blocked 待 owner
+
+LXJ-741 第六轮（2026-12-31 凌晨）：**103 本地地面材质改 UNLIT 并真 Shipping 复验**。
+
+- 根因/归属：原版固定源 103 地面 4 张贴图（index/atlas/macro/shade，hfl 256×256 格 200cm）已带烘焙光照；本工程 `/Game/Moxiang/M_LZ_103_GroundTile` 之前是 DefaultLit，被暖日光重照 → 暗橙棕 (191,148,100)。按 owner 2026-12-31「原资产唯一真源、共享 master 默认不改、只在新客户端侧做局部映射」约束，只改 103 地图本地材质（新客户端侧），**不改**固定源资产、**不改** map 17 的 `/Game/Replica/M_Map17_Ground` 共享 master、不改灯光/后处理/全局配置。
+- 改动（工作提交 `f552e467`）：`Tools/replica_map_materials.py`（`plan["ground"]["unlit"]` → `shading_model=MSM_UNLIT`、`colour→MP_EMISSIVE_COLOR`；幂等加 `ground_shading_ok`）；`Tools/build_charmake_ground.py`（`"unlit": True`）；三个 scene check 追加 `shading_model == MSM_UNLIT` 断言。
+- 验证（可复制命令+期望输出见 `Docs/reports/LXJ-741-ground-sign-2026-12-31-round6.md`）：`GROUND_BUILD: PASS`（created=0 tiles=4 cells=65536）；`LOGIN_SCENE/CHARMAKE_SCENE/SELECT_SCENE: PASS failures=0`；材质读回 `MSM_UNLIT` / `MP_BASE_COLOR -> None` / `MP_EMISSIVE_COLOR -> Multiply(Lerp, TextureSample)`；UAT 重烤 00:34:36 paks → `PACKAGE FRESH` + `INTEGRITY ok`；启动器 PrintWindow 截图 `Saved/Screenshots/LXJ741_packaged_connect_dialog.png`（1456×939，00:35:06，连接对话框真画面）：酒旗白布无黑框；地面中心列 (151,136,109)/(153,138,112)/(163,128,110)（旧 Lit 包 (191,148,100)，参考 (176,154,145)）；PIE unlit (184,174,156)。对照图 `Saved/Screenshots/LXJ741_ground_band_ref_vs_shipping.png`、`Saved/Screenshots/LXJ741_sign_ref_vs_shipping.png`。
+- 仍 blocked（需 owner）：参考前景的连续浅灰石路缘/台阶在固定 103 载荷（stm 20 组 / 103.map 36 对象 / hfl 高全 0 / tile index 无路缘槽）里不存在；live 客户端 `C:\MoyoI\新墨香\Map.pak` 被运行中的 `MHClient-Connect` 占用（IOException / PermissionError）不可只读 → **不绕过、不造替身、不跨版本移植**；请 owner 关闭占用进程或提供只读副本后只读比对已装 103.*。
+- 未查明残差（不在本轮改共享/全局）：① Shipping 画面地面比 PIE 暗约 15–25/255（(153,138,112) vs (184,174,156)），疑着色/烘焙后端差异；② 整幅画面仍比参考偏暗/饱和（门木 ref(179,96,30) vs (127,37,0)）——arch 贴图色彩 + 全局后处理/曝光；③ 酒旗相对参考偏左约 40px/偏低约 30px、门板渲染宽 282 vs 参考 270（取景 dy≈-9 线索见 §790）。
+- 下一步：P1 owner 关闭占用 `Map.pak` 的进程（或给只读副本）→ 只读比对 103.* 版本差；P2 新客户端侧查 L_Login 独立后处理/曝光/灯光（不改共享）解释 Shipping vs PIE 与整体偏暗；P3 复核取景 dy/FOV 与酒旗偏移。
