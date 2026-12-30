@@ -3,55 +3,34 @@
   "project": "LingXuJie",
   "updated": "2026-12-31",
   "status": "done",
-  "phase": "replica baseline switched to installed 2026 client (C:\\MoyoI\\新墨香) per owner 2026-12-31 m00001; CN2025 fixed source = historical reference only; 2026 paks read-only consumption allowed with version hashes; baseline record LXJ-742 done, pak access blocked by MHClient-Connect lock",
+  "phase": "replica baseline switched to installed 2026 client (C:\\MoyoI\\新墨香) per owner 2026-12-31 m00001; CN2025 fixed source = historical reference only; 2026 paks read-only consumption allowed with version hashes; 7 paks still blocked by MHClient-Connect lock",
   "last_completed": {
-    "id": "LXJ-741",
-    "file": "Docs/tasks/LXJ-741-login-ground-and-sign.md",
-    "commit": "f13702b6",
-    "summary": "LXJ-741 收口（owner 2026-12-31 00:43 指令）：酒旗黑框已修（Masked 全类 20 组审计，PIE+真 Shipping verified）；103 地面偏橙已修（只改 103 本地地面材质 /Game/Moxiang/M_LZ_103_GroundTile → UNLIT 颜色→Emissive，不改固定源/map17 共享 master/全局；f552e467；GROUND_BUILD PASS、三场景 check PASS、PIE (184,174,156)≈参考 (176,154,145)、真 Shipping (153,138,112)）；前景连续灰石路缘：固定源 CN2025 103 无此几何 → 「固定源无此几何」，不造替身、不跨版本移植；live Map.pak 被 MHClient-Connect(pid 19040) 独占锁 → blocked（owner 已关闭/将提供只读副本，解阻后再只读比对 2026 版 103 是否有版本差异，不再尝试读取）；Shipping/PIE 色差、整体偏暗饱和、酒旗偏移/门板宽 282 vs 270 拆为独立候选 C1–C3，不在本卡继续。报告 Docs/reports/LXJ-741-closeout-2026-12-31-round7.md。",
-    "verified": [
-      "酒旗黑框：20 组 arch alpha 审计（3 组有截断 alpha：daco00 38.51%、daco01 6.01%、54_nanju_water00 69.14%）；Masked 材质 M_LZ_103C_ARCH_BakedMasked；PIE 与真 Shipping 启动器截图 LXJ741_packaged_connect_dialog.png 酒旗白布无黑框",
-      "地面 UNLIT：GROUND_BUILD: PASS (created=0 tiles=4 cells=65536)；材质读回 MSM_UNLIT / MP_BASE_COLOR None / MP_EMISSIVE_COLOR <- Multiply(Lerp,TextureSample)",
-      "三场景 check：LOGIN_SCENE PASS failures=0 actors=62；CHARMAKE_SCENE PASS failures=0；SELECT_SCENE PASS failures=0",
-      "check_package_freshness.py -> PACKAGE FRESH + INTEGRITY ok；真启动器 PrintWindow 截图 1456x939；地面中心列 (153,138,112)，旧 Lit (191,148,100)，参考 (176,154,145)",
-      "编辑器布局复核：SetupLayout.ps1 -> editor 0,0 1494x864 / content 0,870 1494x516 / chat 1500,646 1040x740；EnumWindows 实测 LingXuJie - 虚幻编辑器 (0,0,1494x864)"
-    ]
-  },
-  "replica_baseline": {
-    "client_root": "C:\\MoyoI\\新墨香",
-    "version": "CNMX26122301 15090101 (MHVerInfo.ver)",
-    "decision": "Docs/DECISIONS.md D37",
-    "report": "Docs/reports/LXJ-742-installed-2026-baseline.md",
-    "owner_instruction": "owner 2026-12-31 00:46 (m00001): 目标改为复刻本机已装 2026 版客户端，不再以研究区固定源 CN2025 为唯一基准；允许只读消费 2026 版 Map.pak 等资产并记录版本哈希；固定源仅作历史参考；原客户端不修改、不绕过保护；需运行/联网仍标 needs_owner。",
-    "hash_recorded": {
-      "MHVerInfo.ver": "bb7d300deb1b14ae49197dd44c181c4dabe0a5184692e1e9a0e3c7fd69edcf01",
-      "AutopatchOption.opt": "1f16c4940bcdb7e34cc3edc11eb6a22711c80a439dfd90fdbc7965578a1eac8f",
-      "MHClient-Connect.exe": "59fc15de8c2ed93943d11042c0a553bfe751c390860f9645de9917d53132d583",
-      "MH.ico": "553b2435891e35475c7d14ad93a8a11d06a5625a0cd2c9ada391233baf0a5b2b"
-    },
-    "pak_hashes": "blocked: 7 paks (Map/Character/Effect/monster/Pet/NPC/Titan) locked by MHClient-Connect pid 19040; sizes known, SHA-256 not yet computable"
+    "id": "LXJ-742",
+    "commit": "a5e61cae",
+    "summary": "owner 2026-12-31 00:46 指令落地：复刻基准改为本机已装 2026 版客户端 C:\\MoyoI\\新墨香，不再以 CN2025 固定源为唯一基准；允许只读消费 2026 版 Map.pak 等资产并记录版本哈希；固定源仅历史参考；原客户端不修改、不绕过保护；需运行/联网仍标 needs_owner。新增 DECISIONS D37，更新 AGENTS.md 与 current.json，报告 Docs/reports/LXJ-742-installed-2026-baseline.md。未改任何资产/C++/Content/原客户端。",
+    "verified": "MHVerInfo.ver=CNMX26122301 15090101；sha256: MHClient-Connect.exe=59fc15de8c2ed93943d11042c0a553bfe751c390860f9645de9917d53132d583, MHVerInfo.ver=bb7d300deb1b14ae49197dd44c181c4dabe0a5184692e1e9a0e3c7fd69edcf01, AutopatchOption.opt=1f16c4940bcdb7e34cc3edc11eb6a22711c80a439dfd90fdbc7965578a1eac8f, MH.ico=553b2435891e35475c7d14ad93a8a11d06a5625a0cd2c9ada391233baf0a5b2b；7 个 pak 只读打开失败（IOException，MHClient-Connect pid 19040 独占锁）→ blocked；py Tools/preflight.py=ready。"
   },
   "next_task": null,
   "next_candidates": [
     {
       "scope": "original_client_alignment",
-      "reason": "P1（blocked，needs_owner）：2026 客户端 7 个 .pak 被 MHClient-Connect(pid 19040) 独占锁，只读打开失败；等 owner 关闭客户端或提供只读副本后：补全 2026 版各 pak SHA-256，只读列出 2026 Map.pak 条目名/大小，并按 2026 版 103.* 数据复验登录场景（含前景石路缘是否存在于 2026 版），不再以 CN2025 固定源结论替代 2026 版"
+      "reason": "P1（blocked，needs_owner）：2026 版 7 个 .pak 被 MHClient-Connect(pid 19040) 独占锁；owner 关闭客户端或提供只读副本后补 7 个 pak SHA-256、只读列出 2026 Map.pak 条目名/大小，并用 2026 版 103.* 数据复验登录场景（含前景石路缘是否存在于 2026 版），不再以 CN2025 结论替代 2026 版"
     },
     {
       "scope": "original_client_alignment",
-      "reason": "P2 C1：Shipping vs PIE 地面色差（(153,138,112) vs (184,174,156)，约 15–25/255）——最小下一步：只读比对 Shipping 与 PIE 的 L_Login 后处理/曝光/色调映射与材质压缩产物（新客户端侧），先量后改"
+      "reason": "P2 C1：Shipping vs PIE 地面色差（(153,138,112) vs (184,174,156)）——只读比对 L_Login 后处理/曝光/色调映射与材质压缩产物（新客户端侧）"
     },
     {
       "scope": "original_client_alignment",
-      "reason": "P3 C2：整幅偏暗/饱和（门木 ref(179,96,30) vs (127,37,0)）——最小下一步：同一光照/后处理参数下抽 arch 贴图源色 vs 渲染色（sRGB/TC/压缩），确认来源；不改共享 master/全局默认"
+      "reason": "P3 C2：整幅偏暗/饱和（门木 ref(179,96,30) vs (127,37,0)）——同一光照/后处理参数下抽 arch 贴图源色 vs 渲染色；不改共享 master/全局默认"
     },
     {
       "scope": "original_client_alignment",
-      "reason": "P4 C3：酒旗偏左约 40px/偏低约 30px、门板渲染宽 282 vs 参考 270——最小下一步：复核 LoginSceneCamera 取景（dy≈-9 / FOV）与 PIE/Shipping 实际投影；改动前不动已验证 UV/镜头基线"
+      "reason": "P4 C3：酒旗偏左约 40px/偏低约 30px、门板渲染宽 282 vs 参考 270——复核 LoginSceneCamera 取景与 PIE/Shipping 实际投影；改动前不动已验证 UV/镜头基线"
     },
     {
       "scope": "workflow",
-      "reason": "P5 C4：uepy.sh 加 PIE 守卫；测量脚本统一用内容坐标裁切（Shipping 窗口含标题栏 32px/左边 8px）"
+      "reason": "P5 C4：uepy.sh 加 PIE 守卫；测量脚本统一用内容坐标裁切"
     }
   ],
   "blocked": {

@@ -24045,3 +24045,14 @@ LXJ-741 第六轮（2026-12-31 凌晨）：**103 本地地面材质改 UNLIT 并
 4. P4 C3：复核 LoginSceneCamera 取景（dy≈-9 / FOV）与 PIE/Shipping 实际投影，解释酒旗偏移与门板宽 282 vs 270。
 5. P5 C4：uepy.sh 加 PIE 守卫；测量脚本统一内容坐标裁切（Shipping 窗口标题栏 32px/左边 8px）。
 - 日志门禁：收口提交前 preflight 报两条既有白名单超限（play-mode x150/137、collision-advice x26/24，来源=本轮 hide-test/PIE 截图期间的编辑器 Python 调用 + 本轮三次地图保存）；已查清并只把两条既有计数更新到实测值（reason 追加日期/证据/根因方向：uepy.sh PIE 守卫 = C4；per-bucket collision = NEXT-SESSION 321），未新增条目；log_scan → RESULT: 0、preflight → PREFLIGHT: ready。
+
+## 793. LXJ-742 复刻基准改为本机已装 2026 版客户端（2026-12-31）
+
+owner 2026-12-31 00:46 指令（m00001）：目标改为复刻本机已装 2026 版客户端 `C:\MoyoI\新墨香`，不再以研究区固定源 CN2025 为唯一基准；允许只读消费 2026 版 `Map.pak` 等资产并记录版本哈希；固定源仅作历史参考；原客户端不修改、不绕过保护；需运行/联网仍标 `needs_owner`。
+
+- 落地：`Docs/DECISIONS.md` 新增 **D37**；`AGENTS.md` 顶部「原作资产唯一真源与归因约束」与产品目标段改为 2026 版基准（CN2025 = 历史参考）；`Docs/workflow/current.json` 增加 `replica_baseline`（版本、哈希、owner 指令）；完整证据见 `Docs/reports/LXJ-742-installed-2026-baseline.md`。
+- 本块只改文档/指针，**未改任何资产、C++、Content 或原客户端文件**；未运行原客户端、未联网（needs_owner，本轮不需要）。
+- 2026 版版本事实（原版事实，只读）：`MHVerInfo.ver` = `CNMX26122301 15090101`；`MHVerInfo.ver` 21 B sha256 `bb7d300deb1b14ae49197dd44c181c4dabe0a5184692e1e9a0e3c7fd69edcf01`；`AutopatchOption.opt` 26 B `1f16c4940bcdb7e34cc3edc11eb6a22711c80a439dfd90fdbc7965578a1eac8f`；`MHClient-Connect.exe` 3979880 B `59fc15de8c2ed93943d11042c0a553bfe751c390860f9645de9917d53132d583`；`MH.ico` 90022 B `553b2435891e35475c7d14ad93a8a11d06a5625a0cd2c9ada391233baf0a5b2b`。
+- blocked（未查清，不绕过）：7 个 `.pak`（Map 676286092 / Character 949865630 / Effect 230193337 / monster 209305125 / Pet 55554957 / NPC 40841004 / Titan 25422976 B）只读打开全部失败（IOException：文件正由另一进程使用），持有者 `MHClient-Connect` pid 19040 仍在运行 → SHA-256 与条目清单暂不可得，等 owner 关闭客户端或提供只读副本。
+- 验证：`Get-Content 'C:\MoyoI\新墨香\MHVerInfo.ver'` → `CNMX26122301 15090101`；`Get-FileHash ... MHClient-Connect.exe -Algorithm SHA256` → 上面的哈希；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+- 下一步（第一候选，blocked needs_owner）：owner 解阻后补全 2026 版 7 个 pak SHA-256、只读列出 2026 `Map.pak` 条目名/大小，并用 2026 版 103.* 数据复验登录场景（含前景石路缘是否存在于 2026 版），不再拿 CN2025 结论替代 2026 版。
