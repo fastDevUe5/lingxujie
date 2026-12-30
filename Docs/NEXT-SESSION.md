@@ -24056,3 +24056,25 @@ owner 2026-12-31 00:46 指令（m00001）：目标改为复刻本机已装 2026 
 - blocked（未查清，不绕过）：7 个 `.pak`（Map 676286092 / Character 949865630 / Effect 230193337 / monster 209305125 / Pet 55554957 / NPC 40841004 / Titan 25422976 B）只读打开全部失败（IOException：文件正由另一进程使用），持有者 `MHClient-Connect` pid 19040 仍在运行 → SHA-256 与条目清单暂不可得，等 owner 关闭客户端或提供只读副本。
 - 验证：`Get-Content 'C:\MoyoI\新墨香\MHVerInfo.ver'` → `CNMX26122301 15090101`；`Get-FileHash ... MHClient-Connect.exe -Algorithm SHA256` → 上面的哈希；`py Tools/preflight.py` → `PREFLIGHT: ready`。
 - 下一步（第一候选，blocked needs_owner）：owner 解阻后补全 2026 版 7 个 pak SHA-256、只读列出 2026 `Map.pak` 条目名/大小，并用 2026 版 103.* 数据复验登录场景（含前景石路缘是否存在于 2026 版），不再拿 CN2025 结论替代 2026 版。
+
+## 794. LXJ-743：主基准恢复 CN2025（D38），2026 版按需补缺；103 路缘只读比对仍被进程锁阻塞（2026-12-31）
+
+### 做到哪
+
+- owner m00148（2026-12-31 00:50）修订基准口径：**主基准恢复为研究区固定源 CN2025**；本机已装 2026 版（`C:\MoyoI\新墨香`，版本 `CNMX26122301 15090101`）仅在固定源缺失时按需只读补缺，每条记录来源 PAK/条目/大小/SHA-256/版本，报告中单独列“2026 补充项”，**不写成固定源 verified**；不造替身、不改原资产、不跨版本移植原包；运行/联网仍 needs_owner。
+- 已落 `DECISIONS.md` D38（修订 D37）+ `AGENTS.md` 对应条文；报告 `Docs/reports/LXJ-743-2026-supplement-policy.md`；任务卡 `Docs/tasks/LXJ-743.md`（状态 blocked）；`current.json` 改为 blocked 并指 LXJ-743。
+- 新增只读探针 `Tools/read_2026_pak.py`（源包只 `rb` 打开；PermissionError → `PAK_BLOCKED` exit 3；格式不符 → `PAK_FORMAT_ERROR` exit 4；输出 PAK 整体 SHA-256 / `MHVerInfo.ver` / 匹配条目与 payload SHA-256，可 `--extract` 到工作区）。
+- 103 灰石路缘的 2026 版只读比对：**仍 blocked / needs_owner**。00:51 复测 `MHClient-Connect.exe` pid 19040 仍运行；2026 `Map.pak` 只读打开 `PermissionError [Errno 13]`；有界搜索未见只读副本。
+
+### 怎么验证的
+
+- `py Tools\read_2026_pak.py --pak "C:\Users\tk\Desktop\moxiang-study\client\NPC.pak" --match "*.chx"` → `ENTRIES: declared=422 matched=79 matched_bytes=7058`（工具在 CN2025 容器上解析通过）。
+- `py Tools\read_2026_pak.py --pak "C:\MoyoI\新墨香\Map.pak" --match "103.*" --out Saved\AgentScratch\lxj743_probe_2026_map.json` → `PAK_BLOCKED … PermissionError [Errno 13]`，exit 3。
+- `py Saved\AgentScratch\check_lock.py` → 7 个 2026 `.pak` 全部 OPEN FAIL PermissionError。
+- 盲区：2026 版容器格式与 CN2025 是否一致**未验证**（被锁）；未改任何资产/原客户端/Content/C++。
+
+### 下一步（解阻后第一步）
+
+1. owner 关闭原客户端（含 `MHClient-Connect.exe`）或提供 `Map.pak` 只读副本并告知路径。
+2. `py Saved\AgentScratch\check_lock.py` 期望 OPEN OK。
+3. `py Tools\read_2026_pak.py --pak "C:\MoyoI\新墨香\Map.pak" --match "103.*" --out Saved\AgentScratch\lxj743_probe_2026_map.json` → exit 0，`VERSION: CNMX26122301 15090101`，列出 `103.*` 条目；有路缘几何再做与固定源逐项差异比对，报告单列“2026 补充项”，是否导入等 owner 确认。
