@@ -195,8 +195,10 @@ namespace
 
 	// LXJ-729: cScriptManager.cpp:2648 bShadow defaults FALSE; WT_STATIC applies #SHADOWCOLOR (10,10,10)
 	// and #SHADOWTEXTXY (1,1) only when the script carries #SHADOW 1 (cScriptManager.cpp:3711-3715).
-	// In the fixed login scripts only the IDDlg.bin / IDDlg_N3.bin / ServerListDlg.bin title $STATIC has
-	// #SHADOW 1: labels, pushup buttons and the check box stay unshadowed (WT_PUSHUPBUTTON :3754-3759).
+	// In the fixed login scripts the IDDlg.bin / IDDlg_N3.bin / ServerListDlg.bin title $STATIC carries
+	// #SHADOW 1; their labels, pushup buttons and check box stay unshadowed. NumberPad.bin (LXJ-730) also
+	// carries #SHADOW 1 on its title, notice static lines and digit/delete keys; its confirm key and
+	// edit box carry no #SHADOW.
 	void LoginWidgetApplyScriptShadow(UTextBlock* Block)
 	{
 		if (Block)
@@ -382,12 +384,16 @@ namespace
 				FName(TEXT("SecondPasswordBoxBack"))), 38.f, 35.f, 120.f, 21.f);
 		}
 
-		UTextBlock* Title = LoginWidgetMakeText(Tree, TEXT("二级密码"), LoginWidgetScriptWhite, 16,
+		// LXJ-730: fixed NumberPad.bin text attributes: title/NUMBERPAD_STC_NOTICE/noticeLine1,2 are
+		// #FONTIDX 2 (14 px) with #SHADOW 1 (10,10,10)/(1,1); the confirm key and the edit box carry
+		// neither #FONTIDX nor #SHADOW (default 11 px); digit 0-9 and delete keys keep 11 px + #SHADOW 1.
+		UTextBlock* Title = LoginWidgetMakeText(Tree, TEXT("二级密码"), LoginWidgetScriptWhite, LoginWidgetFontPointsFromPx(14),
 			FName(TEXT("SecondPasswordTitleText")));
 		Title->SetJustification(ETextJustify::Left);
+		LoginWidgetApplyScriptShadow(Title);
 		LoginWidgetPlace(Canvas, Title, 15.f, 3.f, 120.f, 22.f);
 
-		UTextBlock* Display = LoginWidgetMakeText(Tree, TEXT(""), FLinearColor(1.f, 1.f, 0.f, 1.f), 12,
+		UTextBlock* Display = LoginWidgetMakeText(Tree, TEXT(""), FLinearColor(1.f, 1.f, 0.f, 1.f), LoginWidgetFontPointsFromPx(11),
 			FName(TEXT("SecondPasswordDisplay")));
 		Display->SetJustification(ETextJustify::Center);
 		LoginWidgetPlace(Canvas, Display, 38.f, 35.f, 120.f, 21.f);
@@ -409,13 +415,17 @@ namespace
 			for (int32 Col = 0; Col < 3; ++Col)
 			{
 				const int32 Digit = KeyDigits[Row][Col];
-				UButton* Key = LoginWidgetMakeButton(Tree, Atlas, FString::FromInt(Digit), 11, LoginWidgetScriptWhite,
+				UButton* Key = LoginWidgetMakeButton(Tree, Atlas, FString::FromInt(Digit), LoginWidgetFontPointsFromPx(11), LoginWidgetScriptWhite,
 					FName(*FString::Printf(TEXT("SecondPasswordKey%d"), Digit)),
 					FName(*FString::Printf(TEXT("SecondPasswordDigit%dText"), Digit)), nullptr);
 				// Fixed #BTNTEXT for digit ids: normal 255 255 255 / over 255 255 0 / press 255 255 0.
 				LoginWidgetApplyButtonTextStyle(Key, Atlas, LoginWidgetNumberPadKeyNormal, LoginWidgetNumberPadKeyOver,
 					LoginWidgetNumberPadKeyPress, LoginWidgetScriptColor(255, 255, 255),
 					LoginWidgetScriptColor(255, 255, 0), LoginWidgetScriptColor(255, 255, 0));
+				if (UTextBlock* DigitText = Cast<UTextBlock>(Key->GetContent()))
+				{
+					LoginWidgetApplyScriptShadow(DigitText);
+				}
 				Key->SetVisibility(ESlateVisibility::Visible);
 				switch (Digit)
 				{
@@ -434,28 +444,36 @@ namespace
 			}
 		}
 
-		UButton* ZeroKey = LoginWidgetMakeButton(Tree, Atlas, TEXT("0"), 11, LoginWidgetScriptWhite,
+		UButton* ZeroKey = LoginWidgetMakeButton(Tree, Atlas, TEXT("0"), LoginWidgetFontPointsFromPx(11), LoginWidgetScriptWhite,
 			FName(TEXT("SecondPasswordKey0")), FName(TEXT("SecondPasswordDigit0Text")), nullptr);
 		// Fixed #BTNTEXT 97: normal 255 255 255 / over 255 255 0 / press 255 255 0; rect 86x20 uses the
 		// wide 75x18 button image.
 		LoginWidgetApplyButtonTextStyle(ZeroKey, Atlas, LoginWidgetServerButtonNormal, LoginWidgetServerButtonOver,
 			LoginWidgetServerButtonPress, LoginWidgetScriptColor(255, 255, 255),
 			LoginWidgetScriptColor(255, 255, 0), LoginWidgetScriptColor(255, 255, 0));
+		if (UTextBlock* ZeroText = Cast<UTextBlock>(ZeroKey->GetContent()))
+		{
+			LoginWidgetApplyScriptShadow(ZeroText);
+		}
 		ZeroKey->SetVisibility(ESlateVisibility::Visible);
 		ZeroKey->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordDigit0Clicked);
 		LoginWidgetPlace(Canvas, ZeroKey, 31.f, 140.f, 86.f, 20.f);
 
-		UButton* DeleteKey = LoginWidgetMakeButton(Tree, Atlas, TEXT("删除"), 11, LoginWidgetScriptWhite,
+		UButton* DeleteKey = LoginWidgetMakeButton(Tree, Atlas, TEXT("删除"), LoginWidgetFontPointsFromPx(11), LoginWidgetScriptWhite,
 			FName(TEXT("SecondPasswordKeyDelete")), FName(TEXT("SecondPasswordDeleteText")), nullptr);
 		// Fixed #BTNTEXT 267: normal 255 255 255 / over 255 255 0 / press 255 255 0; small key image.
 		LoginWidgetApplyButtonTextStyle(DeleteKey, Atlas, LoginWidgetNumberPadKeyNormal, LoginWidgetNumberPadKeyOver,
 			LoginWidgetNumberPadKeyPress, LoginWidgetScriptColor(255, 255, 255),
 			LoginWidgetScriptColor(255, 255, 0), LoginWidgetScriptColor(255, 255, 0));
+		if (UTextBlock* DeleteText = Cast<UTextBlock>(DeleteKey->GetContent()))
+		{
+			LoginWidgetApplyScriptShadow(DeleteText);
+		}
 		DeleteKey->SetVisibility(ESlateVisibility::Visible);
 		DeleteKey->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordDeleteClicked);
 		LoginWidgetPlace(Canvas, DeleteKey, 131.f, 140.f, 37.f, 20.f);
 
-		UButton* ConfirmKey = LoginWidgetMakeButton(Tree, Atlas, TEXT("确认"), 12, FLinearColor(1.f, 0.93f, 0.52f, 1.f),
+		UButton* ConfirmKey = LoginWidgetMakeButton(Tree, Atlas, TEXT("确认"), LoginWidgetFontPointsFromPx(11), FLinearColor(1.f, 0.93f, 0.52f, 1.f),
 			FName(TEXT("SecondPasswordKeyConfirm")), FName(TEXT("SecondPasswordConfirmText")), nullptr);
 		// Fixed #BTNTEXT 221: normal 225 225 100 / over 255 255 0 / press 255 255 0; wide button image.
 		LoginWidgetApplyButtonTextStyle(ConfirmKey, Atlas, LoginWidgetServerButtonNormal, LoginWidgetServerButtonOver,
@@ -469,17 +487,20 @@ namespace
 		// yellow 255 255 0, the script leaves TEXT empty and the runtime writes the prompt string
 		// which only the 2026 screenshot shows), noticeLine1 1266 (-390,250) and noticeLine2 1267
 		// (-390,270, green 0 255 0), all font_index 2.
-		UTextBlock* Prompt = LoginWidgetMakeText(Tree, TEXT("请输入二级密码。"), FLinearColor(1.f, 1.f, 0.f, 1.f), 15,
+		UTextBlock* Prompt = LoginWidgetMakeText(Tree, TEXT("请输入二级密码。"), FLinearColor(1.f, 1.f, 0.f, 1.f), LoginWidgetFontPointsFromPx(14),
 			FName(TEXT("SecondPasswordPromptText")));
 		Prompt->SetJustification(ETextJustify::Center);
+		LoginWidgetApplyScriptShadow(Prompt);
 		LoginWidgetPlace(Canvas, Prompt, -390.f, 215.f, 998.f, 20.f);
-		UTextBlock* Warning1 = LoginWidgetMakeText(Tree, TEXT("二级密码仅用于游戏内，"), FLinearColor(0.f, 1.f, 0.f, 1.f), 13,
+		UTextBlock* Warning1 = LoginWidgetMakeText(Tree, TEXT("二级密码仅用于游戏内，"), FLinearColor(0.f, 1.f, 0.f, 1.f), LoginWidgetFontPointsFromPx(14),
 			FName(TEXT("SecondPasswordWarning1Text")));
 		Warning1->SetJustification(ETextJustify::Center);
+		LoginWidgetApplyScriptShadow(Warning1);
 		LoginWidgetPlace(Canvas, Warning1, -390.f, 250.f, 998.f, 20.f);
 		UTextBlock* Warning2 = LoginWidgetMakeText(Tree, TEXT("官方不会以任何形式要求玩家在“任何网页”中输入二级密码！"),
-			FLinearColor(0.f, 1.f, 0.f, 1.f), 13, FName(TEXT("SecondPasswordWarning2Text")));
+			FLinearColor(0.f, 1.f, 0.f, 1.f), LoginWidgetFontPointsFromPx(14), FName(TEXT("SecondPasswordWarning2Text")));
 		Warning2->SetJustification(ETextJustify::Center);
+		LoginWidgetApplyScriptShadow(Warning2);
 		LoginWidgetPlace(Canvas, Warning2, -390.f, 270.f, 998.f, 20.f);
 	}
 }
@@ -1190,6 +1211,34 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 				&& JustificationProperty->GetPropertyValue_InContainer(Block) == static_cast<uint8>(Expected),
 			FString::Printf(TEXT("%s justification != %d"), WidgetName, static_cast<int32>(Expected)));
 	};
+	// LXJ-730: read back the script shadow (#SHADOW 1 -> offset (1,1), colour (10,10,10)/255, alpha 1;
+	// no #SHADOW -> UTextBlock's default transparent shadow colour, TextBlock.cpp:27-29).
+	auto CheckShadow = [&Find, &Check](const TCHAR* WidgetName, bool bExpected)
+	{
+		const UTextBlock* Block = Cast<UTextBlock>(Find(WidgetName));
+		Check(Block != nullptr, FString::Printf(TEXT("%s missing (shadow)"), WidgetName));
+		if (!Block)
+		{
+			return;
+		}
+		const FLinearColor ShadowColor = Block->GetShadowColorAndOpacity();
+		const FVector2D ShadowOffset = Block->GetShadowOffset();
+		if (!bExpected)
+		{
+			Check(ShadowColor.A <= 0.001f,
+				FString::Printf(TEXT("%s shadow alpha %.3f != 0 (expected no shadow)"), WidgetName, ShadowColor.A));
+			return;
+		}
+		Check(FMath::IsNearlyEqual(ShadowOffset.X, 1.0, 0.001) && FMath::IsNearlyEqual(ShadowOffset.Y, 1.0, 0.001),
+			FString::Printf(TEXT("%s shadow offset (%.2f,%.2f) != (1,1)"), WidgetName, ShadowOffset.X, ShadowOffset.Y));
+		const float ShadowLevel = 10.f / 255.f;
+		Check(FMath::IsNearlyEqual(ShadowColor.A, 1.f, 0.001f)
+				&& FMath::IsNearlyEqual(ShadowColor.R, ShadowLevel, 0.001f)
+				&& FMath::IsNearlyEqual(ShadowColor.G, ShadowLevel, 0.001f)
+				&& FMath::IsNearlyEqual(ShadowColor.B, ShadowLevel, 0.001f),
+			FString::Printf(TEXT("%s shadow colour (%.3f,%.3f,%.3f,%.3f) != (10,10,10)/255 alpha 1"),
+				WidgetName, ShadowColor.R, ShadowColor.G, ShadowColor.B, ShadowColor.A));
+	};
 	CheckFontPoints(TEXT("LoginTitle"), LoginWidgetFontPointsFromPx(14));
 	CheckFontPoints(TEXT("LoginIdLabel"), LoginWidgetFontPointsFromPx(11));
 	CheckFontPoints(TEXT("LoginPasswordLabel"), LoginWidgetFontPointsFromPx(11));
@@ -1570,6 +1619,29 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	Check(TextOf(TEXT("SecondPasswordWarning1Text")) == TEXT("二级密码仅用于游戏内，"), TEXT("second password warning 1 text mismatch"));
 	Check(TextOf(TEXT("SecondPasswordWarning2Text")) == TEXT("官方不会以任何形式要求玩家在“任何网页”中输入二级密码！"),
 		TEXT("second password warning 2 text mismatch"));
+	// LXJ-730: fixed NumberPad.bin text attributes: title/NUMBERPAD_STC_NOTICE/noticeLine1,2 have
+	// #FONTIDX 2 (14 px) and #SHADOW 1; confirm key and editbox display have neither #FONTIDX (11 px)
+	// nor #SHADOW; digits 0-9 and delete keep the default 11 px and carry #SHADOW 1.
+	CheckFontPoints(TEXT("SecondPasswordTitleText"), LoginWidgetFontPointsFromPx(14));
+	CheckFontPoints(TEXT("SecondPasswordPromptText"), LoginWidgetFontPointsFromPx(14));
+	CheckFontPoints(TEXT("SecondPasswordWarning1Text"), LoginWidgetFontPointsFromPx(14));
+	CheckFontPoints(TEXT("SecondPasswordWarning2Text"), LoginWidgetFontPointsFromPx(14));
+	CheckFontPoints(TEXT("SecondPasswordConfirmText"), LoginWidgetFontPointsFromPx(11));
+	CheckFontPoints(TEXT("SecondPasswordDisplay"), LoginWidgetFontPointsFromPx(11));
+	CheckFontPoints(TEXT("SecondPasswordDeleteText"), LoginWidgetFontPointsFromPx(11));
+	CheckShadow(TEXT("SecondPasswordTitleText"), true);
+	CheckShadow(TEXT("SecondPasswordPromptText"), true);
+	CheckShadow(TEXT("SecondPasswordWarning1Text"), true);
+	CheckShadow(TEXT("SecondPasswordWarning2Text"), true);
+	CheckShadow(TEXT("SecondPasswordDeleteText"), true);
+	CheckShadow(TEXT("SecondPasswordConfirmText"), false);
+	CheckShadow(TEXT("SecondPasswordDisplay"), false);
+	for (int32 Digit = 0; Digit <= 9; ++Digit)
+	{
+		const FString DigitName = FString::Printf(TEXT("SecondPasswordDigit%dText"), Digit);
+		CheckFontPoints(*DigitName, LoginWidgetFontPointsFromPx(11));
+		CheckShadow(*DigitName, true);
+	}
 	CheckPlacement(TEXT("SecondPasswordBoxBack"), 38.f, 35.f, 120.f, 21.f);
 	CheckPlacement(TEXT("SecondPasswordTitleText"), 15.f, 3.f, 120.f, 22.f);
 	CheckPlacement(TEXT("SecondPasswordDisplay"), 38.f, 35.f, 120.f, 21.f);

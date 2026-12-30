@@ -1,6 +1,6 @@
 # 任务卡：LXJ-730（original_client_alignment）
 
-> 状态：`in_progress`；scope：`original_client_alignment`；基线提交：`f620e218`。
+> 状态：`done`；scope：`original_client_alignment`；基线提交：`f620e218`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。**结果最多 5 行**（提交、验收 PASS 行、偏差与风险）+ 指向 NEXT-SESSION 节号；完整证据写 NEXT-SESSION 或报告文件。
 
 ## 唯一目标
@@ -79,4 +79,6 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 待填。
+- 完成：二级密码层标题/提示/警告 14 px + 阴影，数字 0–9 / 删除 11 px + 阴影，确认键与掩码显示 11 px 无阴影；报告 `Docs/reports/LXJ-730-numberpad-text-attributes.md`，证据见 NEXT-SESSION 第 773 节。
+- 验收：`Live coding succeeded`（12.00.13）→ `LOGIN_PANEL: PASS failures=0`（12.01.34）→ `ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 deviation_registered=3` → `log_scan RESULT: 0` → `PREFLIGHT: ready`。
+- 偏差：`second_password_layout.json` 无生成器（手改，靠 P4 账本 sha 钉住），字段名按既有 schema 用 `shadow_xy`；字族、`#TEXTXY` 应用、Shipping 重烤与 RunTests 仍为盲区。
