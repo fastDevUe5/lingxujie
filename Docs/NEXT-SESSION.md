@@ -23534,3 +23534,11 @@ py Tools/harvest_skill.py --check
 **下一步候选**（`current.json.next_candidates`）：
 1. `original_client_alignment`：继续用固定源推进原版客户端对齐 —— 按钮/底板贴图 atlas 与 `BTNTEXT` 颜色语义、`#LISTSCALE`/`LISTOVERIMAGE` 运行时含义、查明 NumberPad 运行时键序机制。
 2. `p4_runtime_extras`：交互路径（ESC/悬停）、`Package.ps1 -Config Shipping` 重烤后启动器读回、关闭编辑器走 UBT 构建 + `RunTests.ps1`（需 owner 同意关编辑器）。
+
+## 769. LXJ-726 登录 UI 服务器列表 / 二级密码：固定源 atlas 贴图与 BTNTEXT 三态色落地完成（2026-12-30）
+
+- 做到哪：`LXJ-726` 完成。服务器列表 / 二级密码两层的底板、表头、列表悬停、按钮三态、关闭图标不再自绘近似，全部改用研究区 CN2025 固定源脚本给出的 atlas 区域；`#BTNTEXT` 三态文字色按固定源用 `FButtonStyle::SetNormal/Hovered/PressedForeground` + `UTextBlock::SetColorAndOpacity(FSlateColor::UseForeground())` 落位。几何与 LXJ-725 相同，未改美术资产。
+- 关键事实：`#HEADIMAGE (484,580,684,600)` 的首数字是图像索引，真实 atlas 区域 `(484,580)-(684,600)` 200×20（更正 LXJ-725 误读的 580×116）；`#BTNTEXT` 首数字是文本 id，后 9 数是 normal/over/press 三组 RGB（数字与删除 over/press 都是黄 `255 255 0`，确认 normal 是暖黄 `225 225 100`）。
+- 改了什么：`Source/LingXuJie/LXJLoginWidget.cpp`（atlas 区域常量与三态样式/文字前景/点击音辅助；`BuildServerList`、二级密码层、`RunPanelCheck` 断言）；`Assets/UI/login_ui/server_list_layout.json`、`second_password_layout.json`（`plate_source`、`text_rgb`、`close` 无字三态、`unknown_tokens` 收敛）；`Assets/OriginalClient/manifests/p4-ui-alignment.json`（只重钉被改源文件 sha256）；`Assets/Map/log_allowlist.json`（LiveCoding 成功告警，预算 1，理由见条目）；报告 `Docs/reports/LXJ-726-ui-atlas-fixed-source-textures.md`。
+- 怎么验证的：`py Tools/original_import/p4_ui_alignment.py --check --self-test` → `PASS panels=5 elements=100 matched=97 …`、`SELF-TEST: PASS`；`Tools/live_compile.ps1` → `Live coding succeeded`（PID 5652 不变）；真实 PIE（`L_Login`、`PlayMode_InEditorFloating`）`bash Tools/uepy.sh Tools/login_panel_check.py` → `LOGIN_PANEL: PASS failures=0`；截图 `Saved/AgentScratch/lxj726_shot_out.png`（列表）、`Saved/Screenshots/lxj726_pie_second_password.png`（二级密码）与 2× 裁剪图；收尾 `StopPIE` → 载回 `L_ReplicaMap17` → `Tools/reset_view.py` → `VIEW: camera now at 8950, -6200, 3900 yaw 0 pitch -2`；`preflight` ready、`log_scan` RESULT: 0、`audit_tooling` clean、`audit_data` skill doc matches、`harvest_skill --check` up to date。
+- 盲区 / 下一步：只验到编辑器内 PIE，未重烤 Shipping、未启动器读回、未重跑 RunTests（编辑器占用 DLL，关编辑器需 owner 同意）；`#LISTSCALE 200 2.5`、`CREATE 2`、行号列 `^e` 与 NumberPad 运行时键序机制仍未查明，未写成已验证。下一步候选：继续登录对话框其余元素（勾选框/顶部按钮/Logo/年龄提示）的固定源 atlas 与 `FONTIDX` 字体映射；`#TEXTXY`/`SCALE` 像素级对齐；补 ESC/悬停交互路径与打包读回。
