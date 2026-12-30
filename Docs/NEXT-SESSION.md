@@ -23075,3 +23075,51 @@ py Tools/preflight.py
 
 - 盲区：运行时蒙皮/动画播放/材质观感未证；`WorldGridMaterial` 是默认占位非原版材质；`ue_track_count=52` 仅为编辑器侧元数据长度；`m_donew` 0 track 未证；A09/A11/C04/A12/C02/C03/B01–B10 仍 fail-closed。
 - 下一步：P1-05/LXJ-712 实现 holdout/staging/owner 机器门禁账本 `p1-gate-ledger.json` + `audit_p1_gates.py`（≥12 负例）+ 报告，只读、不改任何 Content 资产；随后 P1-06/LXJ-713 实现 `audit_original_import.py --phase P1 --strict` 阶段总门、boss01 回归与阶段报告。
+
+## 755. LXJ-712 完成：P1-05 门禁账本通过（6 门/12 负例）；进入 P1-06 阶段总门（2026-12-30）
+
+### 本节做了什么（LXJ-712 / P1-05）
+
+- 新增只读机器门禁 `Tools/original_import/gates_p1.py`：从固定源 `Assets/OriginalClient/manifests/source-manifest.json`、`p1-entry-list.json` 的语义等级，派生 6 门（allowed formal set 固定 9、holdout fail-closed、staging_only 保留、B01–B10 owner needs_owner、placeholder/self-made 不计正式、zero-track unproven 保留），写 `Assets/OriginalClient/manifests/p1-gate-ledger.json`（闭合 schema `p1-gate-ledger.schema.json`）。
+- 新增 `Tools/original_import/audit_p1_gates.py`：12 个假通过负例（正式集多/少、holdout 升级、staging 升级、owner 字段缺失、占位算正式、自产算正式、zero-track 升级、schema 多余字段、门名重复、operator 为空、input hash 伪造、计数伪造等）全部拒绝；`--all` 与 `--check` 通过。
+- 报告 `Docs/reports/LXJ-712-p1-holdout-staging-owner-gates-report.md`；卡 `Docs/tasks/LXJ-712-p1-holdout-staging-owner-gates.md` 改 `done`。
+
+### 怎么验证的（实际输出）
+
+```
+py Tools/original_import/gates_p1.py --write
+P1_GATES: WRITE Assets/OriginalClient/manifests/p1-gate-ledger.json
+P1_GATES: PASS gates=6 formal=9 staging=4 holdout=3 owner=10 runtime_claims=0 placeholder_or_self_made_formal=0
+
+py Tools/original_import/audit_p1_gates.py --all
+P1_GATES_AUDIT: SELF-TEST 12 false promotions rejected
+P1_GATES_AUDIT: PASS gates=6 formal=9 staging=4 holdout=3 owner=10 runtime_claims=0 placeholder_or_self_made_formal=0
+
+py Tools/original_import/gates_p1.py --check
+P1_GATES: PASS gates=6 formal=9 staging=4 holdout=3 owner=10 runtime_claims=0 placeholder_or_self_made_formal=0
+
+py Tools/preflight.py
+PREFLIGHT: ready
+```
+
+`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading`（Git bash 路径：`C:\Program Files\Git\bin\bash.exe`）；`bash Tools/audit_tooling.sh` → `RESULT: clean`。
+
+提交：`3a9d1dad` — LXJ-712 P1-05 holdout/staging/owner 门禁账本 + ≥12 负例审计（6 文件）。指针提交随后由 `handoff.py` 生成。
+
+### 证据覆盖与盲区
+
+- 覆盖：固定源 21/2 根、candidate-only 1（boss_mob01.dds 禁止入输入）保持不变；9 个正式语义、4 个 staging_only、13 个 holdout、10 个 owner 决策全部 fail-closed；`runtime_claims=0` 与 `placeholder_or_self_made_formal=0` 保留。
+- 盲区：本轮不验证运行时玩法语义，不验证 UE 之外客户端行为，不验证 19 个未转换源；B01–B10 仍为 needs_owner（非阻塞）。占位材质（WorldGridMaterial）仍不算原版材质，m_donew_base 0-track 仍为未证。
+
+### 下一步
+
+进入 P1-06 / LXJ-713（`Docs/tasks/LXJ-713-p1-stage-gate.md`，in_progress，timeline `p1-06` active）：
+1. `py Tools/preflight.py` → `PREFLIGHT: ready`。
+2. boss01 样本回归：`py Tools/lxj696_convert.py` 确认 `LXJ696_CONVERT: PASS ... deterministic=True`。
+3. 记录批处理协议（P1 实际 2 job / 7 包 ≤12，未触发 >12 全量；GUI 批量保存禁止、headless 官方 commandlet 路径）。
+4. 扩展 `Tools/audit_original_import.py --phase P1 --strict` 为阶段总门：交叉校验 source/conversion/import/readback/gates 账本 + boss01 回归 + batch protocol，输出 `ORIGINAL_IMPORT_P1: PASS sources=21 imported=7 deterministic=2/2 unproven_formal_assets=0 placeholder_refs=0`，内置 ≥12 负例。
+5. 写 `Docs/reports/LXJ-713-p1-stage-report.md`，收口：卡 done、提交、handoff（status=done，next_candidates 指向 P2 候选）、timeline `p1-06 done`、`update_goal action complete` 结束 P1 goal。
+
+### 本会话开工前已读
+
+- `Docs/plans/original-client-replica-plan.md` §5，`Docs/LEARNING-INDEX.md`，`Docs/NEXT-SESSION.md` §750–§755，`Docs/workflow/current.json`，`Docs/tasks/LXJ-711/712/713` 卡，既有 `Tools/original_import/*` 与 `Tools/lxj696_*.py`。

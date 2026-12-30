@@ -5,16 +5,16 @@
   "status": "in_progress",
   "phase": "P1",
   "last_completed": {
-    "id": "LXJ-711",
-    "file": "Docs/tasks/LXJ-711-p1-native-readback.md",
-    "commit": "7881c889",
-    "summary": "P1-04/LXJ-711 完成并提交 7881c889：官方隐藏 headless 只读读回 2 job / 7 包（不重新导入、不保存），identity 7/7、provenance 2/2、slot_mappings 2/2（41/4 slots 全部为 WorldGridMaterial 默认占位，不算原版材质）、skeleton_mappings 2/2（66/2 bones）、animation_mappings 1/1（boss01_stand AnimSequence 2.0s/52 track 名；m_donew_base 无 AnimSequence，0 track 保留未证）、runtime_claims=0；7 包读回前后哈希一致；审计 12 假通过负例拒绝。NEXT-SESSION 第 753 节写入；P1-05/LXJ-712 卡已创建并置 in_progress。",
-    "verified": "py Tools/original_import/readback_native.py --pilot => P1_NATIVE_READBACK: PASS jobs=2 packages=7 identity=7/7 provenance=2/2 slot_mappings=2/2 skeleton_mappings=2/2 animation_mappings=1/1 runtime_claims=0；py Tools/original_import/audit_native_readback.py --all => SELF-TEST 12 false claims rejected + PASS（同 PASS 行）；py Tools/original_import/import_ue.py --verify-existing => P1_UE_IMPORT: PASS jobs=2 imported_assets<=12 readback=2/2 provenance_ok=2 staging_only=2 formal_import_admitted=0；py Tools/preflight.py => PREFLIGHT: ready。证据等级：读回字段 measured，运行时语义 unproven。"
+    "id": "LXJ-713",
+    "file": "Docs/tasks/LXJ-713-p1-stage-gate.md",
+    "commit": "5646e9ee",
+    "summary": "P1-05/LXJ-712 完成并提交 3a9d1dad：新增 Tools/original_import/gates_p1.py 写 Assets/OriginalClient/manifests/p1-gate-ledger.json（闭合 schema），Tools/original_import/audit_p1_gates.py 含 12 假通过负例，6 门 PASS formal=9 staging=4 holdout=3 owner=10 runtime_claims=0 placeholder_or_self_made_formal=0，报告 Docs/reports/LXJ-712-p1-holdout-staging-owner-gates-report.md，卡已 done。NEXT-SESSION 第 755 节写入；P1-06/LXJ-713 卡已创建并置 in_progress，timeline p1-05 done / p1-06 active。",
+    "verified": "py Tools/original_import/gates_p1.py --write => P1_GATES: PASS gates=6 formal=9 staging=4 holdout=3 owner=10 runtime_claims=0 placeholder_or_self_made_formal=0；py Tools/original_import/audit_p1_gates.py --all => SELF-TEST 12 false promotions rejected + 同 PASS 行；py Tools/original_import/gates_p1.py --check => 同 PASS 行；py Tools/preflight.py => PREFLIGHT: ready；bash Tools/log_scan.sh => RESULT: 0 problem(s) worth reading；bash Tools/audit_tooling.sh => RESULT: clean。"
   },
   "next_task": {
-    "id": "LXJ-712",
-    "file": "Docs/tasks/LXJ-712-p1-holdout-staging-owner-gates.md",
-    "objective": "P1-05：实现只读机器门禁 gates_p1.py/audit_p1_gates.py（≥12 假通过负例）与 p1-gate-ledger.json + 闭合 schema + 报告，核对 A09/A11/C04、C02/C03/A03/A12、B01–B10 全部 fail-closed，占位/自产/候选源不计原版正式资产；不改任何 Content 资产；完成后立即进入 P1-06/LXJ-713。"
+    "id": "LXJ-713",
+    "file": "Docs/tasks/LXJ-713-p1-stage-gate.md",
+    "objective": "P1-06：boss01 LXJ-696 样本回归（deterministic=True 不退化）、批处理协议记录（2 job/7 包 ≤12，未触发 >12 全量；禁止 GUI 批量保存）、扩展 Tools/audit_original_import.py --phase P1 --strict 为阶段总门（输出 ORIGINAL_IMPORT_P1: PASS sources=21 imported=7 deterministic=2/2 unproven_formal_assets=0 placeholder_refs=0，内置 ≥12 负例）、写 LXJ-713 报告；通过后收口 P1 并停。"
   },
   "next_candidates": [
     {
@@ -27,5 +27,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "用户已授权连续执行 P1：每卡写报告/任务卡/current.json/NEXT-SESSION.md 并提交后自动进入下一卡，不等逐卡放行；直到 P1 阶段门 ORIGINAL_IMPORT_P1: PASS 或真正 blocked。P1-04 已完成，继续 P1-05。"
+  "owner_instruction": "用户已授权连续执行 P1：每卡写报告/任务卡/current.json/NEXT-SESSION.md 并提交后自动进入下一卡，不等逐卡放行；直到 P1 阶段门 ORIGINAL_IMPORT_P1: PASS 或真正 blocked。P1-05 已完成，继续 P1-06/LXJ-713 到阶段总门。"
 }
