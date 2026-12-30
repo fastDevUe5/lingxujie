@@ -23962,3 +23962,22 @@ cat Saved/AgentScratch/lxj802_pitch_eval_out.txt
 2. 查参考花瓣粒子/落花层定义（若固定源有）与我方缺失原因。
 3. 若需改共享地面材质（M_LZ_103_GroundTile / M_Map17_Ground），须先征得 owner 批准并记录影响面。
 4. 未修 ground、未重烤 Shipping（本轮无最终资产变更）。
+
+## 788. LXJ-741 续查第三轮：已装 Map.pak(676,286,092 B) 与固定源 Map.pak(637,009,180 B) 大小不同疑为版本差异；已装 Map.pak 被占用读不了（PermissionError/IOException）blocked 等 owner；同版本 floor01 采样假设被离线预测排除（2026-12-31）
+
+## 本轮（2026-12-31 第三轮）：地面差异新线索——已装客户端 Map.pak(676,286,092 B) 与固定源提取用 Map.pak(637,009,180 B) 大小不同，疑为版本差异；已装 Map.pak 被另一进程占用无法只读（PermissionError/IOException），blocked 等 owner
+
+**做到哪**
+
+- 按 D35「已装 `C:\MoyoI\新墨香` 是唯一参照基线」核对数据来源：`Get-Item C:\MoyoI\新墨香\Map.pak` → 676,286,092 字节、mtime 2026-12-18 13:42:40；研究区 `Docs/source-manifest.json` 固定源 Map.pak → 637,009,180 字节、sha256 `35ef6454d64eaa1c1edd3362e9571ca209327793d5e64c18a3d10ba4942d6899`、4381 条。项目 103 数据源为研究区 `extracted/Map/103.hfl`（1,184,392 B，sha `60333632…`）、`103.stm`、`103.vch`、`103.map`，即 637 MB 那份 pak 的提取物。→ **推断（未验）**：已装 Map.pak 不同版本，103 载荷可能不同，可解释参考「浅灰石板+花瓣状斑块+连续石路缘」与我方 floor01 粉色 cobble 的差异。
+- 阻塞：`py Saved/AgentScratch/lxj824_installed103.py`（研究区只读 `Tools/pak.py` `scan_pak` 读 `C:\MoyoI\新墨香\Map.pak`）→ `PermissionError: [Errno 13] Permission denied`；.NET `File.Open` → `IOException: 文件…正由另一进程使用`（文件被锁，不是 ACL）。已装根目录与 `Resource/Map` 可读：`Resource/Map/103.ttb` 解析 1024×1024 uint16 **全 0**（`lxj825_ttb.py`），不是 tile 图；`Map103.bmhm` 为压缩容器、语义在固定源研究仍 open。按 AGENTS 新规 4 标 blocked，**未绕过、未提权、未改原包**；需 owner 关闭占用进程或提供只读副本。
+- 排除同版本下的采样假设（离线 CPU 预测，未改资产）：`lxj821_predict.py` 按当前相机（eye (19621.267,-896.823,419.001)、yaw -98.946、pitch 5.916、水平 FOV 50.648、1440×900）预测参考带 detail/macro/fade 均值≈(179,155,147)/(184,155,149)/(179,155,147) 与参考均值(~186–190,155–158,151–153) 接近，但 NCC≈0；`lxj823_scale.py` 尺度 1/2/3/4/6/8 NCC 0.0041/0.0078/-0.0345/-0.0059/-0.0101（总 0），全视场唯一 slot=1、方向正常；`lxj822_flipcheck.py` 正常方向 index=1、v-flip/transpose=0，macro 正常 (184,155,149) vs 翻转 (134,131,116)。→ 同版本 floor01 在任何尺度/方向都呈现不了参考花纹，支持版本差异假设。
+- 清理：上轮 Unlit 实验遗留的 5 个未提交源码改动（`Tools/build_charmake_ground.py`、`Tools/charmake_scene_check.py`、`Tools/login_scene_check.py`、`Tools/select_scene_check.py`、`Tools/replica_map_materials.py`）已 `git checkout --` 还原；资产本就是 `MSM_DEFAULT_LIT`（`lxj819_verify_mat.txt`），工作区干净。本轮无资产/代码改动，未重烤 Shipping。
+
+**怎么验证的**：`Saved/AgentScratch/lxj824_installed103.py`（报 PermissionError）、`lxj825_ttb.py`、`lxj821_predict.py`、`lxj822_flipcheck.py`、`lxj823_scale.py` 输出；报告 `Docs/reports/LXJ-741-ground-sign-2026-12-31-round3.md`。
+
+**下一步（blocked 等 owner）**
+
+1. 请 owner 关闭正在占用 `C:\MoyoI\新墨香\Map.pak` 的进程（或给一份只读副本）；随后只读提取已装客户端 103.* 载荷与 `extracted/Map/103.*` 比对 sha/内容（AGENTS 新规：只读、记录条目名/哈希、不得绕过）。
+2. 比对如确为版本差异：决定是否按已装客户端数据重新提取/导入 103 场景（需 owner 批准，不改原资产、不跨版本移植）。
+3. 未修 ground、未重烤 Shipping；`flag`（酒旗黑底框）已修并验证；`close` 待地面收口后再做。

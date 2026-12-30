@@ -3,46 +3,47 @@
   "project": "LingXuJie",
   "updated": "2026-12-31",
   "status": "done",
-  "phase": "original_client_alignment / login scene arch alpha fixed; ground+sign blocked for owner decision (continuation 2026-12-31 round2: unlit re-measured on band, reverted; ground visual mismatch remains)",
+  "phase": "original_client_alignment / login scene arch alpha fixed; ground blocked waiting owner (2026-12-31 round3: installed Map.pak 676,286,092 B differs in size from fixed source Map.pak 637,009,180 B; reading installed Map.pak fails PermissionError/file locked by another process; offline prediction rules out floor01 at any scale/flip under the fixed-source data)",
   "last_completed": {
     "id": "LXJ-741",
     "file": "Docs/tasks/LXJ-741-login-ground-and-sign.md",
-    "commit": "2974a711",
-    "summary": "LXJ-741 续查第二轮（2026-12-31）：更正上一轮「Unlit 无效」判据——按正确内容坐标重测，LIT vs UNLIT 地面带 MAD=9.86（不是 1.509）；但 Unlit 后地面带行均值 (87..103,48..80,12..56) 仍远暗于参考 (171..197,152..160,134..156)，不能解释主差异，已还原为 MSM_DEFAULT_LIT 并保存成功（lxj819 读回）。读 make_ground_material 源码：UV/index/detail/fade/shade 逻辑与离线 sim 一致。数据链复核仍正确（HFL slot1 floor01、shade 白、macro (184,155,149)≈参考 (180,155,145)）。视觉对照发现：参考地面是浅灰淡紫石板 + 亮粉花瓣色形状 + 前缘连续石路缘；我方是粉色 cobble 的 floor01 纹理、地面带窄且被草/车/石遮盖、无花瓣粒子层、无连续路缘。sim 与观测相关系数 0.03/0.02（band 大部分像素为遮挡物或取样不同）。报告追加 Docs/reports/LXJ-741-ground-sign-2026-12-31-round2.md；ground 仍 blocked（根因未查明），verify 未重烤。",
+    "commit": "d4b48a58",
+    "summary": "LXJ-741 续查第三轮（2026-12-31）：核对数据源发现已装客户端 C:\\MoyoI\\新墨香\\Map.pak 为 676,286,092 B（mtime 2026-12-18 13:42:40），研究区固定源清单里 Map.pak 为 637,009,180 B（sha256 35ef6454…），项目 103 场景数据（extracted/Map/103.hfl 等）来自后者 → 推断两份 pak 版本不同，已装客户端 103 地面载荷可能不同（hypothesis，未验）。只读读取已装 Map.pak 失败：研究区 pak.py scan_pak 报 PermissionError [Errno 13]，.NET File.Open 报 IOException 文件正由另一进程使用 → 按 AGENTS 2026-12-31 规则 4 标 blocked，需 owner 关闭占用进程或提供只读副本；未绕过、未提权、未改原包。已装客户端 Resource/Map/103.ttb 解析为 1024x1024 uint16 全 0，不是 tile 图；Map103.bmhm 语义 open。离线 CPU 预测（lxj821/lxj822/lxj823）：按当前相机模型 floor01 detail/macro/fade 均值与参考接近但 NCC≈0，尺度 1/2/3/4/6/8 NCC 全≈0，v-flip/transpose 全 0 且 macro 色 (134,131,116) vs 正常 (184,155,149) → 同版本数据下 floor01 无法呈现参考花纹，支持版本差异假设。清理上轮 Unlit 实验遗留的 5 个未提交源码改动（git checkout --），资产本就是 MSM_DEFAULT_LIT，工作区干净；本轮无资产/代码改动，未重烤 Shipping。报告 Docs/reports/LXJ-741-ground-sign-2026-12-31-round3.md。",
     "verified": [
-      "lxj816_cmp.py: content-coordinate band (y788-823) LIT vs UNLIT MAD 9.86; UNLIT band row means (87..103,48..80,12..56) vs ref (171..197,152..160,134..156); pixel (700,808) LIT (212,150,108) -> UNLIT (173,129,114) vs ref (184,157,150)",
-      "lxj819_verify_mat.py -> shading_model=<MaterialShadingModel.MSM_DEFAULT_LIT: 1>, saved=True (lxj819_verify_mat.txt)",
-      "make_ground_material source read (Tools/replica_map_materials.py:1212-1441): UV WorldPos.xy*(1/51200,-1/51200), index R=slot G=direction, detail TMVM_DERIVATIVE, fade clamp((depth-6000)*7.14e-05), colour=lerp(detail,macro,fade)*shade, roughness 0.9, no emissive",
-      "lxj817_simcmp.py: 1372 band samples slot1 shade>=250: sim detail R vs obs R corr UNLIT 0.031 / LIT 0.021; sim mean R 178.6 vs obs UNLIT 100.2 / LIT 105.2",
-      "lxj818_band_2x_ref_top_unlit_bottom.png visual: ref = pale grey slabs + pink petal shapes + continuous kerb; ours = pink cobble floor01, narrow band, occluders, no petals, no kerb",
-      "lxj815_rows.py ref/our band row means and pixel samples; lxj799_revert_unlit.py REVERT_UNLIT_DONE; lxj816_pie_unlit.png"
+      "Get-Item C:\\MoyoI\\新墨香\\Map.pak -> 676286092 bytes, mtime 2026-12-18 13:42:40; research Docs/source-manifest.json -> Map.pak 637009180 bytes, sha256 35ef6454d64eaa1c1edd3362e9571ca209327793d5e64c18a3d10ba4942d6899, 4381 entries",
+      "py Tools (research pak.py scan_pak) opening C:\\MoyoI\\新墨香\\Map.pak -> PermissionError: [Errno 13] Permission denied; .NET File.Open(FileMode.Open, FileAccess.Read, FileShare.Read) -> IOException file in use by another process",
+      "lxj825_ttb.py: Resource/Map/103.ttb parsed 1024x1024 uint16 all zeros (distinct=1)",
+      "lxj821_predict.py: predicted band means detail/macro/fade approx (179,155,147)/(184,155,149)/(179,155,147) vs ref (~186-190,155-158,151-153); NCC -0.0022/0.0/-0.0022",
+      "lxj822_flipcheck.py: index normal orientation slot1 for z=18..24 cols 88..102, v-flip/transpose all 0; macro normal (184,155,149) vs flipped (134,131,116)",
+      "lxj823_scale.py: tile scale 1/2/3/4/6/8 NCC 0.0041/0.0078/-0.0345/-0.0059/-0.0101; full viewport only slot=1 (63360 px), direction normal",
+      "git status clean after git checkout -- Tools/build_charmake_ground.py Tools/charmake_scene_check.py Tools/login_scene_check.py Tools/select_scene_check.py Tools/replica_map_materials.py; asset verified MSM_DEFAULT_LIT (lxj819_verify_mat.txt)"
     ]
   },
   "next_task": null,
   "next_candidates": [
     {
       "scope": "original_client_alignment",
-      "reason": "P1：只读核对已装原客户端 103 地图实际使用的 HFL/纹理映射版本或覆盖层，解释参考地面=灰条石+花瓣 vs HFL slot1 粉色 floor01；AGENTS 2026-12-31 新规：原资产只读、禁改、禁替身"
+      "reason": "P1（owner 动作）：请 owner 关闭占用 C:\\MoyoI\\新墨香\\Map.pak 的进程（或提供只读副本）；随后只读提取已装客户端 103.* 载荷与 extracted/Map/103.* 比对 sha/内容（AGENTS 新规：只读、记录条目名/哈希、不得绕过）"
     },
     {
       "scope": "original_client_alignment",
-      "reason": "P2：查参考花瓣粒子/落花层在固定源的定义与我方缺失原因"
+      "reason": "P2：若确认版本差异，决定是否按已装客户端数据重新只读提取/导入 103 场景（需 owner 批准；不改原资产、不跨版本移植）"
     },
     {
       "scope": "original_client_alignment",
-      "reason": "P3：若需改共享地面材质（M_LZ_103_GroundTile / M_Map17_Ground）先征得 owner 批准并记录影响面"
+      "reason": "P3：查参考花瓣粒子/落花层在固定源的定义与我方缺失原因"
     },
     {
       "scope": "original_client_alignment",
-      "reason": "P4：请 owner 授权读 live 2026 客户端 Map.pak（当前 PermissionError，未绕过）或裁定记已知差异（石路缘/酒牌偏移/门板约280 vs 256px）"
+      "reason": "P4：若需改共享地面材质（M_LZ_103_GroundTile / M_Map17_Ground）先征得 owner 批准并记录影响面"
     },
     {
       "scope": "workflow",
-      "reason": "P5：给 Tools/uepy.sh 加 PIE 守卫；单像素/带级测量脚本统一用内容坐标裁切，避免窗口坐标错位（本轮已更正）"
+      "reason": "P5：给 Tools/uepy.sh 加 PIE 守卫；单像素/带级测量脚本统一用内容坐标裁切"
     }
   ],
   "blocked": {
-    "reason": "ground：根因未查明——Unlit 改变地面带 (MAD 9.86) 但仍远暗于参考并被回滚；地面数据链正确；视觉差异指向参考地面为灰条石+花瓣粒子（hypothesis，未验）。verify 未重烤（本轮无最终资产变更）。石路缘/台阶固定源无几何、酒牌偏移与门板渲染偏大来源未查明；live Map.pak 读报 PermissionError 需 owner 决定。"
+    "reason": "ground：根因未查明，已装客户端 Map.pak 被另一进程占用无法只读（PermissionError/IOException），按 AGENTS 2026-12-31 规则 4 标 blocked 等 owner；仅读已装客户端 Resource/Map 的 ttb/bmhm 可读部分不能确定地面贴图来源。verify：未重烤（本轮无最终资产变更）。flag（酒旗黑底框）已修并验证。"
   },
   "owner_instruction": "owner 2026-12-30 22:41 三条裁决（m00481）：①字体无所谓（SimSun 替代，owner_waived）；②③以本机安装的原作客户端 C:\\MoyoI\\新墨香 为唯一参照基线。D36：打包不关闭编辑器，用官方 UAT -build -nocompileeditor；内容变更后重烤 Shipping 并用真实启动器验证。owner 2026-12-30 23:03 报告 L_Login 画面「地面和左下角酒牌没有复刻正确」（m01387）。AGENTS 2026-12-31 新增：原版资产唯一真源、只读、禁替身、禁改共享 master、卡头必填 原资产修改 字段。约束：不启动原客户端、不联网、不做 B01–B10、不关闭编辑器（PID 5652）、改 C++ 走 live_compile、临时脚本放 Saved/AgentScratch/。"
 }
