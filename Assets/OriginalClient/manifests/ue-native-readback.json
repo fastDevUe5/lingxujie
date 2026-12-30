@@ -1,0 +1,904 @@
+{
+  "schema_version": 1,
+  "ledger_id": "p1-ue-native-readback-ledger-v1",
+  "phase": "P1",
+  "card": "LXJ-711",
+  "plan": {
+    "path": "Assets/OriginalClient/manifests/ue-import-plan.json",
+    "sha256": "53513fa97efc896028cb404e29e47f74eae241a3a47710a9489258ac880bf5c6"
+  },
+  "import_ledger": {
+    "path": "Assets/OriginalClient/manifests/ue-import-ledger.json",
+    "sha256": "88cb86b0d73af307e8321a75d0dea532a9956db026fb60222f2f1458ae9798af"
+  },
+  "conversion_ledger": {
+    "path": "Assets/OriginalClient/manifests/conversion-ledger.json",
+    "sha256": "660de14b7c7a54b5e3e13b549d13e4988237384b6c090f2c8cfc7311bc78c613"
+  },
+  "source_manifest": {
+    "path": "Assets/OriginalClient/manifests/source-manifest.json",
+    "sha256": "8da28742a69bb716b318321e2f59de9887863d1eb8df6910b9c40719b88770a2"
+  },
+  "tools": {
+    "wrapper": {
+      "path": "Tools/original_import/readback_native.py",
+      "sha256": "2ea9dadce203f04a71f17c43136529706087fc5783874a9b0fe9e6a8e494b63b",
+      "byte_size": 49297
+    },
+    "ue_script": {
+      "path": "Tools/original_import/ue_native_readback.py",
+      "sha256": "38a82232d24e7c7d9b25309431531f4736ba58f96e9d6be76ef591412efb4e1c",
+      "byte_size": 15210
+    }
+  },
+  "engine": {
+    "version": "5.8.4-58902052+++UE5+Release-5.8",
+    "launcher": "UnrealEditor-Cmd.exe",
+    "commandlet": "pythonscript",
+    "headless": true,
+    "visible_window": false,
+    "read_only": true,
+    "import_api_called": false,
+    "save_api_called": false,
+    "skeleton_bone_names_api": "unreal.Skeleton.get_reference_pose -> unreal.AnimPoseExtensions.get_bone_names (AnimPose.h:181; Skeleton.h ScriptMethod get_reference_pose -> AnimPose); bone parents/roots: USkeletalMeshEditorSubsystem.get_bone_parent/get_bone_children (SkeletalMeshEditorSubsystem.h:234/:242) called only on reference-pose bone names",
+    "skeleton_bone_count_api": "unreal.Skeleton.bone_tree length (Skeleton.h:304)",
+    "animation_track_count_api": "unreal.AnimationLibrary.get_animation_track_names (AnimationBlueprintLibrary.h:80, UCLASS meta ScriptName=AnimationLibrary) -> Array[Name] length"
+  },
+  "policy": {
+    "headless": true,
+    "visible_window": false,
+    "max_generated_asset_packages": 12,
+    "read_only": true,
+    "allow_import": false,
+    "allow_save": false,
+    "allow_overwrite_existing_assets": false,
+    "allow_candidate_only": false,
+    "allow_self_made_or_placeholder_assets": false,
+    "allow_runtime_claims": false,
+    "staging_only": true,
+    "formal_import_admitted": false
+  },
+  "run": {
+    "command": "C:\\Program Files\\Epic Games\\UE_5.8\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe C:\\Users\\tk\\Desktop\\lingxujie\\LingXuJie.uproject -run=pythonscript -script=C:\\Users\\tk\\Desktop\\lingxujie\\Tools\\original_import\\ue_native_readback.py -unattended -nop4 -nosplash -nullrhi -NoSound -abslog=C:\\Users\\tk\\Desktop\\lingxujie\\Saved\\OriginalClient\\p1-04\\ue\\ue_native_readback.log",
+    "exit_code": 0,
+    "duration_seconds": 9.8,
+    "headless": true,
+    "visible_window": false,
+    "log_marker": "P1_NATIVE_READBACK: DONE jobs=2 packages=7",
+    "evidence": [
+      {
+        "path": "Saved/OriginalClient/p1-04/run-spec.json",
+        "sha256": "38b2a12385b3ee6a20c4a42bf549a4fd5b98e1d78dcf017a9359c6f52eb45be6",
+        "byte_size": 6962
+      },
+      {
+        "path": "Saved/OriginalClient/p1-04/ue/readback-output.json",
+        "sha256": "fb5b16949ece8caa0b86c8d5e8859bf9b22c8c090783e53ce848f0c3965fec81",
+        "byte_size": 23112
+      },
+      {
+        "path": "Saved/OriginalClient/p1-04/ue/stdout.txt",
+        "sha256": "d41c4b216df06272d4cc0506d60bf84900c7ad1bfb6148335d9983c22f6c7f93",
+        "byte_size": 27518
+      },
+      {
+        "path": "Saved/OriginalClient/p1-04/ue/stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "byte_size": 0
+      },
+      {
+        "path": "Saved/OriginalClient/p1-04/ue/ue_native_readback.log",
+        "sha256": "16fdd5813ffe10c0f9bf27aed1645d61846d0905bc8437f21aee1568a8dd8de6",
+        "byte_size": 275532
+      }
+    ]
+  },
+  "counts": {
+    "jobs": 2,
+    "packages": 7,
+    "identity_ok": 7,
+    "provenance_ok_jobs": 2,
+    "slot_mapping_jobs": 2,
+    "skeleton_mapping_jobs": 2,
+    "animation_mapping_jobs": 1,
+    "animation_jobs": 1,
+    "runtime_claims": 0,
+    "staging_only_jobs": 2,
+    "formal_import_admitted_jobs": 0
+  },
+  "runtime_claims": 0,
+  "staging_only": true,
+  "formal_import_admitted": false,
+  "jobs": [
+    {
+      "job_id": "boss01_stand",
+      "source_job": "boss01_stand",
+      "conversion_job": "boss01_stand",
+      "sample_id": "boss01",
+      "domain": "monster",
+      "ue_target_path": "/Game/OriginalClient/P1/boss01_stand",
+      "content_dir": "Content/OriginalClient/P1/boss01_stand",
+      "gltf": {
+        "path": "Assets/OriginalClient/converted/monster/boss01/boss01_stand/boss01_stand.gltf",
+        "sha256": "1351095f1aec30448de1999ea7685c70acd684194ffa6b3737d8f551abb85f38",
+        "byte_size": 105662
+      },
+      "fixed_sources": [
+        {
+          "role": "mod",
+          "path": "extracted/monster/boss_01.mod",
+          "sha256": "6de13b1571e9b8760ff7a99de40ba57f958c5ee41d0b4d6f87f01c42d5268ef2",
+          "byte_size": 199275
+        },
+        {
+          "role": "anm",
+          "path": "extracted/monster/boss01_stand.anm",
+          "sha256": "9a84ac3acc8937b99676f92be5dff79c0c46b9598c359be6a409943480088320",
+          "byte_size": 92880
+        }
+      ],
+      "gltf_contract": {
+        "generator": "LingXuJie mod+anm exporter",
+        "skin_count": 1,
+        "joint_count": 66,
+        "joint_names": [
+          "Bip01",
+          "Bip01 Footsteps",
+          "Bip01 Pelvis",
+          "Bip01 Spine",
+          "Bip01 Spine1",
+          "Bip01 Spine2",
+          "Bip01 Neck",
+          "Bip01 Head",
+          "Bip01 Ponytail1",
+          "Bip01 Ponytail11",
+          "Bip01 L Clavicle",
+          "Bip01 L UpperArm",
+          "Bip01 L Forearm",
+          "Bip01 L Hand",
+          "Bip01 L Finger0",
+          "Bip01 L Finger01",
+          "Bip01 L Finger1",
+          "Bip01 L Finger11",
+          "Bip01 R Clavicle",
+          "Bip01 R UpperArm",
+          "Bip01 R Forearm",
+          "Bip01 R Hand",
+          "Bip01 R Finger0",
+          "Bip01 R Finger01",
+          "Bip01 R Finger1",
+          "Bip01 R Finger11",
+          "Bone01",
+          "Bone02",
+          "Bone03",
+          "Bone04",
+          "Bone05",
+          "Bone06",
+          "Bip01 L Thigh",
+          "Bip01 L Calf",
+          "Bip01 L Foot",
+          "Bip01 L Toe0",
+          "Bip01 R Thigh",
+          "Bip01 R Calf",
+          "Bip01 R Foot",
+          "Bip01 R Toe0",
+          "Bone09",
+          "Bone10",
+          "Bone11",
+          "Bone12",
+          "Bone13",
+          "Bone14",
+          "Bone15",
+          "Bone16",
+          "Bone29",
+          "Bone30",
+          "Bone31",
+          "Bone32",
+          "Bone21",
+          "Bone22",
+          "Bone23",
+          "Bone24",
+          "Bone25",
+          "Bone26",
+          "Bone27",
+          "Bone28",
+          "Bone07",
+          "Bone08",
+          "Bone17",
+          "Bone18",
+          "Bone19",
+          "Bone20"
+        ],
+        "root_joint_names": [
+          "Bip01"
+        ],
+        "material_count": 41,
+        "material_names": [
+          "boss_01_mat41",
+          "boss_01_mat40",
+          "boss_01_mat39",
+          "boss_01_mat38",
+          "boss_01_mat37",
+          "boss_01_mat36",
+          "boss_01_mat35",
+          "boss_01_mat34",
+          "boss_01_mat33",
+          "boss_01_mat32",
+          "boss_01_mat31",
+          "boss_01_mat30",
+          "boss_01_mat29",
+          "boss_01_mat28",
+          "boss_01_mat27",
+          "boss_01_mat26",
+          "boss_01_mat25",
+          "boss_01_mat24",
+          "boss_01_mat23",
+          "boss_01_mat22",
+          "boss_01_mat21",
+          "boss_01_mat20",
+          "boss_01_mat19",
+          "boss_01_mat18",
+          "boss_01_mat17",
+          "boss_01_mat16",
+          "boss_01_mat15",
+          "boss_01_mat14",
+          "boss_01_mat13",
+          "boss_01_mat12",
+          "boss_01_mat11",
+          "boss_01_mat10",
+          "boss_01_mat9",
+          "boss_01_mat8",
+          "boss_01_mat7",
+          "boss_01_mat6",
+          "boss_01_mat5",
+          "boss_01_mat4",
+          "boss_01_mat3",
+          "boss_01_mat2",
+          "boss_01_mat1"
+        ],
+        "primitive_count": 41,
+        "animation_count": 1,
+        "animation_channels": 52,
+        "animation_duration_max": 2.0
+      },
+      "imported_package_hashes": {
+        "before": [
+          {
+            "package_name": "/Game/OriginalClient/P1/boss01_stand/boss01_stand",
+            "uasset": {
+              "path": "Content/OriginalClient/P1/boss01_stand/boss01_stand.uasset",
+              "sha256": "103adb3506528b03f538d4a08d7e13ea300d8c58ba8f09dda2943935aa552fec",
+              "byte_size": 425481
+            },
+            "sidecars": []
+          },
+          {
+            "package_name": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_Anim",
+            "uasset": {
+              "path": "Content/OriginalClient/P1/boss01_stand/boss01_stand_Anim.uasset",
+              "sha256": "d6930dd46c7ceced6072fa2466a792ff8e0d02a9e57caf9d41bf2bcdb89bbfd1",
+              "byte_size": 387690
+            },
+            "sidecars": []
+          },
+          {
+            "package_name": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_PhysicsAsset",
+            "uasset": {
+              "path": "Content/OriginalClient/P1/boss01_stand/boss01_stand_PhysicsAsset.uasset",
+              "sha256": "0269345ce90f617e8d64e92ca016ed82d36e2da4bf0df3ced8b8a8b8a9685def",
+              "byte_size": 82581
+            },
+            "sidecars": []
+          },
+          {
+            "package_name": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_Skeleton",
+            "uasset": {
+              "path": "Content/OriginalClient/P1/boss01_stand/boss01_stand_Skeleton.uasset",
+              "sha256": "1368747218f7e841594eb9f1bb96f22bc70f075c292e1f2691c3e0214c196613",
+              "byte_size": 15272
+            },
+            "sidecars": []
+          }
+        ],
+        "after": [
+          {
+            "package_name": "/Game/OriginalClient/P1/boss01_stand/boss01_stand",
+            "uasset": {
+              "path": "Content/OriginalClient/P1/boss01_stand/boss01_stand.uasset",
+              "sha256": "103adb3506528b03f538d4a08d7e13ea300d8c58ba8f09dda2943935aa552fec",
+              "byte_size": 425481
+            },
+            "sidecars": []
+          },
+          {
+            "package_name": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_Anim",
+            "uasset": {
+              "path": "Content/OriginalClient/P1/boss01_stand/boss01_stand_Anim.uasset",
+              "sha256": "d6930dd46c7ceced6072fa2466a792ff8e0d02a9e57caf9d41bf2bcdb89bbfd1",
+              "byte_size": 387690
+            },
+            "sidecars": []
+          },
+          {
+            "package_name": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_PhysicsAsset",
+            "uasset": {
+              "path": "Content/OriginalClient/P1/boss01_stand/boss01_stand_PhysicsAsset.uasset",
+              "sha256": "0269345ce90f617e8d64e92ca016ed82d36e2da4bf0df3ced8b8a8b8a9685def",
+              "byte_size": 82581
+            },
+            "sidecars": []
+          },
+          {
+            "package_name": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_Skeleton",
+            "uasset": {
+              "path": "Content/OriginalClient/P1/boss01_stand/boss01_stand_Skeleton.uasset",
+              "sha256": "1368747218f7e841594eb9f1bb96f22bc70f075c292e1f2691c3e0214c196613",
+              "byte_size": 15272
+            },
+            "sidecars": []
+          }
+        ],
+        "unchanged": true,
+        "matches_import_ledger": true
+      },
+      "asset_identity": [
+        {
+          "package_name": "/Game/OriginalClient/P1/boss01_stand/boss01_stand",
+          "object_path": "/Game/OriginalClient/P1/boss01_stand/boss01_stand.boss01_stand",
+          "asset_class": "SkeletalMesh",
+          "loaded": true,
+          "measured_class": "SkeletalMesh",
+          "measured_object_path": "/Game/OriginalClient/P1/boss01_stand/boss01_stand.boss01_stand",
+          "ok": true
+        },
+        {
+          "package_name": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_Anim",
+          "object_path": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_Anim.boss01_stand_Anim",
+          "asset_class": "AnimSequence",
+          "loaded": true,
+          "measured_class": "AnimSequence",
+          "measured_object_path": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_Anim.boss01_stand_Anim",
+          "ok": true
+        },
+        {
+          "package_name": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_PhysicsAsset",
+          "object_path": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_PhysicsAsset.boss01_stand_PhysicsAsset",
+          "asset_class": "PhysicsAsset",
+          "loaded": true,
+          "measured_class": "PhysicsAsset",
+          "measured_object_path": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_PhysicsAsset.boss01_stand_PhysicsAsset",
+          "ok": true
+        },
+        {
+          "package_name": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_Skeleton",
+          "object_path": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_Skeleton.boss01_stand_Skeleton",
+          "asset_class": "Skeleton",
+          "loaded": true,
+          "measured_class": "Skeleton",
+          "measured_object_path": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_Skeleton.boss01_stand_Skeleton",
+          "ok": true
+        }
+      ],
+      "identity_ok": true,
+      "skeleton_mapping": {
+        "verdict": "pass",
+        "gltf_joint_count": 66,
+        "gltf_root_joint_names": [
+          "Bip01"
+        ],
+        "ue_bone_count": 66,
+        "ue_bone_names": [
+          "Bip01",
+          "Bip01-Footsteps",
+          "Bip01-Pelvis",
+          "Bip01-Spine",
+          "Bip01-Spine1",
+          "Bip01-Spine2",
+          "Bip01-Neck",
+          "Bip01-Head",
+          "Bip01-Ponytail1",
+          "Bip01-Ponytail11",
+          "Bip01-L-Clavicle",
+          "Bip01-L-UpperArm",
+          "Bip01-L-Forearm",
+          "Bip01-L-Hand",
+          "Bip01-L-Finger0",
+          "Bip01-L-Finger01",
+          "Bip01-L-Finger1",
+          "Bip01-L-Finger11",
+          "Bip01-R-Clavicle",
+          "Bip01-R-UpperArm",
+          "Bip01-R-Forearm",
+          "Bip01-R-Hand",
+          "Bip01-R-Finger0",
+          "Bip01-R-Finger01",
+          "Bip01-R-Finger1",
+          "Bip01-R-Finger11",
+          "Bone01",
+          "Bone02",
+          "Bone03",
+          "Bone04",
+          "Bone05",
+          "Bone06",
+          "Bip01-L-Thigh",
+          "Bip01-L-Calf",
+          "Bip01-L-Foot",
+          "Bip01-L-Toe0",
+          "Bip01-R-Thigh",
+          "Bip01-R-Calf",
+          "Bip01-R-Foot",
+          "Bip01-R-Toe0",
+          "Bone09",
+          "Bone10",
+          "Bone11",
+          "Bone12",
+          "Bone13",
+          "Bone14",
+          "Bone15",
+          "Bone16",
+          "Bone29",
+          "Bone30",
+          "Bone31",
+          "Bone32",
+          "Bone21",
+          "Bone22",
+          "Bone23",
+          "Bone24",
+          "Bone25",
+          "Bone26",
+          "Bone27",
+          "Bone28",
+          "Bone07",
+          "Bone08",
+          "Bone17",
+          "Bone18",
+          "Bone19",
+          "Bone20"
+        ],
+        "ue_root_bones": [
+          "Bip01"
+        ],
+        "ue_bone_names_source": "unreal.Skeleton.get_reference_pose -> unreal.AnimPoseExtensions.get_bone_names (AnimPose.h:181; Skeleton.h ScriptMethod get_reference_pose -> AnimPose); comparison: UE FName '-' normalized to glTF ' ' (UE names stored raw)",
+        "mesh_skeleton_ref": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_Skeleton.boss01_stand_Skeleton",
+        "same_count": true,
+        "same_name_set": true,
+        "roots_match": true,
+        "mesh_skeleton_ref_matches": true
+      },
+      "slot_mapping": {
+        "verdict": "pass",
+        "gltf_material_count": 41,
+        "gltf_material_names": [
+          "boss_01_mat41",
+          "boss_01_mat40",
+          "boss_01_mat39",
+          "boss_01_mat38",
+          "boss_01_mat37",
+          "boss_01_mat36",
+          "boss_01_mat35",
+          "boss_01_mat34",
+          "boss_01_mat33",
+          "boss_01_mat32",
+          "boss_01_mat31",
+          "boss_01_mat30",
+          "boss_01_mat29",
+          "boss_01_mat28",
+          "boss_01_mat27",
+          "boss_01_mat26",
+          "boss_01_mat25",
+          "boss_01_mat24",
+          "boss_01_mat23",
+          "boss_01_mat22",
+          "boss_01_mat21",
+          "boss_01_mat20",
+          "boss_01_mat19",
+          "boss_01_mat18",
+          "boss_01_mat17",
+          "boss_01_mat16",
+          "boss_01_mat15",
+          "boss_01_mat14",
+          "boss_01_mat13",
+          "boss_01_mat12",
+          "boss_01_mat11",
+          "boss_01_mat10",
+          "boss_01_mat9",
+          "boss_01_mat8",
+          "boss_01_mat7",
+          "boss_01_mat6",
+          "boss_01_mat5",
+          "boss_01_mat4",
+          "boss_01_mat3",
+          "boss_01_mat2",
+          "boss_01_mat1"
+        ],
+        "ue_slot_count": 41,
+        "ue_slot_names": [
+          "boss_01_mat41",
+          "boss_01_mat40",
+          "boss_01_mat39",
+          "boss_01_mat38",
+          "boss_01_mat37",
+          "boss_01_mat36",
+          "boss_01_mat35",
+          "boss_01_mat34",
+          "boss_01_mat33",
+          "boss_01_mat32",
+          "boss_01_mat31",
+          "boss_01_mat30",
+          "boss_01_mat29",
+          "boss_01_mat28",
+          "boss_01_mat27",
+          "boss_01_mat26",
+          "boss_01_mat25",
+          "boss_01_mat24",
+          "boss_01_mat23",
+          "boss_01_mat22",
+          "boss_01_mat21",
+          "boss_01_mat20",
+          "boss_01_mat19",
+          "boss_01_mat18",
+          "boss_01_mat17",
+          "boss_01_mat16",
+          "boss_01_mat15",
+          "boss_01_mat14",
+          "boss_01_mat13",
+          "boss_01_mat12",
+          "boss_01_mat11",
+          "boss_01_mat10",
+          "boss_01_mat9",
+          "boss_01_mat8",
+          "boss_01_mat7",
+          "boss_01_mat6",
+          "boss_01_mat5",
+          "boss_01_mat4",
+          "boss_01_mat3",
+          "boss_01_mat2",
+          "boss_01_mat1"
+        ],
+        "ue_slot_bindings": [
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+        ],
+        "bound_slot_count": 41,
+        "count_matches": true,
+        "names_match": true,
+        "order_matches": true,
+        "all_bindings_engine_default_placeholder": true,
+        "engine_default_placeholder": "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+        "original_material_binding_proven": false,
+        "material_binding_status": "importer_default_placeholder_not_original_material"
+      },
+      "animation_mapping": {
+        "verdict": "pass",
+        "gltf_animation_count": 1,
+        "gltf_animation_channels": 52,
+        "gltf_animation_duration_max": 2.0,
+        "ue_anim_sequence_count": 1,
+        "ue_anim_sequences": [
+          {
+            "asset_name": "boss01_stand_Anim",
+            "object_path": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_Anim.boss01_stand_Anim",
+            "skeleton_path": "/Game/OriginalClient/P1/boss01_stand/boss01_stand_Skeleton.boss01_stand_Skeleton",
+            "sequence_length": 2.0,
+            "track_count": 52,
+            "track_count_source": "unreal.AnimationLibrary.get_animation_track_names (AnimationBlueprintLibrary.h:80, UCLASS meta ScriptName=AnimationLibrary) -> Array[Name] length",
+            "skeleton_binding_matches": true,
+            "duration_matches": true
+          }
+        ],
+        "zero_animation_match": false,
+        "ue_track_count": 52,
+        "ue_track_count_source": "unreal.AnimationLibrary.get_animation_track_names (AnimationBlueprintLibrary.h:80, UCLASS meta ScriptName=AnimationLibrary) -> Array[Name] length",
+        "track_count_verified": true
+      },
+      "provenance_checked": {
+        "ok": true,
+        "conversion_gltf_sha_match": true,
+        "conversion_bin_sha_match": true,
+        "fixed_sources_match_conversion_inputs": true,
+        "fixed_source_files_match_disk": true,
+        "candidate_only_excluded": true,
+        "conversion_ledger_sha_match": true,
+        "source_manifest_sha_match": true,
+        "import_plan_sha_match": true,
+        "import_ledger_sha_match": true
+      },
+      "runtime_claims": 0,
+      "not_proven": [
+        "worldgrid_placeholder_material_binding_unproven: all material slot bindings are the engine default WorldGridMaterial placeholder, not the original client material",
+        "runtime_skin_deformation_unproven: no runtime pose or skin evaluation was performed",
+        "runtime_animation_playback_unproven: no runtime playback, retargeting or gameplay use was performed",
+        "geometry_visual_fidelity_unproven: no rendering or pixel comparison was performed",
+        "anim_track_count_editor_metadata_only: track_count is the editor-side length of unreal.AnimationLibrary.get_animation_track_names, not a playback or skin-deformation verification",
+        "runtime_claims_not_made: only editor-time asset facts were measured"
+      ],
+      "holdout": [
+        "P1_03_staging_only_not_formal_import",
+        "P1_03_ue_mesh_fidelity_not_pixel_verified",
+        "P1_02_material_binding_unproven",
+        "P1_02_animation_runtime_unproven",
+        "P1_02_skin_weights_unproven",
+        "P1_02_candidate_dds_excluded",
+        "P1_04_worldgrid_placeholder_binding_not_original_material"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "job_id": "m_donew_base",
+      "source_job": "m_donew_base",
+      "conversion_job": "m_donew_base",
+      "sample_id": "m_donew",
+      "domain": "character",
+      "ue_target_path": "/Game/OriginalClient/P1/m_donew_base",
+      "content_dir": "Content/OriginalClient/P1/m_donew_base",
+      "gltf": {
+        "path": "Assets/OriginalClient/converted/character/m_donew/m_donew_base/m_donew.gltf",
+        "sha256": "a2c358ca4506864de7f87cba8f45771006c1a80621ad5994480fc524c9a6bd48",
+        "byte_size": 14439
+      },
+      "fixed_sources": [
+        {
+          "role": "mod",
+          "path": "extracted/Character/m_donew.mod",
+          "sha256": "324400b6128b93e5b8b9785e982269ff31feba19ab6e8afa0ca3d816f088598c",
+          "byte_size": 21264
+        },
+        {
+          "role": "anm",
+          "path": "extracted/Character/m_donew.anm",
+          "sha256": "a92ba6de2a9268afc7fb04c7293e1e8f4297656f853b1162e0a350cece45a906",
+          "byte_size": 195424
+        }
+      ],
+      "gltf_contract": {
+        "generator": "LingXuJie mod+anm exporter",
+        "skin_count": 1,
+        "joint_count": 2,
+        "joint_names": [
+          "Bone01",
+          "Bone02"
+        ],
+        "root_joint_names": [
+          "Bone01"
+        ],
+        "material_count": 4,
+        "material_names": [
+          "m_donew_mat3",
+          "m_donew_mat2",
+          "m_donew_mat1",
+          "m_donew_mat0"
+        ],
+        "primitive_count": 7,
+        "animation_count": 0,
+        "animation_channels": 0,
+        "animation_duration_max": null
+      },
+      "imported_package_hashes": {
+        "before": [
+          {
+            "package_name": "/Game/OriginalClient/P1/m_donew_base/m_donew",
+            "uasset": {
+              "path": "Content/OriginalClient/P1/m_donew_base/m_donew.uasset",
+              "sha256": "2b4a31d56dab4f2b1569b465d522a7be107053c5a2ffc58367f868190e11a4af",
+              "byte_size": 90213
+            },
+            "sidecars": []
+          },
+          {
+            "package_name": "/Game/OriginalClient/P1/m_donew_base/m_donew_PhysicsAsset",
+            "uasset": {
+              "path": "Content/OriginalClient/P1/m_donew_base/m_donew_PhysicsAsset.uasset",
+              "sha256": "5cdd100a8baf11968aa0e46b8544e8ced449d26a218702a00c7be6b9277bf2a7",
+              "byte_size": 3130
+            },
+            "sidecars": []
+          },
+          {
+            "package_name": "/Game/OriginalClient/P1/m_donew_base/m_donew_Skeleton",
+            "uasset": {
+              "path": "Content/OriginalClient/P1/m_donew_base/m_donew_Skeleton.uasset",
+              "sha256": "7365ed0555d175caf67105030e83aaf7e15bba80cb870e3ff78f60aaa9b8220d",
+              "byte_size": 2244
+            },
+            "sidecars": []
+          }
+        ],
+        "after": [
+          {
+            "package_name": "/Game/OriginalClient/P1/m_donew_base/m_donew",
+            "uasset": {
+              "path": "Content/OriginalClient/P1/m_donew_base/m_donew.uasset",
+              "sha256": "2b4a31d56dab4f2b1569b465d522a7be107053c5a2ffc58367f868190e11a4af",
+              "byte_size": 90213
+            },
+            "sidecars": []
+          },
+          {
+            "package_name": "/Game/OriginalClient/P1/m_donew_base/m_donew_PhysicsAsset",
+            "uasset": {
+              "path": "Content/OriginalClient/P1/m_donew_base/m_donew_PhysicsAsset.uasset",
+              "sha256": "5cdd100a8baf11968aa0e46b8544e8ced449d26a218702a00c7be6b9277bf2a7",
+              "byte_size": 3130
+            },
+            "sidecars": []
+          },
+          {
+            "package_name": "/Game/OriginalClient/P1/m_donew_base/m_donew_Skeleton",
+            "uasset": {
+              "path": "Content/OriginalClient/P1/m_donew_base/m_donew_Skeleton.uasset",
+              "sha256": "7365ed0555d175caf67105030e83aaf7e15bba80cb870e3ff78f60aaa9b8220d",
+              "byte_size": 2244
+            },
+            "sidecars": []
+          }
+        ],
+        "unchanged": true,
+        "matches_import_ledger": true
+      },
+      "asset_identity": [
+        {
+          "package_name": "/Game/OriginalClient/P1/m_donew_base/m_donew",
+          "object_path": "/Game/OriginalClient/P1/m_donew_base/m_donew.m_donew",
+          "asset_class": "SkeletalMesh",
+          "loaded": true,
+          "measured_class": "SkeletalMesh",
+          "measured_object_path": "/Game/OriginalClient/P1/m_donew_base/m_donew.m_donew",
+          "ok": true
+        },
+        {
+          "package_name": "/Game/OriginalClient/P1/m_donew_base/m_donew_PhysicsAsset",
+          "object_path": "/Game/OriginalClient/P1/m_donew_base/m_donew_PhysicsAsset.m_donew_PhysicsAsset",
+          "asset_class": "PhysicsAsset",
+          "loaded": true,
+          "measured_class": "PhysicsAsset",
+          "measured_object_path": "/Game/OriginalClient/P1/m_donew_base/m_donew_PhysicsAsset.m_donew_PhysicsAsset",
+          "ok": true
+        },
+        {
+          "package_name": "/Game/OriginalClient/P1/m_donew_base/m_donew_Skeleton",
+          "object_path": "/Game/OriginalClient/P1/m_donew_base/m_donew_Skeleton.m_donew_Skeleton",
+          "asset_class": "Skeleton",
+          "loaded": true,
+          "measured_class": "Skeleton",
+          "measured_object_path": "/Game/OriginalClient/P1/m_donew_base/m_donew_Skeleton.m_donew_Skeleton",
+          "ok": true
+        }
+      ],
+      "identity_ok": true,
+      "skeleton_mapping": {
+        "verdict": "pass",
+        "gltf_joint_count": 2,
+        "gltf_root_joint_names": [
+          "Bone01"
+        ],
+        "ue_bone_count": 2,
+        "ue_bone_names": [
+          "Bone01",
+          "Bone02"
+        ],
+        "ue_root_bones": [
+          "Bone01"
+        ],
+        "ue_bone_names_source": "unreal.Skeleton.get_reference_pose -> unreal.AnimPoseExtensions.get_bone_names (AnimPose.h:181; Skeleton.h ScriptMethod get_reference_pose -> AnimPose); comparison: UE FName '-' normalized to glTF ' ' (UE names stored raw)",
+        "mesh_skeleton_ref": "/Game/OriginalClient/P1/m_donew_base/m_donew_Skeleton.m_donew_Skeleton",
+        "same_count": true,
+        "same_name_set": true,
+        "roots_match": true,
+        "mesh_skeleton_ref_matches": true
+      },
+      "slot_mapping": {
+        "verdict": "pass",
+        "gltf_material_count": 4,
+        "gltf_material_names": [
+          "m_donew_mat3",
+          "m_donew_mat2",
+          "m_donew_mat1",
+          "m_donew_mat0"
+        ],
+        "ue_slot_count": 4,
+        "ue_slot_names": [
+          "m_donew_mat3",
+          "m_donew_mat2",
+          "m_donew_mat1",
+          "m_donew_mat0"
+        ],
+        "ue_slot_bindings": [
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+          "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+        ],
+        "bound_slot_count": 4,
+        "count_matches": true,
+        "names_match": true,
+        "order_matches": true,
+        "all_bindings_engine_default_placeholder": true,
+        "engine_default_placeholder": "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial",
+        "original_material_binding_proven": false,
+        "material_binding_status": "importer_default_placeholder_not_original_material"
+      },
+      "animation_mapping": {
+        "verdict": "pass",
+        "gltf_animation_count": 0,
+        "gltf_animation_channels": 0,
+        "gltf_animation_duration_max": null,
+        "ue_anim_sequence_count": 0,
+        "ue_anim_sequences": [],
+        "zero_animation_match": true,
+        "ue_track_count": null,
+        "ue_track_count_source": "unreal.AnimationLibrary.get_animation_track_names (AnimationBlueprintLibrary.h:80, UCLASS meta ScriptName=AnimationLibrary) -> Array[Name] length",
+        "track_count_verified": false
+      },
+      "provenance_checked": {
+        "ok": true,
+        "conversion_gltf_sha_match": true,
+        "conversion_bin_sha_match": true,
+        "fixed_sources_match_conversion_inputs": true,
+        "fixed_source_files_match_disk": true,
+        "candidate_only_excluded": true,
+        "conversion_ledger_sha_match": true,
+        "source_manifest_sha_match": true,
+        "import_plan_sha_match": true,
+        "import_ledger_sha_match": true
+      },
+      "runtime_claims": 0,
+      "not_proven": [
+        "worldgrid_placeholder_material_binding_unproven: all material slot bindings are the engine default WorldGridMaterial placeholder, not the original client material",
+        "runtime_skin_deformation_unproven: no runtime pose or skin evaluation was performed",
+        "runtime_animation_playback_unproven: no runtime playback, retargeting or gameplay use was performed",
+        "geometry_visual_fidelity_unproven: no rendering or pixel comparison was performed",
+        "anim_track_count_editor_metadata_only: track_count is the editor-side length of unreal.AnimationLibrary.get_animation_track_names, not a playback or skin-deformation verification",
+        "runtime_claims_not_made: only editor-time asset facts were measured",
+        "anim_zero_tracks_unproven: glTF animation_count is 0 and no AnimSequence package exists; zero tracks are not verified"
+      ],
+      "holdout": [
+        "P1_03_staging_only_not_formal_import",
+        "P1_03_ue_mesh_fidelity_not_pixel_verified",
+        "P1_02_material_binding_unproven",
+        "P1_02_skin_weights_unproven",
+        "P1_02_anim_zero_tracks_unproven",
+        "P1_04_worldgrid_placeholder_binding_not_original_material"
+      ],
+      "verdict": "pass"
+    }
+  ]
+}

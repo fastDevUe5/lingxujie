@@ -1,7 +1,7 @@
 # 任务卡：LXJ-711（P1-04 UE 原生资产只读读回与映射验证）
 
 > owner：agent；执行级别：`L2 核心`
-> 状态：`in_progress`
+> 状态：`done`
 > scope：`original_client_p1_readback`；基线提交：P1-03（`a9c2962a`）
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。结果是 ≤5 行并指向报告。
 
@@ -80,4 +80,6 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 待执行；完整证据将写入 `Docs/reports/LXJ-711-p1-native-readback-report.md`。
+- 结果：官方 headless 只读读回 2 job / 7 包全部通过：`P1_NATIVE_READBACK: PASS jobs=2 packages=7 identity=7/7 provenance=2/2 slot_mappings=2/2 skeleton_mappings=2/2 animation_mappings=1/1 runtime_claims=0`；`audit_native_readback.py --all` 12 假通过负例全拒并 PASS。
+- 读回事实：boss01_stand 66 bones / 41 slots（全部 WorldGridMaterial 占位，原版材质绑定未证）/ AnimSequence 2.0s / 52 tracks（get_animation_track_names 长度）；m_donew_base 2 bones / 4 slots / 无 AnimSequence（0 track 未证）；未导入、未保存、7 包哈希前后一致；re-run 证据哈希一致。
+- 偏差与盲区：`ue_track_count` 只是编辑器侧元数据长度；WorldGridMaterial 为默认占位非原版材质；运行时蒙皮/播放/材质观感未证；A09/A11/C02/C03/A12/C04/B01-B10 仍 fail-closed。完整证据见 `Docs/reports/LXJ-711-p1-native-readback-report.md` 与 `NEXT-SESSION.md` 最新节。

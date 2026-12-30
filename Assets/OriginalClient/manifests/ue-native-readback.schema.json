@@ -1,0 +1,467 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LXJ-711 P1-04 UE native read-only readback ledger",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "ledger_id",
+    "phase",
+    "card",
+    "plan",
+    "import_ledger",
+    "conversion_ledger",
+    "source_manifest",
+    "tools",
+    "engine",
+    "policy",
+    "run",
+    "counts",
+    "runtime_claims",
+    "staging_only",
+    "formal_import_admitted",
+    "jobs"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "ledger_id": { "type": "string", "minLength": 1 },
+    "phase": { "const": "P1" },
+    "card": { "const": "LXJ-711" },
+    "plan": { "$ref": "#/$defs/ref" },
+    "import_ledger": { "$ref": "#/$defs/ref" },
+    "conversion_ledger": { "$ref": "#/$defs/ref" },
+    "source_manifest": { "$ref": "#/$defs/ref" },
+    "tools": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["wrapper", "ue_script"],
+      "properties": {
+        "wrapper": { "$ref": "#/$defs/file_ref" },
+        "ue_script": { "$ref": "#/$defs/file_ref" }
+      }
+    },
+    "engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "launcher",
+        "commandlet",
+        "headless",
+        "visible_window",
+        "read_only",
+        "import_api_called",
+        "save_api_called",
+        "skeleton_bone_names_api",
+        "skeleton_bone_count_api",
+        "animation_track_count_api"
+      ],
+      "properties": {
+        "version": { "type": "string", "minLength": 1 },
+        "launcher": { "const": "UnrealEditor-Cmd.exe" },
+        "commandlet": { "const": "pythonscript" },
+        "headless": { "const": true },
+        "visible_window": { "const": false },
+        "read_only": { "const": true },
+        "import_api_called": { "const": false },
+        "save_api_called": { "const": false },
+        "skeleton_bone_names_api": { "type": "string", "minLength": 1 },
+        "skeleton_bone_count_api": { "type": "string", "minLength": 1 },
+        "animation_track_count_api": { "type": "string", "minLength": 1 }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "headless",
+        "visible_window",
+        "max_generated_asset_packages",
+        "read_only",
+        "allow_import",
+        "allow_save",
+        "allow_overwrite_existing_assets",
+        "allow_candidate_only",
+        "allow_self_made_or_placeholder_assets",
+        "allow_runtime_claims",
+        "staging_only",
+        "formal_import_admitted"
+      ],
+      "properties": {
+        "headless": { "const": true },
+        "visible_window": { "const": false },
+        "max_generated_asset_packages": { "type": "integer", "minimum": 1, "maximum": 12 },
+        "read_only": { "const": true },
+        "allow_import": { "const": false },
+        "allow_save": { "const": false },
+        "allow_overwrite_existing_assets": { "const": false },
+        "allow_candidate_only": { "const": false },
+        "allow_self_made_or_placeholder_assets": { "const": false },
+        "allow_runtime_claims": { "const": false },
+        "staging_only": { "const": true },
+        "formal_import_admitted": { "const": false }
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "exit_code",
+        "duration_seconds",
+        "headless",
+        "visible_window",
+        "log_marker",
+        "evidence"
+      ],
+      "properties": {
+        "command": { "type": "string", "minLength": 1 },
+        "exit_code": { "const": 0 },
+        "duration_seconds": { "type": "number", "minimum": 0 },
+        "headless": { "const": true },
+        "visible_window": { "const": false },
+        "log_marker": { "type": "string", "minLength": 1 },
+        "evidence": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/file_ref" } }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "jobs",
+        "packages",
+        "identity_ok",
+        "provenance_ok_jobs",
+        "slot_mapping_jobs",
+        "skeleton_mapping_jobs",
+        "animation_mapping_jobs",
+        "animation_jobs",
+        "runtime_claims",
+        "staging_only_jobs",
+        "formal_import_admitted_jobs"
+      ],
+      "properties": {
+        "jobs": { "type": "integer", "minimum": 0 },
+        "packages": { "type": "integer", "minimum": 0 },
+        "identity_ok": { "type": "integer", "minimum": 0 },
+        "provenance_ok_jobs": { "type": "integer", "minimum": 0 },
+        "slot_mapping_jobs": { "type": "integer", "minimum": 0 },
+        "skeleton_mapping_jobs": { "type": "integer", "minimum": 0 },
+        "animation_mapping_jobs": { "type": "integer", "minimum": 0 },
+        "animation_jobs": { "type": "integer", "minimum": 0 },
+        "runtime_claims": { "type": "integer", "minimum": 0 },
+        "staging_only_jobs": { "type": "integer", "minimum": 0 },
+        "formal_import_admitted_jobs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "runtime_claims": { "const": 0 },
+    "staging_only": { "const": true },
+    "formal_import_admitted": { "const": false },
+    "jobs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/job" } }
+  },
+  "$defs": {
+    "ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "file_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "byte_size"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "byte_size": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "package_row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["package_name", "uasset", "sidecars"],
+      "properties": {
+        "package_name": { "type": "string", "minLength": 1 },
+        "uasset": { "$ref": "#/$defs/file_ref" },
+        "sidecars": { "type": "array", "items": { "$ref": "#/$defs/file_ref" } }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "package_name",
+        "object_path",
+        "asset_class",
+        "loaded",
+        "measured_class",
+        "measured_object_path",
+        "ok"
+      ],
+      "properties": {
+        "package_name": { "type": "string", "minLength": 1 },
+        "object_path": { "type": "string", "minLength": 1 },
+        "asset_class": { "type": ["string", "null"] },
+        "loaded": { "type": "boolean" },
+        "measured_class": { "type": ["string", "null"] },
+        "measured_object_path": { "type": ["string", "null"] },
+        "ok": { "type": "boolean" }
+      }
+    },
+    "gltf_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "generator",
+        "skin_count",
+        "joint_count",
+        "joint_names",
+        "root_joint_names",
+        "material_count",
+        "material_names",
+        "primitive_count",
+        "animation_count",
+        "animation_channels",
+        "animation_duration_max"
+      ],
+      "properties": {
+        "generator": { "type": "string" },
+        "skin_count": { "type": "integer", "minimum": 0 },
+        "joint_count": { "type": "integer", "minimum": 0 },
+        "joint_names": { "type": "array", "items": { "type": "string" } },
+        "root_joint_names": { "type": "array", "items": { "type": "string" } },
+        "material_count": { "type": "integer", "minimum": 0 },
+        "material_names": { "type": "array", "items": { "type": "string" } },
+        "primitive_count": { "type": "integer", "minimum": 0 },
+        "animation_count": { "type": "integer", "minimum": 0 },
+        "animation_channels": { "type": "integer", "minimum": 0 },
+        "animation_duration_max": { "type": ["number", "null"] }
+      }
+    },
+    "job": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "job_id",
+        "source_job",
+        "conversion_job",
+        "sample_id",
+        "domain",
+        "ue_target_path",
+        "content_dir",
+        "gltf",
+        "fixed_sources",
+        "gltf_contract",
+        "imported_package_hashes",
+        "asset_identity",
+        "identity_ok",
+        "skeleton_mapping",
+        "slot_mapping",
+        "animation_mapping",
+        "provenance_checked",
+        "runtime_claims",
+        "not_proven",
+        "holdout",
+        "verdict"
+      ],
+      "properties": {
+        "job_id": { "type": "string", "minLength": 1 },
+        "source_job": { "type": "string", "minLength": 1 },
+        "conversion_job": { "type": "string", "minLength": 1 },
+        "sample_id": { "type": "string", "minLength": 1 },
+        "domain": { "type": "string", "minLength": 1 },
+        "ue_target_path": { "type": "string", "pattern": "^/Game/OriginalClient/P1/[A-Za-z0-9_]+$" },
+        "content_dir": { "type": "string", "pattern": "^Content/OriginalClient/P1/[A-Za-z0-9_]+$" },
+        "gltf": { "$ref": "#/$defs/file_ref" },
+        "fixed_sources": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["role", "path", "sha256", "byte_size"],
+            "properties": {
+              "role": { "type": "string", "pattern": "^(mod|anm)$" },
+              "path": { "type": "string", "minLength": 1 },
+              "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+              "byte_size": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "gltf_contract": { "$ref": "#/$defs/gltf_contract" },
+        "imported_package_hashes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["before", "after", "unchanged", "matches_import_ledger"],
+          "properties": {
+            "before": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/package_row" } },
+            "after": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/package_row" } },
+            "unchanged": { "type": "boolean" },
+            "matches_import_ledger": { "type": "boolean" }
+          }
+        },
+        "asset_identity": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/identity" } },
+        "identity_ok": { "type": "boolean" },
+        "skeleton_mapping": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "verdict",
+            "gltf_joint_count",
+            "gltf_root_joint_names",
+            "ue_bone_count",
+            "ue_bone_names",
+            "ue_root_bones",
+            "ue_bone_names_source",
+            "mesh_skeleton_ref",
+            "same_count",
+            "same_name_set",
+            "roots_match",
+            "mesh_skeleton_ref_matches"
+          ],
+          "properties": {
+            "verdict": { "enum": ["pass", "fail"] },
+            "gltf_joint_count": { "type": "integer", "minimum": 0 },
+            "gltf_root_joint_names": { "type": "array", "items": { "type": "string" } },
+            "ue_bone_count": { "type": ["integer", "null"] },
+            "ue_bone_names": { "type": "array", "items": { "type": "string" } },
+            "ue_root_bones": { "type": "array", "items": { "type": "string" } },
+            "ue_bone_names_source": { "type": "string" },
+            "mesh_skeleton_ref": { "type": ["string", "null"] },
+            "same_count": { "type": "boolean" },
+            "same_name_set": { "type": "boolean" },
+            "roots_match": { "type": "boolean" },
+            "mesh_skeleton_ref_matches": { "type": "boolean" }
+          }
+        },
+        "slot_mapping": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "verdict",
+            "gltf_material_count",
+            "gltf_material_names",
+            "ue_slot_count",
+            "ue_slot_names",
+            "ue_slot_bindings",
+            "bound_slot_count",
+            "count_matches",
+            "names_match",
+            "order_matches",
+            "all_bindings_engine_default_placeholder",
+            "engine_default_placeholder",
+            "original_material_binding_proven",
+            "material_binding_status"
+          ],
+          "properties": {
+            "verdict": { "enum": ["pass", "fail"] },
+            "gltf_material_count": { "type": "integer", "minimum": 0 },
+            "gltf_material_names": { "type": "array", "items": { "type": "string" } },
+            "ue_slot_count": { "type": ["integer", "null"] },
+            "ue_slot_names": { "type": "array", "items": { "type": "string" } },
+            "ue_slot_bindings": { "type": "array", "items": { "type": "string" } },
+            "bound_slot_count": { "type": ["integer", "null"] },
+            "count_matches": { "type": "boolean" },
+            "names_match": { "type": "boolean" },
+            "order_matches": { "type": "boolean" },
+            "all_bindings_engine_default_placeholder": { "type": "boolean" },
+            "engine_default_placeholder": { "const": "/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial" },
+            "original_material_binding_proven": { "const": false },
+            "material_binding_status": {
+              "const": "importer_default_placeholder_not_original_material"
+            }
+          }
+        },
+        "animation_mapping": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "verdict",
+            "gltf_animation_count",
+            "gltf_animation_channels",
+            "gltf_animation_duration_max",
+            "ue_anim_sequence_count",
+            "ue_anim_sequences",
+            "zero_animation_match",
+            "ue_track_count",
+            "ue_track_count_source",
+            "track_count_verified"
+          ],
+          "properties": {
+            "verdict": { "enum": ["pass", "fail"] },
+            "gltf_animation_count": { "type": "integer", "minimum": 0 },
+            "gltf_animation_channels": { "type": "integer", "minimum": 0 },
+            "gltf_animation_duration_max": { "type": ["number", "null"] },
+            "ue_anim_sequence_count": { "type": "integer", "minimum": 0 },
+            "ue_anim_sequences": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "asset_name",
+                  "object_path",
+                  "skeleton_path",
+                  "sequence_length",
+                  "track_count",
+                  "track_count_source",
+                  "skeleton_binding_matches",
+                  "duration_matches"
+                ],
+                "properties": {
+                  "asset_name": { "type": ["string", "null"] },
+                  "object_path": { "type": ["string", "null"] },
+                  "skeleton_path": { "type": ["string", "null"] },
+                  "sequence_length": { "type": ["number", "null"] },
+                  "track_count": { "type": ["integer", "null"], "minimum": 0 },
+                  "track_count_source": { "type": "string", "minLength": 1 },
+                  "skeleton_binding_matches": { "type": "boolean" },
+                  "duration_matches": { "type": "boolean" }
+                }
+              }
+            },
+            "zero_animation_match": { "type": "boolean" },
+            "ue_track_count": { "type": ["integer", "null"], "minimum": 0 },
+            "ue_track_count_source": { "type": "string", "minLength": 1 },
+            "track_count_verified": { "type": "boolean" }
+          }
+        },
+        "provenance_checked": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok",
+            "conversion_gltf_sha_match",
+            "conversion_bin_sha_match",
+            "fixed_sources_match_conversion_inputs",
+            "fixed_source_files_match_disk",
+            "candidate_only_excluded",
+            "conversion_ledger_sha_match",
+            "source_manifest_sha_match",
+            "import_plan_sha_match",
+            "import_ledger_sha_match"
+          ],
+          "properties": {
+            "ok": { "type": "boolean" },
+            "conversion_gltf_sha_match": { "type": "boolean" },
+            "conversion_bin_sha_match": { "type": "boolean" },
+            "fixed_sources_match_conversion_inputs": { "type": "boolean" },
+            "fixed_source_files_match_disk": { "type": "boolean" },
+            "candidate_only_excluded": { "type": "boolean" },
+            "conversion_ledger_sha_match": { "type": "boolean" },
+            "source_manifest_sha_match": { "type": "boolean" },
+            "import_plan_sha_match": { "type": "boolean" },
+            "import_ledger_sha_match": { "type": "boolean" }
+          }
+        },
+        "runtime_claims": { "const": 0 },
+        "not_proven": { "type": "array", "minItems": 5, "items": { "type": "string", "minLength": 1 } },
+        "holdout": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "verdict": { "enum": ["pass", "fail"] }
+      }
+    }
+  }
+}
