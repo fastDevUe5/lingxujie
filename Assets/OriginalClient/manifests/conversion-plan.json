@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "plan_id": "p1-deterministic-conversion-v1",
+  "phase": "P1",
+  "card": "LXJ-709",
+  "source_manifest": {
+    "path": "Assets/OriginalClient/manifests/source-manifest.json",
+    "sha256": "8da28742a69bb716b318321e2f59de9887863d1eb8df6910b9c40719b88770a2"
+  },
+  "exporter": {
+    "path": "Tools/export_mod_anim_gltf.py",
+    "sha256": "2c8a6f1871c6d581fa2039349fdcae6a1a3ef3d40e7a7dfd5ef31811fbfffcc4"
+  },
+  "policy": {
+    "independent_runs": 2,
+    "same_output_basename": true,
+    "byte_for_byte": true,
+    "reject_candidate_only": true,
+    "holdout_required": true,
+    "staging_only": true,
+    "formal_import_admitted": false
+  },
+  "jobs": [
+    {
+      "job_id": "boss01_stand",
+      "sample_id": "boss01",
+      "domain": "monster",
+      "inputs": [
+        {
+          "path": "extracted/monster/boss_01.mod",
+          "role": "mod"
+        },
+        {
+          "path": "extracted/monster/boss01_stand.anm",
+          "role": "anm"
+        }
+      ],
+      "output_basename": "boss01_stand",
+      "output_relative_dir": "monster/boss01/boss01_stand",
+      "expected_stats": {
+        "nodes": 67,
+        "meshes": 1,
+        "primitives": 41,
+        "vertices": 4205,
+        "triangles": 1710,
+        "materials": 41,
+        "skins": 1,
+        "joints": 66,
+        "animations": 1,
+        "animation_channels": 52
+      },
+      "staging_only": true,
+      "formal_import_admitted": false,
+      "holdouts": [
+        "P1_02_staging_only_not_ue_import",
+        "P1_02_material_binding_unproven",
+        "P1_02_animation_runtime_unproven",
+        "P1_02_skin_weights_unproven",
+        "P1_02_candidate_dds_excluded"
+      ],
+      "flags": [
+        "deterministic_runs",
+        "staging_only",
+        "formal_import_not_admitted",
+        "animation_present"
+      ]
+    },
+    {
+      "job_id": "m_donew_base",
+      "sample_id": "m_donew",
+      "domain": "character",
+      "inputs": [
+        {
+          "path": "extracted/Character/m_donew.mod",
+          "role": "mod"
+        },
+        {
+          "path": "extracted/Character/m_donew.anm",
+          "role": "anm"
+        }
+      ],
+      "output_basename": "m_donew",
+      "output_relative_dir": "character/m_donew/m_donew_base",
+      "expected_stats": {
+        "nodes": 3,
+        "meshes": 1,
+        "primitives": 7,
+        "vertices": 280,
+        "triangles": 384,
+        "materials": 4,
+        "skins": 1,
+        "joints": 2,
+        "animations": 0,
+        "animation_channels": 0
+      },
+      "staging_only": true,
+      "formal_import_admitted": false,
+      "holdouts": [
+        "P1_02_staging_only_not_ue_import",
+        "P1_02_material_binding_unproven",
+        "P1_02_skin_weights_unproven",
+        "P1_02_anim_zero_tracks_unproven"
+      ],
+      "flags": [
+        "deterministic_runs",
+        "staging_only",
+        "formal_import_not_admitted",
+        "anim_zero_tracks_unproven"
+      ]
+    }
+  ]
+}

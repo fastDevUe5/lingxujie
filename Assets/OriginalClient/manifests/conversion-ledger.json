@@ -1,0 +1,254 @@
+{
+  "schema_version": 1,
+  "ledger_id": "p1-deterministic-conversion-ledger-v1",
+  "phase": "P1",
+  "card": "LXJ-709",
+  "plan": {
+    "path": "Assets/OriginalClient/manifests/conversion-plan.json",
+    "sha256": "a652654fd343da831449b3a12271945109430530334f756b6f400cc974d82eb8"
+  },
+  "source_manifest": {
+    "path": "Assets/OriginalClient/manifests/source-manifest.json",
+    "sha256": "8da28742a69bb716b318321e2f59de9887863d1eb8df6910b9c40719b88770a2"
+  },
+  "exporter": {
+    "path": "Tools/export_mod_anim_gltf.py",
+    "sha256": "2c8a6f1871c6d581fa2039349fdcae6a1a3ef3d40e7a7dfd5ef31811fbfffcc4"
+  },
+  "wrapper": {
+    "path": "Tools/original_import/convert.py",
+    "sha256": "06606183a460f0d93de0a4ff0f36cf18fa6132ce4882a33e96e3219a51fdd5b6"
+  },
+  "counts": {
+    "jobs": 2,
+    "runs_per_job": 2,
+    "outputs": 4,
+    "deterministic_jobs": 2,
+    "staging_only_jobs": 2,
+    "formal_import_admitted_jobs": 0
+  },
+  "formal_import_admitted": false,
+  "jobs": [
+    {
+      "job_id": "boss01_stand",
+      "sample_id": "boss01",
+      "domain": "monster",
+      "output_basename": "boss01_stand",
+      "output_dir": "Assets/OriginalClient/converted/monster/boss01/boss01_stand",
+      "inputs": [
+        {
+          "path": "extracted/monster/boss_01.mod",
+          "role": "mod",
+          "sha256": "6de13b1571e9b8760ff7a99de40ba57f958c5ee41d0b4d6f87f01c42d5268ef2",
+          "byte_size": 199275
+        },
+        {
+          "path": "extracted/monster/boss01_stand.anm",
+          "role": "anm",
+          "sha256": "9a84ac3acc8937b99676f92be5dff79c0c46b9598c359be6a409943480088320",
+          "byte_size": 92880
+        }
+      ],
+      "outputs": [
+        {
+          "format": "gltf",
+          "path": "Assets/OriginalClient/converted/monster/boss01/boss01_stand/boss01_stand.gltf",
+          "sha256": "1351095f1aec30448de1999ea7685c70acd684194ffa6b3737d8f551abb85f38",
+          "byte_size": 105662,
+          "runs": [
+            {
+              "run": 1,
+              "sha256": "1351095f1aec30448de1999ea7685c70acd684194ffa6b3737d8f551abb85f38",
+              "byte_size": 105662
+            },
+            {
+              "run": 2,
+              "sha256": "1351095f1aec30448de1999ea7685c70acd684194ffa6b3737d8f551abb85f38",
+              "byte_size": 105662
+            }
+          ]
+        },
+        {
+          "format": "bin",
+          "path": "Assets/OriginalClient/converted/monster/boss01/boss01_stand/boss01_stand.bin",
+          "sha256": "918b52644e9b352bd94ffeff2c12c7e55be363f23139c2636ddbcd1a491236de",
+          "byte_size": 165784,
+          "runs": [
+            {
+              "run": 1,
+              "sha256": "918b52644e9b352bd94ffeff2c12c7e55be363f23139c2636ddbcd1a491236de",
+              "byte_size": 165784
+            },
+            {
+              "run": 2,
+              "sha256": "918b52644e9b352bd94ffeff2c12c7e55be363f23139c2636ddbcd1a491236de",
+              "byte_size": 165784
+            }
+          ]
+        }
+      ],
+      "stats": {
+        "nodes": 67,
+        "meshes": 1,
+        "primitives": 41,
+        "vertices": 4205,
+        "triangles": 1710,
+        "materials": 41,
+        "skins": 1,
+        "joints": 66,
+        "animations": 1,
+        "animation_channels": 52
+      },
+      "determinism": {
+        "run_count": 2,
+        "isolated_run_dirs": [
+          "Saved/OriginalClient/p1-02/jobs/boss01_stand/run1",
+          "Saved/OriginalClient/p1-02/jobs/boss01_stand/run2"
+        ],
+        "same_output_basename": "boss01_stand",
+        "gltf_sha256_runs": [
+          "1351095f1aec30448de1999ea7685c70acd684194ffa6b3737d8f551abb85f38",
+          "1351095f1aec30448de1999ea7685c70acd684194ffa6b3737d8f551abb85f38"
+        ],
+        "bin_sha256_runs": [
+          "918b52644e9b352bd94ffeff2c12c7e55be363f23139c2636ddbcd1a491236de",
+          "918b52644e9b352bd94ffeff2c12c7e55be363f23139c2636ddbcd1a491236de"
+        ],
+        "gltf_byte_size_runs": [
+          105662,
+          105662
+        ],
+        "bin_byte_size_runs": [
+          165784,
+          165784
+        ],
+        "identical": true
+      },
+      "staging_only": true,
+      "formal_import_admitted": false,
+      "holdouts": [
+        "P1_02_staging_only_not_ue_import",
+        "P1_02_material_binding_unproven",
+        "P1_02_animation_runtime_unproven",
+        "P1_02_skin_weights_unproven",
+        "P1_02_candidate_dds_excluded"
+      ],
+      "flags": [
+        "deterministic_runs",
+        "staging_only",
+        "formal_import_not_admitted",
+        "animation_present"
+      ]
+    },
+    {
+      "job_id": "m_donew_base",
+      "sample_id": "m_donew",
+      "domain": "character",
+      "output_basename": "m_donew",
+      "output_dir": "Assets/OriginalClient/converted/character/m_donew/m_donew_base",
+      "inputs": [
+        {
+          "path": "extracted/Character/m_donew.mod",
+          "role": "mod",
+          "sha256": "324400b6128b93e5b8b9785e982269ff31feba19ab6e8afa0ca3d816f088598c",
+          "byte_size": 21264
+        },
+        {
+          "path": "extracted/Character/m_donew.anm",
+          "role": "anm",
+          "sha256": "a92ba6de2a9268afc7fb04c7293e1e8f4297656f853b1162e0a350cece45a906",
+          "byte_size": 195424
+        }
+      ],
+      "outputs": [
+        {
+          "format": "gltf",
+          "path": "Assets/OriginalClient/converted/character/m_donew/m_donew_base/m_donew.gltf",
+          "sha256": "a2c358ca4506864de7f87cba8f45771006c1a80621ad5994480fc524c9a6bd48",
+          "byte_size": 14439,
+          "runs": [
+            {
+              "run": 1,
+              "sha256": "a2c358ca4506864de7f87cba8f45771006c1a80621ad5994480fc524c9a6bd48",
+              "byte_size": 14439
+            },
+            {
+              "run": 2,
+              "sha256": "a2c358ca4506864de7f87cba8f45771006c1a80621ad5994480fc524c9a6bd48",
+              "byte_size": 14439
+            }
+          ]
+        },
+        {
+          "format": "bin",
+          "path": "Assets/OriginalClient/converted/character/m_donew/m_donew_base/m_donew.bin",
+          "sha256": "a52c1ca1501d1b56701c6d734ec2c90f31c34315fdb1e80334e9be836fcf0dd2",
+          "byte_size": 20416,
+          "runs": [
+            {
+              "run": 1,
+              "sha256": "a52c1ca1501d1b56701c6d734ec2c90f31c34315fdb1e80334e9be836fcf0dd2",
+              "byte_size": 20416
+            },
+            {
+              "run": 2,
+              "sha256": "a52c1ca1501d1b56701c6d734ec2c90f31c34315fdb1e80334e9be836fcf0dd2",
+              "byte_size": 20416
+            }
+          ]
+        }
+      ],
+      "stats": {
+        "nodes": 3,
+        "meshes": 1,
+        "primitives": 7,
+        "vertices": 280,
+        "triangles": 384,
+        "materials": 4,
+        "skins": 1,
+        "joints": 2,
+        "animations": 0,
+        "animation_channels": 0
+      },
+      "determinism": {
+        "run_count": 2,
+        "isolated_run_dirs": [
+          "Saved/OriginalClient/p1-02/jobs/m_donew_base/run1",
+          "Saved/OriginalClient/p1-02/jobs/m_donew_base/run2"
+        ],
+        "same_output_basename": "m_donew",
+        "gltf_sha256_runs": [
+          "a2c358ca4506864de7f87cba8f45771006c1a80621ad5994480fc524c9a6bd48",
+          "a2c358ca4506864de7f87cba8f45771006c1a80621ad5994480fc524c9a6bd48"
+        ],
+        "bin_sha256_runs": [
+          "a52c1ca1501d1b56701c6d734ec2c90f31c34315fdb1e80334e9be836fcf0dd2",
+          "a52c1ca1501d1b56701c6d734ec2c90f31c34315fdb1e80334e9be836fcf0dd2"
+        ],
+        "gltf_byte_size_runs": [
+          14439,
+          14439
+        ],
+        "bin_byte_size_runs": [
+          20416,
+          20416
+        ],
+        "identical": true
+      },
+      "staging_only": true,
+      "formal_import_admitted": false,
+      "holdouts": [
+        "P1_02_staging_only_not_ue_import",
+        "P1_02_material_binding_unproven",
+        "P1_02_skin_weights_unproven",
+        "P1_02_anim_zero_tracks_unproven"
+      ],
+      "flags": [
+        "deterministic_runs",
+        "staging_only",
+        "formal_import_not_admitted",
+        "anim_zero_tracks_unproven"
+      ]
+    }
+  ]
+}

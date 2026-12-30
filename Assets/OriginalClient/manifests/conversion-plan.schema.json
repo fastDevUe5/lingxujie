@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LXJ-709 deterministic conversion plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "plan_id",
+    "phase",
+    "card",
+    "source_manifest",
+    "exporter",
+    "policy",
+    "jobs"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "plan_id": { "type": "string", "minLength": 1 },
+    "phase": { "const": "P1" },
+    "card": { "const": "LXJ-709" },
+    "source_manifest": { "$ref": "#/$defs/pinned" },
+    "exporter": { "$ref": "#/$defs/pinned" },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "independent_runs",
+        "same_output_basename",
+        "byte_for_byte",
+        "reject_candidate_only",
+        "holdout_required",
+        "staging_only",
+        "formal_import_admitted"
+      ],
+      "properties": {
+        "independent_runs": { "const": 2 },
+        "same_output_basename": { "const": true },
+        "byte_for_byte": { "const": true },
+        "reject_candidate_only": { "const": true },
+        "holdout_required": { "const": true },
+        "staging_only": { "const": true },
+        "formal_import_admitted": { "const": false }
+      }
+    },
+    "jobs": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "$ref": "#/$defs/job" }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "pinned": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "role"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "role": { "enum": ["mod", "anm"] }
+      }
+    },
+    "stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nodes",
+        "meshes",
+        "primitives",
+        "vertices",
+        "triangles",
+        "materials",
+        "skins",
+        "joints",
+        "animations",
+        "animation_channels"
+      ],
+      "properties": {
+        "nodes": { "type": "integer", "minimum": 0 },
+        "meshes": { "type": "integer", "minimum": 0 },
+        "primitives": { "type": "integer", "minimum": 0 },
+        "vertices": { "type": "integer", "minimum": 0 },
+        "triangles": { "type": "integer", "minimum": 0 },
+        "materials": { "type": "integer", "minimum": 0 },
+        "skins": { "type": "integer", "minimum": 0 },
+        "joints": { "type": "integer", "minimum": 0 },
+        "animations": { "type": "integer", "minimum": 0 },
+        "animation_channels": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "job": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "job_id",
+        "sample_id",
+        "domain",
+        "inputs",
+        "output_basename",
+        "output_relative_dir",
+        "expected_stats",
+        "staging_only",
+        "formal_import_admitted",
+        "holdouts",
+        "flags"
+      ],
+      "properties": {
+        "job_id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "sample_id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "domain": { "enum": ["monster", "character"] },
+        "inputs": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "$ref": "#/$defs/input" }
+        },
+        "output_basename": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "output_relative_dir": {
+          "type": "string",
+          "pattern": "^(monster|character)/[a-z0-9_]+/[a-z0-9_]+$"
+        },
+        "expected_stats": { "$ref": "#/$defs/stats" },
+        "staging_only": { "const": true },
+        "formal_import_admitted": { "const": false },
+        "holdouts": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "flags": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}
