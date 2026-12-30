@@ -23123,3 +23123,57 @@ PREFLIGHT: ready
 ### 本会话开工前已读
 
 - `Docs/plans/original-client-replica-plan.md` §5，`Docs/LEARNING-INDEX.md`，`Docs/NEXT-SESSION.md` §750–§755，`Docs/workflow/current.json`，`Docs/tasks/LXJ-711/712/713` 卡，既有 `Tools/original_import/*` 与 `Tools/lxj696_*.py`。
+
+## 756. LXJ-713 完成：P1-06 阶段总门通过（33 负例，ORIGINAL_IMPORT_P1 PASS）；P1 阶段验收完成（2026-12-30）
+
+### 本节做了什么（LXJ-713 / P1-06 阶段总门）
+
+- 新增阶段总门 `Tools/original_import/stage_gate_p1.py`：只读交叉校验固定源 21 源/2 根/1 candidate-only/0 unresolved、P1-02 转换账本（2 job × 2 run 逐字节一致、隔离目录、staging_only=true、formal_import_admitted=false）、P1-03 官方 headless 导入账本（2 job / 7 包 ≤12、headless、不可见窗口、不覆盖既有资产、禁止 candidate/自产/占位正式化）、P1-04 原生只读读回（7/7 身份、provenance 2/2、slot/skeleton/animation mapping、runtime_claims=0、packages_unchanged）、P1-05 门禁账本（6 门 PASS、formal=9/staging=4/holdout=3/owner=10）、boss01 回归（`Saved/LXJ696/conversion.json` 与 P1-02 输出一致）、批处理协议记录；内置 33 条假通过负例自检。
+- `Tools/audit_original_import.py` 的 `--phase P1 [--strict]` 接入总门；保留 `--manifest-only` 行为与 15 个负例。
+- 新增 `Assets/OriginalClient/manifests/p1-stage-gate.json` 与 `p1-stage-gate.schema.json`（policy/batch_protocol/boss01_regression/stage_gate/holdouts/owner/blind_spots）。
+- 报告 `Docs/reports/LXJ-713-p1-stage-report.md`；卡 `Docs/tasks/LXJ-713-p1-stage-gate.md` 改 `done` 并写结果。
+
+### 怎么验证的（实际输出）
+
+```
+py Tools/audit_original_import.py --phase P1 --strict
+ORIGINAL_IMPORT_P1: SELF-TEST 33 false promotions rejected
+ORIGINAL_IMPORT_P1: PASS sources=21 imported=7 deterministic=2/2 unproven_formal_assets=0 placeholder_refs=0
+
+py Tools/audit_original_import.py --manifest-only
+ORIGINAL_IMPORT_P1: MANIFEST PASS sources=21 roots=2 candidate_only=1 unresolved=0
+ORIGINAL_IMPORT_P1: SELF-TEST 15 false promotions rejected
+
+py Tools/lxj696_convert.py
+LXJ696_CONVERT: PASS bones=66 mesh_blocks=16 primitives=41 verts=4205 tris=1710 materials=41 animation=boss01_stand channels=52 targets=45 duration=2.000s deterministic=True png=512x512
+
+py Tools/original_import/import_ue.py --verify-existing
+P1_UE_IMPORT: PASS jobs=2 imported_assets<=12 readback=2/2 provenance_ok=2 staging_only=2 formal_import_admitted=0
+
+py Tools/original_import/readback_native.py --verify-existing
+P1_NATIVE_READBACK: PASS jobs=2 packages=7 identity=7/7 provenance=2/2 slot_mappings=2/2 skeleton_mappings=2/2 animation_mappings=1/1 runtime_claims=0
+
+py Tools/original_import/gates_p1.py --check
+P1_GATES: PASS gates=6 formal=9 staging=4 holdout=3 owner=10 runtime_claims=0 placeholder_or_self_made_formal=0
+
+py Tools/original_import/audit_p1_gates.py --all
+P1_GATES_AUDIT: SELF-TEST 12 false promotions rejected
+P1_GATES_AUDIT: PASS gates=6 formal=9 staging=4 holdout=3 owner=10 runtime_claims=0 placeholder_or_self_made_formal=0
+```
+
+### 产物与提交
+
+- `Tools/original_import/stage_gate_p1.py`（新增）、`Tools/audit_original_import.py`（--phase P1 接入总门，保留 manifest-only）、`Assets/OriginalClient/manifests/p1-stage-gate.json` + `p1-stage-gate.schema.json`（新增）、`Docs/reports/LXJ-713-p1-stage-report.md`（新增）、`Docs/tasks/LXJ-713-p1-stage-gate.md`（结果 done）。
+- boss01 回归 SHA：gltf sha256 `1351095f1aec30448de1999ea7685c70acd684194ffa6b3737d8f551abb85f38`（105662 B），bin sha256 `918b52644e9b352bd94ffeff2c12c7e55be363f23139c2636ddbcd1a491236de`（165784 B），与 P1-02 转换账本一致。
+
+### 证据覆盖与盲区
+
+- 覆盖：P1 六道门的文件账本交叉校验（source / conversion / import / readback / gates / stage-gate）与 boss01 回归；33 条假通过负例全部拒绝。
+- 盲区：不验证运行时玩法语义（`runtime_claims=0`）；不验证 UE 之外的客户端行为；不验证 21 源中未转换的其余 19 源；不覆盖 B01–B10 owner 决策（needs_owner 非阻塞）；不验证 staging 资产玩法可用性；`m_donew_base` 保留 `anim_zero_tracks_unproven`；材质槽为 importer 默认占位（`original_material_binding_proven=false`）；`boss_mob01.dds` 仍未进入转换/导入/读回输入。
+
+### 下一步（P2 候选，由 owner 选定；P1 goal 已完成）
+
+1. `p2_character_sample`：按计划 §P2 做一个 clean 角色完整站立/动作样张（骨架/蒙皮读回、≥3 个有证据动作在 UE 播放或读回验证，零权重 BLK-002 保留不归一化），基于 P1 成果 `Content/OriginalClient/P1/boss01_stand` 与 `m_donew_base`。
+2. `p2_scene_sample`：一个引用与语义闭合的原版局部场景样张（HFL/17.map 未闭合整图保持 holdout，不用程序材质顶替）。
+3. `p2_ui_panel_sample`：一个原版面板样张（A11 顶层仍 hypothesis_only/显式 holdout，未闭合不得宣称 UMG 完成）。
+4. 仍待 owner 决定：B01–B10 `needs_owner` 非阻塞项；A09/A11/C02/C03/A12/C04 残余语义 holdout。
