@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-30",
-  "status": "done",
+  "status": "in_progress",
   "phase": "original_client_alignment / login UI fixed source remainder",
   "last_completed": {
     "id": "LXJ-734",
@@ -21,7 +21,11 @@
       "StopPIE -> lxj731_load_default.py -> Tools/reset_view.py -> Status.ps1: default view yes, windows none, editor 5652, level L_ReplicaMap17"
     ]
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-735",
+    "file": "Docs/tasks/LXJ-735-numberpad-key-order.md",
+    "objective": "用固定源实现源码（cNumberPadDialog.cpp/h）+ NumberPad 脚本 + 两版 image_msg 钉死二级密码键序 789/456/123 与 ID→数字直连、无洗牌，确认项目实现一致并把证据写入 second_password_layout.json（重钉 ledger sha256），PIE 读回并截图；2026 截图的 423/581/976 如实记为盲区。"
+  },
   "next_candidates": [
     {
       "scope": "original_client_alignment",
