@@ -38,8 +38,21 @@
       "^e as row-number column title"
     ],
     "resolved_tokens_lxj726": "image tuples are (imageIndex x0 y0 x1 y1): #HEADIMAGE (0,484,580,684,600) = atlas (484,580)-(684,600) 200x20; #LISTOVERIMAGE (0,1016,257,1017,267) = atlas (1016,257)-(1017,267) 1x10 stretched over the 200x25 row; #BTNTEXT = text id + three RGB triplets (normal / over / press), e.g. 472 255 255 220 255 255 150 255 255 0",
+    "list_ctrl_text": {
+      "resolved_by": "LXJ-734",
+      "font": "FONT0 (cWindow.cpp:18 m_wFontIdx=0; cScriptManager.cpp:2619 default fontIdx=0, :3608 SetFontIdx; ServerListDlg.bin $LISTCTRL block has no #FONTIDX)",
+      "font_px": 11,
+      "font_pt": 8.25,
+      "font_source": "cWindowManager.cpp:205 font.lfHeight=-11; :221-222 CreateFontObject(&font, cFont::FONT0)",
+      "header": {"x": 98, "y": 34, "width": 120, "height": 23, "color_rgb": [255, 255, 255], "align": "left", "shadow": false},
+      "rows": {"x_number": 33, "x_name": 98, "y_first": 57, "y_step": 25, "width_number": 65, "width_name": 120, "color_unselected_rgb": [255, 255, 255], "color_selected_srgb": [255, 219, 0], "align": "left", "shadow": false},
+      "geometry_source": "cListCtrl.cpp:18 SetRect(&m_textRelRect, 3, 4, 0, 0); :103-116 header left = abs.x + textRel.left, top = abs.y + textRel.top, left += pColumnSize[l]; :126-133 row i top = abs.y + headHeight(23) + textRel.top(4) + bodyHeight(25)*i, left = abs.x + textRel.left; LISTCTRL point (30,30) and columns 65 + 120 from the decoded script",
+      "color_source": "cReportItem.h:28 RITEM rgb[i] = 0xffffffff; cReportItem.h:84 InsertColoumn fgcolor default RGB_HALF(255,255,255); cScriptManager.cpp:3136-3150 #INSERTCOLUMN passes no colour; the server-list script has no #SETITEMTEXT; cListCtrl::Render (:70-141) has no selected-row colour logic",
+      "selected_color_source": "original-client screenshot Docs/reference/login_flow/01_server_list.png measured sRGB (255,219,0) -> FLinearColor::FromSRGBColor linear (1.0, 0.7084, 0.0, 1.0); sibling cListDialog path ServerListDialog.cpp:112 RGBA_MAKE(255,234,0,255) confirms the yellow selected row (15/255 green difference recorded as blind spot)",
+      "verified_by": "RunPanelCheck (CheckFontPoints / CheckPlacement / CheckTextJustify / CheckShadow / CheckTextMargin / CheckServerRowColor with ToFColor(true) == (255,219,0))"
+    },
     "blind_spots_lxj731": {
-      "list_ctrl_text": "cScriptManager.cpp:3884-3891 (WT_LISTCTRL) applies no text attributes (#TEXTALIGN/#SHADOW/#FGCOLOR/#FONTIDX are only applied through cWindow::SetFontIdx(fontIdx) and the cListCtrl's own defaults); cListCtrl source is not in the research decompile set. Header/row font (current 13 pt) and colours are therefore NOT derived from the fixed script and stay unverified.",
+      "list_ctrl_text": "RESOLVED by LXJ-734: see source.list_ctrl_text. The fixed CN2025 cListCtrl.cpp / cReportItem.h / cWindowManager.cpp / cScriptManager.cpp (Saved/AgentScratch/lxj734_utf8/) give FONT0 11px = 8.25pt, header left/top = abs.x+3/abs.y+4, row top = abs.y+headHeight+4+bodyHeight*i, white header and white unselected rows, no selected-row colour logic. Selected yellow is the screenshot measurement sRGB(255,219,0) with ServerListDialog.cpp:112 (255,234,0) as sibling corroboration.",
       "text_xy_semantics": "LXJ-733 fixed source (lunaref_ui_utf8): cScriptManager.cpp:2784-2786 parses #TEXTXY; cScriptManager.cpp:2618 initialises every control to (5,6) and :3702 (WT_STATIC) / :3748 (WT_PUSHUPBUTTON) / :3794 (WT_BUTTON) call SetTextXY unconditionally, so a static/button without #TEXTXY uses (5,6). cStatic::SetRenderArea (cStatic.cpp:169-199) and cButton::SetRenderArea (cButton.cpp:283-318): left-aligned text left = abs.x + textXY.x; right-aligned text right = abs.x + width - textXY.x; centred ignores textXY.x; top always abs.y + textXY.y. cEditBox (cEditBox.cpp:41) does not use textXY. Applied through UMG: UTextLayoutWidget::SetMargin for static text, UButtonSlot Padding/alignment for button captions; read back in RunPanelCheck (LXJ-733)."
     }
   },
@@ -68,7 +81,9 @@
       ],
       "head_image": [0, 484, 580, 684, 600],
       "list_over_image": [0, 1016, 257, 1017, 267],
-      "list_scale": [200, 2.5]
+      "list_scale": [200, 2.5],
+      "text_rel": [3, 4],
+      "text_rel_source": "cListCtrl.cpp:18 SetRect(&m_textRelRect, 3, 4, 0, 0); header :103-116 abs+textRel, rows :126-133 abs + headHeight + textRel + bodyHeight*i (LXJ-734)"
     },
     "plate_source": {
       "atlas": "/Game/UI/CharMake/T_CharMakeAtlas",
@@ -86,8 +101,10 @@
       {"index": 3, "number": "3", "name": "金戈铁马", "selected": false},
       {"index": 4, "number": "4", "name": "卧虎藏龙", "selected": false}
     ],
-    "row_text_size": 13,
-    "selected_color": [1.0, 0.93, 0.17, 1.0],
+    "row_text_size": 11,
+    "row_text_size_unit": "px (FONT0 lfHeight -11 = 8.25 pt)",
+    "selected_color": [1.0, 0.7084, 0.0, 1.0],
+    "selected_color_srgb": [255, 219, 0],
     "normal_color": [1.0, 1.0, 1.0, 1.0],
     "buttons": [
       {

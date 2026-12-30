@@ -88,6 +88,20 @@ namespace
 		return FLinearColor(R / 255.f, G / 255.f, B / 255.f, 1.f);
 	}
 
+	// LXJ-734: fixed CN2025 cListCtrl text colours.  cListCtrl::Render (cListCtrl.cpp:127-133) draws each
+	// row with RITEM::rgb[j], whose constructor sets 0xffffffff (cReportItem.h:28), and draws each column
+	// header with pColumnTextColor[l], defaulted to RGB_HALF(255,255,255) by InsertColoumn
+	// (cReportItem.h:84; cScriptManager.cpp:3149 calls it without a colour).  So header and unselected
+	// rows are white.  cListCtrl::Render has no selected-row colour logic; the yellow selected row is the
+	// original-client screenshot measurement sRGB(255,219,0) (Docs/reference/login_flow/01_server_list.png;
+	// sibling cListDialog path ServerListDialog.cpp:112 writes RGBA_MAKE(255,234,0,255)).  FromSRGBColor
+	// makes Slate encode the measured sRGB bytes (FLinearColor::ToFColor(true)).
+	FLinearColor LoginWidgetServerRowColor(bool bSelected)
+	{
+		return bSelected ? FLinearColor::FromSRGBColor(FColor(255, 219, 0, 255))
+			: LoginWidgetScriptColor(255, 255, 255);
+	}
+
 	// LXJ-727: fixed CN2025 IDDlg FONTIDX -> Slate points. cWindowManager.cpp Init maps FONT0 to
 	// lfHeight -11 and FONT2 to -14 (face 2002_EYA); cScriptManager.cpp parses the default fontIdx as
 	// 0 (cWindow.cpp `m_wFontIdx=0`). Slate FSlateFontInfo.Size is a point size:
@@ -910,32 +924,40 @@ void ULXJLoginWidget::BuildServerList(UCanvasPanel* Root)
 			30.f, 30.f, 200.f, 20.f);
 	}
 
-	// Header labels sit left-aligned in their LISTCTRL columns: column 0 x=30 (^e, invisible),
-	// column 1 x=95 with width 120 (服务器名称) - the body top is 30+23 = 53.
-	// LXJ-731: blind spot - cScriptManager.cpp:3884-3891 applies no text attribute to WT_LISTCTRL and
-	// cListCtrl's own defaults are not in the research decompile set, so the 13 pt header/row font is
-	// an approximation, not derived from the fixed script (see server_list_layout.json blind_spots_lxj731).
-	UTextBlock* HeaderText = LoginWidgetMakeText(WidgetTree, TEXT("服务器名称"), LoginWidgetScriptWhite, 13,
+	// LXJ-734: fixed CN2025 cListCtrl drawing.  cListCtrl.cpp:18 SetRect(&m_textRelRect, 3, 4, 0, 0);
+	// cListCtrl.cpp:103-116 draws the column headers at left = abs.x + textRel.left, top = abs.y +
+	// textRel.top and advances left by pColumnSize[l]; with the LISTCTRL rect at (30,30) and columns
+	// 65 + 120 (script #INSERTCOLUMN) that is column 0 at x=33 and column 1 (服务器名称) at x=98, top y=34.
+	// cListCtrl.cpp:126-133 draws row i at top = abs.y + headHeight(23) + textRel.top(4) + bodyHeight(25)*i
+	// = 57 + 25*i.  The script carries no #FONTIDX (cScriptManager.cpp:2619 defaults fontIdx 0,
+	// cWindow.cpp:18 m_wFontIdx=0) -> FONT0, lfHeight -11 (cWindowManager.cpp:205/221-222) = 8.25 pt.
+	// No #SHADOW in the source drawing path and no #TEXTALIGN -> left aligned.
+	UTextBlock* HeaderText = LoginWidgetMakeText(WidgetTree, TEXT("服务器名称"), LoginWidgetScriptWhite,
+		LoginWidgetFontPointsFromPx(11),
 		FName(TEXT("ServerListHeaderText")));
 	HeaderText->SetJustification(ETextJustify::Left);
-	LoginWidgetPlace(Canvas, HeaderText, 95.f, 30.f, 120.f, 23.f);
+	LoginWidgetApplyTextXY(HeaderText, 0, 0, 0);
+	LoginWidgetPlace(Canvas, HeaderText, 98.f, 34.f, 120.f, 23.f);
 
 	const TCHAR* Numbers[4] = {TEXT("1"), TEXT("2"), TEXT("3"), TEXT("4")};
 	const TCHAR* Names[4] = {TEXT("剑啸苍穹(新服)"), TEXT("群雄逐鹿"), TEXT("金戈铁马"), TEXT("卧虎藏龙")};
 	for (int32 Row = 0; Row < 4; ++Row)
 	{
-		const float Top = 53.f + 25.f * Row;
-		const FLinearColor RowColor = (Row == SelectedServerIndex) ? FLinearColor(1.f, 0.93f, 0.17f, 1.f)
-			: FLinearColor(1.f, 1.f, 1.f, 1.f);
-		UTextBlock* NumberText = LoginWidgetMakeText(WidgetTree, Numbers[Row], RowColor, 13,
+		const float Top = 57.f + 25.f * Row;
+		const FLinearColor RowColor = LoginWidgetServerRowColor(Row == SelectedServerIndex);
+		UTextBlock* NumberText = LoginWidgetMakeText(WidgetTree, Numbers[Row], RowColor,
+			LoginWidgetFontPointsFromPx(11),
 			FName(*FString::Printf(TEXT("ServerRow%dNumber"), Row)));
 		NumberText->SetJustification(ETextJustify::Left);
-		LoginWidgetPlace(Canvas, NumberText, 30.f, Top, 65.f, 25.f);
+		LoginWidgetApplyTextXY(NumberText, 0, 0, 0);
+		LoginWidgetPlace(Canvas, NumberText, 33.f, Top, 65.f, 25.f);
 
-		UTextBlock* NameText = LoginWidgetMakeText(WidgetTree, Names[Row], RowColor, 13,
+		UTextBlock* NameText = LoginWidgetMakeText(WidgetTree, Names[Row], RowColor,
+			LoginWidgetFontPointsFromPx(11),
 			FName(*FString::Printf(TEXT("ServerRow%dName"), Row)));
 		NameText->SetJustification(ETextJustify::Left);
-		LoginWidgetPlace(Canvas, NameText, 95.f, Top, 120.f, 25.f);
+		LoginWidgetApplyTextXY(NameText, 0, 0, 0);
+		LoginWidgetPlace(Canvas, NameText, 98.f, Top, 120.f, 25.f);
 
 		// Transparent row hit target on top of the number/name texts (they are SelfHitTestInvisible).
 		UButton* RowButton = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(),
@@ -958,7 +980,10 @@ void ULXJLoginWidget::BuildServerList(UCanvasPanel* Root)
 		RowStyle.SetDisabled(FSlateColorBrush(FLinearColor::Transparent));
 		RowButton->SetStyle(RowStyle);
 		RowButton->SetVisibility(ESlateVisibility::Visible);
-		LoginWidgetPlace(Canvas, RowButton, 30.f, Top, 200.f, 25.f);
+		// LXJ-734: the hit target stays on the row band of cListCtrl::PtIdxInRow
+		// (cListCtrl.cpp:215-227: abs.y+headHeight < y < abs.y+headHeight+(i+1)*bodyHeight), i.e.
+		// y 53..78 for row 0.  Only the text rect carries the additional textRel.top (4) offset.
+		LoginWidgetPlace(Canvas, RowButton, 30.f, 53.f + 25.f * Row, 200.f, 25.f);
 		switch (Row)
 		{
 		case 0: RowButton->OnClicked.AddDynamic(this, &ULXJLoginWidget::OnServerRow0Clicked); break;
@@ -1012,8 +1037,7 @@ void ULXJLoginWidget::SelectServer(int32 Index)
 	SelectedServerIndex = Index;
 	for (int32 Row = 0; Row < 4; ++Row)
 	{
-		const FLinearColor RowColor = (Row == Index) ? FLinearColor(1.f, 0.93f, 0.17f, 1.f)
-			: FLinearColor(1.f, 1.f, 1.f, 1.f);
+		const FLinearColor RowColor = LoginWidgetServerRowColor(Row == Index);
 		if (UTextBlock* NumberText = Cast<UTextBlock>(GetWidgetFromName(
 			FName(*FString::Printf(TEXT("ServerRow%dNumber"), Row)))))
 		{
@@ -1699,16 +1723,27 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	Check(TextOf(TEXT("ServerListTitleText")) == TEXT("服务器列表"), TEXT("server list title text != 服务器列表"));
 	Check(TextOf(TEXT("ServerListHeaderText")) == TEXT("服务器名称"), TEXT("server list header text != 服务器名称"));
 	CheckPlacement(TEXT("ServerListTitleText"), 15.f, 3.f, 180.f, 26.f);
-	CheckPlacement(TEXT("ServerListHeaderText"), 95.f, 30.f, 120.f, 23.f);
 	// LXJ-731: fixed ServerListDlg.bin title $STATIC #FONTIDX 2 (14 px), #SHADOW 1, #FGCOLOR 255 255 255,
 	// no #TEXTALIGN (default left); 连接/退出 pushup buttons #FONTIDX default 0 (11 px), #TEXTALIGN 2
-	// (centre), no #SHADOW (#BTNTEXT colours asserted through the button styles below). The LISTCTRL
-	// header/rows (#FONTIDX/#SHADOW/#FGCOLOR are not applied by cScriptManager for WT_LISTCTRL and the
-	// cListCtrl defaults are not in the decompile set) stay an unasserted blind spot.
+	// (centre), no #SHADOW (#BTNTEXT colours asserted through the button styles below).
+	// LXJ-734: LISTCTRL header/rows are asserted below from the fixed cListCtrl.cpp/cReportItem.h code.
 	CheckFontPoints(TEXT("ServerListTitleText"), LoginWidgetFontPointsFromPx(14));
 	CheckTextJustify(TEXT("ServerListTitleText"), ETextJustify::Left);
 	CheckShadow(TEXT("ServerListTitleText"), true);
 	CheckTextColor(TEXT("ServerListTitleText"), 255, 255, 255);
+	// LXJ-734: LISTCTRL text.  Fixed cListCtrl.cpp:103-116 (header) / :126-133 (rows) draws both
+	// header and rows with m_wFontIdx (no #FONTIDX in the script -> FONT0, lfHeight -11 =
+	// cWindowManager.cpp:205 -> 8.25 pt), left aligned from m_textRelRect (3,4), header top
+	// abs.y+4, row top abs.y+headHeight+4+bodyHeight*i, no shadow.  Colours: cReportItem.h:28 RITEM
+	// default 0xffffffff (white) and :84 InsertColoumn default RGB_HALF(255,255,255) (white); the
+	// selected row yellow is the original screenshot measurement sRGB(255,219,0) (see
+	// LoginWidgetServerRowColor).
+	CheckPlacement(TEXT("ServerListHeaderText"), 98.f, 34.f, 120.f, 23.f);
+	CheckFontPoints(TEXT("ServerListHeaderText"), LoginWidgetFontPointsFromPx(11));
+	CheckTextJustify(TEXT("ServerListHeaderText"), ETextJustify::Left);
+	CheckShadow(TEXT("ServerListHeaderText"), false);
+	CheckTextColor(TEXT("ServerListHeaderText"), 255, 255, 255);
+	CheckTextMargin(TEXT("ServerListHeaderText"), 0.f, 0.f, 0.f, 0.f);
 	CheckFontPoints(TEXT("ServerConnectText"), LoginWidgetFontPointsFromPx(11));
 	CheckFontPoints(TEXT("ServerExitText"), LoginWidgetFontPointsFromPx(11));
 	CheckTextJustify(TEXT("ServerConnectText"), ETextJustify::Center);
@@ -1739,8 +1774,16 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 			FString::Printf(TEXT("server row %d name != %s"), Row, ExpectedServerNames[Row]));
 		Check(TextOf(*(RowPrefix + TEXT("Number"))) == ExpectedServerNumbers[Row],
 			FString::Printf(TEXT("server row %d number != %s"), Row, ExpectedServerNumbers[Row]));
-		CheckPlacement(*(RowPrefix + TEXT("Number")), 30.f, 53.f + 25.f * Row, 65.f, 25.f);
-		CheckPlacement(*(RowPrefix + TEXT("Name")), 95.f, 53.f + 25.f * Row, 120.f, 25.f);
+		CheckPlacement(*(RowPrefix + TEXT("Number")), 33.f, 57.f + 25.f * Row, 65.f, 25.f);
+		CheckPlacement(*(RowPrefix + TEXT("Name")), 98.f, 57.f + 25.f * Row, 120.f, 25.f);
+		CheckFontPoints(*(RowPrefix + TEXT("Number")), LoginWidgetFontPointsFromPx(11));
+		CheckFontPoints(*(RowPrefix + TEXT("Name")), LoginWidgetFontPointsFromPx(11));
+		CheckTextJustify(*(RowPrefix + TEXT("Number")), ETextJustify::Left);
+		CheckTextJustify(*(RowPrefix + TEXT("Name")), ETextJustify::Left);
+		CheckShadow(*(RowPrefix + TEXT("Number")), false);
+		CheckShadow(*(RowPrefix + TEXT("Name")), false);
+		CheckTextMargin(*(RowPrefix + TEXT("Number")), 0.f, 0.f, 0.f, 0.f);
+		CheckTextMargin(*(RowPrefix + TEXT("Name")), 0.f, 0.f, 0.f, 0.f);
 		UButton* RowButton = Cast<UButton>(Find(*(RowPrefix + TEXT("Button"))));
 		Check(RowButton != nullptr && RowButton->OnClicked.IsBound(),
 			FString::Printf(TEXT("server row %d button missing/no click binding"), Row));
@@ -1753,21 +1796,35 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	}
 	// State-aware: after a real Slate click any row 0..3 may be the selected (yellow) one.
 	Check(SelectedServerIndex >= 0 && SelectedServerIndex <= 3, TEXT("selected server index out of range"));
+	auto CheckServerRowColor = [&Find, &Check](const TCHAR* WidgetName, bool bSelected)
+	{
+		const UTextBlock* Block = Cast<UTextBlock>(Find(WidgetName));
+		Check(Block != nullptr, FString::Printf(TEXT("%s missing (row colour)"), WidgetName));
+		if (!Block)
+		{
+			return;
+		}
+		const FLinearColor Actual = Block->GetColorAndOpacity().GetSpecifiedColor();
+		const FLinearColor Expected = LoginWidgetServerRowColor(bSelected);
+		Check(Actual.Equals(Expected, 0.002f),
+			FString::Printf(TEXT("%s colour (%.4f,%.4f,%.4f,%.4f) != expected (%.4f,%.4f,%.4f,%.4f) selected=%d"),
+				WidgetName, Actual.R, Actual.G, Actual.B, Actual.A, Expected.R, Expected.G, Expected.B,
+				Expected.A, bSelected ? 1 : 0));
+		if (bSelected)
+		{
+			// The selected row must encode to the measured original-client sRGB bytes (255,219,0).
+			const FColor Encoded = Actual.ToFColor(true);
+			Check(Encoded.R == 255 && Encoded.G == 219 && Encoded.B == 0 && Encoded.A == 255,
+				FString::Printf(TEXT("%s selected row sRGB (%d,%d,%d,%d) != (255,219,0,255)"),
+					WidgetName, Encoded.R, Encoded.G, Encoded.B, Encoded.A));
+		}
+	};
 	for (int32 Row = 0; Row < 4; ++Row)
 	{
-		UTextBlock* RowName = Cast<UTextBlock>(Find(*FString::Printf(TEXT("ServerRow%dName"), Row)));
-		if (RowName)
-		{
-			const float Blue = RowName->GetColorAndOpacity().GetSpecifiedColor().B;
-			if (Row == SelectedServerIndex)
-			{
-				Check(Blue < 0.5f, FString::Printf(TEXT("selected server row %d name is not yellow"), Row));
-			}
-			else
-			{
-				Check(Blue > 0.99f, FString::Printf(TEXT("unselected server row %d name is not white"), Row));
-			}
-		}
+		const bool bSelected = (Row == SelectedServerIndex);
+		const FString RowPrefix = FString::Printf(TEXT("ServerRow%d"), Row);
+		CheckServerRowColor(*(RowPrefix + TEXT("Number")), bSelected);
+		CheckServerRowColor(*(RowPrefix + TEXT("Name")), bSelected);
 	}
 
 	UButton* ServerConnect = Cast<UButton>(Find(TEXT("Button_ServerConnect")));
@@ -2127,8 +2184,8 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 			TEXT("top buttons 游戏官网/账号注册; 保存账号 checkbox %s (16x16 @24,86); LoginBarTop/Bottom; "),
 			SaveCheckboxState);
 		OutReport += TEXT("LoginAgeBadge 94x119 @top-right (-28,23); ")
-			TEXT("server list 251x389 centre (0,-50): title 服务器列表 @15,3; header 服务器名称 @95,30 120x23; ")
-			TEXT("rows 1 剑啸苍穹(新服) [yellow] / 2 群雄逐鹿 / 3 金戈铁马 / 4 卧虎藏龙; buttons 连接 40,350 75x19 / 退出 140,350 75x19; ");
+			TEXT("server list 251x389 centre (0,-50): title 服务器列表 @15,3; header 服务器名称 @98,34 120x23 (8.25pt); ")
+			TEXT("rows 1 剑啸苍穹(新服) [yellow] / 2 群雄逐鹿 / 3 金戈铁马 / 4 卧虎藏龙; row text x 33/98, y 57+25i, 8.25pt; buttons 连接 40,350 75x19 / 退出 140,350 75x19; ");
 		OutReport += FString::Printf(TEXT("second password 196x200 centre (0,-30): title 二级密码; prompt 请输入二级密码。(-390,215 998x20); ")
 			TEXT("warnings 二级密码仅用于游戏内， / 官方不会以任何形式要求玩家在“任何网页”中输入二级密码！; ")
 			TEXT("keypad UButton.OnClicked 7 8 9 / 4 5 6 / 1 2 3 + 0(wide @31,140 86x20)/删除(@131,140 37x20)/确认(@101,173 67x19)/close(@175,0 21x19 no caption); atlas plates 251x389 / 196x110+196x100; masked display len=%d\n"),

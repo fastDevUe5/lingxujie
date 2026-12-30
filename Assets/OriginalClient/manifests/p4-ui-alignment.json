@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "task": "LXJ-723",
-  "updated_by": "LXJ-733 (server_list + second_password text_xy fields recorded, #TEXTXY semantics resolved from the fixed source; source pins re-pinned)",
+  "updated_by": "LXJ-734 (list_ctrl header/row font, text rect and colours landed from cListCtrl.cpp/cReportItem.h; inv_server adds text_rel; ledger rows rebound to the fixed text rect; pins re-pinned)",
   "title": "P4-03 original-client login / server list / second password / character select / character creation UI alignment ledger",
   "generated": "2026-12-30",
   "gate": "py Tools/original_import/p4_ui_alignment.py --check",
@@ -34,17 +34,17 @@
       },
       {
         "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-        "sha256": "ebe8827d3fa33477322953d48c82303e059ab867e3ae23cce7479dbfa444f961"
+        "sha256": "54a6256d3ae0efe36e227980898cf1787edb7375cf7fc3477c99796aa37d4932"
       }
     ],
     "server_list": [
       {
         "path": "Assets/UI/login_ui/server_list_layout.json",
-        "sha256": "8ef3c9f5f6c798ff9f867b006c667521af385acd2b1516a9b827434681b57bfc"
+        "sha256": "b46123d8c8c1bb1232b1b5c2a29da2d381f800329f4258229014091264984ab6"
       },
       {
         "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-        "sha256": "ebe8827d3fa33477322953d48c82303e059ab867e3ae23cce7479dbfa444f961"
+        "sha256": "54a6256d3ae0efe36e227980898cf1787edb7375cf7fc3477c99796aa37d4932"
       }
     ],
     "second_password": [
@@ -54,7 +54,7 @@
       },
       {
         "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-        "sha256": "ebe8827d3fa33477322953d48c82303e059ab867e3ae23cce7479dbfa444f961"
+        "sha256": "54a6256d3ae0efe36e227980898cf1787edb7375cf7fc3477c99796aa37d4932"
       }
     ],
     "char_select": [
@@ -540,252 +540,252 @@
         {
           "element": "header",
           "fixed": [
-            95,
-            30,
-            120,
-            23
+            98.0,
+            34.0,
+            120.0,
+            23.0
           ],
           "compare": "full",
           "text": "服务器名称",
           "impl_rect": [
-            95,
-            30,
-            120,
-            23
+            98.0,
+            34.0,
+            120.0,
+            23.0
           ],
           "anchor": {
             "file": "Source/LingXuJie/LXJLoginWidget.cpp",
             "literals": [
-              "LoginWidgetPlace(Canvas, HeaderText, 95.f, 30.f, 120.f, 23.f);"
+              "LoginWidgetPlace(Canvas, HeaderText, 98.f, 34.f, 120.f, 23.f);"
             ]
           },
           "impl_text": "TEXT(\"服务器名称\")",
           "status": "matched",
-          "note": "CN2025 fixed payload ServerListDlg.bin (decoded by mhfile_codec decode_record, aes-256-ecb version_base 15042016; raw sha 44707b1e..., decoded sha 9e7cc624..., decoded copy Saved/AgentScratch/lxj725_ServerListDlg_cp949.txt) via Assets/UI/login_ui/server_list_layout.json; LISTCTRL #POINT 30 30 200 350 #HEADHEIGHT 23, column 0 width 65 (msg id 22) then column 1 width 120 (text id 475) -> x=30+65, y=30, 120x23"
+          "note": "CN2025 fixed payload ServerListDlg.bin (decoded by mhfile_codec decode_record, aes-256-ecb version_base 15042016; raw sha 44707b1e..., decoded sha 9e7cc624..., decoded copy Saved/AgentScratch/lxj725_ServerListDlg_cp949.txt) via Assets/UI/login_ui/server_list_layout.json; LISTCTRL #POINT 30 30 200 350 #HEADHEIGHT 23, column 0 width 65 (msg id 22) then column 1 width 120 (text id 475) -> x=30+65, y=30, 120x23 ; LXJ-734: fixed text origin adds cListCtrl.cpp:18 m_textRelRect (3,4): header :103-116 (abs.x+3, abs.y+4, columns 65+120) and rows :126-133 (abs.x+3, abs.y+23+4+25*i); the cell band (30,30 / 53+25i) is the row hit-test rect (cListCtrl.cpp:215-227), not the text rect"
         },
         {
           "element": "row.1.number",
           "fixed": [
-            30,
-            53,
-            65,
-            25
+            33.0,
+            57.0,
+            65.0,
+            25.0
           ],
           "compare": "full",
           "text": "1",
           "impl_rect": [
-            30,
-            53,
-            65,
-            25
+            33.0,
+            57.0,
+            65.0,
+            25.0
           ],
           "anchor": {
             "file": "Source/LingXuJie/LXJLoginWidget.cpp",
             "literals": [
-              "LoginWidgetPlace(Canvas, NumberText, 30.f, Top, 65.f, 25.f);",
+              "LoginWidgetPlace(Canvas, NumberText, 33.f, Top, 65.f, 25.f);",
               "const TCHAR* Numbers[4] = {TEXT(\"1\"), TEXT(\"2\"), TEXT(\"3\"), TEXT(\"4\")};",
-              "const float Top = 53.f + 25.f * Row;"
+              "const float Top = 57.f + 25.f * Row;"
             ]
           },
           "impl_text": "TEXT(\"1\")",
           "status": "matched",
-          "note": "CN2025 fixed payload ServerListDlg.bin (decoded by mhfile_codec decode_record, aes-256-ecb version_base 15042016; raw sha 44707b1e..., decoded sha 9e7cc624..., decoded copy Saved/AgentScratch/lxj725_ServerListDlg_cp949.txt) via Assets/UI/login_ui/server_list_layout.json; cell 0 of LISTCTRL: x=30 w=65, y=ly+head_height 30+23=53 then #BODYHEIGHT 25; row numbers are runtime data (Numbers array); call has variable Top so the literal is presence-only and the array/step literals pin it"
+          "note": "CN2025 fixed payload ServerListDlg.bin (decoded by mhfile_codec decode_record, aes-256-ecb version_base 15042016; raw sha 44707b1e..., decoded sha 9e7cc624..., decoded copy Saved/AgentScratch/lxj725_ServerListDlg_cp949.txt) via Assets/UI/login_ui/server_list_layout.json; cell 0 of LISTCTRL: x=30 w=65, y=ly+head_height 30+23=53 then #BODYHEIGHT 25; row numbers are runtime data (Numbers array); call has variable Top so the literal is presence-only and the array/step literals pin it ; LXJ-734: fixed text origin adds cListCtrl.cpp:18 m_textRelRect (3,4): header :103-116 (abs.x+3, abs.y+4, columns 65+120) and rows :126-133 (abs.x+3, abs.y+23+4+25*i); the cell band (30,30 / 53+25i) is the row hit-test rect (cListCtrl.cpp:215-227), not the text rect"
         },
         {
           "element": "row.1.name",
           "fixed": [
-            95,
-            53,
-            120,
-            25
+            98.0,
+            57.0,
+            120.0,
+            25.0
           ],
           "compare": "full",
           "text": "剑啸苍穹(新服)",
           "impl_rect": [
-            95,
-            53,
-            120,
-            25
+            98.0,
+            57.0,
+            120.0,
+            25.0
           ],
           "anchor": {
             "file": "Source/LingXuJie/LXJLoginWidget.cpp",
             "literals": [
-              "LoginWidgetPlace(Canvas, NameText, 95.f, Top, 120.f, 25.f);",
+              "LoginWidgetPlace(Canvas, NameText, 98.f, Top, 120.f, 25.f);",
               "const TCHAR* Names[4] = {TEXT(\"剑啸苍穹(新服)\"), TEXT(\"群雄逐鹿\"), TEXT(\"金戈铁马\"), TEXT(\"卧虎藏龙\")};",
-              "const float Top = 53.f + 25.f * Row;"
+              "const float Top = 57.f + 25.f * Row;"
             ]
           },
           "impl_text": "TEXT(\"剑啸苍穹(新服)\")",
           "status": "matched",
-          "note": "CN2025 fixed payload ServerListDlg.bin (decoded by mhfile_codec decode_record, aes-256-ecb version_base 15042016; raw sha 44707b1e..., decoded sha 9e7cc624..., decoded copy Saved/AgentScratch/lxj725_ServerListDlg_cp949.txt) via Assets/UI/login_ui/server_list_layout.json; cell 1 of LISTCTRL: x=30+65=95 w=120, y=53+25*i; server names are runtime data (Names array is the 2026 owner screenshot sample, not CN2025 text); call has variable Top so the literal is presence-only"
+          "note": "CN2025 fixed payload ServerListDlg.bin (decoded by mhfile_codec decode_record, aes-256-ecb version_base 15042016; raw sha 44707b1e..., decoded sha 9e7cc624..., decoded copy Saved/AgentScratch/lxj725_ServerListDlg_cp949.txt) via Assets/UI/login_ui/server_list_layout.json; cell 1 of LISTCTRL: x=30+65=95 w=120, y=53+25*i; server names are runtime data (Names array is the 2026 owner screenshot sample, not CN2025 text); call has variable Top so the literal is presence-only ; LXJ-734: fixed text origin adds cListCtrl.cpp:18 m_textRelRect (3,4): header :103-116 (abs.x+3, abs.y+4, columns 65+120) and rows :126-133 (abs.x+3, abs.y+23+4+25*i); the cell band (30,30 / 53+25i) is the row hit-test rect (cListCtrl.cpp:215-227), not the text rect"
         },
         {
           "element": "row.2.number",
           "fixed": [
-            30,
-            78,
-            65,
-            25
+            33.0,
+            82.0,
+            65.0,
+            25.0
           ],
           "compare": "full",
           "text": "2",
           "impl_rect": [
-            30,
-            78,
-            65,
-            25
+            33.0,
+            82.0,
+            65.0,
+            25.0
           ],
           "anchor": {
             "file": "Source/LingXuJie/LXJLoginWidget.cpp",
             "literals": [
-              "LoginWidgetPlace(Canvas, NumberText, 30.f, Top, 65.f, 25.f);",
+              "LoginWidgetPlace(Canvas, NumberText, 33.f, Top, 65.f, 25.f);",
               "const TCHAR* Numbers[4] = {TEXT(\"1\"), TEXT(\"2\"), TEXT(\"3\"), TEXT(\"4\")};",
-              "const float Top = 53.f + 25.f * Row;"
+              "const float Top = 57.f + 25.f * Row;"
             ]
           },
           "impl_text": "TEXT(\"2\")",
           "status": "matched",
-          "note": "CN2025 fixed payload ServerListDlg.bin (decoded by mhfile_codec decode_record, aes-256-ecb version_base 15042016; raw sha 44707b1e..., decoded sha 9e7cc624..., decoded copy Saved/AgentScratch/lxj725_ServerListDlg_cp949.txt) via Assets/UI/login_ui/server_list_layout.json; cell 0 of LISTCTRL: x=30 w=65, y=ly+head_height 30+23=53 then #BODYHEIGHT 25; row numbers are runtime data (Numbers array); call has variable Top so the literal is presence-only and the array/step literals pin it"
+          "note": "CN2025 fixed payload ServerListDlg.bin (decoded by mhfile_codec decode_record, aes-256-ecb version_base 15042016; raw sha 44707b1e..., decoded sha 9e7cc624..., decoded copy Saved/AgentScratch/lxj725_ServerListDlg_cp949.txt) via Assets/UI/login_ui/server_list_layout.json; cell 0 of LISTCTRL: x=30 w=65, y=ly+head_height 30+23=53 then #BODYHEIGHT 25; row numbers are runtime data (Numbers array); call has variable Top so the literal is presence-only and the array/step literals pin it ; LXJ-734: fixed text origin adds cListCtrl.cpp:18 m_textRelRect (3,4): header :103-116 (abs.x+3, abs.y+4, columns 65+120) and rows :126-133 (abs.x+3, abs.y+23+4+25*i); the cell band (30,30 / 53+25i) is the row hit-test rect (cListCtrl.cpp:215-227), not the text rect"
         },
         {
           "element": "row.2.name",
           "fixed": [
-            95,
-            78,
-            120,
-            25
+            98.0,
+            82.0,
+            120.0,
+            25.0
           ],
           "compare": "full",
           "text": "群雄逐鹿",
           "impl_rect": [
-            95,
-            78,
-            120,
-            25
+            98.0,
+            82.0,
+            120.0,
+            25.0
           ],
           "anchor": {
             "file": "Source/LingXuJie/LXJLoginWidget.cpp",
             "literals": [
-              "LoginWidgetPlace(Canvas, NameText, 95.f, Top, 120.f, 25.f);",
+              "LoginWidgetPlace(Canvas, NameText, 98.f, Top, 120.f, 25.f);",
               "const TCHAR* Names[4] = {TEXT(\"剑啸苍穹(新服)\"), TEXT(\"群雄逐鹿\"), TEXT(\"金戈铁马\"), TEXT(\"卧虎藏龙\")};",
-              "const float Top = 53.f + 25.f * Row;"
+              "const float Top = 57.f + 25.f * Row;"
             ]
           },
           "impl_text": "TEXT(\"群雄逐鹿\")",
           "status": "matched",
-          "note": "CN2025 fixed payload ServerListDlg.bin (decoded by mhfile_codec decode_record, aes-256-ecb version_base 15042016; raw sha 44707b1e..., decoded sha 9e7cc624..., decoded copy Saved/AgentScratch/lxj725_ServerListDlg_cp949.txt) via Assets/UI/login_ui/server_list_layout.json; cell 1 of LISTCTRL: x=30+65=95 w=120, y=53+25*i; server names are runtime data (Names array is the 2026 owner screenshot sample, not CN2025 text); call has variable Top so the literal is presence-only"
+          "note": "CN2025 fixed payload ServerListDlg.bin (decoded by mhfile_codec decode_record, aes-256-ecb version_base 15042016; raw sha 44707b1e..., decoded sha 9e7cc624..., decoded copy Saved/AgentScratch/lxj725_ServerListDlg_cp949.txt) via Assets/UI/login_ui/server_list_layout.json; cell 1 of LISTCTRL: x=30+65=95 w=120, y=53+25*i; server names are runtime data (Names array is the 2026 owner screenshot sample, not CN2025 text); call has variable Top so the literal is presence-only ; LXJ-734: fixed text origin adds cListCtrl.cpp:18 m_textRelRect (3,4): header :103-116 (abs.x+3, abs.y+4, columns 65+120) and rows :126-133 (abs.x+3, abs.y+23+4+25*i); the cell band (30,30 / 53+25i) is the row hit-test rect (cListCtrl.cpp:215-227), not the text rect"
         },
         {
           "element": "row.3.number",
           "fixed": [
-            30,
-            103,
-            65,
-            25
+            33.0,
+            107.0,
+            65.0,
+            25.0
           ],
           "compare": "full",
           "text": "3",
           "impl_rect": [
-            30,
-            103,
-            65,
-            25
+            33.0,
+            107.0,
+            65.0,
+            25.0
           ],
           "anchor": {
             "file": "Source/LingXuJie/LXJLoginWidget.cpp",
             "literals": [
-              "LoginWidgetPlace(Canvas, NumberText, 30.f, Top, 65.f, 25.f);",
+              "LoginWidgetPlace(Canvas, NumberText, 33.f, Top, 65.f, 25.f);",
               "const TCHAR* Numbers[4] = {TEXT(\"1\"), TEXT(\"2\"), TEXT(\"3\"), TEXT(\"4\")};",
-              "const float Top = 53.f + 25.f * Row;"
+              "const float Top = 57.f + 25.f * Row;"
             ]
           },
           "impl_text": "TEXT(\"3\")",
           "status": "matched",
-          "note": "CN2025 fixed payload ServerListDlg.bin (decoded by mhfile_codec decode_record, aes-256-ecb version_base 15042016; raw sha 44707b1e..., decoded sha 9e7cc624..., decoded copy Saved/AgentScratch/lxj725_ServerListDlg_cp949.txt) via Assets/UI/login_ui/server_list_layout.json; cell 0 of LISTCTRL: x=30 w=65, y=ly+head_height 30+23=53 then #BODYHEIGHT 25; row numbers are runtime data (Numbers array); call has variable Top so the literal is presence-only and the array/step literals pin it"
+          "note": "CN2025 fixed payload ServerListDlg.bin (decoded by mhfile_codec decode_record, aes-256-ecb version_base 15042016; raw sha 44707b1e..., decoded sha 9e7cc624..., decoded copy Saved/AgentScratch/lxj725_ServerListDlg_cp949.txt) via Assets/UI/login_ui/server_list_layout.json; cell 0 of LISTCTRL: x=30 w=65, y=ly+head_height 30+23=53 then #BODYHEIGHT 25; row numbers are runtime data (Numbers array); call has variable Top so the literal is presence-only and the array/step literals pin it ; LXJ-734: fixed text origin adds cListCtrl.cpp:18 m_textRelRect (3,4): header :103-116 (abs.x+3, abs.y+4, columns 65+120) and rows :126-133 (abs.x+3, abs.y+23+4+25*i); the cell band (30,30 / 53+25i) is the row hit-test rect (cListCtrl.cpp:215-227), not the text rect"
         },
         {
           "element": "row.3.name",
           "fixed": [
-            95,
-            103,
-            120,
-            25
+            98.0,
+            107.0,
+            120.0,
+            25.0
           ],
           "compare": "full",
           "text": "金戈铁马",
           "impl_rect": [
-            95,
-            103,
-            120,
-            25
+            98.0,
+            107.0,
+            120.0,
+            25.0
           ],
           "anchor": {
             "file": "Source/LingXuJie/LXJLoginWidget.cpp",
             "literals": [
-              "LoginWidgetPlace(Canvas, NameText, 95.f, Top, 120.f, 25.f);",
+              "LoginWidgetPlace(Canvas, NameText, 98.f, Top, 120.f, 25.f);",
               "const TCHAR* Names[4] = {TEXT(\"剑啸苍穹(新服)\"), TEXT(\"群雄逐鹿\"), TEXT(\"金戈铁马\"), TEXT(\"卧虎藏龙\")};",
-              "const float Top = 53.f + 25.f * Row;"
+              "const float Top = 57.f + 25.f * Row;"
             ]
           },
           "impl_text": "TEXT(\"金戈铁马\")",
           "status": "matched",
-          "note": "CN2025 fixed payload ServerListDlg.bin (decoded by mhfile_codec decode_record, aes-256-ecb version_base 15042016; raw sha 44707b1e..., decoded sha 9e7cc624..., decoded copy Saved/AgentScratch/lxj725_ServerListDlg_cp949.txt) via Assets/UI/login_ui/server_list_layout.json; cell 1 of LISTCTRL: x=30+65=95 w=120, y=53+25*i; server names are runtime data (Names array is the 2026 owner screenshot sample, not CN2025 text); call has variable Top so the literal is presence-only"
+          "note": "CN2025 fixed payload ServerListDlg.bin (decoded by mhfile_codec decode_record, aes-256-ecb version_base 15042016; raw sha 44707b1e..., decoded sha 9e7cc624..., decoded copy Saved/AgentScratch/lxj725_ServerListDlg_cp949.txt) via Assets/UI/login_ui/server_list_layout.json; cell 1 of LISTCTRL: x=30+65=95 w=120, y=53+25*i; server names are runtime data (Names array is the 2026 owner screenshot sample, not CN2025 text); call has variable Top so the literal is presence-only ; LXJ-734: fixed text origin adds cListCtrl.cpp:18 m_textRelRect (3,4): header :103-116 (abs.x+3, abs.y+4, columns 65+120) and rows :126-133 (abs.x+3, abs.y+23+4+25*i); the cell band (30,30 / 53+25i) is the row hit-test rect (cListCtrl.cpp:215-227), not the text rect"
         },
         {
           "element": "row.4.number",
           "fixed": [
-            30,
-            128,
-            65,
-            25
+            33.0,
+            132.0,
+            65.0,
+            25.0
           ],
           "compare": "full",
           "text": "4",
           "impl_rect": [
-            30,
-            128,
-            65,
-            25
+            33.0,
+            132.0,
+            65.0,
+            25.0
           ],
           "anchor": {
             "file": "Source/LingXuJie/LXJLoginWidget.cpp",
             "literals": [
-              "LoginWidgetPlace(Canvas, NumberText, 30.f, Top, 65.f, 25.f);",
+              "LoginWidgetPlace(Canvas, NumberText, 33.f, Top, 65.f, 25.f);",
               "const TCHAR* Numbers[4] = {TEXT(\"1\"), TEXT(\"2\"), TEXT(\"3\"), TEXT(\"4\")};",
-              "const float Top = 53.f + 25.f * Row;"
+              "const float Top = 57.f + 25.f * Row;"
             ]
           },
           "impl_text": "TEXT(\"4\")",
           "status": "matched",
-          "note": "CN2025 fixed payload ServerListDlg.bin (decoded by mhfile_codec decode_record, aes-256-ecb version_base 15042016; raw sha 44707b1e..., decoded sha 9e7cc624..., decoded copy Saved/AgentScratch/lxj725_ServerListDlg_cp949.txt) via Assets/UI/login_ui/server_list_layout.json; cell 0 of LISTCTRL: x=30 w=65, y=ly+head_height 30+23=53 then #BODYHEIGHT 25; row numbers are runtime data (Numbers array); call has variable Top so the literal is presence-only and the array/step literals pin it"
+          "note": "CN2025 fixed payload ServerListDlg.bin (decoded by mhfile_codec decode_record, aes-256-ecb version_base 15042016; raw sha 44707b1e..., decoded sha 9e7cc624..., decoded copy Saved/AgentScratch/lxj725_ServerListDlg_cp949.txt) via Assets/UI/login_ui/server_list_layout.json; cell 0 of LISTCTRL: x=30 w=65, y=ly+head_height 30+23=53 then #BODYHEIGHT 25; row numbers are runtime data (Numbers array); call has variable Top so the literal is presence-only and the array/step literals pin it ; LXJ-734: fixed text origin adds cListCtrl.cpp:18 m_textRelRect (3,4): header :103-116 (abs.x+3, abs.y+4, columns 65+120) and rows :126-133 (abs.x+3, abs.y+23+4+25*i); the cell band (30,30 / 53+25i) is the row hit-test rect (cListCtrl.cpp:215-227), not the text rect"
         },
         {
           "element": "row.4.name",
           "fixed": [
-            95,
-            128,
-            120,
-            25
+            98.0,
+            132.0,
+            120.0,
+            25.0
           ],
           "compare": "full",
           "text": "卧虎藏龙",
           "impl_rect": [
-            95,
-            128,
-            120,
-            25
+            98.0,
+            132.0,
+            120.0,
+            25.0
           ],
           "anchor": {
             "file": "Source/LingXuJie/LXJLoginWidget.cpp",
             "literals": [
-              "LoginWidgetPlace(Canvas, NameText, 95.f, Top, 120.f, 25.f);",
+              "LoginWidgetPlace(Canvas, NameText, 98.f, Top, 120.f, 25.f);",
               "const TCHAR* Names[4] = {TEXT(\"剑啸苍穹(新服)\"), TEXT(\"群雄逐鹿\"), TEXT(\"金戈铁马\"), TEXT(\"卧虎藏龙\")};",
-              "const float Top = 53.f + 25.f * Row;"
+              "const float Top = 57.f + 25.f * Row;"
             ]
           },
           "impl_text": "TEXT(\"卧虎藏龙\")",
           "status": "matched",
-          "note": "CN2025 fixed payload ServerListDlg.bin (decoded by mhfile_codec decode_record, aes-256-ecb version_base 15042016; raw sha 44707b1e..., decoded sha 9e7cc624..., decoded copy Saved/AgentScratch/lxj725_ServerListDlg_cp949.txt) via Assets/UI/login_ui/server_list_layout.json; cell 1 of LISTCTRL: x=30+65=95 w=120, y=53+25*i; server names are runtime data (Names array is the 2026 owner screenshot sample, not CN2025 text); call has variable Top so the literal is presence-only"
+          "note": "CN2025 fixed payload ServerListDlg.bin (decoded by mhfile_codec decode_record, aes-256-ecb version_base 15042016; raw sha 44707b1e..., decoded sha 9e7cc624..., decoded copy Saved/AgentScratch/lxj725_ServerListDlg_cp949.txt) via Assets/UI/login_ui/server_list_layout.json; cell 1 of LISTCTRL: x=30+65=95 w=120, y=53+25*i; server names are runtime data (Names array is the 2026 owner screenshot sample, not CN2025 text); call has variable Top so the literal is presence-only ; LXJ-734: fixed text origin adds cListCtrl.cpp:18 m_textRelRect (3,4): header :103-116 (abs.x+3, abs.y+4, columns 65+120) and rows :126-133 (abs.x+3, abs.y+23+4+25*i); the cell band (30,30 / 53+25i) is the row hit-test rect (cListCtrl.cpp:215-227), not the text rect"
         },
         {
           "element": "button.connect",

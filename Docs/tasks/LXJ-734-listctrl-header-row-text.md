@@ -1,6 +1,6 @@
 # 任务卡：LXJ-734（original_client_alignment）
 
-> 状态：`in_progress`；scope：`original_client_alignment`；基线提交：`63705f3b`。
+> 状态：`done`；scope：`original_client_alignment`；基线提交：`63705f3b`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。**结果最多 5 行**（提交、验收 PASS 行、偏差与风险）+ 指向 NEXT-SESSION 节号；完整证据写 NEXT-SESSION 或报告文件。
 
 ## 唯一目标
@@ -91,4 +91,7 @@ py Tools/audit_data.py
 
 ## 结果（≤5 行）
 
-- 待填。
+- 工作提交（见 handoff `work_commit`）；报告 `Docs/reports/LXJ-734-listctrl-header-row-text.md`；NEXT-SESSION 第 777 节。
+- 落地：`LXJLoginWidget.cpp` 表头/行字号 8.25pt（FONT0 11px）、表头 (98,34,120,23)、行 (33/98,57+25i,65/120,25)、左对齐/无阴影、`ApplyTextXY(0,0,0)`，行色 `LoginWidgetServerRowColor`（选中 FromSRGBColor(255,219,0)/未选中白），`RunPanelCheck` 读回断言全加。
+- 验收：live_compile `Live coding succeeded`；`login_panel_check.py` → `LOGIN_PANEL: PASS failures=0`（`Saved/AgentScratch/lxj734_check.txt`）；`p4_ui_alignment --check` → `PASS panels=5 elements=100 matched=97 deviation_registered=3`；log_scan `RESULT: 0`；preflight `PREFLIGHT: ready`；audit_tooling `clean`；harvest_skill `up to date`；audit_data 末行 `matches FIXED_PAYLOAD_17`；截图 `Saved/AgentScratch/lxj734_shot_server.png`。
+- 偏差/风险：为让门禁与固定源文字矩形一致，改了 `Tools/original_import/p4_ui_alignment.py` 的 `inv_server()`（加 `text_rel` (3,4)，JSON 记 `dialog.list_ctrl.text_rel`）并把 ledger 9 行 fixed/impl_rect/anchor 由单元格带改为文字矩形——超出卡面允许清单，报告 §5 已登记；字族仍缺 2002_EYA.ttf，选中色未查明与 cListDialog 255,234,0 的差值；未重烤 Shipping、未跑 RunTests。

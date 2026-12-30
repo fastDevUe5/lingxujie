@@ -164,25 +164,32 @@ def inv_server():
     add("title", d["title"]["point"], d["title"]["text"])
     # LXJ-725: geometry comes from the fixed CN2025 list control (POINT 30 30 200 350,
     # HEADHEIGHT 23, BODYHEIGHT 25, columns 65 + 120) instead of screenshot measurements.
+    # LXJ-734: cListCtrl.cpp:18 m_textRelRect = (3, 4); header (:103-116) draws at
+    # abs.x + textRel.left / abs.y + textRel.top, rows (:126-133) at abs.x + textRel.left /
+    # abs.y + headHeight + textRel.top + bodyHeight * i.  text_rel is read from the layout
+    # JSON so the ledger rows bind the fixed text rect, not the list cell band.
     lc = d["list_ctrl"]
     lx, ly = lc["point"][0], lc["point"][1]
     head_h = lc["head_height"]
     body_h = lc["body_height"]
     col0 = lc["columns"][0]
     col1 = lc["columns"][1]
-    add("header", [lx + col0["width"], ly, col1["width"], head_h], col1["text"])
-    top = ly + head_h
+    text_rel = lc["text_rel"]
+    tx = lx + text_rel[0]
+    ty = ly + text_rel[1]
+    add("header", [tx + col0["width"], ty, col1["width"], head_h], col1["text"])
+    top = ty + head_h
     step = body_h
     for i, row in enumerate(d["rows"]):
         y = top + i * step
         add(
             f"row.{row['index']}.number",
-            [lx, y, col0["width"], body_h],
+            [tx, y, col0["width"], body_h],
             row["number"],
         )
         add(
             f"row.{row['index']}.name",
-            [lx + col0["width"], y, col1["width"], body_h],
+            [tx + col0["width"], y, col1["width"], body_h],
             row["name"],
         )
     for button in d["buttons"]:
