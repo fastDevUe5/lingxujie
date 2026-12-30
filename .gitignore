@@ -7,6 +7,8 @@ Desktop.ini
 Binaries/
 Intermediate/
 Saved/
+# DSH 会话交接本地文档（不是工程产物）
+.dsh/
 DerivedDataCache/
 .vs/
 *.sln
