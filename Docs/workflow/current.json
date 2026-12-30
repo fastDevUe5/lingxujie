@@ -5,27 +5,27 @@
   "status": "in_progress",
   "phase": "P1",
   "last_completed": {
-    "id": "LXJ-709",
-    "file": "Docs/tasks/LXJ-709-p1-deterministic-conversion.md",
-    "commit": "559e3ddf",
-    "summary": "P1-02/LXJ-709 完成：2 个 staging job（boss01_stand、m_donew_base）各以同 basename 跑两次隔离转换，4 个 glTF/bin 输出逐字节一致且复跑账本+输出 5 文件 SHA 完全一致；只写 Assets/OriginalClient/converted 与 conversion-ledger，未调用 UE、未写 Content、未生成替代资产。m_donew 0 tracks 保留 anim_zero_tracks_unproven，candidate-only 拒绝，staging/holdout/formal_import_admitted=false 均保留。12 个假通过负例被独立审计拒绝；P1-03/LXJ-710 卡已创建、timeline active，当前准备官方 headless UE Interchange 隔离导入 pilot。",
-    "verified": "py Tools/original_import/convert.py => P1_CONVERSION: PASS jobs=2 runs=2/2 outputs=4 deterministic=2/2 staging_only=2 formal_import_admitted=0；复跑前后 5 文件 SHA 相同 => P1_RERUN_IDENTICAL: True files=5；py Tools/original_import/audit_conversion.py --all => SELF-TEST 12 false claims rejected + PASS jobs=2 outputs=4 deterministic=2/2 staging_only=2 formal_import_admitted=0；py Tools/audit_original_import.py --manifest-only => MANIFEST PASS sources=21 roots=2 candidate_only=1 unresolved=0 + SELF-TEST 15 false promotions rejected；py Tools/preflight.py => PREFLIGHT: ready。证据等级：转换/哈希 reproduced；未做 UE/运行时 measured。"
-  },
-  "next_task": {
     "id": "LXJ-710",
     "file": "Docs/tasks/LXJ-710-p1-ue-import-pilot.md",
-    "objective": "P1-03：用官方 headless UnrealEditor-Cmd（pythonscript，-unattended -nop4 -nosplash -nullrhi -NoSound，窗口隐藏）对 P1-02 的 2 个 staging job 做隔离 pilot 导入到 /Game/OriginalClient/P1/<job>（≤12 个生成资产包），完成 UE 原生资产读回与 provenance 账本、≥12 个假通过负例；禁止覆盖方块资产、禁止替代资产、保留 staging/holdout/formal_import_admitted=false；收口后立即创建并执行 P1-04/LXJ-711，不等逐卡放行。"
+    "commit": "a9c2962a",
+    "summary": "P1-03/LXJ-710 完成：官方隐藏 headless UnrealEditor-Cmd（AssetImportTask + InterchangeGenericAssetsPipeline）导入 P1-02 的 2 个 staging job，隔离 /Game/OriginalClient/P1/ 生成 7 个 UE 原生包（boss01_stand 4 包、m_donew_base 3 包，<=12），无贴图/材质/替代资产，formal_import_admitted=false；账本记录输入哈希、转换链与读回事实（boss01_stand 66 bones/41 slots/AnimSequence 2.0s；m_donew_base 2 bones/4 slots/无动画，0 tracks 未证）；收口复算用 --verify-existing 避免覆盖。P1-04/LXJ-711 卡已创建并置 in_progress。",
+    "verified": "py Tools/original_import/import_ue.py --verify-existing => P1_UE_IMPORT: PASS jobs=2 imported_assets<=12 readback=2/2 provenance_ok=2 staging_only=2 formal_import_admitted=0；py Tools/original_import/audit_ue_import.py --all => SELF-TEST 12 false claims rejected + P1_UE_IMPORT_AUDIT PASS jobs=2 imported_assets=7<=12 readback=2/2 provenance_ok=2/2 staging_only=2/2 formal_import_admitted=0；py Tools/preflight.py => PREFLIGHT: ready。证据：导入/读回 measured（真实官方进程与读回），运行时语义 unproven。"
+  },
+  "next_task": {
+    "id": "LXJ-711",
+    "file": "Docs/tasks/LXJ-711-p1-native-readback.md",
+    "objective": "P1-04：对 P1-03 已生成 7 个 UE 原生包做只重新打开、不重新导入的官方 headless 只读读回与映射验证，核对身份/类/对象路径、账本 provenance 与哈希、Skeleton 骨骼、material slot 与 AnimSequence 合同字段，产出 ue-native-readback.json、闭合 schema、独立审计（>=12 假通过负例）与报告；不修改/保存/覆盖 7 包，不生成替代资产；完成后立即进入 P1-05。"
   },
   "next_candidates": [
     {
       "scope": "owner_b01_b10_decisions",
-      "reason": "B01-B10 全部 needs_owner/未观察/非阻塞；只有 owner 批准最小运行时观察申请及授权卡后才推进，不进入当前 P1 验收声明。"
+      "reason": "B01-B10 全部 needs_owner，非阻塞；需 owner 批准最小运行时观察申请后才有运行时证据，不进入 P1 验收声明。"
     },
     {
       "scope": "residual_semantics_holdouts",
-      "reason": "A09 HFL、A11 UI、C02/C03 staging、A12/C04 仍显式 holdout/blocked；P1 继续 fail-closed，不把未证语义升级为 verified。"
+      "reason": "A09 HFL、A11 UI、C02/C03 staging、A12/C04 等仍显式 holdout/blocked；P1 继续 fail-closed，不把未证语义升级为 verified。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "用户已明确授权：P0 计划完成后创建上限 150 轮的阶段 goal，从 P0 第一项起连续执行；每卡写报告/任务卡/current.json/NEXT-SESSION.md 后不要停，继续下一卡；只有阶段验收通过或真正 blocked 才停。P0 已通过；P1 正在执行，不等待逐卡放行。不联网、不运行原客户端、不绕过反作弊；不删除或迁移方块工程验证资产；固定源为唯一资产真源。"
+  "owner_instruction": "用户已授权连续执行 P1：每卡写报告/任务卡/current.json/NEXT-SESSION.md 并提交后自动进入下一卡，不等逐卡放行；直到 P1 阶段门 ORIGINAL_IMPORT_P1: PASS 或真正 blocked。P1-03 已完成，继续 P1-04。"
 }

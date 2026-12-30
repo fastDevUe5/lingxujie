@@ -22985,3 +22985,56 @@ py Tools/preflight.py
 - 接续顺序：`Docs/workflow/current.json` → `next_task.file` → 本节；`Docs/tasks/LXJ-709-p1-deterministic-conversion.md` 是上一卡。
 - 不联网、不运行原客户端、不绕过反作弊；不删除/迁移方块工程验证资产；固定源与 P1-01/02 账本不再修改（除本卡明示新文件）。
 - 用户明确授权：计划完成后创建阶段 goal，每卡收尾后继续下一卡，只有阶段验收通过或真正 blocked 才停。
+
+## 753. LXJ-710 完成：P1-03 官方 headless 隔离导入 7 包；进入 P1-04 只读读回（2026-12-30）
+
+## 做到哪
+
+P1-03（LXJ-710）完成：用官方隐藏 headless `UnrealEditor-Cmd.exe -run=pythonscript`（`-unattended -nop4 -nosplash -nullrhi -NoSound`）对 P1-02 转换账本的 2 个 staging job（`boss01_stand`、`m_donew_base`）执行隔离 pilot 导入，`/Game/OriginalClient/P1/` 共生成 **7 个 UE 原生资产包**（≤12）：`boss01_stand` 生成 Skeleton/SkeletalMesh/PhysicsAsset/AnimSequence 4 包，`m_donew_base` 生成 Skeleton/SkeletalMesh/PhysicsAsset 3 包。未导入贴图或材质资产，未生成任何替代/占位资产；`formal_import_admitted=false`。输入 provenance、转换链、工具/引擎/日志哈希写入 `Assets/OriginalClient/manifests/ue-import-ledger.json`。
+
+首次真实导入（`--pilot`）官方进程 `exit=0`、`P1_UE_IMPORT_RUN: OK jobs=2 assets=7`；两次官方属性尝试失败（日志保留在 `Saved/AgentScratch/p1-03_failed_property_0`）后按官方 API 修正并成功。为不覆盖已生成 7 包，收口验收改用同一入口的只读复算 `--verify-existing`。
+
+## 怎么验证的（实测输出）
+
+```powershell
+py Tools/original_import/import_ue.py --verify-existing
+# P1_UE_IMPORT: VERIFY existing official headless output (no re-import)
+# P1_UE_IMPORT: PASS jobs=2 imported_assets<=12 readback=2/2 provenance_ok=2 staging_only=2 formal_import_admitted=0
+py Tools/original_import/audit_ue_import.py --all
+# SELF-TEST 12 false claims rejected
+# P1_UE_IMPORT_AUDIT: PASS jobs=2 imported_assets=7<=12 readback=2/2 provenance_ok=2/2 staging_only=2/2 formal_import_admitted=0
+# schema=closed evidence=hash-verified package_files=7
+py Tools/preflight.py
+# PREFLIGHT: ready
+```
+
+读回事实：`boss01_stand` 的 Skeleton=`bone_count 66`、SkeletalMesh=`41` material slots 且 41 绑定（全部默认 `WorldGridMaterial`，不算原版材质）、AnimSequence=`sequence_length 2.0`；`m_donew_base` 的 Skeleton=`bone_count 2`、SkeletalMesh=`4` slots 且 4 绑定、没有 AnimSequence（0 tracks 未证语义保留）。两个 job 的 provenance 对账 2/2、读回 2/2。
+
+官方 API 出处：`Engine/Source/Editor/UnrealEd/Public/AssetImportTask.h` 的 `UAssetImportTask`（`:52` 替换设置、`:72` Options、`:93` ImportedObjectPaths）；`Engine/Plugins/Interchange/Runtime/Source/Pipelines/Public/InterchangeGenericAssetsPipeline.h:42` 的 Pipeline 选项；`InterchangePipelineStackOverride` 叠加默认 pipeline。
+
+## 产物
+
+- `Tools/original_import/import_ue.py`（`--pilot` / `--verify-existing` 包装，隐藏进程）
+- `Tools/original_import/ue_pilot_import.py`（headless 内官方导入与读回脚本）
+- `Tools/original_import/audit_ue_import.py`（闭合 schema + 哈希 + 12 假通过负例）
+- `Assets/OriginalClient/manifests/ue-import-plan.json` + `.schema.json`
+- `Assets/OriginalClient/manifests/ue-import-ledger.json` + `.schema.json`
+- `Docs/reports/LXJ-710-p1-ue-import-pilot-report.md`
+- `Docs/tasks/LXJ-710-p1-ue-import-pilot.md`（已 done）
+- `Assets/Map/log_allowlist.json`（只加入已查明的官方 headless legacy 警告条目；详见报告）
+
+## 关键边界/未证
+
+- 仅 2 个 staging job / 7 个包；不宣称 P1 阶段完成，不宣称运行时动画/蒙皮/碰撞/材质语义，不把 `m_donew` 的 0 轨道或 `WorldGridMaterial` 当已验证的原版行为。
+- 未执行全量导入；未改 P1-02 转换账本/输出，未改方块工程验证资产；A09/A11/C04/C02/C03/A12 与 B 类仍 fail-closed/staging/owner。
+- 证据等级：导入/读回为 measured（官方进程真实产出与读回），provenance 哈希为 measured；运行时语义 unproven。
+
+## 下一步（继续，不等待逐卡放行）
+
+1. 执行 P1-04（LXJ-711，卡 `Docs/tasks/LXJ-711-p1-native-readback.md`，已置 in_progress）：对 7 个已生成包做**只重新打开、不重新导入**的官方 headless 只读读回与映射验证（身份/类/对象路径、账本哈希 provenance、Skeleton 骨骼、slot 映射、AnimSequence 合同字段对账），产出 `ue-native-readback.json`、闭合 schema、独立审计（≥12 假通过负例）与报告；验收命令见卡。不得重新导入/覆盖 7 包，不生成替代资产。
+2. 之后按 plan P1-05（LXJ-712，holdout/staging/owner fail-closed 门）→ P1-06（LXJ-713，boss01 回归与批量导入协议）连续执行，直到 P1 阶段门通过或真实 blocked。
+3. 每卡：报告/任务卡更新、`current.json`、NEXT-SESSION 新节、工作提交后 `py Tools/handoff.py`；timeline `tree-f357cbbea3981833` 推进。
+
+## 续跑提示
+
+先读 `Docs/workflow/current.json`、`Docs/tasks/LXJ-711-p1-native-readback.md`、本报告 `Docs/reports/LXJ-710-p1-ue-import-pilot-report.md` 与 `Assets/OriginalClient/manifests/ue-import-ledger.json`。先 `py Tools/preflight.py`；若 `ready` 直接从 P1-04 第 1 步开始。不得再次运行 `--pilot`（会覆盖 7 包）；读回使用只读入口。目标：P1-04 → P1-05 → P1-06，阶段门 `ORIGINAL_IMPORT_P1: PASS`。
