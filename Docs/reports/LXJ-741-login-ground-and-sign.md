@@ -103,3 +103,10 @@ py Tools/preflight.py ; bash Tools/audit_tooling.sh ; bash Tools/log_scan.sh ; p
 - **B2 数据链复核：** 可见地面 HFL 索引采样都落在 slot1（Tile_103_floor01）；shade 采样 (255,255,255)；macro 读数 (184,155,149) ≈ 参考地面均值 (180,155,145)。贴图/地面数据无误，偏差在渲染环节，未查明。
 - **B3 续对齐测量（负证据）：** `lxj797_align.py`（Sobel 边 NCC，掩掉 dialog/footer）对 `lxj751_pie_login.png`：零位移 NCC 0.2983，最佳 (dx=0, dy=-9px, scale 1.0) NCC 0.3525 → 我方内容坐标须整体下移约 9px。把相机 pitch 5.916→5.576 后重截 `lxj801_pitch.png`：零位移 NCC 0.2860、最佳 0.3126，比基线更差 → **pitch 不是解**；已 StopPIE + `lxj731_load_login.py` 重载 L_Login，`lxj793_camprobe.py` 读回 pitch=5.916 / yaw=-98.946 / loc=(19621.267,-896.823,419.001) / FOV 50.648 / actors=62，相机恢复原值。
 - **状态不变：** 石路缘/台阶（固定 103 载荷无几何）、门板渲染约 280 vs 256px、酒牌约左 40/下 30px 仍 blocked / 未查明，等 owner 决定（授权读 `Map.pak` / 记已知差异 / 批准数据驱动替身）。本轮未改 C++、未改关卡与材质最终状态；脚本均在 `Saved/AgentScratch/`。
+
+## 更正（2026-12-31 01:05，owner m00353 / m00566；证据见 `Docs/reports/LXJ-743-2026-supplement-policy.md` §7 §8）
+
+- L105 “石路缘/台阶（固定 103 载荷无几何）”**撤销**：固定源 `103.stm` 的 `58_event_wall01`（Object4440+Object4441，sha256 `44206aa0…`）就是两条路缘 + 段端石墩，早已导入为 `/Game/Moxiang/SM_LZ_103C_58_EVENT_WALL01` 摆在 `L_CharSelect` 的 `MX_LZ_58_EVENT_WALL01`；编辑器 hide-test 实测隐藏它路缘完全消失（`Saved/AgentScratch/lxj851_login_hide58.png`），隐藏 `MX_LZ_103_DOOR00` 只消失牌坊门板。材质贴图是固定源 `Map.pak` [1154] `58_event_wall01.dds`（sha256 `bfc019f3…`）。
+- L102 “Unlit 试验无效，已回滚 DefaultLit”**已过时**：后续提交 `f552e467`（12-31 00:33）把 `Tools/build_charmake_ground.py` 改回 `"unlit": True`，当前编辑器实测 `M_LZ_103_GroundTile` = `MSM_UNLIT`（`Saved/AgentScratch/d40b_material.json`）。即 B2 的地面材质仍是 UNLIT，描述以实测为准；UNLIT/DefaultLit 哪个跟原客户端一致仍未查明，待原客户端同视角参考（不运行原客户端的前提）。
+- L103 “可见 HFL 索引都落在 slot1”不精确：路缘下方 col93/col95 用 slot2 `tile_103_floor02`、slot3 `tile_103_floor03`（各 16 cells，可见区各 9），两张源 DDS 自带深紫竖带，与路缘对齐；隐藏路缘后露出的紫线是原贴图内容，不是缺失几何。
+- 来源条目：固定源 `Map.pak` sha256 `35ef6454…`，[286] `103.stm` 1,963,870；[283] 103.hfl、[287] 103.vch；2026 `Map.pak` 只读仍 `PermissionError` exit 3（`MHClient-Connect.exe` pid 19040 持有），2026 差异未查明 / needs_owner。

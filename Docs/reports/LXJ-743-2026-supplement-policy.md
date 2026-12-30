@@ -75,3 +75,44 @@ py Tools\read_2026_pak.py --pak "C:\MoyoI\新墨香\Map.pak" --match "103.*" --o
 - **更正内容**：§4 的“固定源 CN2025 103 无灰石路缘几何”与 §6 D39 ① 的“记为 2025 无此几何”**撤销**；“103.stm 20 组 / 103.map 36 对象不含路缘”是误判（20 组里第 20 组就是它）。D38 的补缺机制保留，但 **103 路缘这一首例撤回**：固定源已有，禁止用 2026 版载荷替换/补“缺失”。2026 `Map.pak` 只读比对仍 blocked/needs_owner，仅作**版本差异核对**，不再是路缘存在性的前提。
 - **用户可见文件**：`MX_LZ_58_EVENT_WALL01` 一直在关卡里可见——此前用 2026 参考截图对比时未认出它是固定源资产，是归因错误，不是资产缺失。
 - 复现命令（编辑器内，只读）：`Saved/AgentScratch/lxj743_level_actors.py` → `MX_LZ_58_EVENT_WALL01` 行；`py Saved/AgentScratch/lxj743_one_components.py 58_event_wall01` → 64 块、路缘/石墩包围盒；`py Saved/AgentScratch/lxj743_mtl58.py` → `103.stm` 中 `Object4441`/`Object4440` 属于 `58_event_wall01`。
+
+## 8. 逐对象 hide/show 实测 + 来源条目哈希 + 地面材质（2026-12-31 01:05，owner m00566）
+
+**触发**：owner 要求不要只查 103.stm/103.map/103.hfl，按对象/材质分组用隐藏对比定位截图里两条纵向路缘，确认 `MX_LZ_103_DOOR00` 没被误当路缘，区分 CN2025 与 2026，Map.pak 锁说清哪步 blocked，并核查地面材质贴图是否也不对。
+
+### 8.1 逐对象隐藏对比（实测，编辑器内只读临时隐藏，结束已还原 hide=[]）
+
+- 基线（`Saved/AgentScratch/lxj851_login_base.png`，相机 loc (19621.267,-896.823,419.001) pitch 5.916 yaw -98.946）：正对牌坊广场，粉色龙纹石板 + 两条纵向浅色路缘 + 段端石墩，与 owner 截图同场景。
+- 只隐藏 `MX_LZ_58_EVENT_WALL01`（`lxj851_login_hide58.png`）：**两条路缘与段端石墩完全消失**，牌坊、树、角色、地面不变；仅余两条深紫细线。→ 路缘几何 = `MX_LZ_58_EVENT_WALL01`（固定源 `103.stm` 的 `58_event_wall01`），原版事实 + 实测。
+- 只隐藏 `MX_LZ_103_DOOR00`（`lxj851_login_hidedoor00.png`）：仅牌坊中央两扇红门消失，路缘原样在。→ `MX_LZ_103_DOOR00` 是牌坊门板，**不是**路缘；此前把隐藏门板当成定位路缘的设想已排除。
+- 隐藏 `MX_LZ_103_DOOR00 + 103_WALL00 + 103_HOUSE00`（`lxj851_login_hidedoor00_wall00_house00.png`）：牌坊两翼建筑/围墙消失，路缘仍在。
+- 俯视相机（loc (18980,-1500,1500) pitch -88 yaw 90）同一组：`lxj851_top_base.png` 基线；`lxj851_top_hide58.png` 路缘全消失；`lxj851_top_hidedoor00.png` 与基线一致；`lxj851_top_hideterrain.png` 地面 `MX_LZ_103_TERRAIN` 消失后只剩路缘悬空。
+- 隐藏后残留的两条深紫细线归因（导入器推断，对照 8.3 贴图原始 DDS）：HFL tile table 在路缘位置用 `tile_103_floor02`/`tile_103_floor03`，这两张源 DDS 自身右侧画有深紫竖带（见 8.3）；路缘几何正常盖在其上，隐藏路缘后露出的紫线是**原版贴图自带**，不是缺失几何、也不是阴影。
+- 临时脚本：`Saved/AgentScratch/lxj851_set_hide.py`（set_is_temporarily_hidden_in_editor）、`lxj851_hide_shot.py`（CaptureViewport 临时相机，不改编辑器相机；每次结束恢复 hide=[]）。编辑器 PID 5652，世界 `/Game/Maps/L_CharSelect`（62 actors），未改任何资产。
+
+### 8.2 来源条目 / PAK / 哈希（固定源 CN2025 实测，只读）
+
+- 固定源 `C:\Users\tk\Desktop\moxiang-study\client\Map.pak`：size=637,009,180，sha256 `35ef6454d64eaa1c1edd3362e9571ca209327793d5e64c18a3d10ba4942d6899`（stated 4381 条）；`Tools/read_2026_pak.py --pak <Map.pak> --match "103.*" --out Saved/AgentScratch/d40b_pak2025_map_103.json`：
+  - [286] `103.stm` payload=1,963,870 sha256 `44206aa07b1887058344a6cc481348eb3087a53225606c33393e08ef572bd074` → 路缘几何 `58_event_wall01`（Object4440 + Object4441）出处。
+  - [283] `103.hfl` 1,184,392 sha256 `60333632dc3326728014b61d4a530d6f3d6c53ac62601606b706b35b236e45c9`；[285] `103.map` 5,577 sha256 `dd71cb72fc44b202ad341f7565cc09fb4cd06ce7690b6c8ccb49a7de856aa4ab`；[287] `103.vch` 1,115,136 sha256 `95a7a6d549d5cd07f5c9e0ce4b127d231ca8270fa2162fd2fec4f52482beed06`；[288] `103.vcl` 189,420 sha256 `3549ce54e45284d782f6988ede8eee79c5dffe64d447f09750ad3e359768cf4e`；[284] `103.lm` 0。
+  - `--match "*58_event_wall01*"`（`d40b_pak2025_map_58.json`）：[1154] `58_event_wall01.dds` 43,816 sha256 `bfc019f32f99549ad6aae86d8420b112610c8d935158467119c278daf70d96a8`；研究区已提取副本同名同大小同 sha256。
+- 材质贴图同源：编辑器只读探针 `d40b_mat_inst.py`（`Saved/AgentScratch/d40b_mat_inst.json`）→ `MX_LZ_58_EVENT_WALL01` 的材质 `M_LZ_103C_58_EVENT_WALL01` 是 MaterialInstanceConstant，parent `/Game/Moxiang/M_LZ_103C_ARCH_Baked`，BaseTex override = `/Game/Moxiang/58_event_wall01`（即上条固定源 DDS），Gain=1.0。→ 路缘几何与贴图都是固定源同一资产，没有借用 2026、没有借用他物。
+- 其他固定源 PAK 扫描（`Saved/AgentScratch/d40b_other_paks.py` → `d40b_other_paks.json`，patterns 103.* / 103_* / 103* / *58_event_wall01* / *event_wall01*）：Character.pak 7102 条、Effect.pak 1729、monster.pak 3235、NPC.pak 422、Pet.pak 619、Titan.pak 264 全部 matched=0；只有 Map.pak matched=28（上述 103.* 6 条 + 22 个 `103_*.dds/tif` + `58_event_wall01.dds`）。→ 固定源里与路缘相关的条目只在 Map.pak。
+- 2026 版 `C:\MoyoI\新墨香\Map.pak`（size 676,286,092）：**只读打开仍 blocked**——`PAK_BLOCKED ... PermissionError [Errno 13] Permission denied` exit=3，`MHClient-Connect.exe` pid 19040 仍在运行；未尝试绕过/提权/复制。因此“2026 版 103 条目是否与 2025 相同/有差异”**未查明**，不是“2026 无此资产”。已能读的 2026 散文件：`Resource\Map\103.ttb` sha256 `DB0E7911…` 与 2025 相同、`Map103.bmhm` sha256 `245B9CB4…` 与 2025 相同（仅地图元数据，不代表 Map.pak 内容）。
+- 归属：原版事实（固定源条目/哈希/隐藏实测）；导入器推断（紫线来自源瓦片贴图）；2026 Map.pak = blocked / needs_owner。
+
+### 8.3 地面材质贴图核查（实测，回应 owner“地面材质贴图可能也不对”）
+
+- 素材链哈希（`Tools/prepare_103_ground.py` 内置校验、`Saved/CharMakeGround/ledger.json`）：103.hfl `60333632…`、103.vch `95a7…`、tile_58_00.dds `aaa54614…`、tile_103_floor01.dds `197ffa47…`、floor02 `0b993eac…`、floor03 `b37d1251…`；产物 atlas sha `dfb7bd26…`(512×512，4 个 64×64 瓦片 slot0..3)、index `238ba4af…`(256×256)、macro `6cda5377…`、shade `ecc5bbfa…`(513×513)。均通过内置 sha 校验，未漂移。
+- 源 DDS 解码均值：tile_58_00 (134,131,116) 为灰石（slot0，64135 cells，登录画面不可见）；tile_103_floor01 (184,155,149) 粉灰龙纹石板；floor02 (159,136,138) 右侧约 1/3 有深紫竖带；floor03 (184,155,149) 右缘也有深紫竖带。见 `Saved/AgentScratch/d40b_tile_*_x8.png` 与 `d40b_tiles.py`。
+- HFL 选片（256×256 tile table，登录相机可见区 x88..101 / z3..11）：col93=slot2、col95=slot3（各 16 cells 全域，可见区各 9），其余=slot1；可见区计数 {slot1:108, slot2:9, slot3:9}，方向全 0。slot2/3 的列正好压在路缘石下方，紫带与路缘对齐 → 选片与参考截图（路缘外侧细暗线）一致。注：报告 L103 写“可见区都落在 slot1”不精确（漏了路缘下方 18 格 slot2/3），但不影响结论。
+- 材质实测（`Saved/AgentScratch/d40b_material.py` → `d40b_material.json`）：`/Game/Moxiang/M_LZ_103_GroundTile` 当前 `shading_model=MSM_UNLIT`、OPAQUE、SURFACE、two_sided False、70 expressions、4 个 TextureSample 引 `T_LZ_103_GroundAtlas/Index/Macro/Shade`；贴图 512×512 TC_DEFAULT sRGB / 256×256 TC_HDR Linear Nearest / 256×256 sRGB / 513×513 TC_HDR Linear，与导入记录一致。`T_LZ_103_GroundAtlas` 贴图内容（`ground_103_atlas.png`）四格与源 DDS 对应。
+- **文档/状态不一致（必须修）**：`Docs/reports/LXJ-741-login-ground-and-sign.md` L102 写“Unlit 试验无效，已回滚 DefaultLit”，但后续提交 `f552e467`（12-31 00:33，`Tools/build_charmake_ground.py` 注释 L57–63 `"unlit": True`）又把 103 地面材质建为 UNLIT（烘焙 shade 走 Emissive），当前编辑器实测确实是 UNLIT。→ 报告 L102/L105 过时（L105 的“固定 103 载荷无几何”也已被 D40 撤销）。是否应回 DefaultLit 或保持 UNLIT：**未查明/待对照**，需要原客户端同视角参考图或授权运行原客户端才能裁；本轮不改材质。
+- 结论（带盲区）：地面贴图/选片/shade/材质绑定数据层均与固定源一致（查了什么：DDS 像素、HFL 索引、ledger sha、材质/贴图只读属性；盲区：未启动原客户端逐像素对比最终渲染，UNLIT vs DefaultLit 的视觉对错未定）。
+- 复现：`py Saved/AgentScratch/d40b_tiles.py`、`bash Tools/uepy.sh Saved/AgentScratch/d40b_material.py`、`bash Tools/uepy.sh Saved/AgentScratch/d40b_mat_inst.py`、`py Saved/AgentScratch/d40b_other_paks.py`；隐藏对比 `py Saved/AgentScratch/lxj851_hide_shot.py login`。
+
+### 8.4 下一步 / 待 owner
+
+- 路缘无需补缺、无需改几何/材质：固定源 `103.stm` 的 `58_event_wall01` 早已在 `L_CharSelect` 正常显示（hide-test 已证）；D40 维持，D39 撤销。
+- 2026 `Map.pak` 只读比对仍 blocked（`MHClient-Connect.exe` pid 19040 持有文件；关闭原客户端进程/退出登录器需 owner 决定，不绕过）。
+- 地面：文档 stale 行（LXJ-741 L102/L105）待改；UNLIT 是否与原客户端一致需 owner 授权运行原客户端或提供同视角参考截图（`needs_owner`）。不改共享 master、不改原资产。
