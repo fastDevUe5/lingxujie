@@ -2,7 +2,7 @@
 
 > owner/agent：`lead`
 > 等级：L2 核心（P2 样张）
-> 状态：`in_progress`
+> 状态：`done`
 > scope：`p2_ui_panel_sample`
 
 ## 唯一目标
@@ -25,6 +25,7 @@
 - `Assets/OriginalClient/manifests/` 下新增 `p2-ui-plan.json`、`p2-ui-ledger.json` 及各自 `.schema.json`（以及可选的 `p2-ui-source.json` 冻结源契约）。
 - `Assets/OriginalClient/converted/p2/ui/` 下新增由解码数据生成的文本/JSON 中间产物（若需要）；不覆盖 P1、P2-01、P2-02 转换产物。
 - `Tools/original_import/` 下新增 P2 UI 脚本（`p2_ui.py`、必要时的 headless UE 脚本 `ue_p2_ui_*.py`）；不改变 P1/P2-01/P2-02 既有默认行为。
+- **（2026-12-30 owner 选择 A 放行）** 新增最小 C++ UMG 支撑：`Source/LingXuJie/LXJOriginalPanelWidget.h`、`Source/LingXuJie/LXJOriginalPanelWidget.cpp`（官方 `UUserWidget` 子类 + `FTableRowBase` 行结构 + 只读树读回函数；`RebuildWidget()` 内用 `WidgetTree->ConstructWidget` 建树），以及 `Source/LingXuJie/LingXuJie.Build.cs` 增加 `Json` 模块依赖（如需）。不改动其他既有 Source 文件，不改玩法/关卡/输入/存档；新增 UCLASS/USTRUCT 属类布局变化，按 AGENTS 硬约束 2b 必须走 `py Tools/editor_restart.py --action close` + UBT（关编辑器前先问 owner / 记录在案），不得用 Live Coding 新建 UCLASS。
 - `Content/OriginalClient/P2/ui/`（隔离的 UMG/DataTable/相关官方资产包，≤12 包）；不改动 P1、P2-01、P2-02 资产与地图。
 - `Saved/OriginalClient/p2-03/` 运行输出；`Saved/AgentScratch/` 收口用临时脚本。
 - `Docs/reports/LXJ-716-p2-ui-panel-sample-report.md`；本卡；`Docs/NEXT-SESSION.md`、`Docs/workflow/current.json`（仅经 `py Tools/handoff.py --spec ...` 写指针提交）。
@@ -93,4 +94,7 @@ py Tools/audit_original_import.py --phase P1 --strict
 
 ## 结果（≤5 行）
 
-- 待完成。
+- 完成：220/220 源文件只读解码 + 1 个面板 gmopentalk（`GMOT_OPENTALKDLG` + STATIC/TEXTAREA 2 子块）做成官方 UMG 样张：`DT_P2UIPanel`（行结构 `FLXJOriginalPanelRow`，3 行）+ `WBP_P2UIPanel`（父类 `ULXJOriginalPanelWidget`，官方 `WidgetTree` 只读读回 1 根 CanvasPanel + TextBlock + MultiLineEditableText）。
+- 验收：`py Tools/original_import/p2_ui.py --check` → `ORIGINAL_REPLICA_P2_UI: PASS panels=1 source_decode=220/220 semantic_claims=0 placeholder_refs=0`；`--self-test` → `SELF-TEST 47 false promotions rejected`；P1/P2-01/P2-02 回归全 PASS。
+- 边界：staging_only、formal_import_admitted=false、semantic_claims=0；布局/字体/渲染/事件/文本映射/控件类映射全部保持 holdout（6 条），不声称完整 P2 通过（交 LXJ-717）。
+- 证据：`Docs/reports/LXJ-716-p2-ui-panel-sample-report.md`；账本 `Assets/OriginalClient/manifests/p2-ui-ledger.json`。

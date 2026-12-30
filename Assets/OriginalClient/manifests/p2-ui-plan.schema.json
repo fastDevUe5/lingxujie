@@ -1,0 +1,128 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "LXJ-716 P2-03 UI panel sample plan",
+  "type": "object",
+  "required": ["schema_version", "plan_id", "phase", "card", "scope", "panel_id", "source", "converted", "tokens", "mapping", "data_table", "widget_blueprint", "ue_import", "readback", "baseline_expected", "policy", "holdouts", "formal_import_admitted", "runtime_claims", "evidence_grade"],
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "plan_id": {"type": "string", "minLength": 3},
+    "phase": {"type": "string", "const": "P2"},
+    "card": {"type": "string", "const": "LXJ-716"},
+    "scope": {"type": "string", "const": "p2_ui_panel_sample"},
+    "panel_id": {"type": "string", "minLength": 1},
+    "formal_import_admitted": {"type": "boolean", "const": false},
+    "runtime_claims": {"type": "integer", "const": 0},
+    "source": {
+      "type": "object",
+      "required": ["research_root", "decoder", "corpus_dir", "source_file", "corpus_expected", "selection_rule", "selection_expected"],
+      "properties": {
+        "research_root": {"type": "string", "minLength": 3},
+        "decoder": {"type": "object", "required": ["path", "sha256", "byte_size"], "properties": {"path": {"type": "string", "minLength": 3}, "sha256": {"type": "string"}, "byte_size": {"type": "integer", "minimum": 1}}},
+        "corpus_dir": {"type": "string", "minLength": 3},
+        "source_file": {"type": "object", "required": ["path", "sha256", "byte_size"], "properties": {"path": {"type": "string", "minLength": 3}, "sha256": {"type": "string"}, "byte_size": {"type": "integer", "minimum": 1}}},
+        "corpus_expected": {"type": "object", "required": ["files", "decoded", "raw_bytes_total", "payload_bytes_total", "modes", "version_base_counts", "text_kinds"], "properties": {"files": {"type": "integer", "minimum": 1}, "decoded": {"type": "integer", "minimum": 1}, "raw_bytes_total": {"type": "integer", "minimum": 1}, "payload_bytes_total": {"type": "integer", "minimum": 1}, "modes": {"type": "object"}, "version_base_counts": {"type": "object"}, "text_kinds": {"type": "object"}}},
+        "selection_rule": {"type": "string", "minLength": 10},
+        "selection_expected": {"type": "object", "required": ["candidates_passing", "selected_file", "selected_block_type", "selected_block_id", "decoded_payload_bytes"], "properties": {"candidates_passing": {"type": "integer", "minimum": 1}, "selected_file": {"type": "string"}, "selected_block_type": {"type": "string"}, "selected_block_id": {"type": "string"}, "decoded_payload_bytes": {"type": "integer", "minimum": 1}}}
+      }
+    },
+    "converted": {
+      "type": "object",
+      "required": ["output_dir", "decoded_file", "source_contract"],
+      "properties": {
+        "output_dir": {"type": "string", "minLength": 3},
+        "decoded_file": {"type": "object", "required": ["path", "sha256", "byte_size"], "properties": {"path": {"type": "string"}, "sha256": {"type": "string"}, "byte_size": {"type": "integer", "minimum": 1}}},
+        "source_contract": {"type": "string", "minLength": 3}
+      }
+    },
+    "tokens": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["block_type", "label", "parent_index", "id", "props", "commented"],
+        "properties": {
+          "block_type": {"type": "string", "minLength": 1},
+          "label": {"type": "string"},
+          "parent_index": {"type": "integer", "minimum": -1},
+          "id": {"type": "string", "minLength": 1},
+          "props": {"type": "array", "minItems": 1},
+          "commented": {"type": "array"}
+        }
+      }
+    },
+    "mapping": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "object", "required": ["source_block_type", "umg_class", "evidence"], "properties": {"source_block_type": {"type": "string"}, "umg_class": {"type": "string"}, "evidence": {"type": "string", "const": "presentation_mapping_hypothesis_only"}}}
+    },
+    "data_table": {
+      "type": "object",
+      "required": ["asset_name", "row_struct", "rows"],
+      "properties": {
+        "asset_name": {"type": "string", "minLength": 3},
+        "row_struct": {"type": "string", "minLength": 3},
+        "rows": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["row_name", "WidgetClass", "DisplayText", "SourceBlockType", "SourceId", "EvidenceGrade"], "properties": {"row_name": {"type": "string", "minLength": 1}, "WidgetClass": {"type": "string", "minLength": 1}, "DisplayText": {"type": "string"}, "SourceBlockType": {"type": "string", "minLength": 1}, "SourceId": {"type": "string", "minLength": 1}, "EvidenceGrade": {"type": "string", "minLength": 1}}}}
+      }
+    },
+    "widget_blueprint": {
+      "type": "object",
+      "required": ["asset_name", "parent_class", "expected_generated_class"],
+      "properties": {"asset_name": {"type": "string", "minLength": 3}, "parent_class": {"type": "string", "minLength": 3}, "expected_generated_class": {"type": "string", "minLength": 3}}
+    },
+    "ue_import": {
+      "type": "object",
+      "required": ["ue_target_path", "content_dir", "allowed_root", "expected_packages", "expected_counts", "run_spec", "run_output", "run_log", "run_stdout", "run_stderr", "marker", "headless", "visible_window"],
+      "properties": {
+        "ue_target_path": {"type": "string", "minLength": 3},
+        "content_dir": {"type": "string", "minLength": 3},
+        "allowed_root": {"type": "string", "minLength": 3},
+        "expected_packages": {"type": "array", "minItems": 2, "items": {"type": "object", "required": ["package_name", "asset_name", "asset_class"], "properties": {"package_name": {"type": "string", "minLength": 3}, "asset_name": {"type": "string", "minLength": 1}, "asset_class": {"type": "string", "minLength": 1}}}},
+        "expected_counts": {"type": "object", "required": ["data_table", "widget_blueprint", "total_packages", "max_generated_asset_packages"], "properties": {"data_table": {"type": "integer", "const": 1}, "widget_blueprint": {"type": "integer", "const": 1}, "total_packages": {"type": "integer", "minimum": 2}, "max_generated_asset_packages": {"type": "integer", "const": 12}}},
+        "run_spec": {"type": "string"}, "run_output": {"type": "string"}, "run_log": {"type": "string"}, "run_stdout": {"type": "string"}, "run_stderr": {"type": "string"},
+        "marker": {"type": "string"}, "headless": {"type": "boolean", "const": true}, "visible_window": {"type": "boolean", "const": false}
+      }
+    },
+    "readback": {
+      "type": "object",
+      "required": ["input", "output", "run_log", "run_stdout", "run_stderr", "marker", "expected_row_count", "expected_widget_count", "expected_root_widget", "expected_root_class", "expected_class_counts", "expected_widgets", "semantic_claims"],
+      "properties": {
+        "input": {"type": "string"}, "output": {"type": "string"}, "run_log": {"type": "string"}, "run_stdout": {"type": "string"}, "run_stderr": {"type": "string"}, "marker": {"type": "string"},
+        "expected_row_count": {"type": "integer", "minimum": 1},
+        "expected_widget_count": {"type": "integer", "minimum": 1},
+        "expected_root_widget": {"type": "string", "minLength": 1},
+        "expected_root_class": {"type": "string", "minLength": 1},
+        "expected_class_counts": {"type": "object"},
+        "expected_widgets": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["name", "class", "parent", "text"], "properties": {"name": {"type": "string", "minLength": 1}, "class": {"type": "string", "minLength": 1}, "parent": {"type": "string"}, "text": {"type": "string"}}}},
+        "semantic_claims": {"type": "integer", "const": 0}
+      }
+    },
+    "baseline_expected": {"type": "object", "required": ["p1", "p2_01_character", "p2_01_map", "p2_02_scene", "p2_02_map"], "properties": {"p1": {"type": "integer", "minimum": 1}, "p2_01_character": {"type": "integer", "minimum": 1}, "p2_01_map": {"type": "integer", "const": 1}, "p2_02_scene": {"type": "integer", "minimum": 1}, "p2_02_map": {"type": "integer", "const": 1}}},
+    "policy": {
+      "type": "object",
+      "required": ["staging_only", "formal_import_admitted", "runtime_claims", "semantic_claims", "placeholder_refs", "import_materials", "import_textures", "allow_candidate_only", "allow_overwrite_existing_assets", "max_generated_asset_packages", "independent_conversion_runs", "byte_for_byte", "headless", "visible_window", "target_root", "conversion_output_dir", "require_real_umg", "build_with_official_umg", "no_self_made_widgets"],
+      "properties": {
+        "staging_only": {"type": "boolean", "const": true},
+        "formal_import_admitted": {"type": "boolean", "const": false},
+        "runtime_claims": {"type": "integer", "const": 0},
+        "semantic_claims": {"type": "integer", "const": 0},
+        "placeholder_refs": {"type": "integer", "const": 0},
+        "import_materials": {"type": "boolean", "const": false},
+        "import_textures": {"type": "boolean", "const": false},
+        "allow_candidate_only": {"type": "boolean", "const": false},
+        "allow_overwrite_existing_assets": {"type": "boolean", "const": false},
+        "max_generated_asset_packages": {"type": "integer", "const": 12},
+        "independent_conversion_runs": {"type": "integer", "const": 2},
+        "byte_for_byte": {"type": "boolean", "const": true},
+        "headless": {"type": "boolean", "const": true},
+        "visible_window": {"type": "boolean", "const": false},
+        "target_root": {"type": "string", "minLength": 3},
+        "conversion_output_dir": {"type": "string", "minLength": 3},
+        "require_real_umg": {"type": "boolean", "const": true},
+        "build_with_official_umg": {"type": "boolean", "const": true},
+        "no_self_made_widgets": {"type": "boolean", "const": true}
+      }
+    },
+    "holdouts": {"type": "array", "minItems": 3, "items": {"type": "object", "required": ["id", "detail"], "properties": {"id": {"type": "string", "minLength": 3}, "detail": {"type": "string", "minLength": 10}}}},
+    "evidence_grade": {"type": "object", "required": ["decode", "umg_static_tree", "layout_font_events_runtime"], "properties": {"decode": {"type": "string", "const": "verified_by_reproduction"}, "umg_static_tree": {"type": "string", "const": "verified_by_asset_readback"}, "layout_font_events_runtime": {"type": "string", "const": "hypothesis_only"}}}
+  }
+}

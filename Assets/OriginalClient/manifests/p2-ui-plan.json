@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "plan_id": "p2-ui-panel-sample-v1",
+  "phase": "P2",
+  "card": "LXJ-716",
+  "scope": "p2_ui_panel_sample",
+  "panel_id": "gmopentalk",
+  "source": {
+    "research_root": "C:/Users/tk/Desktop/moxiang-study",
+    "decoder": {
+      "path": "C:/Users/tk/Desktop/moxiang-study/Tools/mhfile_codec.py",
+      "sha256": "3d4399a255556469384f9a1ed4b03b2ea38d3f416d5beb7dc525ade80e1f9ed6",
+      "byte_size": 11557
+    },
+    "corpus_dir": "C:/Users/tk/Desktop/moxiang-study/client/Image/InterfaceScript",
+    "source_file": {
+      "path": "C:/Users/tk/Desktop/moxiang-study/client/Image/InterfaceScript/gmopentalk.bin",
+      "sha256": "2883400d893043c317416a5706383b391c493f9c3255abb4a8a01f0a0b122694",
+      "byte_size": 606
+    },
+    "corpus_expected": {
+      "files": 220,
+      "decoded": 220,
+      "raw_bytes_total": 1369677,
+      "payload_bytes_total": 1365117,
+      "modes": {"aes-256-ecb": 207, "simple": 13},
+      "version_base_counts": {"15042016": 65, "20040308": 13, "20150413": 130, "20230131": 12},
+      "text_kinds": {"cp949": 191, "utf-8": 29}
+    },
+    "selection_rule": "decoded source text: exactly one top-level anonymous block ($TYPE without label) that has exactly two child blocks ($STATIC with one #ID and $TEXTAREA with one #ID) and no other properties or child blocks; text decodable as utf-8; smallest decoded payload size wins; ties broken by file name",
+    "selection_expected": {
+      "candidates_passing": 1,
+      "selected_file": "gmopentalk.bin",
+      "selected_block_type": "GMOPENTALKDLG",
+      "selected_block_id": "GMOT_OPENTALKDLG",
+      "decoded_payload_bytes": 590
+    }
+  },
+  "converted": {
+    "output_dir": "Assets/OriginalClient/converted/p2/ui",
+    "decoded_file": {
+      "path": "Assets/OriginalClient/converted/p2/ui/gmopentalk.dec",
+      "sha256": "fedd4821eac754ae7d10bec7813eb74c1b14f140285e7463a194a314debc280d",
+      "byte_size": 590
+    },
+    "source_contract": "Assets/OriginalClient/converted/p2/ui/source-contract.json"
+  },
+  "tokens": [
+    {
+      "block_type": "GMOPENTALKDLG",
+      "label": "",
+      "parent_index": -1,
+      "id": "GMOT_OPENTALKDLG",
+      "props": [
+        ["#POINT", "732 0 136 70"],
+        ["#SCREENBASE", "3"],
+        ["#WINDOWBASE", "3"],
+        ["#OFFSET", "-150 0"],
+        ["#BASICIMAGE", "( 0 202 951 338 1021 )"],
+        ["#ACTIVE", "0"],
+        ["#ALPHA", "255"],
+        ["#MOVEABLE", "1"],
+        ["#CAPTIONRECT", "20 0 122 25"],
+        ["#ID", "GMOT_OPENTALKDLG"]
+      ],
+      "commented": [
+        ["#VALIDXY", "0 0"],
+        ["#FUNC", "GMOT_DlgFunc"]
+      ]
+    },
+    {
+      "block_type": "STATIC",
+      "label": "",
+      "parent_index": 0,
+      "id": "GMOT_STC_TITLE",
+      "props": [
+        ["#ID", "GMOT_STC_TITLE"],
+        ["#POINT", "0 0 140 21"],
+        ["#FGCOLOR", "255 255 255"],
+        ["#TEXTALIGN", "2"],
+        ["#FONTIDX", "2"],
+        ["#SHADOW", "1"],
+        ["#SHADOWCOLOR", "10 10 10"],
+        ["#SHADOWTEXTXY", "1 1"]
+      ],
+      "commented": []
+    },
+    {
+      "block_type": "TEXTAREA",
+      "label": "",
+      "parent_index": 0,
+      "id": "GMOT_TA_CONTEXT",
+      "props": [
+        ["#ID", "GMOT_TA_CONTEXT"],
+        ["#LIMITLINENUM", "2"],
+        ["#LIMITBYTES", "100"],
+        ["#POINT", "15 35 133 60"],
+        ["#TEXTRECT", "0 0 124 30"],
+        ["#READONLY", "1"]
+      ],
+      "commented": []
+    }
+  ],
+  "mapping": [
+    {"source_block_type": "GMOPENTALKDLG", "umg_class": "CanvasPanel", "evidence": "presentation_mapping_hypothesis_only"},
+    {"source_block_type": "STATIC", "umg_class": "TextBlock", "evidence": "presentation_mapping_hypothesis_only"},
+    {"source_block_type": "TEXTAREA", "umg_class": "MultiLineEditableText", "evidence": "presentation_mapping_hypothesis_only"}
+  ],
+  "data_table": {
+    "asset_name": "DT_P2UIPanel",
+    "row_struct": "LXJOriginalPanelRow",
+    "rows": [
+      {"row_name": "GMOT_OPENTALKDLG", "WidgetClass": "CanvasPanel", "DisplayText": "", "SourceBlockType": "GMOPENTALKDLG", "SourceId": "GMOT_OPENTALKDLG", "EvidenceGrade": "verified_by_decode"},
+      {"row_name": "GMOT_STC_TITLE", "WidgetClass": "TextBlock", "DisplayText": "GMOT_STC_TITLE", "SourceBlockType": "STATIC", "SourceId": "GMOT_STC_TITLE", "EvidenceGrade": "verified_by_decode"},
+      {"row_name": "GMOT_TA_CONTEXT", "WidgetClass": "MultiLineEditableText", "DisplayText": "GMOT_TA_CONTEXT", "SourceBlockType": "TEXTAREA", "SourceId": "GMOT_TA_CONTEXT", "EvidenceGrade": "verified_by_decode"}
+    ]
+  },
+  "widget_blueprint": {
+    "asset_name": "WBP_P2UIPanel",
+    "parent_class": "LXJOriginalPanelWidget",
+    "expected_generated_class": "WBP_P2UIPanel_C"
+  },
+  "ue_import": {
+    "ue_target_path": "/Game/OriginalClient/P2/ui",
+    "content_dir": "Content/OriginalClient/P2/ui",
+    "allowed_root": "/Game/OriginalClient/P2/ui",
+    "expected_packages": [
+      {"package_name": "/Game/OriginalClient/P2/ui/DT_P2UIPanel", "asset_name": "DT_P2UIPanel", "asset_class": "DataTable"},
+      {"package_name": "/Game/OriginalClient/P2/ui/WBP_P2UIPanel", "asset_name": "WBP_P2UIPanel", "asset_class": "WidgetBlueprint"}
+    ],
+    "expected_counts": {"data_table": 1, "widget_blueprint": 1, "total_packages": 2, "max_generated_asset_packages": 12},
+    "run_spec": "Saved/OriginalClient/p2-03/build/run-spec.json",
+    "run_output": "Saved/OriginalClient/p2-03/build/import-output.json",
+    "run_log": "Saved/OriginalClient/p2-03/build/ue-build.log",
+    "run_stdout": "Saved/OriginalClient/p2-03/build/ue-build.stdout.txt",
+    "run_stderr": "Saved/OriginalClient/p2-03/build/ue-build.stderr.txt",
+    "marker": "P2_UI_BUILD_RUN",
+    "headless": true,
+    "visible_window": false
+  },
+  "readback": {
+    "input": "Saved/OriginalClient/p2-03/readback/readback-input.json",
+    "output": "Saved/OriginalClient/p2-03/readback/readback-output.json",
+    "run_log": "Saved/OriginalClient/p2-03/readback/ue-readback.log",
+    "run_stdout": "Saved/OriginalClient/p2-03/readback/ue-readback.stdout.txt",
+    "run_stderr": "Saved/OriginalClient/p2-03/readback/ue-readback.stderr.txt",
+    "marker": "P2_UI_READBACK_RUN",
+    "expected_row_count": 3,
+    "expected_widget_count": 3,
+    "expected_root_widget": "GMOT_OPENTALKDLG",
+    "expected_root_class": "CanvasPanel",
+    "expected_class_counts": {"CanvasPanel": 1, "TextBlock": 1, "MultiLineEditableText": 1},
+    "expected_widgets": [
+      {"name": "GMOT_OPENTALKDLG", "class": "CanvasPanel", "parent": "", "text": ""},
+      {"name": "GMOT_STC_TITLE", "class": "TextBlock", "parent": "GMOT_OPENTALKDLG", "text": "GMOT_STC_TITLE"},
+      {"name": "GMOT_TA_CONTEXT", "class": "MultiLineEditableText", "parent": "GMOT_OPENTALKDLG", "text": "GMOT_TA_CONTEXT"}
+    ],
+    "semantic_claims": 0
+  },
+  "baseline_expected": {
+    "p1": 7,
+    "p2_01_character": 7,
+    "p2_01_map": 1,
+    "p2_02_scene": 8,
+    "p2_02_map": 1
+  },
+  "policy": {
+    "staging_only": true,
+    "formal_import_admitted": false,
+    "runtime_claims": 0,
+    "semantic_claims": 0,
+    "placeholder_refs": 0,
+    "import_materials": false,
+    "import_textures": false,
+    "allow_candidate_only": false,
+    "allow_overwrite_existing_assets": false,
+    "max_generated_asset_packages": 12,
+    "independent_conversion_runs": 2,
+    "byte_for_byte": true,
+    "headless": true,
+    "visible_window": false,
+    "target_root": "/Game/OriginalClient/P2/ui",
+    "conversion_output_dir": "Assets/OriginalClient/converted/p2/ui",
+    "require_real_umg": true,
+    "build_with_official_umg": true,
+    "no_self_made_widgets": true
+  },
+  "holdouts": [
+    {"id": "P2_03_layout_semantics_unproven", "detail": "decoded #POINT/#OFFSET/#CAPTIONRECT/#TEXTRECT/#TEXTALIGN/#FGCOLOR/#FONTIDX values are recorded in the source contract only; no pixel position, font, colour, alignment or runtime layout claim is made"},
+    {"id": "P2_03_rendering_unproven", "detail": "the UMG tree is constructed and read back headlessly; no Slate rendering, DPI scaling, nine-slice or atlas lookup is exercised"},
+    {"id": "P2_03_events_unproven", "detail": "decoded #FUNC/#HYPERLINK/#DIALOGUE handlers and gameplay binding are not implemented; commented @#FUNC GMOT_DlgFunc is recorded only as a comment"},
+    {"id": "P2_03_display_text_is_token", "detail": "DisplayText is the decoded #ID token, not original display text; no text table is admitted"},
+    {"id": "P2_03_widget_mapping_is_presentation", "detail": "GMOPENTALKDLG->CanvasPanel, STATIC->TextBlock, TEXTAREA->MultiLineEditableText is a documented presentation mapping, not original client widget semantics"},
+    {"id": "P2_03_other_219_files_not_converted", "detail": "220/220 files decode; only gmopentalk is turned into a UMG sample, the other 219 are counted in the source contract and not converted"}
+  ],
+  "formal_import_admitted": false,
+  "runtime_claims": 0,
+  "evidence_grade": {
+    "decode": "verified_by_reproduction",
+    "umg_static_tree": "verified_by_asset_readback",
+    "layout_font_events_runtime": "hypothesis_only"
+  }
+}

@@ -16,6 +16,9 @@ public class LingXuJie : ModuleRules
 			"CoreUObject",
 			"Engine",
 			"InputCore",
+			// P2-03 (LXJ-716): ULXJOriginalPanelWidget::ReadStaticTreeJson serializes the readback
+			// WidgetTree with FJsonSerializer (official Json module).
+			"Json",
 			// LXJGround rebuilds the terrain section at load time instead of baking it into the
 			// level, because procedural mesh sections are not serialised.
 			"ProceduralMeshComponent",

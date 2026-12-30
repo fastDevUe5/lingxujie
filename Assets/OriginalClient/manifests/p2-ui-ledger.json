@@ -1,0 +1,704 @@
+{
+  "schema_version": 1,
+  "ledger_id": "p2-ui-panel-sample-v1",
+  "phase": "P2",
+  "card": "LXJ-716",
+  "scope": "p2_ui_panel_sample",
+  "panel_id": "gmopentalk",
+  "verdict": "pass",
+  "plan": {
+    "path": "Assets/OriginalClient/manifests/p2-ui-plan.json",
+    "sha256": "5e87c6018e92667cdb57d325c0cd1aec9317a823894e5bae56eb737ab22e1d68",
+    "byte_size": 9023
+  },
+  "plan_schema": {
+    "path": "Assets/OriginalClient/manifests/p2-ui-plan.schema.json",
+    "sha256": "bb7c7c0ce13e7ac6cd555f28910427d855ee2fa09c050f8420860252c1cb0fbe",
+    "byte_size": 10468
+  },
+  "ledger_schema": {
+    "path": "Assets/OriginalClient/manifests/p2-ui-ledger.schema.json",
+    "sha256": "3fc8b973142a2f4584ca77d25db0b3ff226af73f9b7249b2cdbc750378409612",
+    "byte_size": 9202
+  },
+  "tool": {
+    "path": "Tools/original_import/p2_ui.py",
+    "sha256": "1f8787004c4f77b1947a3d9257659ee3d9b39107620ada19f8ef804023faeeae",
+    "byte_size": 66765
+  },
+  "policy": {
+    "staging_only": true,
+    "formal_import_admitted": false,
+    "runtime_claims": 0,
+    "semantic_claims": 0,
+    "placeholder_refs": 0,
+    "import_materials": false,
+    "import_textures": false,
+    "allow_candidate_only": false,
+    "allow_overwrite_existing_assets": false,
+    "max_generated_asset_packages": 12,
+    "independent_conversion_runs": 2,
+    "byte_for_byte": true,
+    "headless": true,
+    "visible_window": false,
+    "target_root": "/Game/OriginalClient/P2/ui",
+    "conversion_output_dir": "Assets/OriginalClient/converted/p2/ui",
+    "require_real_umg": true,
+    "build_with_official_umg": true,
+    "no_self_made_widgets": true
+  },
+  "source": {
+    "decoder": {
+      "path": "C:/Users/tk/Desktop/moxiang-study/Tools/mhfile_codec.py",
+      "sha256": "3d4399a255556469384f9a1ed4b03b2ea38d3f416d5beb7dc525ade80e1f9ed6",
+      "byte_size": 11557
+    },
+    "source_file": {
+      "path": "C:/Users/tk/Desktop/moxiang-study/client/Image/InterfaceScript/gmopentalk.bin",
+      "sha256": "2883400d893043c317416a5706383b391c493f9c3255abb4a8a01f0a0b122694",
+      "byte_size": 606
+    },
+    "decoded_file": {
+      "path": "Assets/OriginalClient/converted/p2/ui/gmopentalk.dec",
+      "sha256": "fedd4821eac754ae7d10bec7813eb74c1b14f140285e7463a194a314debc280d",
+      "byte_size": 590
+    },
+    "source_contract": {
+      "path": "Assets/OriginalClient/converted/p2/ui/source-contract.json",
+      "sha256": "811de9dc7714a174903908529e61f0a1e944d418b76aabfcdc45f0728175c28a",
+      "byte_size": 110738
+    },
+    "corpus": {
+      "files": 220,
+      "decoded": 220,
+      "raw_bytes_total": 1369677,
+      "payload_bytes_total": 1365117,
+      "modes": {
+        "aes-256-ecb": 207,
+        "simple": 13
+      },
+      "version_base_counts": {
+        "15042016": 65,
+        "20040308": 13,
+        "20150413": 130,
+        "20230131": 12
+      },
+      "text_kinds": {
+        "cp949": 191,
+        "utf-8": 29
+      },
+      "candidates_passing": 1,
+      "selected_file": "gmopentalk.bin"
+    }
+  },
+  "tokens": [
+    {
+      "block_type": "GMOPENTALKDLG",
+      "label": "",
+      "parent_index": -1,
+      "id": "GMOT_OPENTALKDLG",
+      "props": [
+        [
+          "#POINT",
+          "732 0 136 70"
+        ],
+        [
+          "#SCREENBASE",
+          "3"
+        ],
+        [
+          "#WINDOWBASE",
+          "3"
+        ],
+        [
+          "#OFFSET",
+          "-150 0"
+        ],
+        [
+          "#BASICIMAGE",
+          "( 0 202 951 338 1021 )"
+        ],
+        [
+          "#ACTIVE",
+          "0"
+        ],
+        [
+          "#ALPHA",
+          "255"
+        ],
+        [
+          "#MOVEABLE",
+          "1"
+        ],
+        [
+          "#CAPTIONRECT",
+          "20 0 122 25"
+        ],
+        [
+          "#ID",
+          "GMOT_OPENTALKDLG"
+        ]
+      ],
+      "commented": [
+        [
+          "#VALIDXY",
+          "0 0"
+        ],
+        [
+          "#FUNC",
+          "GMOT_DlgFunc"
+        ]
+      ]
+    },
+    {
+      "block_type": "STATIC",
+      "label": "",
+      "parent_index": 0,
+      "id": "GMOT_STC_TITLE",
+      "props": [
+        [
+          "#ID",
+          "GMOT_STC_TITLE"
+        ],
+        [
+          "#POINT",
+          "0 0 140 21"
+        ],
+        [
+          "#FGCOLOR",
+          "255 255 255"
+        ],
+        [
+          "#TEXTALIGN",
+          "2"
+        ],
+        [
+          "#FONTIDX",
+          "2"
+        ],
+        [
+          "#SHADOW",
+          "1"
+        ],
+        [
+          "#SHADOWCOLOR",
+          "10 10 10"
+        ],
+        [
+          "#SHADOWTEXTXY",
+          "1 1"
+        ]
+      ],
+      "commented": []
+    },
+    {
+      "block_type": "TEXTAREA",
+      "label": "",
+      "parent_index": 0,
+      "id": "GMOT_TA_CONTEXT",
+      "props": [
+        [
+          "#ID",
+          "GMOT_TA_CONTEXT"
+        ],
+        [
+          "#LIMITLINENUM",
+          "2"
+        ],
+        [
+          "#LIMITBYTES",
+          "100"
+        ],
+        [
+          "#POINT",
+          "15 35 133 60"
+        ],
+        [
+          "#TEXTRECT",
+          "0 0 124 30"
+        ],
+        [
+          "#READONLY",
+          "1"
+        ]
+      ],
+      "commented": []
+    }
+  ],
+  "mapping": [
+    {
+      "source_block_type": "GMOPENTALKDLG",
+      "umg_class": "CanvasPanel",
+      "evidence": "presentation_mapping_hypothesis_only"
+    },
+    {
+      "source_block_type": "STATIC",
+      "umg_class": "TextBlock",
+      "evidence": "presentation_mapping_hypothesis_only"
+    },
+    {
+      "source_block_type": "TEXTAREA",
+      "umg_class": "MultiLineEditableText",
+      "evidence": "presentation_mapping_hypothesis_only"
+    }
+  ],
+  "data_table": {
+    "asset_name": "DT_P2UIPanel",
+    "row_struct": "LXJOriginalPanelRow",
+    "rows": [
+      {
+        "row_name": "GMOT_OPENTALKDLG",
+        "WidgetClass": "CanvasPanel",
+        "DisplayText": "",
+        "SourceBlockType": "GMOPENTALKDLG",
+        "SourceId": "GMOT_OPENTALKDLG",
+        "EvidenceGrade": "verified_by_decode"
+      },
+      {
+        "row_name": "GMOT_STC_TITLE",
+        "WidgetClass": "TextBlock",
+        "DisplayText": "GMOT_STC_TITLE",
+        "SourceBlockType": "STATIC",
+        "SourceId": "GMOT_STC_TITLE",
+        "EvidenceGrade": "verified_by_decode"
+      },
+      {
+        "row_name": "GMOT_TA_CONTEXT",
+        "WidgetClass": "MultiLineEditableText",
+        "DisplayText": "GMOT_TA_CONTEXT",
+        "SourceBlockType": "TEXTAREA",
+        "SourceId": "GMOT_TA_CONTEXT",
+        "EvidenceGrade": "verified_by_decode"
+      }
+    ]
+  },
+  "widget_blueprint": {
+    "asset_name": "WBP_P2UIPanel",
+    "parent_class": "LXJOriginalPanelWidget",
+    "expected_generated_class": "WBP_P2UIPanel_C"
+  },
+  "import": {
+    "script": {
+      "path": "Tools/original_import/ue_p2_ui_build.py",
+      "sha256": "79255b6ddcc78bf9930c433cd86a625c3a4cac378db6833962447dea60479eca",
+      "byte_size": 7984
+    },
+    "spec": {
+      "path": "Saved/OriginalClient/p2-03/build/run-spec.json",
+      "sha256": "55f610a10213245ad5b00a641c86e885dc8895886148e65792f416af2cf22460",
+      "byte_size": 1216
+    },
+    "output": {
+      "path": "Saved/OriginalClient/p2-03/build/import-output.json",
+      "sha256": "290ea4a6e067f2e8605fe72f782400e8510c34ec312f0b941d2c378777dcd2da",
+      "byte_size": 1586
+    },
+    "run": {
+      "exit_code": 0,
+      "seconds": 11.7,
+      "log": {
+        "path": "Saved/OriginalClient/p2-03/build/ue-build.log",
+        "sha256": "2e4ae14bfae68effaf40d0ad33ed9c2c99db8b19d2c7fc8a8b085f1db2d8f390",
+        "byte_size": 278438
+      },
+      "stdout": {
+        "path": "Saved/OriginalClient/p2-03/build/ue-build.stdout.txt",
+        "sha256": "974fae4880cc643a2c32210ba0a50762b97f7f48aa98ec9ff3860aca9454ff1d",
+        "byte_size": 27899
+      },
+      "stderr": {
+        "path": "Saved/OriginalClient/p2-03/build/ue-build.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "byte_size": 0
+      }
+    },
+    "marker": "P2_UI_BUILD_RUN",
+    "engine_version": "5.8.4-58902052+++UE5+Release-5.8",
+    "ue_target_path": "/Game/OriginalClient/P2/ui",
+    "content_dir": "Content/OriginalClient/P2/ui",
+    "assets": [
+      {
+        "asset_name": "DT_P2UIPanel",
+        "asset_class": "DataTable",
+        "object_path": "/Game/OriginalClient/P2/ui/DT_P2UIPanel.DT_P2UIPanel",
+        "package_name": "/Game/OriginalClient/P2/ui/DT_P2UIPanel"
+      },
+      {
+        "asset_name": "WBP_P2UIPanel",
+        "asset_class": "WidgetBlueprint",
+        "object_path": "/Game/OriginalClient/P2/ui/WBP_P2UIPanel.WBP_P2UIPanel",
+        "package_name": "/Game/OriginalClient/P2/ui/WBP_P2UIPanel",
+        "generated_class": "WBP_P2UIPanel_C"
+      }
+    ],
+    "data_table": {
+      "asset_name": "DT_P2UIPanel",
+      "object_path": "/Game/OriginalClient/P2/ui/DT_P2UIPanel.DT_P2UIPanel",
+      "row_names": [
+        "GMOT_OPENTALKDLG",
+        "GMOT_STC_TITLE",
+        "GMOT_TA_CONTEXT"
+      ],
+      "row_count": 3,
+      "filled": true
+    },
+    "widget_blueprint": {
+      "asset_name": "WBP_P2UIPanel",
+      "object_path": "/Game/OriginalClient/P2/ui/WBP_P2UIPanel.WBP_P2UIPanel",
+      "generated_class": "WBP_P2UIPanel_C",
+      "generated_class_path": "/Game/OriginalClient/P2/ui/WBP_P2UIPanel.WBP_P2UIPanel_C",
+      "parent_class": ""
+    },
+    "content_dir_files": [
+      {
+        "path": "Content/OriginalClient/P2/ui/DT_P2UIPanel.uasset",
+        "sha256": "31f5ebe42ef71ff90b83e4c9c31c390607b2268158d0fe3bd4f50c4738246ca1",
+        "byte_size": 2744
+      },
+      {
+        "path": "Content/OriginalClient/P2/ui/WBP_P2UIPanel.uasset",
+        "sha256": "c4b033ebcf762dcd9df98a4844fb8f42081bbb719c3049821fe3a96600ec1f7d",
+        "byte_size": 21410
+      }
+    ],
+    "counts": {
+      "data_table": 1,
+      "widget_blueprint": 1,
+      "total_packages": 2
+    }
+  },
+  "readback": {
+    "script": {
+      "path": "Tools/original_import/ue_p2_ui_readback.py",
+      "sha256": "a27898ee6f8537dc0b0282696b2395da26d711769fa3a8f589a04ecbf56a4745",
+      "byte_size": 8157
+    },
+    "spec": {
+      "path": "Saved/OriginalClient/p2-03/readback/readback-input.json",
+      "sha256": "e21e30aa1cef7472d6336a616492e2880bb34b9edd87e9764f2d931a86e06c52",
+      "byte_size": 471
+    },
+    "output": {
+      "path": "Saved/OriginalClient/p2-03/readback/readback-output.json",
+      "sha256": "b8889d69e90f0e210414c8b81dc2e381be011530719322e43087c437baa2eb23",
+      "byte_size": 3503
+    },
+    "run": {
+      "exit_code": 0,
+      "seconds": 9.0,
+      "log": {
+        "path": "Saved/OriginalClient/p2-03/readback/ue-readback.log",
+        "sha256": "6e2c24cda3b43b0a0c6c740ef1a7a31d7206309cd3df1ee0994f17793b1389ee",
+        "byte_size": 275348
+      },
+      "stdout": {
+        "path": "Saved/OriginalClient/p2-03/readback/ue-readback.stdout.txt",
+        "sha256": "52d058ef21bd7ee910f7abf78bb01262d60ecd8a68a586b09697afa180a37fa5",
+        "byte_size": 27512
+      },
+      "stderr": {
+        "path": "Saved/OriginalClient/p2-03/readback/ue-readback.stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "byte_size": 0
+      }
+    },
+    "marker": "P2_UI_READBACK_RUN",
+    "engine_version": "5.8.4-58902052+++UE5+Release-5.8",
+    "registry_assets": [
+      {
+        "asset_name": "DT_P2UIPanel",
+        "asset_class": "DataTable",
+        "package_name": "/Game/OriginalClient/P2/ui/DT_P2UIPanel"
+      },
+      {
+        "asset_name": "WBP_P2UIPanel",
+        "asset_class": "WidgetBlueprint",
+        "package_name": "/Game/OriginalClient/P2/ui/WBP_P2UIPanel"
+      }
+    ],
+    "data_table": {
+      "row_struct": "LXJOriginalPanelRow",
+      "row_names": [
+        "GMOT_OPENTALKDLG",
+        "GMOT_STC_TITLE",
+        "GMOT_TA_CONTEXT"
+      ],
+      "row_count": 3,
+      "export_ok": true
+    },
+    "exported_rows": [
+      {
+        "Name": "GMOT_OPENTALKDLG",
+        "WidgetClass": "CanvasPanel",
+        "DisplayText": "",
+        "SourceBlockType": "GMOPENTALKDLG",
+        "SourceId": "GMOT_OPENTALKDLG",
+        "EvidenceGrade": "verified_by_decode"
+      },
+      {
+        "Name": "GMOT_STC_TITLE",
+        "WidgetClass": "TextBlock",
+        "DisplayText": "GMOT_STC_TITLE",
+        "SourceBlockType": "STATIC",
+        "SourceId": "GMOT_STC_TITLE",
+        "EvidenceGrade": "verified_by_decode"
+      },
+      {
+        "Name": "GMOT_TA_CONTEXT",
+        "WidgetClass": "MultiLineEditableText",
+        "DisplayText": "GMOT_TA_CONTEXT",
+        "SourceBlockType": "TEXTAREA",
+        "SourceId": "GMOT_TA_CONTEXT",
+        "EvidenceGrade": "verified_by_decode"
+      }
+    ],
+    "widget_blueprint": {
+      "is_widget_blueprint": true,
+      "generated_class": "WBP_P2UIPanel_C",
+      "generated_class_path": "/Game/OriginalClient/P2/ui/WBP_P2UIPanel.WBP_P2UIPanel_C",
+      "parent_class": "LXJOriginalPanelWidget"
+    },
+    "static_tree": {
+      "has_widget_tree": true,
+      "widget_class": "WBP_P2UIPanel_C",
+      "root_widget": "GMOT_OPENTALKDLG",
+      "root_class": "CanvasPanel",
+      "widget_count": 3,
+      "class_counts": {
+        "CanvasPanel": 1,
+        "TextBlock": 1,
+        "MultiLineEditableText": 1
+      },
+      "widgets": [
+        {
+          "name": "GMOT_OPENTALKDLG",
+          "class": "CanvasPanel",
+          "parent": "",
+          "text": ""
+        },
+        {
+          "name": "GMOT_STC_TITLE",
+          "class": "TextBlock",
+          "parent": "GMOT_OPENTALKDLG",
+          "text": "GMOT_STC_TITLE"
+        },
+        {
+          "name": "GMOT_TA_CONTEXT",
+          "class": "MultiLineEditableText",
+          "parent": "GMOT_OPENTALKDLG",
+          "text": "GMOT_TA_CONTEXT"
+        }
+      ]
+    },
+    "checks": {
+      "rows_match": true,
+      "row_names_match": true,
+      "row_struct_match": true,
+      "widget_blueprint_match": true,
+      "static_tree_match": true,
+      "registry_match": true
+    }
+  },
+  "evidence": {
+    "convert": {
+      "path": "Saved/OriginalClient/p2-03/convert/convert-evidence.json",
+      "sha256": "6660772e5ca0786c723f3ed55f2e4f3283576417535c61847c95b4484bf09dd5",
+      "byte_size": 4044
+    },
+    "import": {
+      "path": "Saved/OriginalClient/p2-03/build/import-evidence.json",
+      "sha256": "6c2f91fd998bc71fe4efffa4ef1bb217d4b9092a77a6a1483da3a84d353ba527",
+      "byte_size": 3346
+    },
+    "readback": {
+      "path": "Saved/OriginalClient/p2-03/readback/readback-evidence.json",
+      "sha256": "17f2222cecd91db4f7bc7c43ac4bdc0d720a624612666d1dc578d92127f8ee86",
+      "byte_size": 4300
+    }
+  },
+  "baseline": {
+    "groups": [
+      {
+        "group": "p1",
+        "expected_count": 7,
+        "files": [
+          {
+            "path": "Content/OriginalClient/P1/boss01_stand/boss01_stand.uasset",
+            "sha256": "103adb3506528b03f538d4a08d7e13ea300d8c58ba8f09dda2943935aa552fec",
+            "byte_size": 425481
+          },
+          {
+            "path": "Content/OriginalClient/P1/boss01_stand/boss01_stand_Anim.uasset",
+            "sha256": "d6930dd46c7ceced6072fa2466a792ff8e0d02a9e57caf9d41bf2bcdb89bbfd1",
+            "byte_size": 387690
+          },
+          {
+            "path": "Content/OriginalClient/P1/boss01_stand/boss01_stand_PhysicsAsset.uasset",
+            "sha256": "0269345ce90f617e8d64e92ca016ed82d36e2da4bf0df3ced8b8a8b8a9685def",
+            "byte_size": 82581
+          },
+          {
+            "path": "Content/OriginalClient/P1/boss01_stand/boss01_stand_Skeleton.uasset",
+            "sha256": "1368747218f7e841594eb9f1bb96f22bc70f075c292e1f2691c3e0214c196613",
+            "byte_size": 15272
+          },
+          {
+            "path": "Content/OriginalClient/P1/m_donew_base/m_donew.uasset",
+            "sha256": "2b4a31d56dab4f2b1569b465d522a7be107053c5a2ffc58367f868190e11a4af",
+            "byte_size": 90213
+          },
+          {
+            "path": "Content/OriginalClient/P1/m_donew_base/m_donew_PhysicsAsset.uasset",
+            "sha256": "5cdd100a8baf11968aa0e46b8544e8ced449d26a218702a00c7be6b9277bf2a7",
+            "byte_size": 3130
+          },
+          {
+            "path": "Content/OriginalClient/P1/m_donew_base/m_donew_Skeleton.uasset",
+            "sha256": "7365ed0555d175caf67105030e83aaf7e15bba80cb870e3ff78f60aaa9b8220d",
+            "byte_size": 2244
+          }
+        ]
+      },
+      {
+        "group": "p2_01_character",
+        "expected_count": 7,
+        "files": [
+          {
+            "path": "Content/OriginalClient/P2/boss01_sample/boss01_sample.uasset",
+            "sha256": "72e6a754a618cef31aa6a8916b7058024776a71813a02b1be229c4f26772b4c6",
+            "byte_size": 425661
+          },
+          {
+            "path": "Content/OriginalClient/P2/boss01_sample/boss01_sample_PhysicsAsset.uasset",
+            "sha256": "4eb9597eac4d1b471c1c044f847394a236443085532b283008704772c70bc318",
+            "byte_size": 82593
+          },
+          {
+            "path": "Content/OriginalClient/P2/boss01_sample/boss01_sample_Skeleton.uasset",
+            "sha256": "39b86e7ef5535475668c24b0c9e9e534705cc542d5fa0ac170e182d5a64a76a9",
+            "byte_size": 15284
+          },
+          {
+            "path": "Content/OriginalClient/P2/boss01_sample/boss01_sampleboss01_attack01.uasset",
+            "sha256": "a345587e89706d13fcfe02dd6d217b0ea3beeba5c6803372c43e4cb3cf7a39ca",
+            "byte_size": 1443960
+          },
+          {
+            "path": "Content/OriginalClient/P2/boss01_sample/boss01_sampleboss01_die.uasset",
+            "sha256": "d88974c05b74a34f71e553892664cb643e687836d8a447e70cdab140ce8aab1d",
+            "byte_size": 1461933
+          },
+          {
+            "path": "Content/OriginalClient/P2/boss01_sample/boss01_sampleboss01_move.uasset",
+            "sha256": "62278966deb24311f6c03d7453df857fdf66de1e4b3db98852cd406993a731c2",
+            "byte_size": 275337
+          },
+          {
+            "path": "Content/OriginalClient/P2/boss01_sample/boss01_sampleboss01_stand.uasset",
+            "sha256": "74c85fc6c5790a14e13c8c49ff2cf5660a357037f0cecc803c8f17a0689fb7a8",
+            "byte_size": 389936
+          }
+        ]
+      },
+      {
+        "group": "p2_01_map",
+        "expected_count": 1,
+        "files": [
+          {
+            "path": "Content/Maps/OriginalClient/L_OriginalClient_P2Character.umap",
+            "sha256": "62e02a5d8d28ae8ecc08e2106d0c6ae378a75871411929e26ce5be8d42dfdeb0",
+            "byte_size": 15539
+          }
+        ]
+      },
+      {
+        "group": "p2_02_scene",
+        "expected_count": 8,
+        "files": [
+          {
+            "path": "Content/OriginalClient/P2/scene103/20_horse_01.uasset",
+            "sha256": "36641575a83fe959991dbefafaf1742b1dfec3bf1fb4f75da1c80be7ef3eacc7",
+            "byte_size": 52399
+          },
+          {
+            "path": "Content/OriginalClient/P2/scene103/20_horse_02.uasset",
+            "sha256": "f84a23ccff1313aad723bbf0dadc5a63e1effb30a76e0b2502d51402eba3bf37",
+            "byte_size": 51947
+          },
+          {
+            "path": "Content/OriginalClient/P2/scene103/login_flower00.uasset",
+            "sha256": "a70c8cd30d99488631e955b356c0a8b24f5ee1226de89025b4e14bd00543ce8d",
+            "byte_size": 56145
+          },
+          {
+            "path": "Content/OriginalClient/P2/scene103/login_flower01.uasset",
+            "sha256": "a3ed55d43eb51e20eb0acdf34971459ac08df378c31d489c141e5ae0a4c844cb",
+            "byte_size": 56559
+          },
+          {
+            "path": "Content/OriginalClient/P2/scene103/login_flower02.uasset",
+            "sha256": "f499a3953e42ae09a86719635e3d8f39da2682470228b9fb7a94590156f104dc",
+            "byte_size": 49568
+          },
+          {
+            "path": "Content/OriginalClient/P2/scene103/login_flower03.uasset",
+            "sha256": "1920e5454afffa29904fb5ba52cc6c8bad25460a4bedbd23c074f63b04d74044",
+            "byte_size": 67696
+          },
+          {
+            "path": "Content/OriginalClient/P2/scene103/login_light00.uasset",
+            "sha256": "d8482b814fbe540b84e0e6012327fe1cef906d227475bd4000a4934cdc70fc03",
+            "byte_size": 79663
+          },
+          {
+            "path": "Content/OriginalClient/P2/scene103/login_tree00.uasset",
+            "sha256": "70aa89067ede688f2db890b92a586962cf7bb437fd26173e4c1244ca8c9545ec",
+            "byte_size": 56109
+          }
+        ]
+      },
+      {
+        "group": "p2_02_map",
+        "expected_count": 1,
+        "files": [
+          {
+            "path": "Content/Maps/OriginalClient/L_OriginalClient_P2Scene.umap",
+            "sha256": "b872ebf964268f5cb9a4da6ee334414d3779a28a5999da71fba5eecb80bcc26a",
+            "byte_size": 69161
+          }
+        ]
+      }
+    ]
+  },
+  "holdouts": [
+    {
+      "id": "P2_03_layout_semantics_unproven",
+      "detail": "decoded #POINT/#OFFSET/#CAPTIONRECT/#TEXTRECT/#TEXTALIGN/#FGCOLOR/#FONTIDX values are recorded in the source contract only; no pixel position, font, colour, alignment or runtime layout claim is made"
+    },
+    {
+      "id": "P2_03_rendering_unproven",
+      "detail": "the UMG tree is constructed and read back headlessly; no Slate rendering, DPI scaling, nine-slice or atlas lookup is exercised"
+    },
+    {
+      "id": "P2_03_events_unproven",
+      "detail": "decoded #FUNC/#HYPERLINK/#DIALOGUE handlers and gameplay binding are not implemented; commented @#FUNC GMOT_DlgFunc is recorded only as a comment"
+    },
+    {
+      "id": "P2_03_display_text_is_token",
+      "detail": "DisplayText is the decoded #ID token, not original display text; no text table is admitted"
+    },
+    {
+      "id": "P2_03_widget_mapping_is_presentation",
+      "detail": "GMOPENTALKDLG->CanvasPanel, STATIC->TextBlock, TEXTAREA->MultiLineEditableText is a documented presentation mapping, not original client widget semantics"
+    },
+    {
+      "id": "P2_03_other_219_files_not_converted",
+      "detail": "220/220 files decode; only gmopentalk is turned into a UMG sample, the other 219 are counted in the source contract and not converted"
+    }
+  ],
+  "evidence_grade": {
+    "decode": "verified_by_reproduction",
+    "umg_static_tree": "verified_by_asset_readback",
+    "layout_font_events_runtime": "hypothesis_only"
+  }
+}
