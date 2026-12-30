@@ -23867,3 +23867,27 @@ LXJ-738（登录 UI 固定源收口段最后一处冲突：#TEXTXY 语义 / 2002
 ### 下一步
 
 `current.json` 置 `done`。候选见 `next_candidates`；等 owner 指定下一个节点。
+
+## 784. LXJ-740 完成：不关编辑器重烤 Shipping 并在真实启动器验证新登录界面（2026-12-30）
+
+### 触发（owner 两次追问）
+
+- m01000：「你为什么没更新 `C:\Users\tk\Desktop\lingxujie\Launcher` 目录下的启动文件了？」查明 `Launcher\LXJLauncher.exe` 自身没变，它点「进入游戏」拉起 `Saved\Package\Shipping\Windows\LingXuJie.exe`；该包 paks 是 2026-12-29 20:51 烤的，而 `Source\LingXuJie\LXJLoginWidget.cpp` 2026-12-30 22:45 才改 → `py Tools/check_package_freshness.py` 报 `PACKAGE STALE`。LXJ-739 只在编辑器 PIE 验证，没有重烤 Shipping。
+- m01032：「为什么一定要关编辑器？官方推荐方式应该不是这样的吧」——确认官方 **不需要**关编辑器：`RunUAT.bat BuildCookRun ... -build -nocompileeditor -cook -stage -pak -archive` 跳过 Editor 目标（`ProjectParams.cs:743`、`BuildProjectCommand.Automation.cs:90`）。旧 `Tools/Package.ps1` 自己先编 Editor 目标（运行中的 UnrealEditor 持有 `UnrealEditor-LingXuJie.dll`，Live Coding 互斥体见 `HotReload.cs:270-277`）造成「必须关编辑器」的假象。
+
+### 做了什么
+
+- **Shipping 编译修复**：`Source/LXJNewClient/NXJGameMode.h` 在 `class UStaticMesh;` 后补 `class AStaticMeshActor;`（原 `NXJGameMode.h:26` 成员用 `AStaticMeshActor*` 但无 include/前置声明；编辑器构建靠 PCH 掩盖，Shipping 首次报 C2143/C4430/C2238/C2039/C3861）。`Build.bat LingXuJie Win64 Shipping -Project=... -WaitMutex -NoHotReloadFromIDE` → Succeeded（日志 `Saved/Logs/package_build_game_open_editor.log`）。
+- **`Tools/Package.ps1`**：运行中的 `UnrealEditor` 或 `-NoEditorBuild` 时跳过 Editor 目标；UAT 改 `-build -nocompileeditor`；旧包改名 `<Archive>.prev`；Shipping CRT 拷入包内。
+- **重烤**：`RunUAT.bat BuildCookRun -project=... -noP4 -platform=Win64 -clientconfig=Shipping -nocompileeditor -build -cook -stage -pak -archive -nodebuginfo -archivedirectory=Saved\Package\Shipping -utf8output`（编辑器 PID 5652 全程开着，未关闭未重启）→ `BUILD SUCCESSFUL` 46.57s；新包 paks 22:57:44–49、`global.utoc` 22:57:49、Shipping exe 173,299,712 B（旧 173,152,768）。旧包留在 `Saved/Package/Shipping.old_lxj739`。
+- **真实启动器验证**：`Saved/scratch/lxj564_drive.py` 点启动器「进入游戏」→ `2026-12-30 22:58:41 launch ok pid=7180 exe=...\Saved\Package\Shipping\Windows\LingXuJie.exe`，UnrealWindow pid 7896；`Saved/AgentScratch/lxj740_drive_login.py` 客户区截图并点「连接」→ `Saved/Screenshots/LXJ740_packaged_server_list.png`（4 行服务器，选中行 1 黄色）+ `Saved/Screenshots/LXJ740_packaged_connect_dialog.png`（新登录对话框：连接/顶钮/标签 y32,60/编辑框 y31,59/保存账号 24,86 与 43,84/登录取消）。
+- **文档**：新卡 `Docs/tasks/LXJ-740-launcher-repack.md`（done）、报告 `Docs/reports/LXJ-740-launcher-repack.md`、`Docs/DECISIONS.md` D36、`Docs/UE5-Gotchas.md` #171。
+
+### 验证命令与结果
+
+- `py Tools/check_package_freshness.py` → `package: 2026-12-30 22:57:49 ... global.utoc`、`newest in: 2026-12-30 22:56:09 Source/LXJNewClient/NXJGameMode.h`、`PACKAGE FRESH ... (by 1.7 min)`、`INTEGRITY: ... (ok)`、exit 0（工具 NOTE：仅 mtime，不证明 cook 字节等价源码）。
+- `py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/audit_data.py` → **exit 1**（`PROBLEM : 1 input file hashes differ from the ledger`，末行仍 `skill doc : matches FIXED_PAYLOAD_17`）：探针 `Saved/AgentScratch/lxj740_data_probe.py` 定位唯一 mismatch = `Docs/replica-manifest.json`（研究区 `C:\Users\tk\Desktop\moxiang-study\Docs\replica-manifest.json`：ledger 记 bytes 83294 / sha `96bfea43…`，实际 bytes 81603 / sha `883c4cfb…`，mtime 2026-12-29 22:02:57，研究区提交 `17779c2`）。此为研究区既有漂移，本工程未改研究区、未动 ledger；待研究区/owner 同步。
+
+### 盲区
+
+- 新鲜度只是 mtime 扫描（24006 文件）；Shipping 包内未截 NumberPad 二级密码面板（仅编辑器 PIE 的 LXJ-739 `LOGIN_PANEL: PASS`）；`Package.ps1` 的 `-NoEditorBuild` 在编辑器未运行时未实测。
