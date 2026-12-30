@@ -1,7 +1,7 @@
 # 任务卡：LXJ-722（P4-02 PIE 运行时 UI 读回验证）
 
 > owner：`lead`；执行级别：`L2 核心`。
-> 状态：`ready`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
+> 状态：`done`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
 > scope：`p4_ui_runtime_verification`；基线提交：`44f83cd2`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。**结果最多 5 行**（提交、验收 PASS 行、偏差与风险）+ 指向 NEXT-SESSION 节号；完整证据写报告与 NEXT-SESSION。
 
@@ -80,4 +80,6 @@ grep -n 'SELECT_PANEL: PASS failures=0' Saved/AgentScratch/lxj722_select_panel.t
 
 ## 结果（≤5 行）
 
-- 待完成
+- 提交：本卡收尾提交（报告 `Docs/reports/LXJ-722-p4-pie-runtime-ui-readback.md` + 本卡结果）+ `handoff.py` 指针提交；无 `Source/`/`Tools/` 改动。完整证据见 NEXT-SESSION 第 765 节。
+- 验收：`LoginPanelCheck` / `SelectPanelCheck` / `CharMakePanelCheck` 均 `PASS failures=0`；`log_scan RESULT: 0`、`preflight PREFLIGHT: ready`、`audit_tooling RESULT: clean`、P4/P3 静态门 PASS、`p4_save.py --check` PASS（185 测试 0 失败）；`Saved/SaveGames/LXJCharacters.sav` 还原 SHA256 `1EE285D5…3510F`、PIE 停止、载回 `L_ReplicaMap17` 默认视角。
+- 偏差：创建面板「取消」按 LXJ-549 既有裁决为 Stay + ResetSelection（留在创建界面、无 roster save 写入），不回选角；卡步骤 4 的「且回选角」与既有裁决/测试相反，本块未改行为，待原版固定证据。
