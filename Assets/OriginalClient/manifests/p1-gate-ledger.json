@@ -1,0 +1,294 @@
+{
+  "schema_version": 1,
+  "ledger_id": "p1-holdout-staging-owner-gates-v1",
+  "phase": "P1",
+  "card": "LXJ-712",
+  "task": "P1-05",
+  "policy": {
+    "read_only": true,
+    "formal_semantics": [
+      "C01",
+      "A01",
+      "A02",
+      "A04",
+      "A05",
+      "A06",
+      "A07",
+      "A08",
+      "A10"
+    ],
+    "staging_only": [
+      "C02",
+      "C03",
+      "A03",
+      "A12"
+    ],
+    "excluded_semantics": [
+      "A03"
+    ],
+    "holdout_not_formal": [
+      "A09",
+      "A11",
+      "C04",
+      "B01",
+      "B02",
+      "B03",
+      "B04",
+      "B05",
+      "B06",
+      "B07",
+      "B08",
+      "B09",
+      "B10"
+    ],
+    "owner_required": [
+      "B01",
+      "B02",
+      "B03",
+      "B04",
+      "B05",
+      "B06",
+      "B07",
+      "B08",
+      "B09",
+      "B10"
+    ],
+    "runtime_admitted_requires_owner_approval": true,
+    "placeholder_or_self_made_counts_as_original": false,
+    "candidate_only_formal": false
+  },
+  "inputs": [
+    {
+      "key": "p1_entry_list",
+      "path": "Docs/recon/p1-entry-list.json",
+      "sha256": "768a18eb096a7963795f904b3d2d7c176d035c5927483d7bac5944f6619b63a1"
+    },
+    {
+      "key": "p0_stage_acceptance",
+      "path": "Docs/recon/p0-stage-acceptance.json",
+      "sha256": "cf48c0540153e5a95a08b8b5fe4d5f4b4baf9fe09f64c63db9609baaea8ffd09"
+    },
+    {
+      "key": "b_needs_owner",
+      "path": "Docs/recon/b-needs-owner.json",
+      "sha256": "0d06ccc61a48ebb776047dd55a50950d9be38ce3a082b75142094ab7c70e5d38"
+    },
+    {
+      "key": "hfl_contracts",
+      "path": "Docs/recon/hfl-material-consumer-contracts.json",
+      "sha256": "2138b2320a1f53320790b134041990acfe5194a5572c984b50993e4a492f337f"
+    },
+    {
+      "key": "ui_contracts",
+      "path": "Docs/recon/ui-tree-contracts.json",
+      "sha256": "673ad286cbb63df224efbc296f403ee9162be1bbe7817b4005b58be9d55b9617"
+    },
+    {
+      "key": "bin_audio_contracts",
+      "path": "Docs/recon/bin-staging-audio-contracts.json",
+      "sha256": "dd53f11e05ba0bcae917ff7a1f8c1cb510c0226fbe0bf8f54c2abed6c32b5020"
+    },
+    {
+      "key": "geometry_skinning_contracts",
+      "path": "Docs/recon/geometry-skinning-contracts.json",
+      "sha256": "030b48b84a992da3cbf5cf698d5e57499a6622754eb179d8063cc2fec7b0414e"
+    },
+    {
+      "key": "source_manifest",
+      "path": "Assets/OriginalClient/manifests/source-manifest.json",
+      "sha256": "8da28742a69bb716b318321e2f59de9887863d1eb8df6910b9c40719b88770a2"
+    },
+    {
+      "key": "conversion_ledger",
+      "path": "Assets/OriginalClient/manifests/conversion-ledger.json",
+      "sha256": "660de14b7c7a54b5e3e13b549d13e4988237384b6c090f2c8cfc7311bc78c613"
+    },
+    {
+      "key": "ue_import_ledger",
+      "path": "Assets/OriginalClient/manifests/ue-import-ledger.json",
+      "sha256": "88cb86b0d73af307e8321a75d0dea532a9956db026fb60222f2f1458ae9798af"
+    },
+    {
+      "key": "ue_readback_ledger",
+      "path": "Assets/OriginalClient/manifests/ue-native-readback.json",
+      "sha256": "e9cd2e4f261a37e4caa059a93f6eb724ed0f6e97022fbe132ad1ecb5000ae867"
+    }
+  ],
+  "gates": [
+    {
+      "id": "formal_allowed_set_fixed",
+      "title": "P1 formal allowed set matches fixed entry contract and partitions P0 items",
+      "verdict": "pass",
+      "checks": 9
+    },
+    {
+      "id": "holdout_fail_closed",
+      "title": "A09 HFL / A11 UI / C04 camera-scale holdouts stay fail-closed in recon contracts",
+      "verdict": "pass",
+      "checks": 28
+    },
+    {
+      "id": "staging_only_preserved",
+      "title": "C02/C03/A03/A12 stay staging-only/excluded and all P1 ledgers stay staging_only",
+      "verdict": "pass",
+      "checks": 32
+    },
+    {
+      "id": "owner_b_needs_owner",
+      "title": "B01-B10 stay needs_owner pending with zero runtime admission and non-blocking rule",
+      "verdict": "pass",
+      "checks": 69
+    },
+    {
+      "id": "placeholder_or_self_made_not_formal",
+      "title": "engine placeholder bindings, candidate-only DDS and self-made sources never count as original formal assets",
+      "verdict": "pass",
+      "checks": 27
+    },
+    {
+      "id": "zero_track_unproven_preserved",
+      "title": "m_donew zero-track and animation-runtime unproven holdouts are preserved across ledgers",
+      "verdict": "pass",
+      "checks": 8
+    }
+  ],
+  "items": {
+    "formal": [
+      "C01",
+      "A01",
+      "A02",
+      "A04",
+      "A05",
+      "A06",
+      "A07",
+      "A08",
+      "A10"
+    ],
+    "staging_only": [
+      "C02",
+      "C03",
+      "A03",
+      "A12"
+    ],
+    "holdout_not_formal": [
+      "A09",
+      "A11",
+      "C04",
+      "B01",
+      "B02",
+      "B03",
+      "B04",
+      "B05",
+      "B06",
+      "B07",
+      "B08",
+      "B09",
+      "B10"
+    ],
+    "owner_required": [
+      "B01",
+      "B02",
+      "B03",
+      "B04",
+      "B05",
+      "B06",
+      "B07",
+      "B08",
+      "B09",
+      "B10"
+    ],
+    "excluded": [
+      "A03"
+    ]
+  },
+  "facts": {
+    "holdout": {
+      "A09": {
+        "static_status": "hypothesis_only",
+        "disposition": "blocked_with_explicit_holdout",
+        "holdout_count": 5,
+        "runtime_admitted": false
+      },
+      "A11": {
+        "static_status": "hypothesis_only",
+        "disposition": "blocked_with_explicit_holdout",
+        "holdout_count": 4,
+        "runtime_admitted": false
+      },
+      "C04": {
+        "static_status": "partial",
+        "disposition": "blocked_with_explicit_holdout",
+        "holdout_count": 3,
+        "runtime_admitted": false
+      }
+    },
+    "staging": {
+      "C02": {
+        "disposition": "contract_closed_with_holdout",
+        "landing_scope": "P1 staging only; P2 assembly only for evidenced identity; P3 UI flows only after A11 closure; UI/pet blind spots never become formal DataAssets"
+      },
+      "C03": {
+        "claim_level": "staging_only",
+        "runtime_admitted": false,
+        "ue_import_behavior_proven": false,
+        "udatatables_blocked": true,
+        "route": "decoded_rows_to_staging_json_only"
+      },
+      "A03": {
+        "excluded_from_slice": true,
+        "corpus_plane_samples": 0,
+        "sample_policy": "excluded_no_fabrication"
+      },
+      "A12": {
+        "claim_level": "static_only",
+        "runtime_binding_executed": false,
+        "runtime_event_mapping_admitted": false
+      },
+      "conversion_jobs": 2,
+      "import_jobs": 2,
+      "readback_jobs": 2,
+      "conversion_staging_only_jobs": 2,
+      "import_staging_only_jobs": 2,
+      "readback_staging_only_jobs": 2,
+      "formal_import_admitted_jobs": 0
+    },
+    "owner": {
+      "entries": 10,
+      "runtime_admitted": 0,
+      "owner_decision_pending": 10,
+      "runtime_permitted": false,
+      "runtime_claims": 0
+    },
+    "placeholder": {
+      "jobs": 2,
+      "bound_slots": 45,
+      "placeholder_jobs": 2,
+      "original_material_binding_proven_jobs": 0
+    },
+    "candidate_only": {
+      "paths": [
+        "extracted/monster/boss_mob01.dds"
+      ],
+      "formal_identity_admitted": false,
+      "in_conversion_inputs": 0,
+      "in_import_inputs": 0,
+      "in_readback_inputs": 0
+    },
+    "zero_tracks": {
+      "m_donew_base": "anim_zero_tracks_unproven",
+      "readback_zero_anim_sequences_m_donew_base": true,
+      "boss01_stand_animation_runtime_unproven": true
+    }
+  },
+  "counts": {
+    "gates": 6,
+    "formal_semantics": 9,
+    "staging_only": 4,
+    "holdout_ac": 3,
+    "holdout_not_formal": 13,
+    "owner_required": 10,
+    "runtime_claims": 0,
+    "placeholder_or_self_made_formal": 0
+  },
+  "verdict": "pass"
+}

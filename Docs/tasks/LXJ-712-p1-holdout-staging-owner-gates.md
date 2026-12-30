@@ -1,7 +1,7 @@
 # 任务卡：LXJ-712（P1-05 holdout／staging／owner 门禁机器化）
 
 > owner：agent；执行级别：`L2 核心`
-> 状态：`in_progress`
+> 状态：`done`
 > scope：`original_client_p1_holdout_staging_owner_gates`；基线提交：P1-04（`7881c889`）
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。结果是 ≤5 行并指向报告。
 
@@ -71,4 +71,7 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 待执行；完整证据将写入 `Docs/reports/LXJ-712-p1-holdout-staging-owner-gates-report.md`。
+- 完成：`gates_p1.py --write/--check` 输出 `P1_GATES: PASS gates=6 formal=9 staging=4 holdout=3 owner=10 runtime_claims=0 placeholder_or_self_made_formal=0`，6 门共 173 条断言全为真。
+- 审计：`audit_p1_gates.py --all` 输出 `P1_GATES_AUDIT: SELF-TEST 12 false promotions rejected` 与 `P1_GATES_AUDIT: PASS ...`。
+- 产出：`Tools/original_import/gates_p1.py`、`audit_p1_gates.py`、`Assets/OriginalClient/manifests/p1-gate-ledger.json`、`p1-gate-ledger.schema.json`、`Docs/reports/LXJ-712-p1-holdout-staging-owner-gates-report.md`。
+- 未启动 UE，未写 Content，未改动任何既有资产；完整证据见报告（NEXT-SESSION 下一节）。

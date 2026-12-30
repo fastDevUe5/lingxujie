@@ -1,0 +1,242 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "p1-gate-ledger.schema.json",
+  "title": "P1-05 holdout / staging / owner gate ledger (LXJ-712)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "ledger_id",
+    "phase",
+    "card",
+    "task",
+    "policy",
+    "inputs",
+    "gates",
+    "items",
+    "facts",
+    "counts",
+    "verdict"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "ledger_id": { "const": "p1-holdout-staging-owner-gates-v1" },
+    "phase": { "const": "P1" },
+    "card": { "const": "LXJ-712" },
+    "task": { "const": "P1-05" },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "read_only",
+        "formal_semantics",
+        "staging_only",
+        "excluded_semantics",
+        "holdout_not_formal",
+        "owner_required",
+        "runtime_admitted_requires_owner_approval",
+        "placeholder_or_self_made_counts_as_original",
+        "candidate_only_formal"
+      ],
+      "properties": {
+        "read_only": { "const": true },
+        "formal_semantics": { "type": "array", "items": { "type": "string" }, "minItems": 9, "maxItems": 9 },
+        "staging_only": { "type": "array", "items": { "type": "string" }, "minItems": 4, "maxItems": 4 },
+        "excluded_semantics": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 1 },
+        "holdout_not_formal": { "type": "array", "items": { "type": "string" }, "minItems": 13, "maxItems": 13 },
+        "owner_required": { "type": "array", "items": { "type": "string" }, "minItems": 10, "maxItems": 10 },
+        "runtime_admitted_requires_owner_approval": { "const": true },
+        "placeholder_or_self_made_counts_as_original": { "const": false },
+        "candidate_only_formal": { "const": false }
+      }
+    },
+    "inputs": {
+      "type": "array",
+      "minItems": 11,
+      "maxItems": 11,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "path", "sha256"],
+        "properties": {
+          "key": { "type": "string", "minLength": 1 },
+          "path": { "type": "string", "minLength": 1 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    },
+    "gates": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "verdict", "checks"],
+        "properties": {
+          "id": {
+            "enum": [
+              "formal_allowed_set_fixed",
+              "holdout_fail_closed",
+              "staging_only_preserved",
+              "owner_b_needs_owner",
+              "placeholder_or_self_made_not_formal",
+              "zero_track_unproven_preserved"
+            ]
+          },
+          "title": { "type": "string", "minLength": 1 },
+          "verdict": { "const": "pass" },
+          "checks": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["formal", "staging_only", "holdout_not_formal", "owner_required", "excluded"],
+      "properties": {
+        "formal": { "type": "array", "items": { "type": "string" }, "minItems": 9, "maxItems": 9 },
+        "staging_only": { "type": "array", "items": { "type": "string" }, "minItems": 4, "maxItems": 4 },
+        "holdout_not_formal": { "type": "array", "items": { "type": "string" }, "minItems": 13, "maxItems": 13 },
+        "owner_required": { "type": "array", "items": { "type": "string" }, "minItems": 10, "maxItems": 10 },
+        "excluded": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 1 }
+      }
+    },
+    "facts": {
+      "type": "object",
+      "required": ["holdout", "staging", "owner", "placeholder", "candidate_only", "zero_tracks"],
+      "properties": {
+        "holdout": {
+          "type": "object",
+          "required": ["A09", "A11", "C04"],
+          "properties": {
+            "A09": { "$ref": "#/$defs/holdoutItem" },
+            "A11": { "$ref": "#/$defs/holdoutItem" },
+            "C04": { "$ref": "#/$defs/holdoutItem" }
+          }
+        },
+        "staging": {
+          "type": "object",
+          "required": ["C02", "C03", "A03", "A12"],
+          "properties": {
+            "C02": {
+              "type": "object",
+              "required": ["disposition", "landing_scope"],
+              "properties": {
+                "disposition": { "const": "contract_closed_with_holdout" },
+                "landing_scope": { "type": "string", "pattern": "(?i)staging" }
+              }
+            },
+            "C03": {
+              "type": "object",
+              "required": ["claim_level", "runtime_admitted", "ue_import_behavior_proven", "udatatables_blocked", "route"],
+              "properties": {
+                "claim_level": { "const": "staging_only" },
+                "runtime_admitted": { "const": false },
+                "ue_import_behavior_proven": { "const": false },
+                "udatatables_blocked": { "const": true },
+                "route": { "const": "decoded_rows_to_staging_json_only" }
+              }
+            },
+            "A03": {
+              "type": "object",
+              "required": ["excluded_from_slice", "corpus_plane_samples", "sample_policy"],
+              "properties": {
+                "excluded_from_slice": { "const": true },
+                "corpus_plane_samples": { "const": 0 },
+                "sample_policy": { "const": "excluded_no_fabrication" }
+              }
+            },
+            "A12": {
+              "type": "object",
+              "required": ["claim_level", "runtime_binding_executed", "runtime_event_mapping_admitted"],
+              "properties": {
+                "claim_level": { "const": "static_only" },
+                "runtime_binding_executed": { "const": false },
+                "runtime_event_mapping_admitted": { "const": false }
+              }
+            }
+          }
+        },
+        "owner": {
+          "type": "object",
+          "required": ["entries", "runtime_admitted", "owner_decision_pending", "runtime_permitted", "runtime_claims"],
+          "properties": {
+            "entries": { "const": 10 },
+            "runtime_admitted": { "const": 0 },
+            "owner_decision_pending": { "const": 10 },
+            "runtime_permitted": { "const": false },
+            "runtime_claims": { "const": 0 }
+          }
+        },
+        "placeholder": {
+          "type": "object",
+          "required": ["jobs", "bound_slots", "placeholder_jobs", "original_material_binding_proven_jobs"],
+          "properties": {
+            "jobs": { "type": "integer", "minimum": 1 },
+            "bound_slots": { "type": "integer", "minimum": 1 },
+            "placeholder_jobs": { "type": "integer", "minimum": 1 },
+            "original_material_binding_proven_jobs": { "const": 0 }
+          }
+        },
+        "candidate_only": {
+          "type": "object",
+          "required": ["paths", "formal_identity_admitted", "in_conversion_inputs", "in_import_inputs", "in_readback_inputs"],
+          "properties": {
+            "paths": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 1 },
+            "formal_identity_admitted": { "const": false },
+            "in_conversion_inputs": { "const": 0 },
+            "in_import_inputs": { "const": 0 },
+            "in_readback_inputs": { "const": 0 }
+          }
+        },
+        "zero_tracks": {
+          "type": "object",
+          "required": ["m_donew_base", "readback_zero_anim_sequences_m_donew_base", "boss01_stand_animation_runtime_unproven"],
+          "properties": {
+            "m_donew_base": { "const": "anim_zero_tracks_unproven" },
+            "readback_zero_anim_sequences_m_donew_base": { "const": true },
+            "boss01_stand_animation_runtime_unproven": { "const": true }
+          }
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gates",
+        "formal_semantics",
+        "staging_only",
+        "holdout_ac",
+        "holdout_not_formal",
+        "owner_required",
+        "runtime_claims",
+        "placeholder_or_self_made_formal"
+      ],
+      "properties": {
+        "gates": { "const": 6 },
+        "formal_semantics": { "const": 9 },
+        "staging_only": { "const": 4 },
+        "holdout_ac": { "const": 3 },
+        "holdout_not_formal": { "const": 13 },
+        "owner_required": { "const": 10 },
+        "runtime_claims": { "const": 0 },
+        "placeholder_or_self_made_formal": { "const": 0 }
+      }
+    },
+    "verdict": { "const": "pass" }
+  },
+  "$defs": {
+    "holdoutItem": {
+      "type": "object",
+      "required": ["static_status", "disposition", "holdout_count", "runtime_admitted"],
+      "properties": {
+        "static_status": { "enum": ["hypothesis_only", "partial", "blocked"] },
+        "disposition": { "const": "blocked_with_explicit_holdout" },
+        "holdout_count": { "type": "integer", "minimum": 1 },
+        "runtime_admitted": { "const": false }
+      }
+    }
+  }
+}
