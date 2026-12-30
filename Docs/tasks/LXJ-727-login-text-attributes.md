@@ -1,6 +1,6 @@
 # 任务卡：LXJ-727（original_client_alignment）
 
-> 状态：`in_progress`；scope：`original_client_alignment`；基线提交：`486c1027`。
+> 状态：`done`；scope：`original_client_alignment`；基线提交：`486c1027`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。**结果最多 5 行**（提交、验收 PASS 行、偏差与风险）+ 指向 NEXT-SESSION 节号；完整证据写 NEXT-SESSION 或报告文件。
 
 ## 唯一目标
@@ -75,5 +75,7 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：<待填>；验收：<待填>；偏差与风险：<待填>
+- 验收：`p4_ui_alignment.py --check` `PASS panels=5 elements=100 matched=97 deviation_registered=3`；`Live coding succeeded`（一轮 C2039 后改 UPROPERTY 反射读回）；PIE `LOGIN_PANEL: PASS failures=0`；`log_scan RESULT: 0`、`preflight ready`、`audit_tooling clean`、`harvest_skill up to date`。
+- 范围：标题 FONTIDX 2 = 14px→10.5pt；其余文字/编辑框 FONTIDX 0 = 11px→8.25pt；`账号`/`密码` `TEXTALIGN 1` 右对齐；登录/取消（225/255/255）与顶部两按钮（225/255/50）文字三态色走 `FButtonStyle` 三态前景 + `UseForeground()`；两份 JSON 记 `font` 字段与三态色；P4 账本重钉 3 个 sha256。
+- 偏差与风险：`2002_EYA.ttf` 缺族（只对齐像素高度）；`#TEXTXY`/`#SHADOW` 未处理；只验编辑器内 PIE，未重烤 Shipping/启动器读回/未跑 RunTests；`audit_data` 1 个既有 input hash 差异（`Docs/replica-manifest.json`，非本块引入）。
 - 完整证据：`Docs/NEXT-SESSION.md` 第 770 节 / `Docs/reports/LXJ-727-login-text-attributes.md`

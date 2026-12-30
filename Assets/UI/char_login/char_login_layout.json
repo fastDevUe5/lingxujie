@@ -54,7 +54,10 @@
       0
     ],
     "text_id": 170,
-    "align": null
+    "align": null,
+    "font": 2,
+    "font_px": 14,
+    "font_pt": 10.5
   },
   "labels": [
     {
@@ -65,7 +68,10 @@
         18
       ],
       "text_id": 23,
-      "align": 1
+      "align": 1,
+      "font": 0,
+      "font_px": 11,
+      "font_pt": 8.25
     },
     {
       "point": [
@@ -75,7 +81,10 @@
         18
       ],
       "text_id": 24,
-      "align": 1
+      "align": 1,
+      "font": 0,
+      "font_px": 11,
+      "font_pt": 8.25
     }
   ],
   "editboxes": [
@@ -106,6 +115,9 @@
         255,
         255
       ],
+      "font": 0,
+      "font_px": 11,
+      "font_pt": 8.25,
       "secret": false
     },
     {
@@ -135,6 +147,9 @@
         255,
         255
       ],
+      "font": 0,
+      "font_px": 11,
+      "font_pt": 8.25,
       "secret": true
     }
   ],
@@ -159,6 +174,26 @@
         225,
         225
       ],
+      "text_color_three_state": [
+        [
+          225,
+          225,
+          225
+        ],
+        [
+          255,
+          255,
+          255
+        ],
+        [
+          255,
+          255,
+          255
+        ]
+      ],
+      "font": 0,
+      "font_px": 11,
+      "font_pt": 8.25,
       "normal": {
         "page": 0,
         "rect": [
@@ -208,6 +243,26 @@
         225,
         225
       ],
+      "text_color_three_state": [
+        [
+          225,
+          225,
+          225
+        ],
+        [
+          255,
+          255,
+          255
+        ],
+        [
+          255,
+          255,
+          255
+        ]
+      ],
+      "font": 0,
+      "font_px": 11,
+      "font_pt": 8.25,
       "normal": {
         "page": 0,
         "rect": [

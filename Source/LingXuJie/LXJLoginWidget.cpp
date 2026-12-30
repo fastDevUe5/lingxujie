@@ -24,6 +24,7 @@
 #include "Styling/SlateTypes.h"
 #include "Sound/SlateSound.h"
 #include "Sound/SoundBase.h"
+#include "UObject/UnrealType.h"
 
 namespace
 {
@@ -79,6 +80,17 @@ namespace
 	FLinearColor LoginWidgetScriptColor(int32 R, int32 G, int32 B)
 	{
 		return FLinearColor(R / 255.f, G / 255.f, B / 255.f, 1.f);
+	}
+
+	// LXJ-727: fixed CN2025 IDDlg FONTIDX -> Slate points. cWindowManager.cpp Init maps FONT0 to
+	// lfHeight -11 and FONT2 to -14 (face 2002_EYA); cScriptManager.cpp parses the default fontIdx as
+	// 0 (cWindow.cpp `m_wFontIdx=0`). Slate FSlateFontInfo.Size is a point size:
+	// SlateFontInfo.h:15 RenderDPI = 96; FontCacheFreeType.cpp:119-135
+	// RequiredFixedFontPixelSize = ((FixedFontSize * RenderDPI) + 36) / 72 -> px = pt * 96 / 72.
+	// So px = pt * 96 / 72, and 11px -> 8.25pt, 14px -> 10.5pt.
+	float LoginWidgetFontPointsFromPx(int32 Px)
+	{
+		return static_cast<float>(Px) * 72.f / 96.f;
 	}
 
 	// LXJ-726: fixed #BTNTEXT triplets (normal / over / press).  Official engine path:
@@ -160,21 +172,6 @@ namespace
 		return Image;
 	}
 
-	// LXJ-555: IDDlg_N3 top button style (atlas rects 700,692..770,713 / press 700,734..770,755).
-	FButtonStyle LoginWidgetMakeTopButtonStyle(UTexture2D* Atlas)
-	{
-		FButtonStyle Style = FButtonStyle::GetDefault();
-		if (Atlas)
-		{
-			Style.SetNormal(LoginWidgetMakeAtlasBrush(Atlas, LoginWidgetTopButtonNormal));
-			Style.SetHovered(LoginWidgetMakeAtlasBrush(Atlas, LoginWidgetTopButtonNormal));
-			Style.SetPressed(LoginWidgetMakeAtlasBrush(Atlas, LoginWidgetTopButtonPress));
-			Style.SetDisabled(LoginWidgetMakeAtlasBrush(Atlas, LoginWidgetTopButtonNormal));
-		}
-		Style.SetDisabledForeground(FSlateColor(LoginWidgetDim));
-		return Style;
-	}
-
 	UImage* LoginWidgetMakeAtlasImage(UWidgetTree* Tree, UTexture2D* Atlas, const FBox2D& Rect, FName WidgetName)
 	{
 		UImage* Image = Tree->ConstructWidget<UImage>(UImage::StaticClass(), WidgetName);
@@ -183,7 +180,7 @@ namespace
 		return Image;
 	}
 
-	UTextBlock* LoginWidgetMakeText(UWidgetTree* Tree, const FString& Text, const FLinearColor& Color, int32 Size,
+	UTextBlock* LoginWidgetMakeText(UWidgetTree* Tree, const FString& Text, const FLinearColor& Color, float Size,
 		FName WidgetName)
 	{
 		UTextBlock* Block = Tree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), WidgetName);
@@ -235,7 +232,7 @@ namespace
 		return Style;
 	}
 
-	UButton* LoginWidgetMakeButton(UWidgetTree* Tree, UTexture2D* Atlas, const FString& Caption, int32 FontSize,
+	UButton* LoginWidgetMakeButton(UWidgetTree* Tree, UTexture2D* Atlas, const FString& Caption, float FontSize,
 		const FLinearColor& TextColor, FName WidgetName, FName TextName, UTextBlock** OutText)
 	{
 		ULXJPanelButton* Button = Tree->ConstructWidget<ULXJPanelButton>(ULXJPanelButton::StaticClass(), WidgetName);
@@ -283,7 +280,7 @@ namespace
 		Style.SetForegroundColor(FSlateColor(LoginWidgetScriptWhite));
 		Style.SetFocusedForegroundColor(FSlateColor(LoginWidgetScriptWhite));
 		Style.SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
-		Style.TextStyle.Font.Size = 11;
+		Style.TextStyle.Font.Size = LoginWidgetFontPointsFromPx(11);
 		Box->SetWidgetStyle(Style);
 		Box->SetIsPassword(bSecret);
 		return Box;
@@ -611,19 +608,22 @@ void ULXJLoginWidget::BuildTree()
 		LoginWidgetPlace(Canvas, DragHandle, 0.f, 0.f, 197.f, 19.f);
 	}
 
-	// Title $STATIC (15,3) #TEXT 170 = 连接, #FONTIDX 2, white with a (1,1) shadow.
-	UTextBlock* Title = LoginWidgetMakeText(WidgetTree, TEXT("连接"), LoginWidgetScriptWhite, 13, FName(TEXT("LoginTitle")));
+	// Title $STATIC (15,3) #TEXT 170 = 连接, #FONTIDX 2 = 14px (LXJ-727), white with a (1,1) shadow.
+	UTextBlock* Title = LoginWidgetMakeText(WidgetTree, TEXT("连接"), LoginWidgetScriptWhite,
+		LoginWidgetFontPointsFromPx(14), FName(TEXT("LoginTitle")));
 	Title->SetJustification(ETextJustify::Left);
 	LoginWidgetPlace(Canvas, Title, 15.f, 3.f, 180.f, 16.f);
 
-	// LXJ-724 fixed CN2025 IDDlg.bin: labels $STATIC (20,42,30,18) #TEXT 23 = 账号 and (20,74,30,18) #TEXT 24 = 密码.
-	UTextBlock* IdLabel = LoginWidgetMakeText(WidgetTree, TEXT("账号"), LoginWidgetScriptWhite, 11, FName(TEXT("LoginIdLabel")));
-	IdLabel->SetJustification(ETextJustify::Left);
+	// LXJ-724 fixed CN2025 IDDlg.bin: labels $STATIC (20,42,30,18) #TEXT 23 = 账号 and (20,74,30,18) #TEXT 24 = 密码;
+	// LXJ-727: both carry #TEXTALIGN 1 (right) and no #FONTIDX (default FONT0 = 11px).
+	UTextBlock* IdLabel = LoginWidgetMakeText(WidgetTree, TEXT("账号"), LoginWidgetScriptWhite,
+		LoginWidgetFontPointsFromPx(11), FName(TEXT("LoginIdLabel")));
+	IdLabel->SetJustification(ETextJustify::Right);
 	LoginWidgetPlace(Canvas, IdLabel, 20.f, 42.f, 30.f, 18.f);
 
-	UTextBlock* PasswordLabel = LoginWidgetMakeText(WidgetTree, TEXT("密码"), LoginWidgetScriptWhite, 11,
-		FName(TEXT("LoginPasswordLabel")));
-	PasswordLabel->SetJustification(ETextJustify::Left);
+	UTextBlock* PasswordLabel = LoginWidgetMakeText(WidgetTree, TEXT("密码"), LoginWidgetScriptWhite,
+		LoginWidgetFontPointsFromPx(11), FName(TEXT("LoginPasswordLabel")));
+	PasswordLabel->SetJustification(ETextJustify::Right);
 	LoginWidgetPlace(Canvas, PasswordLabel, 20.f, 74.f, 30.f, 18.f);
 
 	// Edit boxes: #POINT (58,41,120,21) MT_IDEDITBOX and (58,73,120,21) MT_PWDEDITBOX, both on atlas
@@ -664,43 +664,60 @@ void ULXJLoginWidget::BuildTree()
 		SaveAccountCheck->OnCheckStateChanged.AddDynamic(this, &ULXJLoginWidget::OnSaveAccountChanged);
 		LoginWidgetPlace(Canvas, SaveAccountCheck, 24.f, 86.f, 16.f, 16.f);
 	}
-	UTextBlock* SaveAccountText = LoginWidgetMakeText(WidgetTree, TEXT("保存账号"), LoginWidgetScriptWhite, 11,
-		FName(TEXT("LoginSaveAccountText")));
+	// LXJ-727: IDDlg_N3 check box label has #FONTIDX 0 (11px), no text align override.
+	UTextBlock* SaveAccountText = LoginWidgetMakeText(WidgetTree, TEXT("保存账号"), LoginWidgetScriptWhite,
+		LoginWidgetFontPointsFromPx(11), FName(TEXT("LoginSaveAccountText")));
 	SaveAccountText->SetJustification(ETextJustify::Left);
 	LoginWidgetPlace(Canvas, SaveAccountText, 43.f, 84.f, 90.f, 18.f);
 
 	// LXJ-555: two buttons above the dialog - 游戏官网 (MT_BTN_SITE, 25,-30,70,21) and 账号注册
 	// (MT_BTN_REGIST, 102,-30,70,21).  70x21 atlas rects (700,692)-(770,713) / press (700,734)-(770,755).
+	// LXJ-727: fixed #BTNTEXT 1198/1199 = 225,225,225 / 255,255,255 / 255,255,50, #FONTIDX default 11px.
+	const FLinearColor TopButtonOverColor = LoginWidgetScriptColor(255, 255, 255);
+	const FLinearColor TopButtonPressColor = LoginWidgetScriptColor(255, 255, 50);
 	if (Atlas)
 	{
 		UTextBlock* SiteText = nullptr;
-		UButton* SiteButton = LoginWidgetMakeButton(WidgetTree, Atlas, TEXT("游戏官网"), 11, LoginWidgetScriptInk,
+		UButton* SiteButton = LoginWidgetMakeButton(WidgetTree, Atlas, TEXT("游戏官网"),
+			LoginWidgetFontPointsFromPx(11), LoginWidgetScriptInk,
 			FName(TEXT("Button_Site")), FName(TEXT("SiteButtonText")), &SiteText);
-		SiteButton->SetStyle(LoginWidgetMakeTopButtonStyle(Atlas));
+		LoginWidgetApplyButtonTextStyle(SiteButton, Atlas, LoginWidgetTopButtonNormal, LoginWidgetTopButtonNormal,
+			LoginWidgetTopButtonPress, LoginWidgetScriptInk, TopButtonOverColor, TopButtonPressColor);
 		SiteButton->OnClicked.AddDynamic(this, &ULXJLoginWidget::OnSiteClicked);
 		LoginWidgetPlace(Canvas, SiteButton, 25.f, -30.f, 70.f, 21.f);
 
 		UTextBlock* RegisterText = nullptr;
-		UButton* RegisterButton = LoginWidgetMakeButton(WidgetTree, Atlas, TEXT("账号注册"), 11, LoginWidgetScriptInk,
+		UButton* RegisterButton = LoginWidgetMakeButton(WidgetTree, Atlas, TEXT("账号注册"),
+			LoginWidgetFontPointsFromPx(11), LoginWidgetScriptInk,
 			FName(TEXT("Button_Register")), FName(TEXT("RegisterButtonText")), &RegisterText);
-		RegisterButton->SetStyle(LoginWidgetMakeTopButtonStyle(Atlas));
+		LoginWidgetApplyButtonTextStyle(RegisterButton, Atlas, LoginWidgetTopButtonNormal, LoginWidgetTopButtonNormal,
+			LoginWidgetTopButtonPress, LoginWidgetScriptInk, TopButtonOverColor, TopButtonPressColor);
 		RegisterButton->OnClicked.AddDynamic(this, &ULXJLoginWidget::OnRegisterClicked);
 		LoginWidgetPlace(Canvas, RegisterButton, 102.f, -30.f, 70.f, 21.f);
 	}
 
 	// Buttons ($BTN): 登录 (25, MT_OKBTN) at (37,114,56,19), 取消 (224, MT_ENDBTN) at (107,114,56,19);
 	// both 56x19 with the atlas normal/over/press rects (791,152..847,209) and text 225,225,225.
+	// LXJ-727: CN2025 fixed IDDlg.decoded.txt:47/60 #BTNTEXT 25/224 = 225,225,225 / 255,255,255 /
+	// 255,255,255 (the 2026 N3 reference script overrides those with 255,255,150 / 255,255,0; the
+	// replica's dialog geometry follows the CN2025 payload and only takes the N3 extras).
+	const FLinearColor OkButtonOverColor = LoginWidgetScriptColor(255, 255, 255);
+	const FLinearColor OkButtonPressColor = LoginWidgetScriptColor(255, 255, 255);
 	UTextBlock* LoginText = nullptr;
-	LoginButton = LoginWidgetMakeButton(WidgetTree, Atlas, TEXT("登录"), 11, LoginWidgetScriptInk,
+	LoginButton = LoginWidgetMakeButton(WidgetTree, Atlas, TEXT("登录"), LoginWidgetFontPointsFromPx(11), LoginWidgetScriptInk,
 		FName(TEXT("Button_Login")), FName(TEXT("LoginButtonText")), &LoginText);
+	LoginWidgetApplyButtonTextStyle(LoginButton, Atlas, LoginWidgetButtonNormal, LoginWidgetButtonOver,
+		LoginWidgetButtonPress, LoginWidgetScriptInk, OkButtonOverColor, OkButtonPressColor);
 	LoginButton->OnClicked.AddDynamic(this, &ULXJLoginWidget::OnLoginClicked);
 	// Fixed IDDlg: MT_OKBTN #BTNCLICKSOUND 53 = interface\IN_button_OK.wav.
 	LoginSetButtonClickSound(LoginButton, TEXT("/Game/Replica/Audio/Loose/interface/in_button_ok.in_button_ok"));
 	LoginWidgetPlace(Canvas, LoginButton, 37.f, 114.f, 56.f, 19.f);
 
 	UTextBlock* CancelText = nullptr;
-	UButton* Cancel = LoginWidgetMakeButton(WidgetTree, Atlas, TEXT("取消"), 11, LoginWidgetScriptInk,
+	UButton* Cancel = LoginWidgetMakeButton(WidgetTree, Atlas, TEXT("取消"), LoginWidgetFontPointsFromPx(11), LoginWidgetScriptInk,
 		FName(TEXT("Button_Cancel")), FName(TEXT("CancelButtonText")), &CancelText);
+	LoginWidgetApplyButtonTextStyle(Cancel, Atlas, LoginWidgetButtonNormal, LoginWidgetButtonOver,
+		LoginWidgetButtonPress, LoginWidgetScriptInk, OkButtonOverColor, OkButtonPressColor);
 	Cancel->OnClicked.AddDynamic(this, &ULXJLoginWidget::OnCancelClicked);
 	// Fixed IDDlg: MT_ENDBTN #BTNCLICKSOUND 54 = interface\IN_button_Cancel.wav.
 	LoginSetButtonClickSound(Cancel, TEXT("/Game/Replica/Audio/Loose/interface/in_button_cancel.in_button_cancel"));
@@ -1138,6 +1155,41 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	Check(TextOf(TEXT("LoginIdLabel")) == TEXT("账号"), TEXT("id label text != 账号"));
 	Check(TextOf(TEXT("LoginPasswordLabel")) == TEXT("密码"), TEXT("password label text != 密码"));
 
+	// LXJ-727: fixed CN2025 IDDlg FONTIDX -> pixel height -> Slate points (see LoginWidgetFontPointsFromPx).
+	auto CheckFontPoints = [&Find, &Check](const TCHAR* WidgetName, float ExpectedPoints)
+	{
+		const UTextBlock* Block = Cast<UTextBlock>(Find(WidgetName));
+		Check(Block != nullptr, FString::Printf(TEXT("%s missing (font)"), WidgetName));
+		if (Block)
+		{
+			Check(FMath::IsNearlyEqual(Block->GetFont().Size, ExpectedPoints, 0.01f),
+				FString::Printf(TEXT("%s font %.3fpt != %.3fpt"), WidgetName, Block->GetFont().Size, ExpectedPoints));
+		}
+	};
+	auto CheckTextJustify = [&Find, &Check](const TCHAR* WidgetName, ETextJustify::Type Expected)
+	{
+		const UTextBlock* Block = Cast<UTextBlock>(Find(WidgetName));
+		// UTextLayoutWidget::Justification (TextWidgetTypes.h:136) is a protected UPROPERTY; read it
+		// through UObject reflection because UTextBlock exposes only SetJustification.
+		const FByteProperty* JustificationProperty = CastField<FByteProperty>(
+			FindFProperty<FProperty>(UTextLayoutWidget::StaticClass(), TEXT("Justification")));
+		Check(Block != nullptr && JustificationProperty != nullptr
+				&& JustificationProperty->GetPropertyValue_InContainer(Block) == static_cast<uint8>(Expected),
+			FString::Printf(TEXT("%s justification != %d"), WidgetName, static_cast<int32>(Expected)));
+	};
+	CheckFontPoints(TEXT("LoginTitle"), LoginWidgetFontPointsFromPx(14));
+	CheckFontPoints(TEXT("LoginIdLabel"), LoginWidgetFontPointsFromPx(11));
+	CheckFontPoints(TEXT("LoginPasswordLabel"), LoginWidgetFontPointsFromPx(11));
+	CheckFontPoints(TEXT("LoginSaveAccountText"), LoginWidgetFontPointsFromPx(11));
+	CheckFontPoints(TEXT("LoginButtonText"), LoginWidgetFontPointsFromPx(11));
+	CheckFontPoints(TEXT("CancelButtonText"), LoginWidgetFontPointsFromPx(11));
+	CheckFontPoints(TEXT("SiteButtonText"), LoginWidgetFontPointsFromPx(11));
+	CheckFontPoints(TEXT("RegisterButtonText"), LoginWidgetFontPointsFromPx(11));
+	CheckTextJustify(TEXT("LoginTitle"), ETextJustify::Left);
+	CheckTextJustify(TEXT("LoginIdLabel"), ETextJustify::Right);
+	CheckTextJustify(TEXT("LoginPasswordLabel"), ETextJustify::Right);
+	CheckTextJustify(TEXT("LoginSaveAccountText"), ETextJustify::Left);
+
 	auto CheckPlacement = [&Find, &Check](const TCHAR* WidgetName, float X, float Y, float Width, float Height)
 	{
 		UWidget* Child = Find(WidgetName);
@@ -1207,6 +1259,11 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	CheckPlacement(TEXT("LoginPasswordBox"), 58.f, 73.f, 120.f, 21.f);
 	Check(Cast<UImage>(Find(TEXT("LoginIdBoxBack"))) != nullptr &&
 		Cast<UImage>(Find(TEXT("LoginPasswordBoxBack"))) != nullptr, TEXT("edit box background images missing"));
+	// LXJ-727: edit boxes carry no #FONTIDX -> default FONT0 = 11px.
+	Check(Id && FMath::IsNearlyEqual(Id->GetWidgetStyle().TextStyle.Font.Size, LoginWidgetFontPointsFromPx(11), 0.01f),
+		TEXT("id edit box font != 11px"));
+	Check(Password && FMath::IsNearlyEqual(Password->GetWidgetStyle().TextStyle.Font.Size,
+		LoginWidgetFontPointsFromPx(11), 0.01f), TEXT("password edit box font != 11px"));
 
 	UButton* Login = Cast<UButton>(Find(TEXT("Button_Login")));
 	UButton* Cancel = Cast<UButton>(Find(TEXT("Button_Cancel")));
@@ -1224,6 +1281,24 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 		TEXT("login button clicked sound != in_button_ok"));
 	Check(Cancel && CancelSound && Cancel->GetStyle().ClickedSlateSound.GetResourceObject() == CancelSound,
 		TEXT("cancel button clicked sound != in_button_cancel"));
+	// LXJ-727: CN2025 fixed IDDlg.decoded.txt:47/60 #BTNTEXT 25/224 = 225,225,225 / 255,255,255 /
+	// 255,255,255 and the label follows the button foreground.
+	if (Login && Cancel)
+	{
+		const FLinearColor OkNormal = LoginWidgetScriptColor(225, 225, 225);
+		const FLinearColor OkOver = LoginWidgetScriptColor(255, 255, 255);
+		const FLinearColor OkPress = LoginWidgetScriptColor(255, 255, 255);
+		CheckButtonState(Login->GetStyle(), TEXT("Button_Login"), LoginWidgetButtonNormal, LoginWidgetButtonOver,
+			LoginWidgetButtonPress, OkNormal, OkOver, OkPress);
+		CheckButtonState(Cancel->GetStyle(), TEXT("Button_Cancel"), LoginWidgetButtonNormal, LoginWidgetButtonOver,
+			LoginWidgetButtonPress, OkNormal, OkOver, OkPress);
+		const UTextBlock* LoginLabel = Cast<UTextBlock>(Login->GetContent());
+		const UTextBlock* CancelLabel = Cast<UTextBlock>(Cancel->GetContent());
+		Check(LoginLabel && LoginLabel->GetColorAndOpacity() == FSlateColor::UseForeground(),
+			TEXT("login button label does not follow button foreground"));
+		Check(CancelLabel && CancelLabel->GetColorAndOpacity() == FSlateColor::UseForeground(),
+			TEXT("cancel button label does not follow button foreground"));
+	}
 	CheckPlacement(TEXT("Button_Login"), 37.f, 114.f, 56.f, 19.f);
 	CheckPlacement(TEXT("Button_Cancel"), 107.f, 114.f, 56.f, 19.f);
 
@@ -1237,6 +1312,23 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 		TEXT("register button missing/disabled/text/binding"));
 	CheckPlacement(TEXT("Button_Site"), 25.f, -30.f, 70.f, 21.f);
 	CheckPlacement(TEXT("Button_Register"), 102.f, -30.f, 70.f, 21.f);
+	// LXJ-727: fixed #BTNTEXT 1198/1199 = 225,225,225 / 255,255,255 / 255,255,50; over rect == normal rect.
+	if (SiteButton && RegisterButton)
+	{
+		const FLinearColor TopNormal = LoginWidgetScriptColor(225, 225, 225);
+		const FLinearColor TopOver = LoginWidgetScriptColor(255, 255, 255);
+		const FLinearColor TopPress = LoginWidgetScriptColor(255, 255, 50);
+		CheckButtonState(SiteButton->GetStyle(), TEXT("Button_Site"), LoginWidgetTopButtonNormal,
+			LoginWidgetTopButtonNormal, LoginWidgetTopButtonPress, TopNormal, TopOver, TopPress);
+		CheckButtonState(RegisterButton->GetStyle(), TEXT("Button_Register"), LoginWidgetTopButtonNormal,
+			LoginWidgetTopButtonNormal, LoginWidgetTopButtonPress, TopNormal, TopOver, TopPress);
+		const UTextBlock* SiteLabel = Cast<UTextBlock>(SiteButton->GetContent());
+		const UTextBlock* RegisterLabel = Cast<UTextBlock>(RegisterButton->GetContent());
+		Check(SiteLabel && SiteLabel->GetColorAndOpacity() == FSlateColor::UseForeground(),
+			TEXT("site button label does not follow button foreground"));
+		Check(RegisterLabel && RegisterLabel->GetColorAndOpacity() == FSlateColor::UseForeground(),
+			TEXT("register button label does not follow button foreground"));
+	}
 
 	UCheckBox* SaveCheck = Cast<UCheckBox>(Find(TEXT("LoginSaveAccount")));
 	Check(SaveCheck != nullptr, TEXT("save-account check box missing"));
