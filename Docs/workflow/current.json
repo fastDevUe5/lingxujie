@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-30",
-  "status": "done",
-  "phase": "original_client_alignment / login UI fixed source stage closeout",
+  "status": "in_progress",
+  "phase": "original_client_alignment / login scene ground and sign fixed source fix",
   "last_completed": {
     "id": "LXJ-740",
     "file": "Docs/tasks/LXJ-740-launcher-repack.md",
@@ -18,7 +18,11 @@
       "py Tools/preflight.py -> PREFLIGHT: ready; bash Tools/audit_tooling.sh -> RESULT: clean; bash Tools/log_scan.sh -> RESULT: 0; py Tools/audit_data.py -> exit 1 due to pre-existing research-area drift: Docs/replica-manifest.json (research C:\\Users\\tk\\Desktop\\moxiang-study\\Docs\\replica-manifest.json, mtime 2026-12-29 22:02:57, research commit 17779c2) actual bytes 81603 sha 883c4cfb... vs ledger bytes 83294 sha 96bfea43...; skill doc line still matches FIXED_PAYLOAD_17; ledger not touched (see report)"
     ]
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-741",
+    "file": "Docs/tasks/LXJ-741-login-ground-and-sign.md",
+    "objective": "修复 L_Login（103 室外天安楼）两处复刻缺陷：① 左下角酒旗黑框（103_daco00 alpha 丢失→RGBA+Masked 材质，按 0e 全类审计 20 组 arch alpha）；② 前景缺参考浅灰石路缘/浅色石板地与地面偏橙偏暗、酒牌偏移（查清固定源后修正并对照参考截图验收）。"
+  },
   "next_candidates": [
     {
       "scope": "original_client_alignment",
