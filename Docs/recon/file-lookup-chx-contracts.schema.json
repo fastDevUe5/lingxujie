@@ -1,0 +1,362 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "file-lookup-chx-contracts.schema.json",
+  "title": "P0-06 file lookup / missing fallback / CHX slot assembly static contracts",
+  "description": "Closed machine contract for A06 and A10. Static evidence only; cross-PAK winners, FileStorage runtime mode, PAK order, vtable implementations and runtime slot behavior remain held out.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "schema_version", "scope", "phase", "contracts"],
+  "properties": {
+    "$schema": {"type": "string", "minLength": 1},
+    "schema_version": {"const": 1},
+    "scope": {"const": "original_client_consumer_contracts"},
+    "phase": {"const": "P0-06"},
+    "contracts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["A06", "A10"],
+      "properties": {
+        "A06": {"$ref": "#/$defs/A06"},
+        "A10": {"$ref": "#/$defs/A10"}
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "sourceDll": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "sha256"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "holdout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "subject", "status", "runtime_admitted"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^(A06|A10)-H[1-4]$"},
+        "subject": {"type": "string", "minLength": 1},
+        "status": {"type": "string", "enum": ["unproven", "hypothesis_only", "unresolved", "blocked"]},
+        "runtime_admitted": {"const": false}
+      }
+    },
+    "ruleVector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "inputs", "expected", "note"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "kind": {
+          "type": "string",
+          "enum": [
+            "normalize_lookup",
+            "cache_hit",
+            "missing_anm_continues",
+            "openfile_missing_table_only",
+            "cross_pak_single_key",
+            "null_literal_lookup",
+            "slot_last_write_wins",
+            "assembly_ascending",
+            "chx_gate",
+            "slot_teardown_order"
+          ]
+        },
+        "inputs": {"type": "object"},
+        "expected": {"type": "object"},
+        "note": {"type": "string", "minLength": 1}
+      }
+    },
+    "normalization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["function", "dll", "rva", "steps", "key", "extension_transformation", "candidate_extension_fallback"],
+      "properties": {
+        "function": {"const": "FUN_67002a10"},
+        "dll": {"const": "SS3DFileStorage.dll"},
+        "rva": {"const": "0x2a10"},
+        "steps": {"const": ["remove_path", "ascii_lower", "preserve_extension"]},
+        "key": {"const": "normalized_basename"},
+        "extension_transformation": {"const": "preserve_original"},
+        "candidate_extension_fallback": {"const": false}
+      }
+    },
+    "openfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["function", "dll", "rva", "vtable_slot", "single_table_offset", "mode_offset", "modes", "mode_actual_value_proven", "missing_returns", "missing_log", "candidate_retry", "extension_retry"],
+      "properties": {
+        "function": {"const": "FUN_670017b0"},
+        "dll": {"const": "SS3DFileStorage.dll"},
+        "rva": {"const": "0x17b0"},
+        "vtable_slot": {"const": "0x44"},
+        "single_table_offset": {"const": "0x0c"},
+        "mode_offset": {"const": "0x2c"},
+        "modes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["2", "1", "other"],
+          "properties": {
+            "2": {"const": "direct_disk"},
+            "1": {"const": "table_then_disk_fallback"},
+            "other": {"const": "table_only"}
+          }
+        },
+        "mode_actual_value_proven": {"const": false},
+        "missing_returns": {"const": 0},
+        "missing_log": {"const": "File Not Found : %s"},
+        "candidate_retry": {"const": false},
+        "extension_retry": {"const": false}
+      }
+    },
+    "anmCache": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["function", "dll", "rva", "key", "hit", "miss_object_size_bytes", "ctor", "loader", "insert", "extension_fallback"],
+      "properties": {
+        "function": {"const": "FUN_63009080"},
+        "dll": {"const": "SS3DGeometryForMuk.dll"},
+        "rva": {"const": "0x9080"},
+        "key": {"const": "normalized_basename"},
+        "hit": {"const": "reuse_existing_and_call_vtable_plus_4"},
+        "miss_object_size_bytes": {"const": 184},
+        "ctor": {"const": "FUN_63013750"},
+        "loader": {"const": "FUN_63013770"},
+        "insert": {"const": "FUN_630144e0"},
+        "extension_fallback": {"const": false}
+      }
+    },
+    "motionRegistration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["function", "vtable_slot", "chain", "failure_return", "cache_miss_return"],
+      "properties": {
+        "function": {"const": "FUN_63015b70"},
+        "vtable_slot": {"const": "0x34"},
+        "chain": {"const": ["FUN_63015b70", "FUN_63009ab0", "FUN_63009080", "FUN_630144e0"]},
+        "failure_return": {"const": "0xffffffff"},
+        "cache_miss_return": {"const": 0}
+      }
+    },
+    "missingAnm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cache_returns", "register_returns", "executive_function", "executive_checks_return", "parse_continues", "candidate_name_fallback", "extension_fallback"],
+      "properties": {
+        "cache_returns": {"const": 0},
+        "register_returns": {"const": "0xffffffff"},
+        "executive_function": {"const": "FUN_65007e80"},
+        "executive_checks_return": {"const": false},
+        "parse_continues": {"const": true},
+        "candidate_name_fallback": {"const": false},
+        "extension_fallback": {"const": false}
+      }
+    },
+    "fileNotFound": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["openfile_returns", "message", "callback_offset", "candidate_retry", "extension_retry"],
+      "properties": {
+        "openfile_returns": {"const": 0},
+        "message": {"const": "File Not Found : %s"},
+        "callback_offset": {"const": "0x134"},
+        "candidate_retry": {"const": false},
+        "extension_retry": {"const": false}
+      }
+    },
+    "crossPak": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["claim_level", "registration_function", "single_table_offset", "model", "registration_order_proven", "runtime_actual_winners_proven", "pak_load_order"],
+      "properties": {
+        "claim_level": {"const": "hypothesis_only"},
+        "registration_function": {"const": "FUN_670014a0"},
+        "single_table_offset": {"const": "0x0c"},
+        "model": {"const": "latest_registration_overwrites_single_key"},
+        "registration_order_proven": {"const": false},
+        "runtime_actual_winners_proven": {"const": false},
+        "pak_load_order": {"type": "array", "maxItems": 0}
+      }
+    },
+    "firstSlice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cross_pak_duplicate_groups", "missing_anm_references", "anm_resolved", "null_anm_literal_references", "normalized_basename_dedup", "missing_references_excluded_or_completed", "extension_substitution", "mod_substitution_for_anm", "null_sentinel_semantics_proven", "static_conditions_only"],
+      "properties": {
+        "cross_pak_duplicate_groups": {"const": 621},
+        "missing_anm_references": {"const": 57},
+        "anm_resolved": {"const": "22160/22217"},
+        "null_anm_literal_references": {"const": 12194},
+        "normalized_basename_dedup": {"const": true},
+        "missing_references_excluded_or_completed": {"const": true},
+        "extension_substitution": {"const": false},
+        "mod_substitution_for_anm": {"const": false},
+        "null_sentinel_semantics_proven": {"const": false},
+        "static_conditions_only": {"const": true}
+      }
+    },
+    "A06": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gap", "claim_level", "source_status", "runtime_binding_executed", "runtime_output_observed", "ue_import_behavior_proven", "evidence", "source_dlls", "normalization", "openfile", "anm_cache", "motion_registration", "missing_anm", "file_not_found", "cross_pak", "first_slice_conditions", "rule_vectors", "holdout"],
+      "properties": {
+        "gap": {"const": "A06"},
+        "claim_level": {"const": "static_only"},
+        "source_status": {"const": "verified"},
+        "runtime_binding_executed": {"const": false},
+        "runtime_output_observed": {"const": false},
+        "ue_import_behavior_proven": {"const": false},
+        "evidence": {"$ref": "#/$defs/evidence"},
+        "source_dlls": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"$ref": "#/$defs/sourceDll"}},
+        "normalization": {"$ref": "#/$defs/normalization"},
+        "openfile": {"$ref": "#/$defs/openfile"},
+        "anm_cache": {"$ref": "#/$defs/anmCache"},
+        "motion_registration": {"$ref": "#/$defs/motionRegistration"},
+        "missing_anm": {"$ref": "#/$defs/missingAnm"},
+        "file_not_found": {"$ref": "#/$defs/fileNotFound"},
+        "cross_pak": {"$ref": "#/$defs/crossPak"},
+        "first_slice_conditions": {"$ref": "#/$defs/firstSlice"},
+        "rule_vectors": {"type": "array", "minItems": 6, "maxItems": 6, "items": {"$ref": "#/$defs/ruleVector"}},
+        "holdout": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"$ref": "#/$defs/holdout"}}
+      }
+    },
+    "dispatchCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["extensions", "route"],
+      "properties": {
+        "extensions": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "string", "minLength": 1}},
+        "route": {"type": "string", "enum": ["single_model_record", "token_scan_mod_file_name_blocks", "header_count_then_mod_file_name_blocks"]}
+      }
+    },
+    "formatDispatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["function", "cases", "chx_gate"],
+      "properties": {
+        "function": {"const": "FUN_6500aa00"},
+        "cases": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"$ref": "#/$defs/dispatchCase"}},
+        "chx_gate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["function", "accept_extensions", "reject_others"],
+          "properties": {
+            "function": {"const": "FUN_6500f390"},
+            "accept_extensions": {"const": ["CHX", "chx"]},
+            "reject_others": {"const": true}
+          }
+        }
+      }
+    },
+    "chx": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["function", "open", "token_reader", "header_token", "count_token", "iterates_count_mod_file_name_blocks", "block_parser"],
+      "properties": {
+        "function": {"const": "FUN_6500aa00"},
+        "open": {"const": "FileStorage_vtable+0x44(name,1)"},
+        "token_reader": {"const": "vtable+0x48"},
+        "header_token": {"const": "0x6501a54c"},
+        "count_token": {"const": "0x6501a57c"},
+        "iterates_count_mod_file_name_blocks": {"const": true},
+        "block_parser": {"const": "FUN_65007e80"}
+      }
+    },
+    "perModelOrder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["function", "model_load_vtable", "object_id_vtable", "motion_count_vtable", "material_count_vtable", "motion_name_vtable", "material_name_vtable", "append_in_token_order", "regroup_by_category", "next_mod_file_name_terminates_block", "order"],
+      "properties": {
+        "function": {"const": "FUN_65007e80"},
+        "model_load_vtable": {"const": "+0x10"},
+        "object_id_vtable": {"const": "+0x18"},
+        "motion_count_vtable": {"const": "+0x28"},
+        "material_count_vtable": {"const": "+0x2c"},
+        "motion_name_vtable": {"const": "+0x34"},
+        "material_name_vtable": {"const": "+0x38"},
+        "append_in_token_order": {"const": true},
+        "regroup_by_category": {"const": false},
+        "next_mod_file_name_terminates_block": {"const": true},
+        "order": {"const": "file_token_order"}
+      }
+    },
+    "slotLayout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["array_offset", "stride_bytes", "count_offset", "object_offset", "model_id_offset", "loader_argument_offset", "container_function"],
+      "properties": {
+        "array_offset": {"const": "0x3c"},
+        "stride_bytes": {"const": 8},
+        "count_offset": {"const": "0x7c"},
+        "object_offset": {"const": 0},
+        "model_id_offset": {"const": 4},
+        "loader_argument_offset": {"const": "0x20"},
+        "container_function": {"const": "FUN_6500bd50"}
+      }
+    },
+    "slotReplacement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["function", "bounds_check", "chx_only", "old_teardown_order", "overwrite", "new_init", "recompute", "detach", "conflict_rule"],
+      "properties": {
+        "function": {"const": "FUN_6500f390"},
+        "bounds_check": {"const": "index < this+0x7c"},
+        "chx_only": {"const": true},
+        "old_teardown_order": {"const": ["+0xa4", "+0xa8", "+0x1c", "+8"]},
+        "overwrite": {"const": ["+0x3c", "+0x40"]},
+        "new_init": {"const": "+0x14"},
+        "recompute": {"const": "FUN_6500ec30"},
+        "detach": {"const": "FUN_6500ee60"},
+        "conflict_rule": {"const": "last_write_wins_per_slot_index"}
+      }
+    },
+    "assembly": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["function", "slot_order", "bounding_query", "slot_consume", "runtime_binding_executed", "runtime_output_observed"],
+      "properties": {
+        "function": {"const": "FUN_6500ec30"},
+        "slot_order": {"const": "ascending_index_0_to_count_minus_1"},
+        "bounding_query": {"const": "+0x10 (0x18 dwords)"},
+        "slot_consume": {"const": "+0x14"},
+        "runtime_binding_executed": {"const": false},
+        "runtime_output_observed": {"const": false}
+      }
+    },
+    "A10": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gap", "claim_level", "source_status", "runtime_binding_executed", "runtime_output_observed", "ue_import_behavior_proven", "evidence", "source_dlls", "format_dispatch", "chx", "per_model_order", "slot_layout", "slot_replacement", "assembly", "runtime_claims", "rule_vectors", "holdout"],
+      "properties": {
+        "gap": {"const": "A10"},
+        "claim_level": {"const": "static_only"},
+        "source_status": {"const": "verified"},
+        "runtime_binding_executed": {"const": false},
+        "runtime_output_observed": {"const": false},
+        "ue_import_behavior_proven": {"const": false},
+        "evidence": {"$ref": "#/$defs/evidence"},
+        "source_dlls": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"$ref": "#/$defs/sourceDll"}},
+        "format_dispatch": {"$ref": "#/$defs/formatDispatch"},
+        "chx": {"$ref": "#/$defs/chx"},
+        "per_model_order": {"$ref": "#/$defs/perModelOrder"},
+        "slot_layout": {"$ref": "#/$defs/slotLayout"},
+        "slot_replacement": {"$ref": "#/$defs/slotReplacement"},
+        "assembly": {"$ref": "#/$defs/assembly"},
+        "runtime_claims": {"const": false},
+        "rule_vectors": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"$ref": "#/$defs/ruleVector"}},
+        "holdout": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"$ref": "#/$defs/holdout"}}
+      }
+    }
+  }
+}

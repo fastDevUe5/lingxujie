@@ -1,7 +1,7 @@
 # 任务卡：LXJ-702（P0-06 文件查找/缺失与 CHX 槽装配契约，A06/A10）
 
 > owner：agent；执行级别：`L2 核心`
-> 状态：`in_progress`
+> 状态：`done`
 > scope：`original_client_consumer_contracts`；基线提交：P0-05 交接指针（`Docs/workflow/current.json`）
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。结果是 ≤5 行并指向报告。
 
@@ -87,4 +87,7 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 待本卡完成后填写：提交、验收输出、偏差与风险，并指向 `Docs/reports/LXJ-702-p0-file-lookup-chx.md`。
+- 已完成：`Docs/recon/file-lookup-chx-contracts.json`、`Docs/recon/file-lookup-chx-contracts.schema.json`、`Tools/audit_file_lookup_chx_contracts.py`；报告 `Docs/reports/LXJ-702-p0-file-lookup-chx.md`。
+- `audit_file_lookup_chx_contracts.py` A06/A10 单卡与 `--all` 全 PASS，拒绝 18 个错误提升/篡改负例；16 份证据与 4 个源 DLL sha256、A06 6 向量 + A10 4 向量复算通过。
+- 回归门禁全 PASS：动画契约（25 负例）、几何蒙皮契约（14 负例）、材质贴图契约（8 负例）、证据审计 `RESULT: OK`、计划审计 PASS、`preflight.py` `PREFLIGHT: ready`。
+- 偏差/风险：A06 跨 PAK 实际顺序与胜出者、FileStorage `this+0x2c` 实际模式、`null.anm` 运行时语义及 A10 vtable/每帧合并等盲区保持 holdout；未运行原客户端，未改资产。

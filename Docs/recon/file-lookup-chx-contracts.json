@@ -1,0 +1,275 @@
+{
+  "$schema": "file-lookup-chx-contracts.schema.json",
+  "schema_version": 1,
+  "scope": "original_client_consumer_contracts",
+  "phase": "P0-06",
+  "contracts": {
+    "A06": {
+      "gap": "A06",
+      "claim_level": "static_only",
+      "source_status": "verified",
+      "runtime_binding_executed": false,
+      "runtime_output_observed": false,
+      "ue_import_behavior_proven": false,
+      "evidence": {
+        "path": "Docs/recon/a06.json",
+        "sha256": "34567d3c0b0eb11ecaea6465b14da91bc96a33718c52d34fc6ac3c5bfad30545"
+      },
+      "source_dlls": [
+        {"name": "SS3DExecutiveForMuk.dll", "sha256": "520b3752e744199e2c206c144a364b49547f6aa52d2d7960104ea0c5aae22439"},
+        {"name": "SS3DGeometryForMuk.dll", "sha256": "8d97819b1a5380ee40c534e9ea4c859576dbee65f82943a249b5e6a78a10579f"},
+        {"name": "SS3DFileStorage.dll", "sha256": "2e5b92148916fe1e6932595febd9f06e811cf1bec1763bd6be8603f180e54ef3"}
+      ],
+      "normalization": {
+        "function": "FUN_67002a10",
+        "dll": "SS3DFileStorage.dll",
+        "rva": "0x2a10",
+        "steps": ["remove_path", "ascii_lower", "preserve_extension"],
+        "key": "normalized_basename",
+        "extension_transformation": "preserve_original",
+        "candidate_extension_fallback": false
+      },
+      "openfile": {
+        "function": "FUN_670017b0",
+        "dll": "SS3DFileStorage.dll",
+        "rva": "0x17b0",
+        "vtable_slot": "0x44",
+        "single_table_offset": "0x0c",
+        "mode_offset": "0x2c",
+        "modes": {
+          "2": "direct_disk",
+          "1": "table_then_disk_fallback",
+          "other": "table_only"
+        },
+        "mode_actual_value_proven": false,
+        "missing_returns": 0,
+        "missing_log": "File Not Found : %s",
+        "candidate_retry": false,
+        "extension_retry": false
+      },
+      "anm_cache": {
+        "function": "FUN_63009080",
+        "dll": "SS3DGeometryForMuk.dll",
+        "rva": "0x9080",
+        "key": "normalized_basename",
+        "hit": "reuse_existing_and_call_vtable_plus_4",
+        "miss_object_size_bytes": 184,
+        "ctor": "FUN_63013750",
+        "loader": "FUN_63013770",
+        "insert": "FUN_630144e0",
+        "extension_fallback": false
+      },
+      "motion_registration": {
+        "function": "FUN_63015b70",
+        "vtable_slot": "0x34",
+        "chain": ["FUN_63015b70", "FUN_63009ab0", "FUN_63009080", "FUN_630144e0"],
+        "failure_return": "0xffffffff",
+        "cache_miss_return": 0
+      },
+      "missing_anm": {
+        "cache_returns": 0,
+        "register_returns": "0xffffffff",
+        "executive_function": "FUN_65007e80",
+        "executive_checks_return": false,
+        "parse_continues": true,
+        "candidate_name_fallback": false,
+        "extension_fallback": false
+      },
+      "file_not_found": {
+        "openfile_returns": 0,
+        "message": "File Not Found : %s",
+        "callback_offset": "0x134",
+        "candidate_retry": false,
+        "extension_retry": false
+      },
+      "cross_pak": {
+        "claim_level": "hypothesis_only",
+        "registration_function": "FUN_670014a0",
+        "single_table_offset": "0x0c",
+        "model": "latest_registration_overwrites_single_key",
+        "registration_order_proven": false,
+        "runtime_actual_winners_proven": false,
+        "pak_load_order": []
+      },
+      "first_slice_conditions": {
+        "cross_pak_duplicate_groups": 621,
+        "missing_anm_references": 57,
+        "anm_resolved": "22160/22217",
+        "null_anm_literal_references": 12194,
+        "normalized_basename_dedup": true,
+        "missing_references_excluded_or_completed": true,
+        "extension_substitution": false,
+        "mod_substitution_for_anm": false,
+        "null_sentinel_semantics_proven": false,
+        "static_conditions_only": true
+      },
+      "rule_vectors": [
+        {
+          "id": "A06-V1",
+          "kind": "normalize_lookup",
+          "inputs": {"requested_path": "NPC\\Boss/Attack.ANM"},
+          "expected": {"key": "attack.anm", "extension": "anm", "candidate_names": ["attack.anm"], "candidate_extension_fallback": false},
+          "note": "去路径、ASCII 小写、扩展名原样保留；候选名只有归一化后的单个键。"
+        },
+        {
+          "id": "A06-V2",
+          "kind": "cache_hit",
+          "inputs": {"key": "attack.anm", "existing_keys": ["attack.anm", "idle.anm"], "miss_object_size_bytes": 184},
+          "expected": {"lookup": "hit", "reuse_object": true, "new_allocations": 0, "refcount_call": "+4"},
+          "note": "同一 Geometry 实例内同 basename 命中复用，不重新分配 0xb8 对象。"
+        },
+        {
+          "id": "A06-V3",
+          "kind": "missing_anm_continues",
+          "inputs": {"motion_names": ["attack.anm", "missing.anm", "idle.anm"], "missing": ["missing.anm"]},
+          "expected": {"cache_returns": {"missing.anm": 0}, "register_return": "0xffffffff", "executive_checks_return": false, "parsed_names_after_missing": ["idle.anm"], "parse_continues": true, "candidate_fallbacks": []},
+          "note": "缺失 ANM 的缓存返回 0、注册返回 0xffffffff，Executive 不检查并继续解析下一个动作名；无候选回退。"
+        },
+        {
+          "id": "A06-V4",
+          "kind": "openfile_missing_table_only",
+          "inputs": {"requested_path": "NPC\\missing.anm", "table_keys": ["attack.anm"], "mode": "table_only"},
+          "expected": {"lookup_key": "missing.anm", "file_handle": 0, "log": "File Not Found : missing.anm", "candidate_retries": 0, "extension_retries": 0},
+          "note": "表未命中且无磁盘回退的规则模型；this+0x2c 运行时实际模式仍是 holdout。"
+        },
+        {
+          "id": "A06-V5",
+          "kind": "cross_pak_single_key",
+          "inputs": {"table": {"a.anm": "pak1"}, "registrations": [{"key": "a.anm", "source": "pak2"}, {"key": "b.anm", "source": "pak3"}], "registration_order_model": "given_registrations"},
+          "expected": {"single_table": true, "key": "a.anm", "winner": "pak2", "registration_order_proven": false, "actual_winners_proven": false},
+          "note": "只复算单键后登记覆盖模型；不声称真实 PAK 装载顺序或实际胜出者。"
+        },
+        {
+          "id": "A06-V6",
+          "kind": "null_literal_lookup",
+          "inputs": {"requested_path": "NULL.ANM"},
+          "expected": {"key": "null.anm", "literal_lookup": true, "sentinel_semantics_proven": false, "disk_alias": false},
+          "note": "NULL.ANM 按字面量文件名查表；哨兵语义未证。"
+        }
+      ],
+      "holdout": [
+        {"id": "A06-H1", "subject": "cross-PAK registration order and actual runtime winner", "status": "hypothesis_only", "runtime_admitted": false},
+        {"id": "A06-H2", "subject": "FileStorage this+0x2c runtime mode value and disk fallback", "status": "unproven", "runtime_admitted": false},
+        {"id": "A06-H3", "subject": "PAK loader caller and 7-PAK registration order", "status": "hypothesis_only", "runtime_admitted": false},
+        {"id": "A06-H4", "subject": "null.anm sentinel/runtime semantics", "status": "unproven", "runtime_admitted": false}
+      ]
+    },
+    "A10": {
+      "gap": "A10",
+      "claim_level": "static_only",
+      "source_status": "verified",
+      "runtime_binding_executed": false,
+      "runtime_output_observed": false,
+      "ue_import_behavior_proven": false,
+      "evidence": {
+        "path": "Docs/recon/a10.json",
+        "sha256": "875615a63e7dd72a19669690760e273a1e7eb15aadbeedc6419c3c9b8b36e405"
+      },
+      "source_dlls": [
+        {"name": "SS3DExecutiveForMuk.dll", "sha256": "520b3752e744199e2c206c144a364b49547f6aa52d2d7960104ea0c5aae22439"},
+        {"name": "SS3DGeometryForMuk.dll", "sha256": "8d97819b1a5380ee40c534e9ea4c859576dbee65f82943a249b5e6a78a10579f"},
+        {"name": "SS3DRendererForMuk.dll", "sha256": "75d65e76f5a21b0c06e3bcb485927e5c88c8cd75d5c64fbf1ef78b43ec91ff70"}
+      ],
+      "format_dispatch": {
+        "function": "FUN_6500aa00",
+        "cases": [
+          {"extensions": ["MOD", "mod"], "route": "single_model_record"},
+          {"extensions": ["CHR", "chr"], "route": "token_scan_mod_file_name_blocks"},
+          {"extensions": ["CHX", "chx"], "route": "header_count_then_mod_file_name_blocks"}
+        ],
+        "chx_gate": {
+          "function": "FUN_6500f390",
+          "accept_extensions": ["CHX", "chx"],
+          "reject_others": true
+        }
+      },
+      "chx": {
+        "function": "FUN_6500aa00",
+        "open": "FileStorage_vtable+0x44(name,1)",
+        "token_reader": "vtable+0x48",
+        "header_token": "0x6501a54c",
+        "count_token": "0x6501a57c",
+        "iterates_count_mod_file_name_blocks": true,
+        "block_parser": "FUN_65007e80"
+      },
+      "per_model_order": {
+        "function": "FUN_65007e80",
+        "model_load_vtable": "+0x10",
+        "object_id_vtable": "+0x18",
+        "motion_count_vtable": "+0x28",
+        "material_count_vtable": "+0x2c",
+        "motion_name_vtable": "+0x34",
+        "material_name_vtable": "+0x38",
+        "append_in_token_order": true,
+        "regroup_by_category": false,
+        "next_mod_file_name_terminates_block": true,
+        "order": "file_token_order"
+      },
+      "slot_layout": {
+        "array_offset": "0x3c",
+        "stride_bytes": 8,
+        "count_offset": "0x7c",
+        "object_offset": 0,
+        "model_id_offset": 4,
+        "loader_argument_offset": "0x20",
+        "container_function": "FUN_6500bd50"
+      },
+      "slot_replacement": {
+        "function": "FUN_6500f390",
+        "bounds_check": "index < this+0x7c",
+        "chx_only": true,
+        "old_teardown_order": ["+0xa4", "+0xa8", "+0x1c", "+8"],
+        "overwrite": ["+0x3c", "+0x40"],
+        "new_init": "+0x14",
+        "recompute": "FUN_6500ec30",
+        "detach": "FUN_6500ee60",
+        "conflict_rule": "last_write_wins_per_slot_index"
+      },
+      "assembly": {
+        "function": "FUN_6500ec30",
+        "slot_order": "ascending_index_0_to_count_minus_1",
+        "bounding_query": "+0x10 (0x18 dwords)",
+        "slot_consume": "+0x14",
+        "runtime_binding_executed": false,
+        "runtime_output_observed": false
+      },
+      "runtime_claims": false,
+      "rule_vectors": [
+        {
+          "id": "A10-V1",
+          "kind": "slot_last_write_wins",
+          "inputs": {"slot_count": 3, "binds": [{"index": 1, "object": "A"}, {"index": 1, "object": "B"}, {"index": 2, "object": "C"}]},
+          "expected": {"slots": [null, "B", "C"], "winner_by_index": {"1": "B"}, "rule": "last_write_wins_per_slot_index"},
+          "note": "同一槽 index 的最后绑定覆盖先前绑定；不声称运行时已执行。"
+        },
+        {
+          "id": "A10-V2",
+          "kind": "assembly_ascending",
+          "inputs": {"slot_count": 4, "present_indices": [3, 1, 0]},
+          "expected": {"assembly_order": [0, 1, 3], "rule": "ascending_index"},
+          "note": "每帧装配按槽 index 升序调用存在的槽；静态顺序模型。"
+        },
+        {
+          "id": "A10-V3",
+          "kind": "chx_gate",
+          "inputs": {"extensions": ["MOD", "mod", "CHR", "chr", "CHX", "chx"]},
+          "expected": {"accepted": ["CHX", "chx"], "rejected": ["MOD", "mod", "CHR", "chr"], "rule": "chx_only_slot_replacement_gate"},
+          "note": "槽替换 gate 只接受 CHX/chx；其他扩展名拒绝。"
+        },
+        {
+          "id": "A10-V4",
+          "kind": "slot_teardown_order",
+          "inputs": {"slot_index": 1, "slot_count": 3, "old_object_hooks": ["+8", "+0x1c", "+0xa4", "+0xa8"]},
+          "expected": {"bounds_ok": true, "accepted": true, "teardown_order": ["+0xa4", "+0xa8", "+0x1c", "+8"], "overwrite_after_teardown": true, "recompute_after_overwrite": true},
+          "note": "旧槽对象 teardown 按 +0xa4 -> +0xa8 -> +0x1c -> +8；覆盖后再重算/解绑。"
+        }
+      ],
+      "holdout": [
+        {"id": "A10-H1", "subject": "loader/model/slot vtable target implementations", "status": "unproven", "runtime_admitted": false},
+        {"id": "A10-H2", "subject": "per-frame +0x14 geometry/transform merged result", "status": "unproven", "runtime_admitted": false},
+        {"id": "A10-H3", "subject": "count token runtime behavior and 88/48 numeric anomalies", "status": "unproven", "runtime_admitted": false},
+        {"id": "A10-H4", "subject": "runtime slot behavior and imported first-slice execution", "status": "unproven", "runtime_admitted": false}
+      ]
+    }
+  }
+}
