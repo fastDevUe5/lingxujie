@@ -23470,3 +23470,27 @@ py Tools/harvest_skill.py --check
 **盲区**：PIE 读回只证明离线适配在真实 UMG 下按现有代码写入 `Saved/SaveGames/` 并记日志；不证明原版客户端存档二进制格式/路径/保存时机/账号协议/服务器持久化（B01–B10 全部保持 `needs_owner`，`runtime_admitted=false`）；不覆盖 ESC 键、鼠标悬停等未用 SlateInspector 触发的交互路径；不覆盖打包 Shipping 副本（未烤包、未启动启动器）；PIE 验证期间的 UMG 渲染可见性未逐帧评估。
 
 **下一步**：按 owner 2026-12-30 校准（当前第一目标=复刻跟原作一样的客户端）继续。`next_candidates`：① `original_client_alignment`——用研究区固定源逐面板对照登录/选角/创建/删除界面与流程（尤其创建取消/返回选角、快捷键与鼠标行为），推进原版一致复刻；② `p4_runtime_extras`——补 ESC/悬停、启动器 Shipping 副本的运行时读回；③ `b_needs_owner_observations`——B01–B10 原版运行时观察需 owner 批准，未批准保持 `needs_owner`。
+
+## 766. LXJ-723（P4-03）原版客户端 UI 逐元素对齐账本与门禁完成（2026-12-30）
+
+**做到哪**：LXJ-723（P4-03）原版客户端登录流程逐元素对齐账本与门禁完成。新增 `Tools/original_import/p4_ui_alignment.py`（`--check` / `--strict` / `--self-test` / `--inventory`）与账本 `Assets/OriginalClient/manifests/p4-ui-alignment.json`（5 面板 100 行 = 源里每个元素一行）。门禁自带源清单提取（4 个 layout JSON + `CharMakeNewDlg.decoded.txt` 块解析），做三层闭环：源 → 账本（`fixed`/`compare`/`text` 等于解析值；`sources` 钉住 5 个源文件 + 3 个 C++ 文件的 sha256）→ 实现（`impl_rect` 对比源矩形，`xy` 容差模式仅限带 `size_note` 的字形紧贴标签盒；`anchor.literals` 必须真实出现在 C++ 文件且数字调用实参等于 `impl_rect`；`impl_text` 必须存在）。状态规则：`matched` / `reference_conflict` / `screenshot_derived` / `blocked_source` / `omitted_by_original` 都要几何对上；`deviation_registered` 可几何一致而行为不同或无独立放置，但必须写 `note` + `registered_in`。面板状态由行状态按优先级推导并与声明核对。`--self-test` 15 个负例（缺行/多行/重复行/改 fixed/改 impl/xy 零尺寸/锚点缺失/数字调用不匹配/非法状态/偏差无 note/缺 impl_text/错误 text/源 sha 篡改/compare 篡改/面板状态篡改）全部被拒，且 `--strict` 拒绝含非 matched 行的真实账本。**未改任何 `Source/**`、既有阈值、测试或资产**；没有找到需要改实现字面量的固定源偏差。
+
+**账本结果**：`PASS panels=5 elements=100 matched=56 reference_conflict=5 screenshot_derived=34 blocked_source=0 omitted_by_original=0 deviation_registered=5`。分面板：`login_dialog` 15 行（9 matched / 5 reference_conflict / 1 deviation，面板状态 `deviation_registered`）；`server_list` 14 行全 `screenshot_derived`（`ServerListDlg.bin` 未知加密）；`second_password` 20 行全 `screenshot_derived`（`NumberPad.bin` 未知加密）；`char_select` 15 行全 `matched`；`char_make` 36 行（32 matched / 4 deviation，面板状态 `deviation_registered`）。
+
+**偏差与处置**：① `reference_conflict` 5 行（`login_dialog` 的 `dialog.size`、`label.0`、`label.1`、`editbox.0`、`editbox.1`）：owner 授权的 2026 安装 `IDDlg_N3.bin` 基线与 CN2025 固定源 `IDDlg.bin` 纵向坐标冲突（N3 y=32/60/31/59 vs CN2025 y=42/74/41/73；宽 196 vs 197）。当前实现采用 N3，**只登记不改行为**，待 owner 裁决。② `deviation_registered` 5 行：登录 `button.end`（取消）几何一致但实现禁用（`LXJLoginWidget.cpp` 约 618-620 行；原版可点，待 owner 裁决）；`char_make/block.238` 检测重名几何一致但实现因无服务端重名服务而禁用（`LXJCreationWidget.cpp` 约 942 行）；`char_make/block.262`（创建取消）几何一致但实现按 LXJ-549 既有裁决 Stay+ResetSelection（`LXJCreationWidget.cpp` 约 687-696 行）；`char_make/block.273`、`block.294`（身高/体型滑条底图 107x15）折入 `USlider` Style、由 `GUAGEBAR 95,275 157x12` 放置，无独立图片放置。③ `screenshot_derived` 34 行不得说成固定源已验证：两个脚本未知加密未破解。④ 门禁自测暴露并修了自身三个 bug：`_numeric_call_rect` 正则不匹配 `15.f`（改为 `(-?\d+(?:\.\d*)?)f?`）；relaxed xy 文本行误用源 `compare=full` 核对（改为有效 compare）；`--check --self-test` 只跑自测不跑门禁（改为两者都跑）。
+
+**怎么验证的**（2026-12-30 18:19，脚本 `Saved/scratch/run_accept_723.sh`）：
+- `py Tools/original_import/p4_ui_alignment.py --check` → `ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=56 reference_conflict=5 screenshot_derived=34 blocked_source=0 omitted_by_original=0 deviation_registered=5 strict=not-requested`，`PANELS: login_dialog=deviation_registered server_list=screenshot_derived second_password=screenshot_derived char_select=matched char_make=deviation_registered`，rc=0
+- `py Tools/original_import/p4_ui_alignment.py --check --self-test` → 同上 + `SELF-TEST: PASS (baseline clean; 15 negative cases detected; strict rejects non-matched)`，rc=0
+- `py Tools/original_import/p4_ui_alignment.py --check --strict` → `ORIGINAL_REPLICA_P4_UI_ALIGNMENT: FAIL errors=44`（44 = 5 + 34 + 5 非 matched 行，按设计 exit 1）
+- `py Tools/original_import/p4_ui_alignment.py --inventory Saved/scratch/p4_ui_inventory_final.json` → `INVENTORY: 100 elements`
+- `py Tools/preflight.py` → `PREFLIGHT: ready`
+- `bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`
+- `bash Tools/audit_tooling.sh` → `RESULT: clean`
+- `py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；仍 1 条既有研究区输入哈希差异（非本块引入）
+- `py Tools/harvest_skill.py --check` → `class register is up to date`
+- 完整证据见 `Docs/reports/LXJ-723-p4-ui-alignment-ledger.md`。
+
+**盲区**：不新跑 PIE（运行时读回只由 LXJ-722 的三条面板检查覆盖其断言项）；不覆盖字体渲染/描边/半透明度/抗锯齿等视觉相似度；不覆盖鼠标/按键行为与流程；不破解 `ServerListDlg.bin`/`NumberPad.bin` 未知加密；不判定 CN2025 与 2026 安装两个登录源哪个是原版；不证明 5 条已登记偏差的实现行为是否应改。
+
+**下一步**：owner 2026-12-30 校准不变（当前第一目标 = 复刻跟原作一样的客户端）。`next_candidates` ① `original_client_alignment`——裁决 5 条登录源冲突与 3 条行为偏差；若研究区能解码 `ServerListDlg.bin`/`NumberPad.bin`，把 34 行从截图量测升级为固定源对齐；补齐 server_list/second_password 的运行时读回；② `p4_runtime_extras`——ESC/悬停路径与打包 Shipping 副本运行时读回；③ `b_needs_owner_observations`——B01–B10 原版运行时观察需 owner 批准。
