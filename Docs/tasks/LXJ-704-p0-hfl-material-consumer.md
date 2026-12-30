@@ -1,7 +1,7 @@
 # 任务卡：LXJ-704（P0-08 HFL/MTL/STM 残余消费点静态闭合，A09 + A08 残余）
 
 > owner：agent；执行级别：`L2 核心`
-> 状态：`ready`
+> 状态：`in_progress`
 > scope：`original_client_consumer_contracts`；基线提交：P0-07 工作提交（`Docs/tasks/LXJ-703-p0-bin-staging-audio.md`）
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。结果是 ≤5 行并指向报告。
 
