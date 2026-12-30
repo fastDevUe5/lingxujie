@@ -22900,3 +22900,40 @@ py Tools/preflight.py
 - P0-10（LXJ-706）：写 B01–B10 `needs_owner` 申请/观察表、MD 表、只读审计与报告；所有项 `owner_decision=pending`、`runtime_observation_recorded=false`、`runtime_admitted=false`，并显式声明不阻塞其它阶段。
 - P0-11（LXJ-707）：P0 集成验收、缺口清单、阶段报告与门禁；P0 阶段门在 A11 等未闭合前不得宣称通过。
 - 继续连续执行，不等待逐卡放行；仅阶段验收通过或真正 blocked 才停。
+
+## 751. LXJ-707 完成：P0 阶段门通过并停止（2026-12-30）
+
+## 结论
+
+**P0 阶段门通过（带显式 holdout/限制）**，按计划 §10 在阶段门合法停止。本会话完成 P0-01..P0-11 共 11 张卡，未启动 P1/P2，未联网、未运行原客户端、未绕反作弊；未导入正式资产、未删除或迁移方块工程验证资产。
+
+## 本卡（LXJ-707）证据
+
+- 工作提交：`50a6b7f5`（5 个文件：`Docs/recon/p0-stage-acceptance.json`、`Docs/recon/p1-entry-list.json`、`Tools/audit_p0_stage.py`、`Docs/reports/LXJ-707-p0-stage-report.md`、`Docs/tasks/LXJ-707-p0-stage-acceptance.md`）。
+- 实跑输出：
+  - `py Tools/audit_p0_stage.py --all` → `P0_STAGE: SELF-TEST 14 false gates rejected` / `P0_STAGE: PASS cards=11 items=26 static=16 needs_owner=10 gate=pass p1_ready=true`
+  - `py Tools/audit_b_needs_owner.py --all` → `B_NEEDS_OWNER: PASS (B01-B10 needs_owner; no runtime observation; non_blocking)`，12 个假声明负例拒绝。
+  - `py Tools/audit_original_client_plan.py` → `ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11`
+  - `py Tools/audit_recon_evidence.py` → `RESULT: OK (16 files; A verified=10 hypothesis_only=2; C partial=4)`
+  - `py Tools/preflight.py` → `PREFLIGHT: ready`
+- 阶段台账计数：C/A 16 项中 12 项 `contract_closed_with_holdout`、4 项 `blocked_with_explicit_holdout`（C04/A09/A11/A12），无无 holdout 闭合；B01–B10 全部 `needs_owner`；8 维 D1–D8 映射完整。
+
+## 仍显式保留的 holdout / 未决定项
+
+- **A09 HFL**：地面 UV/混合/方向/MTL-STM/draw 阻塞；P1 不得正式导入 HFL 地形，不得以自产材质顶替。
+- **A11 UI**：层级/锚点/font/9-slice/事件/像素格式等未闭合；P1 仅 staging，不宣称 UMG 完成。
+- **C04**：运行时相机/FOV/身高/比例/AABB 仅诊断。
+- **A12**：事件 ID→播放调用映射 blocked；C03 110 表列语义未准入（仅 staging）。
+- **C02/C03**：仅 staging 语义，不得直接生成正式 DataAsset/DataTable 玩法字段。
+- **B01–B10**：全部 `needs_owner`、`owner_decision=pending`、无运行观察、非阻塞；观察申请见 `Docs/recon/b-needs-owner.json` 与 `Docs/recon/b-runtime-observations.md`。
+
+## 下一步（不自动执行）
+
+1. P1 未开始：`Docs/recon/p1-entry-list.json` 状态为 `ready_not_started`，入口门为 `P0_STAGE: PASS`。
+2. 若要进入 P1，owner 另建阶段 goal（建议轮次上限 150），从 P1-01（固定源 manifest/身份哈希）开始，遵守 `allowed_formal_semantics`、`staging_only`、`holdout_not_formal` 与 B 类非阻塞规则。
+3. 交接后当前 goal 标记完成；本会话无需等待逐卡放行。
+
+## 轨迹
+
+- LXJ-697..706 报告均在 `Docs/reports/`；P0-01..P0-10 工作提交分别为 `37317a49`、`a4797a59`、`8de9e837`、`fe0e44cc`、`013e0b49`、`3a0d22b1`、`2b49de7b`、`0d1486eb`、`321310e2`、`e07fdc81`。
+- 注意：P0-11 自身的工作提交已回填为 `50a6b7f5`；阶段台账/报告矩阵中仍按卡允许写 `pending_handoff`，不代表缺失提交。

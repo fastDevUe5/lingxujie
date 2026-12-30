@@ -2,21 +2,30 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-30",
-  "status": "in_progress",
-  "phase": "P0 消费端语义补全",
+  "status": "done",
+  "phase": "P0",
   "last_completed": {
-    "id": "LXJ-705",
-    "file": "Docs/tasks/LXJ-705-p0-ui-tree-boundaries.md",
-    "commit": "321310e2",
-    "summary": "P0-09（LXJ-705）完成：建立 A11/C02 UI 树边界静态合同、封闭 schema、12 负例只读审计与报告；A11 解码/语法/字体设备路径及 C02 UI/pet/map 冻结状态逐项对齐，10 claims、12 holdouts、6 allowed/11 not_admitted staging 字段全部 runtime_admitted=false；卡改 done，创建 P0-10 B 类 needs_owner 台账卡 LXJ-706。",
-    "verified": "audit_ui_tree_contracts.py --all PASS（12 负例）；HFL/MATERIAL/BIN 合同审计 PASS；audit_recon_evidence.py RESULT OK；audit_original_client_plan.py PASS；preflight.py ready；工作提交 321310e2。"
+    "id": "LXJ-707",
+    "file": "Docs/tasks/LXJ-707-p0-stage-acceptance.md",
+    "commit": "50a6b7f5",
+    "summary": "P0 阶段集成验收通过（带显式 holdout/限制）：11 张卡 done、26 项全部有静态状态/处理/落点/显式 holdout、8 维映射完整、B01-B10 全部 needs_owner 非阻塞、P1 入口清单 ready_not_started。P0-11 交付 p0-stage-acceptance.json、p1-entry-list.json、audit_p0_stage.py、阶段报告与卡；未启动 P1/P2。",
+    "verified": "py Tools/audit_p0_stage.py --all => SELF-TEST 14 false gates rejected + PASS (cards=11 items=26 static=16 needs_owner=10 gate=pass p1_ready=true); audit_b_needs_owner.py --all PASS; audit_original_client_plan.py PASS; audit_recon_evidence.py RESULT: OK; preflight ready"
   },
-  "next_task": {
-    "id": "LXJ-706",
-    "file": "Docs/tasks/LXJ-706-p0-b-needs-owner.md",
-    "objective": "按 P0-10 卡建立 B01–B10 全部 needs_owner 申请/观察表（b-needs-owner.json + b-runtime-observations.md）与只读审计（≥8 负例）；不运行原客户端、不联网、不绕过反作弊，不宣称任何 B 项获批或 P0 阶段门通过；完成后继续 P0-11 LXJ-707。"
-  },
-  "next_candidates": [],
+  "next_task": null,
+  "next_candidates": [
+    {
+      "scope": "original_client_p1_import",
+      "reason": "P0 阶段门已通过；P1 入口 p1-entry-list.json 为 ready_not_started，需 owner 另建阶段 goal 后从 P1-01 固定源 manifest/身份哈希开始。"
+    },
+    {
+      "scope": "owner_b01_b10_decisions",
+      "reason": "B01-B10 全部 needs_owner/未观察/非阻塞；仅在 owner 批准最小运行时观察申请及授权卡片后推进。"
+    },
+    {
+      "scope": "residual_semantics_holdouts",
+      "reason": "A09 HFL、A11 UI、C04 相机比例、A12 事件映射仍显式 blocked/holdout；需新证据或 owner 决策后另行建卡，当前不宣称闭合。"
+    }
+  ],
   "blocked": null,
-  "owner_instruction": "连续执行阶段 goal（上限 150 轮）：每卡写报告/任务卡/current.json/NEXT-SESSION.md 后不要停，继续下一卡；只有阶段验收通过或真正 blocked 才停。不联网、不运行原客户端、不绕过反作弊；原版 .mod/.anm/.tga/.chx/.bin 是唯一资产真源，不自产资产替换，不删/不迁移方块工程验证资产。"
+  "owner_instruction": "P0 阶段已验收通过并在阶段门停止，不自动进入 P1。下一阶段 P1 需 owner 另建阶段 goal（上限 150 轮）并从 Docs/recon/p1-entry-list.json 的 P1-01 开始；B01–B10 保持 needs_owner，不阻塞非 B 阶段；A09/A11/C04/A12 与 C02/C03 staging 限制在进入正式资产前必须继续 fail-closed。"
 }
