@@ -23286,3 +23286,63 @@ py Tools/audit_data.py
 
 ### 与任务卡的冲突说明
 - 任务卡「交接」写 `status=done` 时 `next_task` 指向 `p2_ui_panel_sample` 卡；但仓库规则（`Tools/preflight.py:112-137` 与 AGENTS.md 接续入口）要求 `status=done` 时 `next_task` 必须为 null 且 `next_candidates` 必填，且 `p2_ui_panel_sample` 卡尚不存在。按仓库现状执行：`current.json` 用 `status=done` + `next_task=null`，`next_candidates[0]` 为 `p2_ui_panel_sample`。
+
+## 759. LXJ-716 P2-03 完成：原版 UI 面板解码 220/220 + 官方 DataTable/WidgetBlueprint UMG 样张与只读读回（2026-12-30）
+
+### 做到哪（2026-12-30，LXJ-716 P2-03 原版 UI 面板 UMG 样张）
+
+按 `Docs/tasks/LXJ-716-p2-ui-panel-sample.md`（卡已标 `done`）完成 P2-03 子集：
+
+- **解码冻结**：`py Tools/original_import/p2_ui.py --convert` 只读重跑研究区 `moxiang-study/Tools/mhfile_codec.py` 解码 `InterfaceScript/*.bin` 220 个文件（220/220 成功；raw 1,369,677 B，payload 1,365,117 B；`aes-256-ecb` 207 / `simple` 13；`cp949` 191 / `utf-8` 29；version_base 15042016×65、20040308×13、20150413×130、20230131×12），按「数据证据可读 + 与未证语义解耦」规则选出唯一候选 `gmopentalk.bin`（payload 590 B）→ `Assets/OriginalClient/converted/p2/ui/gmopentalk.dec`（sha `fedd4821…`）+ 冻结 `source_contract.json`（220/220 清单 + 选定 token 树，属性只记 token，归 `hypothesis_only`）。
+- **官方 UMG 资产（headless）**：`py Tools/original_import/p2_ui.py --build` → `Content/OriginalClient/P2/ui/DT_P2UIPanel.uasset`（`DataTableFactory` + `DataTableFunctionLibrary.fill_data_table_from_json_string`，行结构 `FLXJOriginalPanelRow`，3 行）与 `WBP_P2UIPanel.uasset`（`WidgetBlueprintFactory` `parent_class=LXJOriginalPanelWidget`，2 包，注册表先查目标根为空、不覆盖；编译后生成类 `WBP_P2UIPanel_C`）。
+- **官方只读读回（headless）**：`py Tools/original_import/p2_ui.py --readback` → DataTable 行名/行结构/导出 JSON 与 plan 一致；`WidgetBlueprint.get_blueprint_parent_class()=LXJOriginalPanelWidget`；`LXJOriginalPanelLibrary.read_panel_static_tree(generated_class)` 读回官方 `WidgetTree`：root `GMOT_OPENTALKDLG`（`CanvasPanel`），`class_counts={CanvasPanel:1, TextBlock:1, MultiLineEditableText:1}`，widgets 名/类/父子/文本与 plan 预期一致；`read_only=true`、`save_api_called=false`、`build_api_called=false`。
+- **账本 + 门禁 + 负例**：`py Tools/original_import/p2_ui.py --assemble` → `UI ASSEMBLE: OK ledger=Assets/OriginalClient/manifests/p2-ui-ledger.json verdict=pass packages=2 rows=3 widgets=3`；账本+schema 固定 plan/工具/证据 sha、220 文件源盘清单、令牌三角、UMG 产物 sha、读回 checks、P1/P2-01/P2-02/P2-02 map 基线 sha；`--self-test` 47 条假通过负例全部被拒。
+- **C++ 支撑（owner 在本次会话选择 A 授权改卡放行）**：`Source/LingXuJie/LXJOriginalPanelWidget.{h,cpp}`（`FLXJOriginalPanelRow : FTableRowBase` + `ULXJOriginalPanelWidget : UUserWidget` 在 `EnsureStaticTree()` 用 `WidgetTree->ConstructWidget<T>` 建最小静态树、`EnsureWidgetTree()` 覆写官方扩展点 `Initialize`，`ULXJOriginalPanelLibrary::ReadPanelStaticTree(UClass*)` 用 `UUserWidget::Initialize`/`RebuildWidget` 官方路径只读反射）；`LingXuJie.Build.cs` 加 UMG 依赖；UBT `Tools/build_all.sh --skip-level` 成功（新增 UCLASS/USTRUCT，非 Live Coding）。`Content/OriginalClient/P2/ui/*.uasset` 2 包被 gitignore，不入库。
+- 边界：`staging_only=true`、`formal_import_admitted=false`、`semantic_claims=0`、`runtime_claims=0`、`placeholder_refs=0`；布局/锚点/颜色/字体/九宫格/文本映射/事件/运行时/控件类映射全部保持 holdout（6 条：`P2_03_layout_semantics_unproven`、`P2_03_rendering_unproven`、`P2_03_events_unproven`、`P2_03_display_text_is_token`、`P2_03_widget_mapping_is_presentation`、`P2_03_other_219_files_not_converted`）；不导入原版贴图/材质；只 1 个样本；不声称完整 P2 通过（交 LXJ-717 阶段总门）。
+
+### 验证（2026-12-30 实测，全部可复制）
+
+```bash
+py Tools/original_import/p2_ui.py --check
+py Tools/original_import/p2_ui.py --self-test
+py Tools/original_import/p2_character.py --check
+py Tools/original_import/p2_scene.py --check
+py Tools/audit_original_import.py --phase P1 --strict
+py Tools/preflight.py
+bash Tools/log_scan.sh
+bash Tools/audit_tooling.sh
+py Tools/audit_data.py
+py Tools/harvest_skill.py --check
+```
+
+实测输出：
+- `ORIGINAL_REPLICA_P2_UI: PASS panels=1 source_decode=220/220 semantic_claims=0 placeholder_refs=0`（exit 0）
+- `ORIGINAL_REPLICA_P2_UI: SELF-TEST 47 false promotions rejected`（exit 0）
+- `ORIGINAL_REPLICA_P2_CHARACTER: PASS animations=4 skeleton_bones=66 slots=41 animation_readback=4/4 runtime_claims=0 placeholder_refs=0`
+- `ORIGINAL_REPLICA_P2_SCENE: PASS meshes=8 placements=36 scene_readback=8/8 runtime_claims=0 placeholder_refs=0`
+- `ORIGINAL_IMPORT_P1: SELF-TEST 33 false promotions rejected` / `ORIGINAL_IMPORT_P1: PASS sources=21 imported=7 deterministic=2/2 unproven_formal_assets=0 placeholder_refs=0`
+- `PREFLIGHT: ready`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/harvest_skill.py --check` → `class register is up to date`。
+- `py Tools/audit_data.py`：`skill doc : matches FIXED_PAYLOAD_17`，仍有 1 条历史 `PROBLEM: 1 input file hashes differ from the ledger`（与 LXJ-714/715 时相同、非本块引入，未处理已如实登记）。
+- 端到端中间步骤实测：`CONVERT: OK ... decoded=220 candidates=1 selected=gmopentalk.bin ... tokens=3 payload_bytes=590`；`UI BUILD: OK packages=2 rows=3 generated_class=WBP_P2UIPanel_C seconds=11.7`；`UI READBACK: OK rows=3 widgets=3 root=GMOT_OPENTALKDLG class=CanvasPanel exported_rows_match=True generated_class=WBP_P2UIPanel_C`。
+
+### 产物与提交
+
+- 工具（新）：`Tools/original_import/p2_ui.py`（`--convert/--build/--readback/--assemble/--check/--self-test`）、`ue_p2_ui_build.py`、`ue_p2_ui_readback.py`。
+- C++（新/改）：`Source/LingXuJie/LXJOriginalPanelWidget.{h,cpp}`、`Source/LingXuJie/LingXuJie.Build.cs`（+UMG）。
+- 清单（新）：`Assets/OriginalClient/manifests/p2-ui-plan.json` + `.schema.json`、`p2-ui-ledger.json` + `.schema.json`；冻结转换 `Assets/OriginalClient/converted/p2/ui/{gmopentalk.dec,source_contract.json}`。
+- 证据（Saved 不入库）：`Saved/OriginalClient/p2-03/{convert,build,readback}/*`。
+- UE 产物（gitignore）：`Content/OriginalClient/P2/ui/DT_P2UIPanel.uasset`、`WBP_P2UIPanel.uasset`。
+- 报告：`Docs/reports/LXJ-716-p2-ui-panel-sample-report.md`；任务卡 `Docs/tasks/LXJ-716-p2-ui-panel-sample.md` 已标 `done`。
+- 工作提交：`fe79a58e`（本块指针提交由 handoff 生成）。
+
+### 证据覆盖与盲区
+
+- 覆盖：220/220 原客户端 InterfaceScript `.bin` 只读解码校验（源盘 + 解码器 sha 钉住，`verified_by_reproduction`）；1 个面板的 token 子集到官方 DataTable + WidgetBlueprint 静态 `WidgetTree` 的构建与只读读回（`verified_by_asset_readback`）；产物包 sha/数量 ≤12/目标根独占；负例 47 条；P1/P2-01/P2-02 基线 sha 对账。
+- 盲区：全部元数据语义（`#POINT/#OFFSET/#CAPTIONRECT/#TEXTRECT/#TEXTALIGN/#FGCOLOR/#FONTIDX`）只是 token 记录，无像素位置/字体/颜色/对齐结论；无 Slate 渲染/DPI/九宫格实测（`nullrhi`，无渲染栈）；`#FUNC/#HYPERLINK/#DIALOGUE` 事件与玩法绑定未实现；`DisplayText` 是文本 ID token 不是原显示串；块类型→UMG 控件类型是文档化的展示映射而非原客户端控件类证据；其余 219 文件只计数不转换；不跑原客户端；不覆盖 B 类/Owner 决策。
+- 过程修复记录（详见报告）：`DataTableFactory` 的 `struct` 必须传 `unreal.LXJOriginalPanelRow.static_struct()`（不能传字符串）；`WidgetBlueprint` 父类只能经 `get_blueprint_parent_class()` 读；plan 的 `ue_import.marker`/`readback.marker` 归一为裸 marker 名 `P2_UI_BUILD_RUN`/`P2_UI_READBACK_RUN` 与证据/UE 输出一致。
+
+### 下一步（P2 候选，按序；需先建卡再领）
+
+1. `p2_stage_gate`：P2 阶段总门（建议建 `Docs/tasks/LXJ-717-p2-stage-gate.md`）——接 `Tools/audit_original_replica.py --phase P2 --strict`（预期行 `ORIGINAL_REPLICA_P2: PASS character=1 animations>=3 scene=1 ui=1 placeholder_delivery_refs=0 unproven_formal=0`，尚待建），汇总 P2-01/P2-02/P2-03 已闭合子集与未闭合 holdout，绝不能把 staging 子集说成完整 P2 通过；按计划 §6.5，A09/A11 仍 holdout、B01–B10 needs_owner。
+2. `owner_b01_b10_decisions`：B01–B10 全部 needs_owner，非阻塞；需 owner 批准最小运行时观察申请后才可能有运行时证据，不进入 P2 验收声明。
+3. `residual_semantics_holdouts`：A09 HFL、A11 UI、C02/C03 staging、A12/C04 等仍显式 holdout/blocked；残余语义继续 fail-closed，不把未证项升级为 verified。
