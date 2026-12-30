@@ -23819,3 +23819,51 @@ LXJ-738（登录 UI 固定源收口段最后一处冲突：#TEXTXY 语义 / 2002
 
 ### 下一步
 等 owner 对 LXJ-736 字体决定；O2 勾选视觉/UV 可另卡补断言。仍不启动原客户端、不联网、不做 B01–B10。
+
+## 783. LXJ-739 完成：按已装原作客户端对齐登录节点、字体由 owner 裁决豁免（2026-12-30）
+
+### owner 裁决（m00481，2026-12-30 22:41）
+
+1. 「这个字体无所谓」→ `2002_EYA.ttf` 获取项关闭，接受现有 SimSun 替代（`owner_waived`），LXJ-736 卡由 `blocked` 关单为 `done`。
+2. 「按目前所复刻的原作客户端参照，…按现在我电脑上安装的原作客户端为准」→ **已装客户端 `C:\MoyoI\新墨香` 是唯一参照基线**，不再比较版本、不用研究区兄弟版本源码覆盖已装客户端实际表现。记 `Docs/DECISIONS.md` **D35**（覆盖 D34 口径）。
+
+### 做了什么（工作提交 `90fcbe4e`）
+
+- `Source/LingXuJie/LXJLoginWidget.cpp`：登录对话框几何从 CN2025 `IDDlg.bin` 改为已装客户端 `IDDlg_N3.bin`：dialog 196×150、label y 32/60、editbox y 31/59、checkbox (24,86,16,16) 文字 (43,84)；`RunPanelCheck` 断言与日志同步。NumberPad 键序改为已装客户端运行时序 `4 2 3 / 5 8 1 / 9 7 6`（脚本静态序保留为 `script_rows` 记录）。
+- `Assets/UI/login_ui/login_ui_layout.json`、`second_password_layout.json`、`Assets/OriginalClient/manifests/p4-ui-alignment.json`、`Tools/original_import/p4_ui_alignment.py`：盘点基线从 CN2025 脚本改为已装客户端 `IDDlg_N3.bin` + 参考截图；账本重生成。
+- `Docs/reports/LXJ-739-installed-client-baseline.md`（新）、`Docs/reports/LXJ-737-login-ui-fixed-source.md`（横切表更新）、`Docs/DECISIONS.md`（D35）、`Docs/tasks/LXJ-736-eya-font.md`（关单）、`Docs/tasks/LXJ-739-installed-client-baseline.md`（新卡，done）。
+- 编辑器 PIE（L_Login）三面板读回后已 StopPIE 并恢复默认关卡/视口：`/Game/Maps/L_ReplicaMap17`（287 actors）、相机 8950,-6200,3900 yaw 0 pitch -2.0、`default view: yes`、编辑器 PID 5652 常开未重启。
+
+### 怎么验证的
+
+- `py Tools/original_import/p4_ui_alignment.py --check` →
+  `ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 reference_conflict=0 screenshot_derived=0 blocked_source=0 omitted_by_original=0 deviation_registered=3 strict=not-requested`
+  `PANELS: login_dialog=matched server_list=matched second_password=matched char_select=matched char_make=deviation_registered`
+- `py Tools/original_import/p4_ui_alignment.py --self-test` → `SELF-TEST: PASS (baseline clean; 15 negative cases detected; strict rejects non-matched)`
+- `py Tools/audit_server_list_color.py` → `RESULT: PASS (screenshot row1 (255,219,0) x362-equivalent, no 255,234,0, layout+source match)`
+- live_compile → `Live coding succeeded`；PIE `LingXuJie.LoginPanelCheck` 三面板 `LOGIN_PANEL: PASS failures=0`；snapshot 读回：dialog 196×150 pos (0,-30)，checkbox pos (707,583) size 16,16 → 相对 (24,86)，文字 pos (726,581) size 90,18 → 相对 (43,84)；键面 4/2/3 y537 x714/764/814、5/8/1 y562、9/7/6 y587。
+- 截图：`Saved/AgentScratch/lxj739_dialog.png`、`lxj739_numpad.png`（目视与已装客户端参考截图 `Docs/reference/login_flow/02_login_dialog.png`、`04_second_password.png` 布局/键序/提示一致）。
+- 收尾门禁：`py Tools/preflight.py` → `PREFLIGHT: ready`（handoff 后重跑见下）；`py Tools/audit_data.py` → 末行 `skill doc : matches FIXED_PAYLOAD_17`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`bash Tools/log_scan.sh` → `RESULT: 0`。
+
+### 阶段五项最终状态
+
+| 项 | 状态 | 证据 |
+| --- | --- | --- |
+| #TEXTXY 绘制语义 | verified | 见 LXJ-737 报告 §3/结论（固定源字面量读回 + 渲染对齐） |
+| 2002_EYA.ttf 字族 | owner_waived（已关闭） | owner m00481 第1条；SimSun 替代已落盘并读回，不记字形 verified |
+| list_ctrl 表头/行字号与行色 | verified | 选中行色 = 已装客户端参考截图实测 sRGB(255,219,0)；列数/字号已读回，`audit_server_list_color` PASS |
+| NumberPad 运行时键序 | verified | 已装客户端参考截图 + PIE snapshot：4 2 3 / 5 8 1 / 9 7 6 |
+| 逐按钮三态截图 | verified | LXJ-737 三态矩阵 22/22 verified（69 张 PNG） |
+
+横切项最终：C1 `owner_waived`、C2 `closed_by_owner`、C3 `hypothesis_only`、C4/C5/C6/C7 verified、C8/C9 verified、C10 `closed_by_owner`。分类清单已由 `Saved/AgentScratch/lxj737_stage_inventory.py` 重生成（见 `Saved/AgentScratch/lxj737_stage_inventory.txt`）。
+
+### 盲区（保留，不冒充已验证）
+
+- 已装客户端 `NumberPad.bin` 脚本静态键序仍是 7 8 9 / 4 5 6 / 1 2 3，运行时为何呈现 4 2 3 / 5 8 1 / 9 7 6（洗牌/重排机制）**未查明**；只对齐可见结果。
+- SimSun 替代是 owner 豁免，不记原版字形 `verified`；发行期若要授权字体另案（debt）。
+- O2（checkbox checked/unchecked 条带映射）、O3（prompt 颜色读回）、O4/O5/O6/O7/O9 未收口；char_select/char_make 属下游另案，char_make 旧 3 项 `deviation_registered` 未在本阶段收口。
+- `Saved/` 有 13.5 GB、截图 912 张（超清理阈值 600），按 AGENTS 规则 13 到点算一次，本卡未清理。
+
+### 下一步
+
+`current.json` 置 `done`。候选见 `next_candidates`；等 owner 指定下一个节点。
