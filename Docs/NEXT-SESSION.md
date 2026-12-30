@@ -23694,3 +23694,38 @@ py Tools/harvest_skill.py --check
 3. 其它候选不变：p4_ship_verify（Shipping 重烤 + 启动器读回，需先与 owner 确认）；B01–B10 原版运行时观察需 owner 批准，未批准前不做。
 
 **owner 校准照旧**：现阶段就是复刻原作客户端，验收标准"跟原作一样"；不启动原客户端、不联网、不做 B01–B10；只按研究区当前解码的 luna 源码固定源落地；编辑器 PID 5652 运行中不要关闭；改 C++ 走 live_compile。
+
+## 779. LXJ-736 登录 UI 缺 2002_EYA.ttf 字族——离线来源查尽、如实 blocked 等 owner 决定
+
+**任务**：LXJ-736（original_client_alignment）——登录 UI 固定源余项第 1 项：缺 `2002_EYA.ttf` 字族。只读核查离线可得性，不启动原客户端、不联网；可得则按 UE 官方字体资产路径落地并读回，不可得则如实 `blocked`，不编造、不用替代字体冒充。报告 `Docs/reports/LXJ-736-eya-font.md`、卡 `Docs/tasks/LXJ-736-eya-font.md`（`blocked`）；本卡只写文档、未改任何 C++ / Content / Assets / ledger，未编译、未开 PIE。
+
+**固定源依据**（只读 UTF-8 副本 `Saved/AgentScratch/lxj734_utf8/cWindowManager.cpp`、`cFont.cpp`、`cFont.h`）：
+- `cWindowManager.cpp:191` `RemoveFontResourceEx( "./Data/Interface/Windows/2002_EYA.ttf", FR_PRIVATE, 0 );`、`:196` `AddFontResourceEx( "./Data/Interface/Windows/2002_EYA.ttf", FR_PRIVATE, 0 );` —— 客户端启动时从 `./Data/Interface/Windows/2002_EYA.ttf` 以 `FR_PRIVATE` 注册私有字体。
+- 面名 `lstrcpy(font.lfFaceName,"2002_EYA")` 出现在 `:221/:226/:237/:243/:248/:254`；字号 `:205-222` FONT0 `-11`、`:224-227` FONT8 `-18`、`:229-232` FONT4 `-MulDiv(9,nNumerator,72)`、`:235-238` FONT1 `-14`、`:240-244` FONT2 `-14`、`:246-249` FONT3 `-MulDiv(35,...,72)`、`:252-255` FONT5 `-MulDiv(14,...,72)`。
+- `cFont.cpp:34` `BOOL cFont::CreateFontObject(LOGFONT * pFont, WORD idx)`；`cFont.h:33` 声明。
+- 项目现状：`Source/LingXuJie/LXJLoginWidget.cpp:106` 注释记录 face `2002_EYA`、FONT0 -11、FONT2 -14；工程内 `*.ttf/*.otf/*.ttc/*.fon/*.fnt` 扫描 0 文件，C++ 无字体资产引用（字族仍为引擎默认）。
+
+**离线可得性核查**（一次性只读探针 `Saved/AgentScratch/lxj736_font_probe.py`，输出 `Saved/AgentScratch/lxj736_probe.txt` / `lxj736_mxcn_list.txt`，不入 git）：
+- 原版安装目录 `C:\MoyoI\新墨香`：文件 5262 个，字体文件 0；`Data\Interface\Windows` 不存在（`Data` 下仅 `89024` 目录 4 个 `.UIQ/.UIS/.GNV/.UII`）。
+- 研究区 `C:\Users\tk\Desktop\moxiang-study`：字体文件 0，`2002_EYA` grep 0 命中。
+- 系统字体 `C:\Windows\Fonts` 286 个 ttf/ttc/otf（`%LOCALAPPDATA%\Microsoft\Windows\Fonts` 0 个）：按文件名 + 字节（ASCII/UTF-16LE/BE）+ 注册表 `HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts` 搜 `2002`/`EYA` 均 0 命中。
+- 原版安装器 `C:\Users\tk\Desktop\mx\MXCN_241028.exe`：`7z l`（NSIS-3，LZMA）5031 条，过滤 `ttf|otf|ttc|fon|font|^Data\\` 0 条（安装器正文为 LZMA 压缩，字节 grep 不作证据，以 7z 条目列表为证）。
+- 整份原版安装目录按字面量 `2002_EYA` grep：exit 1 无匹配；阳性对照 `This program cannot be run in DOS mode` 命中 `FreeImage.dll` 等（枚举有效）。
+- 探针末行：`LXJ736_FONT: BLOCKED reason=no_EYA_font_in_offline_sources install_fonts=0 install_Data_Interface_Windows=False research_fonts=0 system_fonts_scanned=286 system_font_matches=0 installer_font_entries=0`
+- 调试记录：探针第一版 `Get-ChildItem -Include` 用法导致 `system fonts scanned: 0`（假阴性），已改用正确枚举后重扫为 286 个并搜名/字节 0 命中；旧的 0 计数作废。
+
+**结论与卡点**：在"不启动原客户端、不联网、不做 B01–B10"约束下，全部离线可得来源均无 `2002_EYA.ttf` 字族文件。需要 owner 决定之一：① 提供合法可用的 `2002_EYA.ttf`（明确授权/入工程路径），另卡按 UE 官方字体资产（FontFace + `FSlateFontInfo`/`FCompositeFont`）落地 + `RunPanelCheck` 读回 + 截图；② 明确批准某个替代方案；③ 跳过该项，保留当前默认字体的字形/字宽盲区。
+
+**怎么验证的**（工作提交见 handoff `work_commit`；未改 C++/Content，无需 live_compile / PIE / 重钉 ledger）：
+- `bash -lc 'source Tools/env.sh && py Saved/AgentScratch/lxj736_font_probe.py'` → 末行 `LXJ736_FONT: BLOCKED reason=no_EYA_font_in_offline_sources ...`（exit 0）。
+- `py Tools/original_import/p4_ui_alignment.py --check` → `ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 reference_conflict=0 screenshot_derived=0 blocked_source=0 omitted_by_original=0 deviation_registered=3 strict=not-requested`（exit 0）；PANELS `login_dialog/server_list/second_password/char_select=matched`、`char_make=deviation_registered`。
+- `bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`py Tools/preflight.py` → `PREFLIGHT: ready`（log/workflow/retro/handoff/kb 全 0）；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/audit_data.py` → `outputs 115/115 hashes match`、`PROBLEM: 1 input file hashes differ from the ledger`（既有 `Docs/replica-manifest.json` 研究区漂移，前卡已证明非本卡）、末行 `skill doc : matches FIXED_PAYLOAD_17`（exit 1 为既有 BLK-001）。
+- `py Tools/handoff.py --spec Saved/AgentScratch/lxj736_handoff.json` → `HANDOFF: PASS`（写本节 + 指针提交）。
+
+**覆盖与盲区**：覆盖 = 固定源字体注册/面名/字号行号；离线 6 路来源 + 工程内字体文件扫描 + C++ 字体引用 grep。盲区 = 未启动原客户端（禁止）、未联网（禁止）；安装器 LZMA 包内字节不可直接 grep（仅条目列表为证），其他安装器/补丁缓存未逐一解包；若字体来自在线下载/补丁/安装器安装后才写入的 `Data\Interface\Windows`，离线看不到；项目字族仍为引擎默认，字形/字宽与原件不同；未做 C++ 读回、未编译、未开 PIE、未重烤 Shipping、未跑 RunTests。
+
+**下一步（owner 20:44 指令：继续登录 UI 固定源余项，每卡写报告/交接后继续下一项，直到清完或真正 blocked）**：
+1. **本卡点等 owner 决定**：提供合法 `2002_EYA.ttf` / 明确批准替代方案 / 跳过该项。
+2. 其余候选（`Docs/workflow/current.json` `next_candidates`）：逐按钮三态截图（`SlateInspectorToolset` 的 `Hover` + `Screenshot`，见 LXJ-732 报告）；p4_ship_verify（Shipping 重烤 + 启动器读回，需先与 owner 确认）；B01–B10 原版运行时观察（需 owner 批准，未批准前不做）。
+
+**owner 校准照旧**：现阶段就是复刻原作客户端，验收标准"跟原作一样"；不启动原客户端、不联网、不做 B01–B10；只按研究区当前解码的 luna 源码固定源落地；编辑器 PID 5652 运行中不要关闭；改 C++ 走 live_compile；命令只用启动器（py / bash Tools/*.sh / powershell .ps1）；临时脚本放 Saved/AgentScratch/。
