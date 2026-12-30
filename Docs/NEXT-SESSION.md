@@ -22827,3 +22827,42 @@ py Tools/preflight.py
 ### 下一步
 
 立即开始 **P0-07（LXJ-703）**：按 `Docs/tasks/LXJ-703-p0-bin-staging-audio.md` 冻结 C03 的 110 表 staging-only 约束（不得命名列/不得声称可导入 DataTable）和 A12 SoundLib 循环/音量/距离契约，固定 A12 事件映射 blocked / 时序 hypothesis_only，写 18 负例审计、报告并提交；完成后继续 P0-08，不要停在等逐卡放行。
+
+## 748. LXJ-703 完成：BIN staging 与音频契约（C03/A12）（2026-12-30）
+
+# LXJ-703 完成：BIN staging 与音频契约（C03/A12）
+
+## 做了什么
+
+- 冻结 C03 BIN staging-only 约束（110 表不可命名列、不可导入 DataTable/玩法字段）与 A12 SoundLib 循环/音量/距离静态契约：新增 `Docs/recon/bin-staging-audio-contracts.json` 与封闭 schema、只读审计 `Tools/audit_bin_staging_audio_contracts.py`（18 个假通过/篡改负例）、报告 `Docs/reports/LXJ-703-p0-bin-staging-audio.md`，任务卡改 `done`，工作提交 `2b49de7b`。
+- 偏差：任务卡流程文字写 `table_count=3`，证据 `c-c03.json` 实际 `table_count=110`（`checks.tables=110`）；按 110 冻结并记录，不改证据。
+- 本块未自产资产、未改 Content/C++、未运行客户端、未改固定源和方块验证资产；A12 事件映射/时序保持 blocked。
+
+## 怎么验证的
+
+```bash
+py Tools/audit_bin_staging_audio_contracts.py --all
+# SELF-TEST 18 false promotions rejected / PASS (2 contracts; false-promotion negatives rejected)
+py Tools/audit_bin_staging_audio_contracts.py --gap C03
+py Tools/audit_bin_staging_audio_contracts.py --gap A12
+py Tools/audit_material_texture_contracts.py --all
+py Tools/audit_animation_time_contracts.py --all
+py Tools/audit_geometry_skinning_contracts.py --all
+py Tools/audit_file_lookup_chx_contracts.py --all
+py Tools/audit_recon_evidence.py
+# RESULT: OK (16 files; A verified=10 hypothesis_only=2; C partial=4)
+py Tools/audit_original_client_plan.py
+# ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11
+py Tools/preflight.py
+# PREFLIGHT: ready
+```
+
+## 下一步
+
+- 继续 P0-08（LXJ-704，`Docs/tasks/LXJ-704-p0-hfl-material-consumer.md`）：只读静态分析闭合 A09 与 A08 残余；无法闭合保持 hypoth​esis_only/blocked + holdout，写新契约/schema/审计（≥6 负例）/报告后继续 P0-09。两轮无新证据就记录卡点，不无限试。
+- 研究区 Ghidra 静态分析环境与既有证据见 `Docs/recon/a09.json`、`a08.json`、`a-material.md`；不改固定源/原始字节。
+- timeline 已把 p0-07 置 done、p0-08 置 active；阶段 goal 继续跑（上限 150 轮）。
+
+## 边界提醒
+
+不联网、不运行原客户端、不绕反作弊；原版 `.mod/.anm/.tga/.chx/.bin` 为唯一真源，不自产替换；方块场景只作工程验证，不删/不迁移其资产；每卡写报告/卡/current/NEXT-SESSION 后继续下一卡。
