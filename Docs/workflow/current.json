@@ -5,16 +5,16 @@
   "status": "in_progress",
   "phase": "P1",
   "last_completed": {
-    "id": "LXJ-710",
-    "file": "Docs/tasks/LXJ-710-p1-ue-import-pilot.md",
-    "commit": "a9c2962a",
-    "summary": "P1-03/LXJ-710 完成：官方隐藏 headless UnrealEditor-Cmd（AssetImportTask + InterchangeGenericAssetsPipeline）导入 P1-02 的 2 个 staging job，隔离 /Game/OriginalClient/P1/ 生成 7 个 UE 原生包（boss01_stand 4 包、m_donew_base 3 包，<=12），无贴图/材质/替代资产，formal_import_admitted=false；账本记录输入哈希、转换链与读回事实（boss01_stand 66 bones/41 slots/AnimSequence 2.0s；m_donew_base 2 bones/4 slots/无动画，0 tracks 未证）；收口复算用 --verify-existing 避免覆盖。P1-04/LXJ-711 卡已创建并置 in_progress。",
-    "verified": "py Tools/original_import/import_ue.py --verify-existing => P1_UE_IMPORT: PASS jobs=2 imported_assets<=12 readback=2/2 provenance_ok=2 staging_only=2 formal_import_admitted=0；py Tools/original_import/audit_ue_import.py --all => SELF-TEST 12 false claims rejected + P1_UE_IMPORT_AUDIT PASS jobs=2 imported_assets=7<=12 readback=2/2 provenance_ok=2/2 staging_only=2/2 formal_import_admitted=0；py Tools/preflight.py => PREFLIGHT: ready。证据：导入/读回 measured（真实官方进程与读回），运行时语义 unproven。"
-  },
-  "next_task": {
     "id": "LXJ-711",
     "file": "Docs/tasks/LXJ-711-p1-native-readback.md",
-    "objective": "P1-04：对 P1-03 已生成 7 个 UE 原生包做只重新打开、不重新导入的官方 headless 只读读回与映射验证，核对身份/类/对象路径、账本 provenance 与哈希、Skeleton 骨骼、material slot 与 AnimSequence 合同字段，产出 ue-native-readback.json、闭合 schema、独立审计（>=12 假通过负例）与报告；不修改/保存/覆盖 7 包，不生成替代资产；完成后立即进入 P1-05。"
+    "commit": "7881c889",
+    "summary": "P1-04/LXJ-711 完成并提交 7881c889：官方隐藏 headless 只读读回 2 job / 7 包（不重新导入、不保存），identity 7/7、provenance 2/2、slot_mappings 2/2（41/4 slots 全部为 WorldGridMaterial 默认占位，不算原版材质）、skeleton_mappings 2/2（66/2 bones）、animation_mappings 1/1（boss01_stand AnimSequence 2.0s/52 track 名；m_donew_base 无 AnimSequence，0 track 保留未证）、runtime_claims=0；7 包读回前后哈希一致；审计 12 假通过负例拒绝。NEXT-SESSION 第 753 节写入；P1-05/LXJ-712 卡已创建并置 in_progress。",
+    "verified": "py Tools/original_import/readback_native.py --pilot => P1_NATIVE_READBACK: PASS jobs=2 packages=7 identity=7/7 provenance=2/2 slot_mappings=2/2 skeleton_mappings=2/2 animation_mappings=1/1 runtime_claims=0；py Tools/original_import/audit_native_readback.py --all => SELF-TEST 12 false claims rejected + PASS（同 PASS 行）；py Tools/original_import/import_ue.py --verify-existing => P1_UE_IMPORT: PASS jobs=2 imported_assets<=12 readback=2/2 provenance_ok=2 staging_only=2 formal_import_admitted=0；py Tools/preflight.py => PREFLIGHT: ready。证据等级：读回字段 measured，运行时语义 unproven。"
+  },
+  "next_task": {
+    "id": "LXJ-712",
+    "file": "Docs/tasks/LXJ-712-p1-holdout-staging-owner-gates.md",
+    "objective": "P1-05：实现只读机器门禁 gates_p1.py/audit_p1_gates.py（≥12 假通过负例）与 p1-gate-ledger.json + 闭合 schema + 报告，核对 A09/A11/C04、C02/C03/A03/A12、B01–B10 全部 fail-closed，占位/自产/候选源不计原版正式资产；不改任何 Content 资产；完成后立即进入 P1-06/LXJ-713。"
   },
   "next_candidates": [
     {
@@ -27,5 +27,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "用户已授权连续执行 P1：每卡写报告/任务卡/current.json/NEXT-SESSION.md 并提交后自动进入下一卡，不等逐卡放行；直到 P1 阶段门 ORIGINAL_IMPORT_P1: PASS 或真正 blocked。P1-03 已完成，继续 P1-04。"
+  "owner_instruction": "用户已授权连续执行 P1：每卡写报告/任务卡/current.json/NEXT-SESSION.md 并提交后自动进入下一卡，不等逐卡放行；直到 P1 阶段门 ORIGINAL_IMPORT_P1: PASS 或真正 blocked。P1-04 已完成，继续 P1-05。"
 }

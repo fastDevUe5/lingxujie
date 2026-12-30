@@ -23038,3 +23038,40 @@ py Tools/preflight.py
 ## 续跑提示
 
 先读 `Docs/workflow/current.json`、`Docs/tasks/LXJ-711-p1-native-readback.md`、本报告 `Docs/reports/LXJ-710-p1-ue-import-pilot-report.md` 与 `Assets/OriginalClient/manifests/ue-import-ledger.json`。先 `py Tools/preflight.py`；若 `ready` 直接从 P1-04 第 1 步开始。不得再次运行 `--pilot`（会覆盖 7 包）；读回使用只读入口。目标：P1-04 → P1-05 → P1-06，阶段门 `ORIGINAL_IMPORT_P1: PASS`。
+
+## 754. LXJ-711 完成：P1-04 只读读回 7 包通过；进入 P1-05 holdout/staging/owner 门禁（2026-12-30）
+
+## 做到哪
+
+P1-04（LXJ-711）完成并提交 `7881c889`：用官方隐藏 headless `UnrealEditor-Cmd.exe -run=pythonscript`（`-unattended -nop4 -nosplash -nullrhi -NoSound`）对 P1-03 已导入的 2 个 job / 7 个 UE 原生包做**只重新打开、不重新导入、不保存**的只读读回。新工具：`Tools/original_import/ue_native_readback.py`（headless 内读回，`load_asset`/AssetRegistry，未调用 import/save API）、`Tools/original_import/readback_native.py`（隐藏进程包装 + 账本生成 + 自检）、`Tools/original_import/audit_native_readback.py`（闭合 schema + 哈希 + 12 假通过负例）；新账本 `Assets/OriginalClient/manifests/ue-native-readback.json` + `ue-native-readback.schema.json`；报告 `Docs/reports/LXJ-711-p1-native-readback-report.md`。
+
+读回事实（measured）：`boss01_stand` Skeleton 66 bones、41 material slots（全部绑定为导入器默认占位 `WorldGridMaterial`，`original_material_binding_proven=false`，不算原版材质）、AnimSequence 2.0s / `get_animation_track_names` 返回 52 个 track 名；`m_donew_base` Skeleton 2 bones、4 slots（占位绑定）、无 AnimSequence（0 track 的语义保留为未证 `anim_zero_tracks_unproven`）。7 个包读回前后 SHA-256 一致性 7/7；账本、schema、3 个新工具与证据文件（standalone stdout/stderr/log/readback-output）哈希全部记入账本；复跑后证据文件哈希与账本记录一致。
+
+## 怎么验证的（实测输出）
+
+```powershell
+py Tools/original_import/readback_native.py --pilot
+# P1_NATIVE_READBACK: PASS jobs=2 packages=7 identity=7/7 provenance=2/2 slot_mappings=2/2 skeleton_mappings=2/2 animation_mappings=1/1 runtime_claims=0
+# P1_NATIVE_READBACK: ledger=Assets/OriginalClient/manifests/ue-native-readback.json read_only=true packages_unchanged=true anim_track_counts=boss01_stand:52,m_donew_base:n/a
+py Tools/original_import/audit_native_readback.py --all
+# P1_NATIVE_READBACK_AUDIT: SELF-TEST 12 false claims rejected
+# P1_NATIVE_READBACK_AUDIT: PASS jobs=2 packages=7 identity=7/7 provenance=2/2 slot_mappings=2/2 skeleton_mappings=2/2 animation_mappings=1/1 runtime_claims=0
+py Tools/original_import/import_ue.py --verify-existing
+# P1_UE_IMPORT: PASS jobs=2 imported_assets<=12 readback=2/2 provenance_ok=2 staging_only=2 formal_import_admitted=0
+py Tools/preflight.py
+# PREFLIGHT: ready
+```
+
+官方 API 出处：`Engine/Source/Editor/UnrealEd/Public/SkeletalMeshEditorSubsystem.h`（slot 名）、`Engine/Source/Editor/AnimationBlueprintLibrary/Public/AnimationBlueprintLibrary.h`（`GetAnimationTrackNames` 等，源码核实按引擎路径）；无任何导入/保存调用（`import_api_called=false`、`save_api_called=false` 记录在账本 `engine`）。
+
+## 产物与提交
+
+- 提交 `7881c889`：7 文件（3 工具 + 2 账本/schema + 报告 + 卡 LXJ-711 置 done 与结果）。
+- 账本 `Assets/OriginalClient/manifests/ue-native-readback.json`（只读读回 provenance 账本，`staging_only=true`、`formal_import_admitted=false`、`runtime_claims=0`）。
+- 卡 `Docs/tasks/LXJ-712-p1-holdout-staging-owner-gates.md` 已创建并置 `in_progress`（P1-05）。
+- timeline `tree-ba70ed250581ad7f`：p1-03 done、p1-04 done、p1-05 active。
+
+## 盲区与下一步
+
+- 盲区：运行时蒙皮/动画播放/材质观感未证；`WorldGridMaterial` 是默认占位非原版材质；`ue_track_count=52` 仅为编辑器侧元数据长度；`m_donew` 0 track 未证；A09/A11/C04/A12/C02/C03/B01–B10 仍 fail-closed。
+- 下一步：P1-05/LXJ-712 实现 holdout/staging/owner 机器门禁账本 `p1-gate-ledger.json` + `audit_p1_gates.py`（≥12 负例）+ 报告，只读、不改任何 Content 资产；随后 P1-06/LXJ-713 实现 `audit_original_import.py --phase P1 --strict` 阶段总门、boss01 回归与阶段报告。
