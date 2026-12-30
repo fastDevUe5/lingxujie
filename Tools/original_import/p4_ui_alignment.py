@@ -4,8 +4,8 @@
 What this gate proves (and what it cannot):
   * The ledger row set equals the row set derived from the FIXED sources of each panel
     (layout JSON dumps derived from CN2025 interface scripts, the decoded CharMakeNewDlg
-    script, and the two owner-screenshot layout files whose originating dialog scripts are
-    blocked).  Missing rows, extra rows and duplicate rows are all hard failures.
+    script, and — since LXJ-725 — ServerListDlg.bin / NumberPad.bin).  Missing rows, extra
+    rows and duplicate rows are all hard failures.
   * Every ledger 'fixed' value equals the source value (numeric compare, 1e-6).
   * Every row in a geometry-bearing status carries an impl_rect that matches 'fixed'
     (auto-size source rects with w==0/h==0 compare only x/y and require a positive
@@ -24,8 +24,11 @@ Blind spots (stated, not hidden):
     human and pinned by the array literal listed next to the call.
   * This is a static source-vs-implementation check.  It does not render pixels and does
     not replace the PIE runtime readback (LXJ-722, p4_panel_evidence.py).
-  * 'screenshot_derived' rows come from owner screenshots because the shipped dialog
-    scripts are encrypted.
+  * LXJ-725 (2026-12-30): ServerListDlg.bin and NumberPad.bin are now decoded from the
+    fixed CN2025 payload (Assets/UI/login_ui/server_list_layout.json /
+    second_password_layout.json), so the server list and the second-password pad no longer
+    carry 'screenshot_derived' rows.  The 2026 owner screenshots remain only a geometry
+    cross-check; the keypad-label order conflict is recorded as a blind spot in the ledger.
   * LXJ-724 owner ruling 2026-12-30: the CN2025 fixed payload is the single baseline for
     the login dialog (Assets/UI/char_login/char_login_layout.json, from IDDlg.bin).  The
     2026 install reference (login_ui_layout.json, IDDlg_N3.bin) supplies only the controls
@@ -159,19 +162,29 @@ def inv_server():
     add("dialog.size", [d["width"], d["height"]])
     add("dialog.offset", d["offset"])
     add("title", d["title"]["point"], d["title"]["text"])
-    add("header", d["header"]["rect"], d["header"]["text"])
-    top = d["row_first_top"]
-    step = d["row_line_height"]
-    number_rect = d["row_number_rect"]
+    # LXJ-725: geometry comes from the fixed CN2025 list control (POINT 30 30 200 350,
+    # HEADHEIGHT 23, BODYHEIGHT 25, columns 65 + 120) instead of screenshot measurements.
+    lc = d["list_ctrl"]
+    lx, ly = lc["point"][0], lc["point"][1]
+    head_h = lc["head_height"]
+    body_h = lc["body_height"]
+    col0 = lc["columns"][0]
+    col1 = lc["columns"][1]
+    add("header", [lx + col0["width"], ly, col1["width"], head_h], col1["text"])
+    top = ly + head_h
+    step = body_h
     for i, row in enumerate(d["rows"]):
         y = top + i * step
         add(
             f"row.{row['index']}.number",
-            [d["row_number_x"], y, number_rect[2], number_rect[3]],
+            [lx, y, col0["width"], body_h],
             row["number"],
         )
-        # the source places the name at x = row_name_x with no explicit size: auto width/height
-        add(f"row.{row['index']}.name", [d["row_name_x"], y, 0, 0], row["name"], compare="xy")
+        add(
+            f"row.{row['index']}.name",
+            [lx + col0["width"], y, col1["width"], body_h],
+            row["name"],
+        )
     for button in d["buttons"]:
         key = "button.connect" if button["id"] == "Button_ServerConnect" else "button.exit"
         add(key, button["rect"], button["text"])
@@ -184,9 +197,9 @@ def inv_second():
     add = lambda el, fixed, text=None: items.append(_make_item(el, fixed, text))
     add("dialog.size", [d["width"], d["height"]])
     add("dialog.offset", d["offset"])
-    add("title", d["title"]["rect"], d["title"]["text"])
+    add("title", d["title"]["point"], d["title"]["text"])
     add("close", d["close"]["rect"])
-    add("input_box", d["input_box"]["rect"])
+    add("input_box", d["edit_box"]["rect"])
     k = d["keypad"]
     for r, row in enumerate(k["rows"]):
         for c, digit in enumerate(row):
@@ -589,7 +602,10 @@ def _self_test():
     add_case("wrong-text", lambda b: b["panels"]["login_dialog"]["elements"][2].__setitem__("text", "not the text"))
     add_case("bad-source-sha", lambda b: b["sources"]["login_dialog"][0].__setitem__("sha256", "0" * 64))
     add_case("compare-flag-tamper", lambda b: b["panels"]["login_dialog"]["elements"][2].__setitem__("compare", "full"))
-    add_case("panel-status-tamper", lambda b: b["panels"]["server_list"].__setitem__("status", "matched"))
+    # LXJ-725: server_list is fully 'matched' since the fixed CN2025 script replaced the
+    # screenshot measurements, so the negative case uses char_make (computed status is
+    # 'deviation_registered' because of its three registered CharMake deviations).
+    add_case("panel-status-tamper", lambda b: b["panels"]["char_make"].__setitem__("status", "matched"))
 
     failed = 0
     for name, errs in cases:

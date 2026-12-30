@@ -265,23 +265,30 @@ namespace
 	// Saved/LXJLoginAccount.txt is migrated once by LXJOfflineSave::LoadSettings. It never stores
 	// the password or the second-password code.
 
-	// LXJ-557: the second-password dialog, measured from owner screenshot 04
-	// (Assets/UI/login_ui/second_password_layout.json).  195x210, centre anchor offset (1,-26).
-	// LXJ-562: the key caps are real UMG UButton.OnClicked buttons now (ULXJPanelButton through
-	// LoginWidgetMakeButton; same widget names/rects).  The former UImage hit regions dispatched from
-	// NativeOnMouseButtonDown are gone.  One Owner parameter is needed to AddDynamic the handlers.
+	// LXJ-557 + LXJ-725: the second-password dialog now follows the fixed CN2025 NumberPad.bin
+	// interface script (Assets/UI/login_ui/second_password_layout.json): window POINT 196x200,
+	// centre anchor offset (0,-30).  The BASICIMAGE title strip 196x110 + the STATIC body image
+	// 196x100 make a 210-high painted plate (10 px taller than the window rect), so the two
+	// atlas pieces keep a 20 + 190 split.  Title POINT 15,3; EDITBOX 38,35,120x21 (yellow text);
+	// keys 31/81/131 x 65/90/115 at 37x20 in script order 7 8 9 / 4 5 6 / 1 2 3; 0 key 31,140,86x20;
+	// 删除 131,140,37x20; 确认 101,173,67x19; close 175,0,21x19; three centred notices
+	// (-390,215 / -390,250 / -390,270 at 998x20, yellow prompt / green warnings 1266+1267).
+	// BLIND SPOT: the 2026 owner screenshot 04 shows labels 4 2 3 / 5 8 1 / 9 7 6; whether that
+	// runtime shuffled digits is unproven, the CN2025 fixed script is the baseline.
+	// LXJ-562: the key caps are real UMG UButton.OnClicked buttons (ULXJPanelButton through
+	// LoginWidgetMakeButton).  One Owner parameter is needed to AddDynamic the handlers.
 	void BuildSecondPasswordLayer(UWidgetTree* Tree, UCanvasPanel* Root, UTexture2D* Atlas, ULXJLoginWidget* Owner)
 	{
 		USizeBox* Size = Tree->ConstructWidget<USizeBox>(USizeBox::StaticClass(), FName(TEXT("SecondPasswordSize")));
-		Size->SetWidthOverride(195.f);
-		Size->SetHeightOverride(210.f);
+		Size->SetWidthOverride(196.f);
+		Size->SetHeightOverride(200.f);
 		Size->SetVisibility(ESlateVisibility::Collapsed);
 		if (UCanvasPanelSlot* Slot = Root->AddChildToCanvas(Size))
 		{
 			Slot->SetAnchors(FAnchors(0.5f, 0.5f));
 			Slot->SetAlignment(FVector2D(0.5f, 0.5f));
-			Slot->SetPosition(FVector2D(1.f, -26.f));
-			Slot->SetSize(FVector2D(195.f, 210.f));
+			Slot->SetPosition(FVector2D(0.f, -30.f));
+			Slot->SetSize(FVector2D(196.f, 200.f));
 			Slot->SetAutoSize(false);
 		}
 		UCanvasPanel* Canvas = Tree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), FName(TEXT("SecondPasswordCanvas")));
@@ -292,23 +299,23 @@ namespace
 		{
 			LoginWidgetPlace(Canvas, LoginWidgetMakeAtlasImage(Tree, Atlas,
 				FBox2D(FVector2D(702.f, 0.f), FVector2D(898.f, 20.f)), FName(TEXT("SecondPasswordTitleBar"))),
-				0.f, 0.f, 195.f, 20.f);
+				0.f, 0.f, 196.f, 20.f);
 			LoginWidgetPlace(Canvas, LoginWidgetMakeAtlasImage(Tree, Atlas,
 				FBox2D(FVector2D(702.f, 20.f), FVector2D(898.f, 150.f)), FName(TEXT("SecondPasswordBody"))),
-				0.f, 20.f, 195.f, 190.f);
+				0.f, 20.f, 196.f, 190.f);
 			LoginWidgetPlace(Canvas, LoginWidgetMakeAtlasImage(Tree, Atlas, LoginWidgetEditBoxRect,
-				FName(TEXT("SecondPasswordBoxBack"))), 37.f, 33.f, 124.f, 23.f);
+				FName(TEXT("SecondPasswordBoxBack"))), 38.f, 35.f, 120.f, 21.f);
 		}
 
 		UTextBlock* Title = LoginWidgetMakeText(Tree, TEXT("二级密码"), LoginWidgetScriptWhite, 16,
 			FName(TEXT("SecondPasswordTitleText")));
 		Title->SetJustification(ETextJustify::Left);
-		LoginWidgetPlace(Canvas, Title, 15.f, 2.f, 120.f, 22.f);
+		LoginWidgetPlace(Canvas, Title, 15.f, 3.f, 120.f, 22.f);
 
-		UTextBlock* Display = LoginWidgetMakeText(Tree, TEXT(""), LoginWidgetScriptWhite, 12,
+		UTextBlock* Display = LoginWidgetMakeText(Tree, TEXT(""), FLinearColor(1.f, 1.f, 0.f, 1.f), 12,
 			FName(TEXT("SecondPasswordDisplay")));
 		Display->SetJustification(ETextJustify::Center);
-		LoginWidgetPlace(Canvas, Display, 40.f, 33.f, 118.f, 23.f);
+		LoginWidgetPlace(Canvas, Display, 38.f, 35.f, 120.f, 21.f);
 
 		// Close X (top-right): a UButton whose style is fully transparent (only the glyph is visible).
 		UButton* CloseKey = LoginWidgetMakeButton(Tree, Atlas, TEXT("X"), 15, LoginWidgetScriptWhite,
@@ -324,11 +331,11 @@ namespace
 		}
 		CloseKey->SetVisibility(ESlateVisibility::Visible);
 		CloseKey->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordCloseClicked);
-		LoginWidgetPlace(Canvas, CloseKey, 170.f, 1.f, 22.f, 22.f);
+		LoginWidgetPlace(Canvas, CloseKey, 175.f, 0.f, 21.f, 19.f);
 
-		// Scrambled keypad: rows 4 2 3 / 5 8 1 / 9 7 6 (owner screenshot 04), col x 30/80/130,
-		// row y 64/89/114, key 38x20; 0 wide key 30,139,88x20; 删除 130,139,38x20; 确认 100,172,68x22.
-		const int32 KeyDigits[3][3] = {{4, 2, 3}, {5, 8, 1}, {9, 7, 6}};
+		// Fixed CN2025 NumberPad.bin keypad: rows 7 8 9 / 4 5 6 / 1 2 3, col x 31/81/131,
+		// row y 65/90/115, key 37x20; 0 wide key 31,140,86x20; 删除 131,140,37x20; 确认 101,173,67x19.
+		const int32 KeyDigits[3][3] = {{7, 8, 9}, {4, 5, 6}, {1, 2, 3}};
 		for (int32 Row = 0; Row < 3; ++Row)
 		{
 			for (int32 Col = 0; Col < 3; ++Col)
@@ -351,7 +358,7 @@ namespace
 				case 9: Key->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordDigit9Clicked); break;
 				default: break;
 				}
-				LoginWidgetPlace(Canvas, Key, 30.f + 50.f * Col, 64.f + 25.f * Row, 38.f, 20.f);
+				LoginWidgetPlace(Canvas, Key, 31.f + 50.f * Col, 65.f + 25.f * Row, 37.f, 20.f);
 			}
 		}
 
@@ -359,34 +366,36 @@ namespace
 			FName(TEXT("SecondPasswordKey0")), FName(TEXT("SecondPasswordDigit0Text")), nullptr);
 		ZeroKey->SetVisibility(ESlateVisibility::Visible);
 		ZeroKey->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordDigit0Clicked);
-		LoginWidgetPlace(Canvas, ZeroKey, 30.f, 139.f, 88.f, 20.f);
+		LoginWidgetPlace(Canvas, ZeroKey, 31.f, 140.f, 86.f, 20.f);
 
 		UButton* DeleteKey = LoginWidgetMakeButton(Tree, Atlas, TEXT("删除"), 11, LoginWidgetScriptWhite,
 			FName(TEXT("SecondPasswordKeyDelete")), FName(TEXT("SecondPasswordDeleteText")), nullptr);
 		DeleteKey->SetVisibility(ESlateVisibility::Visible);
 		DeleteKey->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordDeleteClicked);
-		LoginWidgetPlace(Canvas, DeleteKey, 130.f, 139.f, 38.f, 20.f);
+		LoginWidgetPlace(Canvas, DeleteKey, 131.f, 140.f, 37.f, 20.f);
 
 		UButton* ConfirmKey = LoginWidgetMakeButton(Tree, Atlas, TEXT("确认"), 12, FLinearColor(1.f, 0.93f, 0.52f, 1.f),
 			FName(TEXT("SecondPasswordKeyConfirm")), FName(TEXT("SecondPasswordConfirmText")), nullptr);
 		ConfirmKey->SetVisibility(ESlateVisibility::Visible);
 		ConfirmKey->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordConfirmClicked);
-		LoginWidgetPlace(Canvas, ConfirmKey, 100.f, 172.f, 68.f, 22.f);
+		LoginWidgetPlace(Canvas, ConfirmKey, 101.f, 173.f, 67.f, 19.f);
 
-		// Texts under the dialog (owner screenshot 04): ids 1266/1267 are in CN2025 image_msg; the
-		// prompt is not in the message table and comes from the screenshot only.
-		UTextBlock* Prompt = LoginWidgetMakeText(Tree, TEXT("请输入二级密码。"), FLinearColor(1.f, 0.95f, 0.1f, 1.f), 15,
+		// Three centred notices from fixed NumberPad.bin: NUMBERPAD_STC_NOTICE (-390,215,998x20,
+		// yellow 255 255 0, the script leaves TEXT empty and the runtime writes the prompt string
+		// which only the 2026 screenshot shows), noticeLine1 1266 (-390,250) and noticeLine2 1267
+		// (-390,270, green 0 255 0), all font_index 2.
+		UTextBlock* Prompt = LoginWidgetMakeText(Tree, TEXT("请输入二级密码。"), FLinearColor(1.f, 1.f, 0.f, 1.f), 15,
 			FName(TEXT("SecondPasswordPromptText")));
 		Prompt->SetJustification(ETextJustify::Center);
-		LoginWidgetPlace(Canvas, Prompt, -102.5f, 222.f, 400.f, 24.f);
-		UTextBlock* Warning1 = LoginWidgetMakeText(Tree, TEXT("二级密码仅用于游戏内，"), FLinearColor(0.1f, 0.95f, 0.2f, 1.f), 13,
+		LoginWidgetPlace(Canvas, Prompt, -390.f, 215.f, 998.f, 20.f);
+		UTextBlock* Warning1 = LoginWidgetMakeText(Tree, TEXT("二级密码仅用于游戏内，"), FLinearColor(0.f, 1.f, 0.f, 1.f), 13,
 			FName(TEXT("SecondPasswordWarning1Text")));
 		Warning1->SetJustification(ETextJustify::Center);
-		LoginWidgetPlace(Canvas, Warning1, -102.5f, 249.f, 400.f, 22.f);
+		LoginWidgetPlace(Canvas, Warning1, -390.f, 250.f, 998.f, 20.f);
 		UTextBlock* Warning2 = LoginWidgetMakeText(Tree, TEXT("官方不会以任何形式要求玩家在“任何网页”中输入二级密码！"),
-			FLinearColor(0.1f, 0.95f, 0.2f, 1.f), 13, FName(TEXT("SecondPasswordWarning2Text")));
+			FLinearColor(0.f, 1.f, 0.f, 1.f), 13, FName(TEXT("SecondPasswordWarning2Text")));
 		Warning2->SetJustification(ETextJustify::Center);
-		LoginWidgetPlace(Canvas, Warning2, -102.5f, 276.f, 400.f, 22.f);
+		LoginWidgetPlace(Canvas, Warning2, -390.f, 270.f, 998.f, 20.f);
 	}
 }
 
@@ -637,20 +646,22 @@ void ULXJLoginWidget::BuildServerList(UCanvasPanel* Root)
 		return;
 	}
 
-	// LXJ-556: 251x388 server list dialog, centre anchored with offset (0,-27) - the owner
-	// screenshot 01 pixel measurement (Assets/UI/login_ui/server_list_layout.json).
-	// ServerListDlg.bin is blocked (unknown key), so this layer is screenshot-derived: the four
-	// server names/numbers are the screenshot sample, not a server-list service.
+	// LXJ-556 + LXJ-725: the server list dialog now follows the fixed CN2025 ServerListDlg.bin
+	// interface script (Assets/UI/login_ui/server_list_layout.json): window POINT 385,200 251x389,
+	// centre anchored with offset (0,-50); title STATIC 15,3 (0,0 auto); LISTCTRL 30,30 200x350
+	// with HEADHEIGHT 23 / BODYHEIGHT 25 and columns 65 (row number, ^e) + 120 (服务器名称,
+	// 475).  Row numbers and names are runtime data; the four samples are the screenshot list.
+	// 连接 40,350 75x19 (472); 退出 140,350 75x19 (473).
 	USizeBox* Size = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass(), FName(TEXT("ServerListSize")));
 	Size->SetWidthOverride(251.f);
-	Size->SetHeightOverride(388.f);
+	Size->SetHeightOverride(389.f);
 	Size->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 	if (UCanvasPanelSlot* LayerSlot = Root->AddChildToCanvas(Size))
 	{
 		LayerSlot->SetAnchors(FAnchors(0.5f, 0.5f));
 		LayerSlot->SetAlignment(FVector2D(0.5f, 0.5f));
-		LayerSlot->SetPosition(FVector2D(0.f, -27.f));
-		LayerSlot->SetSize(FVector2D(251.f, 388.f));
+		LayerSlot->SetPosition(FVector2D(0.f, -50.f));
+		LayerSlot->SetSize(FVector2D(251.f, 389.f));
 		LayerSlot->SetAutoSize(false);
 	}
 
@@ -663,20 +674,20 @@ void ULXJLoginWidget::BuildServerList(UCanvasPanel* Root)
 		TEXT("/Game/UI/CharMake/T_CharMakeAtlas.T_CharMakeAtlas"));
 	if (Atlas)
 	{
-		// The old 196x150 dialog plate split in two: title strip (scaled 1.28x to 251x29) and body
-		// (scaled to 251x359).  The server-list dialog's own plate is not in the decoded data.
+		// Approximation: the old 196x150 dialog plate split in two, title strip 251x29 + body
+		// 251x360 = 389.  The server-list BASICIMAGE (0,253,0)-(504,389) is not imported yet.
 		LoginWidgetPlace(Canvas, LoginWidgetMakeAtlasImage(WidgetTree, Atlas,
 			FBox2D(FVector2D(702.f, 0.f), FVector2D(898.f, 20.f)), FName(TEXT("ServerListTitleBar"))),
 			0.f, 0.f, 251.f, 29.f);
 		LoginWidgetPlace(Canvas, LoginWidgetMakeAtlasImage(WidgetTree, Atlas,
 			FBox2D(FVector2D(702.f, 20.f), FVector2D(898.f, 150.f)), FName(TEXT("ServerListBody"))),
-			0.f, 29.f, 251.f, 359.f);
+			0.f, 29.f, 251.f, 360.f);
 	}
 
 	UTextBlock* Title = LoginWidgetMakeText(WidgetTree, TEXT("服务器列表"), LoginWidgetScriptWhite, 15,
 		FName(TEXT("ServerListTitleText")));
 	Title->SetJustification(ETextJustify::Left);
-	LoginWidgetPlace(Canvas, Title, 14.f, 3.f, 180.f, 26.f);
+	LoginWidgetPlace(Canvas, Title, 15.f, 3.f, 180.f, 26.f);
 
 	// Header strip sampled at (14,23,33) in the owner screenshot.
 	UBorder* Header = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), FName(TEXT("ServerListHeaderBar")));
@@ -685,27 +696,29 @@ void ULXJLoginWidget::BuildServerList(UCanvasPanel* Root)
 	Header->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 	LoginWidgetPlace(Canvas, Header, 30.f, 30.f, 200.f, 20.f);
 
+	// Header labels sit left-aligned in their LISTCTRL columns: column 0 x=30 (^e, invisible),
+	// column 1 x=95 with width 120 (服务器名称) - the body top is 30+23 = 53.
 	UTextBlock* HeaderText = LoginWidgetMakeText(WidgetTree, TEXT("服务器名称"), LoginWidgetScriptWhite, 13,
 		FName(TEXT("ServerListHeaderText")));
-	HeaderText->SetJustification(ETextJustify::Center);
-	LoginWidgetPlace(Canvas, HeaderText, 30.f, 30.f, 200.f, 20.f);
+	HeaderText->SetJustification(ETextJustify::Left);
+	LoginWidgetPlace(Canvas, HeaderText, 95.f, 30.f, 120.f, 23.f);
 
 	const TCHAR* Numbers[4] = {TEXT("1"), TEXT("2"), TEXT("3"), TEXT("4")};
 	const TCHAR* Names[4] = {TEXT("剑啸苍穹(新服)"), TEXT("群雄逐鹿"), TEXT("金戈铁马"), TEXT("卧虎藏龙")};
 	for (int32 Row = 0; Row < 4; ++Row)
 	{
-		const float Top = 82.f + 25.f * Row;
+		const float Top = 53.f + 25.f * Row;
 		const FLinearColor RowColor = (Row == SelectedServerIndex) ? FLinearColor(1.f, 0.93f, 0.17f, 1.f)
 			: FLinearColor(1.f, 1.f, 1.f, 1.f);
 		UTextBlock* NumberText = LoginWidgetMakeText(WidgetTree, Numbers[Row], RowColor, 13,
 			FName(*FString::Printf(TEXT("ServerRow%dNumber"), Row)));
-		NumberText->SetJustification(ETextJustify::Center);
-		LoginWidgetPlace(Canvas, NumberText, 24.f, Top, 26.f, 22.f);
+		NumberText->SetJustification(ETextJustify::Left);
+		LoginWidgetPlace(Canvas, NumberText, 30.f, Top, 65.f, 25.f);
 
 		UTextBlock* NameText = LoginWidgetMakeText(WidgetTree, Names[Row], RowColor, 13,
 			FName(*FString::Printf(TEXT("ServerRow%dName"), Row)));
 		NameText->SetJustification(ETextJustify::Left);
-		LoginWidgetPlace(Canvas, NameText, 98.f, Top, 148.f, 22.f);
+		LoginWidgetPlace(Canvas, NameText, 95.f, Top, 120.f, 25.f);
 
 		// Transparent row hit target on top of the number/name texts (they are SelfHitTestInvisible).
 		UButton* RowButton = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(),
@@ -717,7 +730,7 @@ void ULXJLoginWidget::BuildServerList(UCanvasPanel* Root)
 		RowStyle.SetDisabled(FSlateColorBrush(FLinearColor::Transparent));
 		RowButton->SetStyle(RowStyle);
 		RowButton->SetVisibility(ESlateVisibility::Visible);
-		LoginWidgetPlace(Canvas, RowButton, 20.f, Top - 2.f, 210.f, 26.f);
+		LoginWidgetPlace(Canvas, RowButton, 30.f, Top, 200.f, 25.f);
 		switch (Row)
 		{
 		case 0: RowButton->OnClicked.AddDynamic(this, &ULXJLoginWidget::OnServerRow0Clicked); break;
@@ -732,14 +745,14 @@ void ULXJLoginWidget::BuildServerList(UCanvasPanel* Root)
 		FLinearColor(1.f, 0.93f, 0.52f, 1.f), FName(TEXT("Button_ServerConnect")),
 		FName(TEXT("ServerConnectText")), &ConnectText);
 	ConnectButton->OnClicked.AddDynamic(this, &ULXJLoginWidget::OnServerConnectClicked);
-	LoginWidgetPlace(Canvas, ConnectButton, 41.f, 349.f, 74.f, 19.f);
+	LoginWidgetPlace(Canvas, ConnectButton, 40.f, 350.f, 75.f, 19.f);
 
 	UTextBlock* ExitText = nullptr;
 	UButton* ExitButton = LoginWidgetMakeButton(WidgetTree, Atlas, TEXT("退出"), 12,
 		FLinearColor(1.f, 1.f, 1.f, 1.f), FName(TEXT("Button_ServerExit")),
 		FName(TEXT("ServerExitText")), &ExitText);
 	ExitButton->OnClicked.AddDynamic(this, &ULXJLoginWidget::OnServerExitClicked);
-	LoginWidgetPlace(Canvas, ExitButton, 139.f, 349.f, 74.f, 19.f);
+	LoginWidgetPlace(Canvas, ExitButton, 140.f, 350.f, 75.f, 19.f);
 }
 
 void ULXJLoginWidget::SelectServer(int32 Index)
@@ -1152,14 +1165,14 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	}
 	CheckPlacement(TEXT("LoginAgeBadge"), -28.f, 23.f, 94.f, 119.f);
 
-	// ---- LXJ-556: server list layer (owner screenshot 01 measurement) --------------------------
+	// ---- LXJ-556 + LXJ-725: server list layer (fixed CN2025 ServerListDlg.bin) -----------------
 	USizeBox* ServerListSize = Cast<USizeBox>(Find(TEXT("ServerListSize")));
 	Check(ServerListSize != nullptr, TEXT("ServerListSize missing"));
 	if (ServerListSize)
 	{
 		Check(FMath::IsNearlyEqual(ServerListSize->GetWidthOverride(), 251.f, 0.01f) &&
-			FMath::IsNearlyEqual(ServerListSize->GetHeightOverride(), 388.f, 0.01f),
-			FString::Printf(TEXT("server list size %.0fx%.0f != 251x388"),
+			FMath::IsNearlyEqual(ServerListSize->GetHeightOverride(), 389.f, 0.01f),
+			FString::Printf(TEXT("server list size %.0fx%.0f != 251x389"),
 				ServerListSize->GetWidthOverride(), ServerListSize->GetHeightOverride()));
 		if (UCanvasPanelSlot* LayerSlot = Cast<UCanvasPanelSlot>(ServerListSize->Slot))
 		{
@@ -1171,10 +1184,10 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 				TEXT("server list not anchored centre"));
 			Check(LayerSlot->GetAlignment().Equals(FVector2D(0.5f, 0.5f), 0.01f),
 				TEXT("server list alignment != (0.5,0.5)"));
-			Check(LayerSlot->GetPosition().Equals(FVector2D(0.f, -27.f), 0.01f),
-				FString::Printf(TEXT("server list position %s != (0,-27)"), *LayerSlot->GetPosition().ToString()));
-			Check(LayerSlot->GetSize().Equals(FVector2D(251.f, 388.f), 0.01f),
-				FString::Printf(TEXT("server list slot size %s != (251,388)"), *LayerSlot->GetSize().ToString()));
+			Check(LayerSlot->GetPosition().Equals(FVector2D(0.f, -50.f), 0.01f),
+				FString::Printf(TEXT("server list position %s != (0,-50)"), *LayerSlot->GetPosition().ToString()));
+			Check(LayerSlot->GetSize().Equals(FVector2D(251.f, 389.f), 0.01f),
+				FString::Printf(TEXT("server list slot size %s != (251,389)"), *LayerSlot->GetSize().ToString()));
 		}
 		else
 		{
@@ -1183,6 +1196,8 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	}
 	Check(TextOf(TEXT("ServerListTitleText")) == TEXT("服务器列表"), TEXT("server list title text != 服务器列表"));
 	Check(TextOf(TEXT("ServerListHeaderText")) == TEXT("服务器名称"), TEXT("server list header text != 服务器名称"));
+	CheckPlacement(TEXT("ServerListTitleText"), 15.f, 3.f, 180.f, 26.f);
+	CheckPlacement(TEXT("ServerListHeaderText"), 95.f, 30.f, 120.f, 23.f);
 	const TCHAR* ExpectedServerNames[4] = {TEXT("剑啸苍穹(新服)"), TEXT("群雄逐鹿"), TEXT("金戈铁马"), TEXT("卧虎藏龙")};
 	const TCHAR* ExpectedServerNumbers[4] = {TEXT("1"), TEXT("2"), TEXT("3"), TEXT("4")};
 	for (int32 Row = 0; Row < 4; ++Row)
@@ -1192,8 +1207,8 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 			FString::Printf(TEXT("server row %d name != %s"), Row, ExpectedServerNames[Row]));
 		Check(TextOf(*(RowPrefix + TEXT("Number"))) == ExpectedServerNumbers[Row],
 			FString::Printf(TEXT("server row %d number != %s"), Row, ExpectedServerNumbers[Row]));
-		CheckPlacement(*(RowPrefix + TEXT("Number")), 24.f, 82.f + 25.f * Row, 26.f, 22.f);
-		CheckPlacement(*(RowPrefix + TEXT("Name")), 98.f, 82.f + 25.f * Row, 148.f, 22.f);
+		CheckPlacement(*(RowPrefix + TEXT("Number")), 30.f, 53.f + 25.f * Row, 65.f, 25.f);
+		CheckPlacement(*(RowPrefix + TEXT("Name")), 95.f, 53.f + 25.f * Row, 120.f, 25.f);
 		UButton* RowButton = Cast<UButton>(Find(*(RowPrefix + TEXT("Button"))));
 		Check(RowButton != nullptr && RowButton->OnClicked.IsBound(),
 			FString::Printf(TEXT("server row %d button missing/no click binding"), Row));
@@ -1223,17 +1238,17 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 		TextOf(TEXT("ServerConnectText")) == TEXT("连接"), TEXT("server connect button missing/disabled/text"));
 	Check(ServerExit && ServerExit->GetIsEnabled() && ServerExit->OnClicked.IsBound() &&
 		TextOf(TEXT("ServerExitText")) == TEXT("退出"), TEXT("server exit button missing/disabled/text"));
-	CheckPlacement(TEXT("Button_ServerConnect"), 41.f, 349.f, 74.f, 19.f);
-	CheckPlacement(TEXT("Button_ServerExit"), 139.f, 349.f, 74.f, 19.f);
+	CheckPlacement(TEXT("Button_ServerConnect"), 40.f, 350.f, 75.f, 19.f);
+	CheckPlacement(TEXT("Button_ServerExit"), 140.f, 350.f, 75.f, 19.f);
 
-	// ---- LXJ-557: second-password layer (owner screenshot 04 measurement) ------------------------
+	// ---- LXJ-557 + LXJ-725: second-password layer (fixed CN2025 NumberPad.bin) -------------------
 	USizeBox* SecondSize = Cast<USizeBox>(Find(TEXT("SecondPasswordSize")));
 	Check(SecondSize != nullptr, TEXT("SecondPasswordSize missing"));
 	if (SecondSize)
 	{
-		Check(FMath::IsNearlyEqual(SecondSize->GetWidthOverride(), 195.f, 0.01f) &&
-			FMath::IsNearlyEqual(SecondSize->GetHeightOverride(), 210.f, 0.01f),
-			FString::Printf(TEXT("second password size %.0fx%.0f != 195x210"),
+		Check(FMath::IsNearlyEqual(SecondSize->GetWidthOverride(), 196.f, 0.01f) &&
+			FMath::IsNearlyEqual(SecondSize->GetHeightOverride(), 200.f, 0.01f),
+			FString::Printf(TEXT("second password size %.0fx%.0f != 196x200"),
 				SecondSize->GetWidthOverride(), SecondSize->GetHeightOverride()));
 		if (UCanvasPanelSlot* SecondSlot = Cast<UCanvasPanelSlot>(SecondSize->Slot))
 		{
@@ -1245,10 +1260,10 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 				TEXT("second password not anchored centre"));
 			Check(SecondSlot->GetAlignment().Equals(FVector2D(0.5f, 0.5f), 0.01f),
 				TEXT("second password alignment != (0.5,0.5)"));
-			Check(SecondSlot->GetPosition().Equals(FVector2D(1.f, -26.f), 0.01f),
-				FString::Printf(TEXT("second password position %s != (1,-26)"), *SecondSlot->GetPosition().ToString()));
-			Check(SecondSlot->GetSize().Equals(FVector2D(195.f, 210.f), 0.01f),
-				FString::Printf(TEXT("second password slot size %s != (195,210)"), *SecondSlot->GetSize().ToString()));
+			Check(SecondSlot->GetPosition().Equals(FVector2D(0.f, -30.f), 0.01f),
+				FString::Printf(TEXT("second password position %s != (0,-30)"), *SecondSlot->GetPosition().ToString()));
+			Check(SecondSlot->GetSize().Equals(FVector2D(196.f, 200.f), 0.01f),
+				FString::Printf(TEXT("second password slot size %s != (196,200)"), *SecondSlot->GetSize().ToString()));
 		}
 		else
 		{
@@ -1260,8 +1275,15 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	Check(TextOf(TEXT("SecondPasswordWarning1Text")) == TEXT("二级密码仅用于游戏内，"), TEXT("second password warning 1 text mismatch"));
 	Check(TextOf(TEXT("SecondPasswordWarning2Text")) == TEXT("官方不会以任何形式要求玩家在“任何网页”中输入二级密码！"),
 		TEXT("second password warning 2 text mismatch"));
-	CheckPlacement(TEXT("SecondPasswordBoxBack"), 37.f, 33.f, 124.f, 23.f);
-	const int32 SecondPasswordKeyRows[3][3] = {{4, 2, 3}, {5, 8, 1}, {9, 7, 6}};
+	CheckPlacement(TEXT("SecondPasswordBoxBack"), 38.f, 35.f, 120.f, 21.f);
+	CheckPlacement(TEXT("SecondPasswordTitleText"), 15.f, 3.f, 120.f, 22.f);
+	CheckPlacement(TEXT("SecondPasswordDisplay"), 38.f, 35.f, 120.f, 21.f);
+	CheckPlacement(TEXT("SecondPasswordPromptText"), -390.f, 215.f, 998.f, 20.f);
+	CheckPlacement(TEXT("SecondPasswordWarning1Text"), -390.f, 250.f, 998.f, 20.f);
+	CheckPlacement(TEXT("SecondPasswordWarning2Text"), -390.f, 270.f, 998.f, 20.f);
+	// Fixed CN2025 NumberPad.bin key order (the 2026 screenshot's 4 2 3 / 5 8 1 / 9 7 6 is a
+	// recorded blind spot, not the baseline).
+	const int32 SecondPasswordKeyRows[3][3] = {{7, 8, 9}, {4, 5, 6}, {1, 2, 3}};
 	for (int32 Row = 0; Row < 3; ++Row)
 	{
 		for (int32 Col = 0; Col < 3; ++Col)
@@ -1275,13 +1297,13 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 			Check(TextOf(*FString::Printf(TEXT("SecondPasswordDigit%dText"), Digit)) == FString::FromInt(Digit),
 				FString::Printf(TEXT("second password digit %d text mismatch"), Digit));
 			CheckPlacement(*FString::Printf(TEXT("SecondPasswordKey%d"), Digit),
-				30.f + 50.f * Col, 64.f + 25.f * Row, 38.f, 20.f);
+				31.f + 50.f * Col, 65.f + 25.f * Row, 37.f, 20.f);
 		}
 	}
-	CheckPlacement(TEXT("SecondPasswordKey0"), 30.f, 139.f, 88.f, 20.f);
-	CheckPlacement(TEXT("SecondPasswordKeyDelete"), 130.f, 139.f, 38.f, 20.f);
-	CheckPlacement(TEXT("SecondPasswordKeyConfirm"), 100.f, 172.f, 68.f, 22.f);
-	CheckPlacement(TEXT("SecondPasswordKeyClose"), 170.f, 1.f, 22.f, 22.f);
+	CheckPlacement(TEXT("SecondPasswordKey0"), 31.f, 140.f, 86.f, 20.f);
+	CheckPlacement(TEXT("SecondPasswordKeyDelete"), 131.f, 140.f, 37.f, 20.f);
+	CheckPlacement(TEXT("SecondPasswordKeyConfirm"), 101.f, 173.f, 67.f, 19.f);
+	CheckPlacement(TEXT("SecondPasswordKeyClose"), 175.f, 0.f, 21.f, 19.f);
 	Check(TextOf(TEXT("SecondPasswordDigit0Text")) == TEXT("0"), TEXT("second password zero text != 0"));
 	Check(TextOf(TEXT("SecondPasswordDeleteText")) == TEXT("删除"), TEXT("second password delete text != 删除"));
 	Check(TextOf(TEXT("SecondPasswordConfirmText")) == TEXT("确认"), TEXT("second password confirm text != 确认"));
@@ -1319,11 +1341,11 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 			TEXT("top buttons 游戏官网/账号注册; 保存账号 checkbox %s (16x16 @24,86); LoginBarTop/Bottom; "),
 			SaveCheckboxState);
 		OutReport += TEXT("LoginAgeBadge 94x119 @top-right (-28,23); ")
-			TEXT("server list 251x388 centre (0,-27): title 服务器列表; header 服务器名称; ")
-			TEXT("rows 1 剑啸苍穹(新服) [yellow] / 2 群雄逐鹿 / 3 金戈铁马 / 4 卧虎藏龙; buttons 连接 41,349 74x19 / 退出 139,349 74x19; ");
-		OutReport += FString::Printf(TEXT("second password 195x210 centre (1,-26): title 二级密码; prompt 请输入二级密码。; ")
+			TEXT("server list 251x389 centre (0,-50): title 服务器列表 @15,3; header 服务器名称 @95,30 120x23; ")
+			TEXT("rows 1 剑啸苍穹(新服) [yellow] / 2 群雄逐鹿 / 3 金戈铁马 / 4 卧虎藏龙; buttons 连接 40,350 75x19 / 退出 140,350 75x19; ");
+		OutReport += FString::Printf(TEXT("second password 196x200 centre (0,-30): title 二级密码; prompt 请输入二级密码。(-390,215 998x20); ")
 			TEXT("warnings 二级密码仅用于游戏内， / 官方不会以任何形式要求玩家在“任何网页”中输入二级密码！; ")
-			TEXT("keypad UButton.OnClicked 4 2 3 / 5 8 1 / 9 7 6 + 0(wide)/删除/确认/close X; masked display len=%d\n"),
+			TEXT("keypad UButton.OnClicked 7 8 9 / 4 5 6 / 1 2 3 + 0(wide @31,140 86x20)/删除(@131,140 37x20)/确认(@101,173 67x19)/close X(@175,0 21x19); masked display len=%d\n"),
 			SecondPasswordCode().Len());
 	}
 	return Failures;

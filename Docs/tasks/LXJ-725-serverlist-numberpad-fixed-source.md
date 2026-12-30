@@ -1,7 +1,7 @@
 # 任务卡：LXJ-725（ServerListDlg.bin / NumberPad.bin 固定源解析与 34 行 screenshot_derived 升级）
 
 > owner：`lead`；执行级别：`L2 核心`。
-> 状态：`ready`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
+> 状态：`done`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
 > scope：`original_client_alignment`；基线提交：`3725da4f`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。**结果最多 5 行**（提交、验收 PASS 行、偏差与风险）+ 指向 NEXT-SESSION 节号；完整证据写报告与 NEXT-SESSION。
 
@@ -77,4 +77,8 @@ py Tools/harvest_skill.py --check
 
 ## 结果
 
-（完成后填 ≤5 行 + 指向 NEXT-SESSION 节号）
+- 提交：LXJ-725 工作提交（`git log --grep "LXJ-725: 服务器列表"` 取 SHA）；报告 `Docs/reports/LXJ-725-serverlist-numberpad-fixed-source.md`。
+- 验收：`p4_ui_alignment.py --check --self-test` → `PASS panels=5 elements=100 matched=97 screenshot_derived=0 deviation_registered=3`，`SELF-TEST: PASS (15 negative cases)`；PIE `LOGIN_PANEL: PASS failures=0`；`preflight ready` / `log_scan RESULT: 0` / `audit_tooling clean`。
+- 偏差：固定源键序 `7 8 9 / 4 5 6 / 1 2 3` 与 2026 截图键序不同（机制未查明，已登记盲区，按固定源实现）；底板溢出 10 px 保留原版可见行为；按钮/底板贴图仍为近似。
+- 风险：编辑器占用 DLL，`build_all.sh --skip-level` LNK1104 未重跑 RunTests；未重烤 Shipping 副本。
+- 详见 `Docs/NEXT-SESSION.md` 第 768 节与报告 §4–§5。

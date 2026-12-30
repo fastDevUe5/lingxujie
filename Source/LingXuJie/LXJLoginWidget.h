@@ -12,11 +12,12 @@
 // The earlier fixed-CN2025 IDDlg.bin layout (197x150, labels y42/74) stays in
 // Assets/UI/char_login/char_login_layout.json as history.
 //
-// LXJ-556: owner screenshot 01 is the first login screen: a 251x388 server list (标题 服务器列表,
-// header 服务器名称, 4 sample rows 剑啸苍穹(新服)/群雄逐鹿/金戈铁马/卧虎藏龙, 连接/退出 74x19).
-// ServerListDlg.bin is blocked, so the layer is built from the screenshot measurement in
-// Assets/UI/login_ui/server_list_layout.json.  It is shown first; the connection dialog above is
-// Collapsed until 连接 is clicked.  The rows are a screenshot sample, not a server-list service.
+// LXJ-556 + LXJ-725: the first login screen is the server list.  Since LXJ-725 the layer follows
+// the fixed CN2025 ServerListDlg.bin script (Assets/UI/login_ui/server_list_layout.json): window
+// POINT 251x389, centre offset (0,-50), title 15,3, LISTCTRL 30,30 200x350 head 23 / body 25 /
+// columns 65+120, buttons 连接 40,350 75x19 / 退出 140,350 75x19 (text ids 471/472/473/475).
+// The four sample rows (剑啸苍穹(新服)/群雄逐鹿/金戈铁马/卧虎藏龙) are runtime data, not a
+// server-list service.  It is shown first; the connection dialog is Collapsed until 连接 is clicked.
 //
 // There is no account service or exit flow in the project, so the login button keeps the only
 // working front-end route (StartCharMake, same as the old HUD's create-character entry) and 取消 is
@@ -77,7 +78,7 @@ private:
 	UFUNCTION() void OnSiteClicked();
 	UFUNCTION() void OnRegisterClicked();
 	UFUNCTION() void OnSaveAccountChanged(bool bIsChecked);
-	// LXJ-556: server list layer (owner screenshot 01 measurement).
+	// LXJ-556 + LXJ-725: server list layer (fixed CN2025 ServerListDlg.bin).
 	UFUNCTION() void OnServerRow0Clicked();
 	UFUNCTION() void OnServerRow1Clicked();
 	UFUNCTION() void OnServerRow2Clicked();

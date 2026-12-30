@@ -1,47 +1,113 @@
 {
   "id": "server_list",
   "source": {
-    "kind": "owner screenshot 01 pixel measurement; ServerListDlg.bin is blocked (unknown_aes_key_version_15042016, sha256 44707b1e...) in CN2025 and live 2026",
-    "screenshot": "Docs/reference/login_flow/01_server_list.png",
-    "screenshot_sha256": "14c8feebb08cb084b93e7897629d33512e1c70525d80804e1ce7666c4e902c8b",
-    "screenshot_size": [1441, 921],
-    "window_title_bar_px": 24,
-    "measured_dialog_image_px": [596, 229, 846, 616],
-    "note": "server names are the owner screenshot sample; there is no server-list service/network in this project"
+    "kind": "fixed CN2025 original-client interface script (decoded from ServerListDlg.bin)",
+    "script": "moxiang-study/client/Image/InterfaceScript/ServerListDlg.bin",
+    "sha256": "44707b1e57627f3e5a002ae36f5fc0e77a5ac417004f8d627d43fd59087ef921",
+    "bytes": 1726,
+    "codec": "moxiang-study/Tools/mhfile_codec.py decode_record (aes-256-ecb, version_base 15042016)",
+    "decoded_sha256": "9e7cc62400bbf760427799593c471b294acba4876b91605fe3d09a0f92c67b6e",
+    "decoded_bytes": 1711,
+    "decoded_copy": "Saved/AgentScratch/lxj725_ServerListDlg_cp949.txt",
+    "reproduce": "py Saved/AgentScratch/lxj725_decode_verify2.py -> FILE ServerListDlg.bin bytes=1726 sha256=44707b1e...; decoded bytes=1711 sha256=9e7cc624...; cp949_lines=76",
+    "decode_rule": "RESEARCH = C:/Users/tk/Desktop/moxiang-study; SRC = RESEARCH/client/Image/InterfaceScript; status, reason, info, decoded = decode_record(raw); text = decoded.decode('cp949')",
+    "image_msg_ids": {
+      "471": "服务器列表",
+      "472": "连接",
+      "473": "退出",
+      "475": "服务器名称",
+      "22": "^e (row-number column title)"
+    },
+    "runtime_text_note": "row numbers and server names are runtime data; there is no server-list service/network in this project, rows are the owner screenshot sample",
+    "screenshot_cross_check": {
+      "screenshot": "Docs/reference/login_flow/01_server_list.png",
+      "screenshot_sha256": "14c8feebb08cb084b93e7897629d33512e1c70525d80804e1ce7666c4e902c8b",
+      "screenshot_size": [1441, 921],
+      "measured_dialog_image_px": [596, 229, 846, 616],
+      "checked": "frame top y=229, bottom y=616/617 -> 389 px with centre offset (0,-50); header dark bar x 626..825 y 259..278 -> 200x20 at local (30,30); header ink starts x=694 (column 1 x=95+3 bearing), y 263..274; row ink y 286/311/336/361 step 25 -> first row local y=53 (=30+23); row number ink x 629..633, sample 1..4",
+      "note": "the 2026 screenshot only cross-checks geometry; the fixed CN2025 script is the authority"
+    },
+    "previous": {
+      "kind": "owner screenshot 01 pixel measurement",
+      "dialog": "251x388 offset (0,-27)",
+      "measured_dialog_image_px": [596, 229, 846, 616]
+    },
+    "unknown_tokens": [
+      "#HEADIMAGE (0,484)-(580,600) 580x116 (bitmap region meaning unverified; runtime skinned header is 200x20)",
+      "#LISTOVERIMAGE (0,1016,257)-(1017,267)",
+      "#LISTSCALE 200 2.5",
+      "CREATE 2",
+      "BTNTEXT three-colour form e.g. \"472 255 255 220 255 255 150 255 255 0\"",
+      "^e as row-number column title"
+    ]
   },
   "dialog": {
     "width": 251,
-    "height": 388,
+    "height": 389,
+    "point": [385, 200, 251, 389],
+    "screenbase": 5,
+    "windowbase": 5,
     "anchor": [0.5, 0.5],
     "alignment": [0.5, 0.5],
-    "offset": [0, -27],
-    "title": {"text": "服务器列表", "point": [14, 3, 180, 26], "font_size": 15},
+    "offset": [0, -50],
+    "caption_rect": [0, 0, 251, 21],
+    "basic_image": [0, 253, 0, 504, 389],
+    "title": {"text": "服务器列表", "text_id": 471, "point": [15, 3, 0, 0], "font_index": 2, "align": "left"},
+    "list_ctrl": {
+      "id": "SL_LISTCTRL",
+      "point": [30, 30, 200, 350],
+      "rows": 10,
+      "cols": 2,
+      "head_height": 23,
+      "body_height": 25,
+      "columns": [
+        {"index": 0, "text_id": 22, "text": "^e", "width": 65},
+        {"index": 1, "text_id": 475, "text": "服务器名称", "width": 120}
+      ],
+      "head_image": [0, 484, 580, 684, 600],
+      "list_over_image": [0, 1016, 257, 1017, 267],
+      "list_scale": [200, 2.5]
+    },
     "plate_source": {
       "atlas": "/Game/UI/CharMake/T_CharMakeAtlas",
       "title_strip": [702, 0, 898, 20],
       "body": [702, 20, 898, 150],
       "title_strip_local": [0, 0, 251, 29],
-      "body_local": [0, 29, 251, 359],
-      "note": "stretched 196x150 dialog plate in two pieces; the server-list original plate is blocked/unknown"
+      "body_local": [0, 29, 251, 360],
+      "note": "stretched 196x150 dialog plate in two pieces (approximation); the server-list original plate bitmap region is not imported yet"
     },
-    "header": {"rect": [30, 30, 200, 20], "text": "服务器名称", "font_size": 13, "background_rgb_sampled": [14, 23, 33]},
     "rows": [
       {"index": 1, "number": "1", "name": "剑啸苍穹(新服)", "selected": true},
       {"index": 2, "number": "2", "name": "群雄逐鹿", "selected": false},
       {"index": 3, "number": "3", "name": "金戈铁马", "selected": false},
       {"index": 4, "number": "4", "name": "卧虎藏龙", "selected": false}
     ],
-    "row_line_height": 25,
-    "row_first_top": 82,
-    "row_number_rect": [24, 0, 26, 22],
-    "row_number_x": 24,
-    "row_name_x": 98,
     "row_text_size": 13,
     "selected_color": [1.0, 0.93, 0.17, 1.0],
     "normal_color": [1.0, 1.0, 1.0, 1.0],
     "buttons": [
-      {"id": "Button_ServerConnect", "text": "连接", "rect": [41, 349, 74, 19], "text_color": [1.0, 0.93, 0.52, 1.0]},
-      {"id": "Button_ServerExit", "text": "退出", "rect": [139, 349, 74, 19], "text_color": [1.0, 1.0, 1.0, 1.0]}
+      {
+        "id": "Button_ServerConnect",
+        "key": "connect",
+        "text": "连接",
+        "text_id": 472,
+        "rect": [40, 350, 75, 19],
+        "text_align": 2,
+        "text_xy": [0, 4],
+        "atlas": {"normal": [702, 209, 777, 227], "over": [702, 228, 777, 246], "press": [702, 249, 777, 267]},
+        "text_color": [1.0, 0.93, 0.52, 1.0]
+      },
+      {
+        "id": "Button_ServerExit",
+        "key": "exit",
+        "text": "退出",
+        "text_id": 473,
+        "rect": [140, 350, 75, 19],
+        "text_align": 2,
+        "text_xy": [0, 4],
+        "atlas": {"normal": [702, 209, 777, 227], "over": [702, 228, 777, 246], "press": [702, 249, 777, 267]},
+        "text_color": [1.0, 1.0, 1.0, 1.0]
+      }
     ]
   }
 }
