@@ -1,7 +1,7 @@
 # 任务卡：LXJ-698（P0-02 来源身份与引用闭包契约）
 
 > owner：agent；执行级别：`L2 核心`
-> 状态：`in_progress`
+> 状态：`done`
 > scope：`original_client_consumer_contracts`；基线提交：`9277b292`
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。结果是 ≤5 行并指向报告。
 
@@ -73,5 +73,7 @@ py Tools/audit_original_client_plan.py
 
 ## 结果（≤5 行）
 
-- 待本卡完成后填写：提交、验收输出、偏差与风险。
-- 完整证据：`Docs/reports/LXJ-698-p0-source-contracts.md`
+- 提交：`a4797a59`（合同/schema/审计/报告）；验收 `CONSUMER_CONTRACT: PASS (2 contracts; fail-closed negatives rejected)`。
+- 来源按 fail-closed 冻结：2 根 verified、2 根 partial、21 个必需文件 sha256、65 DDS 仅 candidate_only。
+- 风险：合同只证静态来源与结构；运行绑定、UI 布局、宠物语料仍未证，未改 UE 或方块工程资产。
+- 完整证据与盲区：`Docs/reports/LXJ-698-p0-source-contracts.md`。
