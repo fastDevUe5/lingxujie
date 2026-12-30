@@ -24083,3 +24083,19 @@ owner 2026-12-31 00:46 指令（m00001）：目标改为复刻本机已装 2026 
 
 - 固定源 103 无灰石路缘记为 **“2025 无此几何”**；**2026 版若有，作为“2026 补充几何”只读提取并导入**，报告明确版本来源（PAK/条目/大小/SHA-256/版本 `CNMX26122301 15090101`，列“2026 补充项”）；**若 2026 也没有，如实记录“2026 也无此几何”，不再猜替身**。
 - 已落 `DECISIONS.md` D39、`AGENTS.md` 第 3 条、报告 `LXJ-743-2026-supplement-policy.md` 第 6 节、任务卡 `LXJ-743.md`、`current.json.owner_instruction`；00:53 复测锁仍在，blocked 不变。
+
+## 795. LXJ-741/D40 更正：103 灰石路缘是固定源 58_event_wall01（已导入可见），不是缺失项（2026-12-31）
+
+## 更正（DECISIONS D40，2026-12-31 01:00）：103 灰石路缘是固定源几何 `58_event_wall01`，不是缺失项
+
+- **起因**：owner m00353 贴出编辑器截图（粉色龙纹石板路面 + 两条纵向浅色路缘石条带 + 段端石墩）并指出“我在编辑器都看到了有固定源”。此前 LXJ-741 round6/round7、D38/D39 的“固定源 CN2025 103 无此几何”是**误判**，当轮会话认错并更正。
+- **现场只读核查（原版事实）**：
+  - 编辑器当前关卡 `/Game/Maps/L_CharSelect`（62 actor）里有 `MX_LZ_58_EVENT_WALL01`：mesh `/Game/Moxiang/SM_LZ_103C_58_EVENT_WALL01`，material `M_LZ_103C_58_EVENT_WALL01`，loc=(18980,-1530,1)。
+  - 固定源 `103.stm` 中 `58_event_wall01` = `Object4441`(128 顶点) + `Object4440`(128 顶点)。
+  - 逐连通块（256 顶点 / 64 个 4 顶点四边形）：两根纵向路缘石条带 x∈[187.37,187.71] 与 [191.90,192.25]（宽 0.34–0.39m，y∈[-0.09,0.07] 高约 0.16m，三段各约 10m：z∈[-31.24,-20.98]、[-20.43,-10.18]、[-9.62,0.63]）+ 段端石墩（x∈[187.32,187.76] 与 [191.85,192.29]，y∈[-0.10,0.11]，长约 0.93m，每段两端）。两条路缘间距约 4.53m，与 owner 截图一致。
+  - `Tools/prepare_creation_scene103_arch.py` 记录 58 为 raw UV（`RAW_UV_SLUGS` 含 `58_event_wall01`），`raw -> light wall rows`（浅色）。
+- **归属**：原版事实（固定源 `103.stm` = `58_event_wall01`，早已导入并摆在 `L_CharSelect`）；导入器推断（此前把 58 读成“远处地平线细长条带/event wall”，没认出是 103 路缘石）。
+- **更正落档**：`DECISIONS.md` 新增 D40（D39 ① 撤销；D38 补缺机制保留但 103 路缘首例撤回，禁止用 2026 版载荷“补”固定源已有几何）；`AGENTS.md` 第 3 条加反例与“下缺失结论前须查遍全部导入组（含 58_event_wall01）+ 隐藏对比截图”；`Docs/reports/LXJ-743-2026-supplement-policy.md` §7；round6/round7 报告与 LXJ-741/LXJ-743 卡头加更正说明。
+- **仍 blocked**：2026 `Map.pak` 被 `MHClient-Connect.exe` pid 19040 独占锁（只读 `PermissionError [Errno 13]`），2026 版只读比对仅剩“版本差异核对”，不再是路缘缺失的前提。
+- **复现命令（只读）**：编辑器内跑 `Saved/AgentScratch/lxj743_level_actors.py` → 出现 `MX_LZ_58_EVENT_WALL01` 行；`py Saved/AgentScratch/lxj743_one_components.py 58_event_wall01` → 64 块、路缘/石墩包围盒；`py Saved/AgentScratch/lxj743_mtl58.py` → `Object4441/Object4440` 属于 `58_event_wall01`。
+- **下一步（待 owner 指示）**：① 以固定源 `58_event_wall01` 为准继续做路缘的视觉对齐（UV/颜色/位置/隐藏对比截图，不改原资产）；② 2026 `Map.pak` 解阻后只做版本差异核对。运行/联网/原客户端仍 `needs_owner`。
