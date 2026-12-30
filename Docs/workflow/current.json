@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-30",
-  "status": "done",
+  "status": "in_progress",
   "phase": "P4",
   "last_completed": {
     "id": "LXJ-729",
@@ -11,7 +11,11 @@
     "summary": "LXJ-729 完成：登录对话框与 N3 顶部按钮/复选框的文字绘制属性（#TEXTXY/#TEXTALIGN/#FGCOLOR/#TEXTCOLOR/#SHADOW*）已由 Tools/prepare_login_ui.py 与 Tools/prepare_login_ui_n3.py 从固定源脚本写出并字节钉住（两份布局 JSON + Assets/OriginalClient/manifests/p4-ui-alignment.json 重钉两 JSON 与 LXJLoginWidget.cpp 3 处 sha256）；Source/LingXuJie/LXJLoginWidget.cpp 不再默认给所有文字加阴影，新增 LoginWidgetApplyScriptShadow(UTextBlock*)（L200），只在登录标题「连接」（L625）与服务器列表标题「服务器列表」（L792）调用（10/255、(1,1)），与 cScriptManager.cpp:2648/3711-3715/3754-3759 一致。报告 Docs/reports/LXJ-729-login-text-draw-attributes.md，任务卡状态 done。",
     "verified": "py Tools/prepare_login_ui.py --check => CHAR_LOGIN_UI_PREPARE: PASS (IDDlg 197x150, 2 editboxes, 2 buttons, texts 170/23/24/25/224)；py Tools/prepare_login_ui_n3.py --check => LOGIN_UI_N3_PREPARE: PASS (IDDlg_N3 196x150 ... T_AgeBadge 94x119)；重跑两生成器后 git status 仅 6 个已改文件；py Tools/original_import/p4_ui_alignment.py --check => ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 deviation_registered=3；Tools/live_compile.ps1 => 19:30:33 Live coding succeeded（PID 5652 不变）；PIE 19:31:25 LOGIN_PANEL: PASS failures=0；截图 Saved/Screenshots/LXJ729_pie_server_list.png、LXJ729_pie_login_dialog.png（2x Saved/AgentScratch/lxj729_login_panel_2x.png、lxj729_serverlist_panel_2x.png）目视标题有 1px 深色阴影、其余文字无阴影；StopPIE -> LXJ726 LOAD_DEFAULT True 回 L_ReplicaMap17 -> reset_view 默认视角；Status.ps1 editor 5652 / camera default yes / windows none；audit_tooling.sh RESULT: clean；log_scan.sh RESULT: 0；preflight.py PREFLIGHT: ready；harvest_skill.py --check up to date；audit_data.py outputs 115/115 + skill doc matches FIXED_PAYLOAD_17（既有 BLK-001 输入 hash 漂移仍在）。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-730",
+    "file": "Docs/tasks/LXJ-730-numberpad-text-attributes.md",
+    "objective": "二级密码对话框（固定源 CN2025 NumberPad.bin）的文字字号与阴影按固定源落进 UMG：标题/提示/两行警告 #FONTIDX 2 → 14 px 且 #SHADOW 1（10/255、(1,1)），数字键 0-9 与删除键文字加阴影 1、字号保持 11 px，确认键与掩码显示改 11 px 且无阴影；second_password_layout.json 记录属性字段，p4 账本重钉 sha256，RunPanelCheck 增断言，PIE 读回 LOGIN_PANEL: PASS。"
+  },
   "next_candidates": [
     {
       "scope": "original_client_alignment",
