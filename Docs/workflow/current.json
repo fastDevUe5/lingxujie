@@ -27,5 +27,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "2026-12-30 owner 裁决（LXJ-724）：版本来源统一以研究区固定源 CN2025 为准，2026 已装版仅作参考；LXJ-727/LXJ-728/LXJ-729/LXJ-730 已按此落地并钉住（second_password_layout.json 为本卡手改，无生成器，靠 P4 账本 sha256 钉住）。待 owner 知悉/裁决：① #TEXTXY 绘制语义需继续反编译原客户端 cStatic/cButton/cEditBox Render 或批准运行时观察；② NumberPad 键序冲突（固定源 7-8-9 vs 2026 截图 4-2-3，机制未查明）；③ 是否允许关闭编辑器走 UBT 构建并重跑 RunTests；④ 下一步优先项：继续登录 UI 固定源元素（ServerListDlg 属性 / #TEXTXY 语义 / 字族 / 三态渲染），还是先重烤 Shipping 并启动器读回。"
+  "owner_instruction": "【2026-12-30 owner 提醒（DECISIONS D34，覆盖下列版本比较口径）】研究区目前解出的哪个原作客户端，就按哪个来复刻；不要再去比较不同版本（不再写 CN2025 为准、2026 仅参考，也不再把两版差异列为待裁事项），只按研究区当前固定源解码结果落地。此前记录——owner 裁决（LXJ-724）：版本来源统一以研究区固定源 CN2025 为准，2026 已装版仅作参考；LXJ-727/LXJ-728/LXJ-729/LXJ-730 已按此落地并钉住（second_password_layout.json 为本卡手改，无生成器，靠 P4 账本 sha256 钉住）。待 owner 知悉/裁决：① #TEXTXY 绘制语义需继续反编译原客户端 cStatic/cButton/cEditBox Render 或批准运行时观察；② 是否允许关闭编辑器走 UBT 构建并重跑 RunTests；③ 下一步优先项：继续登录 UI 固定源元素（ServerListDlg 属性 / #TEXTXY 语义 / 字族 / 三态渲染），还是先重烤 Shipping 并启动器读回。"
 }
