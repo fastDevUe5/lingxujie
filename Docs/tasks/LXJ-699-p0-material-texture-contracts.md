@@ -1,7 +1,7 @@
 # 任务卡：LXJ-699（P0-03 材质/贴图状态与两阶段查找契约）
 
 > owner：agent；执行级别：`L2 核心`
-> 状态：`in_progress`
+> 状态：`done`
 > scope：`original_client_consumer_contracts`；基线提交：`a4797a59`
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。结果是 ≤5 行并指向报告。
 
@@ -77,5 +77,6 @@ py Tools/audit_original_client_plan.py
 
 ## 结果（≤5 行）
 
-- 待本卡完成后填写：提交、验收输出、偏差与风险。
+- A01/A07/A08 契约、schema、fail-closed 审计落盘；四项验收与证据/计划/预检门禁全部 PASS。
+- 只冻结静态证据与 holdout；不宣称运行绑定、上传终局、HFL/MTL/STM 调用点或 65 条 DDS 候选已解析。
 - 完整证据：`Docs/reports/LXJ-699-p0-material-texture-contracts.md`

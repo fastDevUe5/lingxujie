@@ -1,0 +1,505 @@
+{
+  "contract_version": 1,
+  "contract_set": "p0-material-texture",
+  "claim_level": "static_only",
+  "runtime_binding_executed": false,
+  "contracts": {
+    "A01": {
+      "gap": "A01",
+      "title": "MOD material slots, flags, and fixed-function stage contract",
+      "claim_level": "static_only",
+      "runtime_binding_executed": false,
+      "evidence": {
+        "path": "Docs/recon/a01.json",
+        "sha256": "433d95055326315613dd6f7d9e9ec1bd0b88130fea35de1e415ec75d89526429"
+      },
+      "supporting_evidence": [],
+      "source_status": "verified",
+      "claim_statuses": {
+        "A01-C1": "verified",
+        "A01-C2": "verified",
+        "A01-C3": "verified",
+        "A01-C4": "verified",
+        "A01-C5": "verified",
+        "A01-C6": "verified",
+        "A01-C7": "verified",
+        "A01-C8": "hypothesis_only",
+        "A01-C9": "hypothesis_only",
+        "A01-C10": "verified"
+      },
+      "material_record": {
+        "marker": "0x00F00000",
+        "block_size": 1444,
+        "name_slot_count": 10,
+        "name_slot_size": 128,
+        "geometry_retained_slots": [1, 9, 8],
+        "geometry_retained_slot_object_offsets": {
+          "1": "0x24",
+          "9": "0xa4",
+          "8": "0x124"
+        },
+        "renderer_material_key_length": 416,
+        "renderer_key_slot_offsets": {
+          "1": "key+0x1c",
+          "9": "key+0x9c",
+          "8": "key+0x11c"
+        },
+        "material_name_offset": "0x51c",
+        "index_offset": "0x59c",
+        "flag_offset": "0x5a0",
+        "face_group_material_id_source": "material index field"
+      },
+      "mod_flag_rules": {
+        "0x1": {
+          "blend_word": "0x2000000",
+          "draw_effect": "base branch only"
+        },
+        "0x2": {
+          "blend_word": "0x4000000",
+          "draw_effect": "ONE / ONE"
+        },
+        "0x4": {
+          "blend_word": "0x8000000",
+          "draw_effect": "SRCALPHA / ONE"
+        },
+        "0x100": {
+          "draw_effect": "double-sided (CULLMODE=1, restored to 3 after draw)"
+        },
+        "0x10000000": {
+          "effect": "emissive bit in renderer material copy"
+        }
+      },
+      "texture_flag_rules": {
+        "0x10000000": {
+          "effect": "material blend word gets bit 0x10000000",
+          "draw_states": {
+            "ALPHABLEND": 1,
+            "SRCBLEND": 5,
+            "DESTBLEND": 6,
+            "ALPHATESTENABLE": 1
+          }
+        }
+      },
+      "stage_device_init": {
+        "stage_count": 2,
+        "stages": {
+          "0": {
+            "texture_coord_index": 0,
+            "color_op": 4,
+            "color_arg1": 2,
+            "color_arg2": 0,
+            "alpha_op": 2,
+            "alpha_arg1": 2,
+            "alpha_arg2": 1
+          },
+          "1": {
+            "texture_coord_index": 1,
+            "color_op": 5,
+            "color_arg1": 2,
+            "color_arg2": 1,
+            "alpha_op": 2,
+            "alpha_arg1": 2,
+            "alpha_arg2": 1
+          }
+        },
+        "numeric_state_source": "raw D3D8 state numbers; enum member names are not cross-checked in local headers"
+      },
+      "reference_sample": {
+        "source_mod": "ev_w_santa_yellow.mod",
+        "materials": [
+          {
+            "index": 1,
+            "name": "W_229_s",
+            "flag": "0x00000001",
+            "populated_texture_slots": {
+              "1": "W_santa_s02.tga"
+            }
+          },
+          {
+            "index": 0,
+            "name": "W_228_b",
+            "flag": "0x00000101",
+            "populated_texture_slots": {
+              "1": "W_santa02.tga"
+            }
+          }
+        ],
+        "dds_sidecars_present": true,
+        "exercises": [
+          "two source materials populate only texture slot 1",
+          "both source TGA names have same-stem DDS sidecars",
+          "second material carries flag 0x101 (blend bit 0 plus cull-disable bit)",
+          "fixed-function base alpha blend code path is covered by source code evidence"
+        ],
+        "not_exercised": [
+          "slot8 or slot9 populated runtime sample",
+          "additive blend sample",
+          "ALPHATESTENABLE sample",
+          "descriptor-to-stage binding",
+          "GPU runtime pixel output"
+        ]
+      },
+      "holdouts": [
+        {
+          "id": "A01-H1",
+          "source_claim_id": "A01-C8",
+          "status": "hypothesis_only",
+          "topic": "slot1, slot9, and slot8 descriptor-to-stage roles were not traced through FUN_64005ff0",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A01-H2",
+          "source_claim_id": "A01-C9",
+          "status": "hypothesis_only",
+          "topic": "D3D8 device vtable member names are inferred from raw offsets; no local header cross-check",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A01-H3",
+          "source_claim_id": null,
+          "status": "unproven",
+          "topic": "SetMaterial conditional path and Executive-side overrides were not fully traced",
+          "runtime_admitted": false
+        }
+      ],
+      "runtime_claims": {
+        "material_binding_executed": false,
+        "runtime_pixel_output_observed": false,
+        "vtable_member_names_cross_checked": false,
+        "descriptor_to_stage_mapping_proven": false,
+        "setmaterial_or_executive_override_proven": false
+      }
+    },
+    "A07": {
+      "gap": "A07",
+      "title": "Texture formats, alpha state, and sampler defaults contract",
+      "claim_level": "static_only",
+      "runtime_binding_executed": false,
+      "evidence": {
+        "path": "Docs/recon/a07.json",
+        "sha256": "066e0a33eac333d1dee444769fca884bf88a7911cdafc7a1d5fbfb6f7afe1303"
+      },
+      "supporting_evidence": [],
+      "source_status": "verified",
+      "claim_statuses": {
+        "A07-C1": "verified",
+        "A07-C2": "verified",
+        "A07-C3": "verified",
+        "A07-C4": "verified",
+        "A07-C5": "verified",
+        "A07-C6": "verified",
+        "A07-C7": "hypothesis_only",
+        "A07-C8": "verified",
+        "A07-C9": "verified",
+        "A07-C10": "verified",
+        "A07-C11": "hypothesis_only",
+        "A07-C12": "hypothesis_only"
+      },
+      "format_dispatch": {
+        "order": [
+          "dds_same_stem_sidecar",
+          "original_extension_case_insensitive"
+        ],
+        "dds_sidecar": {
+          "tried_before_extension_dispatch": true,
+          "candidate": "lowercase basename with extension replaced by .dds",
+          "magic": "DDS ",
+          "allowed_fourcc": ["DXT1", "DXT2", "DXT3", "DXT4", "DXT5"],
+          "used_regardless_of_requested_extension": true,
+          "status": "verified"
+        },
+        "extension_dispatch": {
+          "case_insensitive": true,
+          "tga": [".tga"],
+          "tif": [".tif"],
+          "unknown_extension": "append .tga and use TGA decoder",
+          "status": "verified"
+        }
+      },
+      "format_decoders": {
+        "tga": {
+          "input_description": "24-bit uncompressed truecolor only",
+          "input_bit_depth": 24,
+          "rle_supported": false,
+          "palette_supported": false,
+          "alpha_channel_used": false,
+          "output_packing": "16-bit R5G6B5",
+          "status": "verified_code_path"
+        },
+        "tif": {
+          "required_extra_samples_tag": "0x152",
+          "required_bits_per_sample": 8,
+          "required_photometric": 2,
+          "source_channel_order": ["B", "G", "R", "A"],
+          "dest_channel_order": ["R", "G", "B", "A"],
+          "finalize_modes": {
+            "2": "16-bit output with 4-bit alpha nibble",
+            "4": "32-bit dword copy"
+          },
+          "rows_flipped": true,
+          "texture_record_flag": "0x10000000",
+          "status": "verified_code_path"
+        },
+        "dds": {
+          "magic": "DDS ",
+          "allowed_fourcc": ["DXT1", "DXT2", "DXT3", "DXT4", "DXT5"],
+          "cpu_alpha_processed": false,
+          "gpu_decode": true,
+          "status": "verified_code_path"
+        }
+      },
+      "state_rules": {
+        "tga_alpha_channel_used": false,
+        "tif_texture_flag": "0x10000000",
+        "tif_flag_draw_states": {
+          "ALPHABLEND": 1,
+          "SRCBLEND": 5,
+          "DESTBLEND": 6,
+          "ALPHATESTENABLE": 1
+        },
+        "colorkey_state_present": false,
+        "srgb_linearization_in_decode_or_upload": false,
+        "sampling": {
+          "device_init_3d": {
+            "texture_coord_index": {
+              "stage0": 0,
+              "stage1": 1
+            },
+            "stage0_filter_values": {
+              "0x10": 2,
+              "0x11": 2,
+              "0x12": 2
+            },
+            "stage1_address_values": {
+              "0xd": 3,
+              "0xe": 3
+            },
+            "stage0_address_written_in_device_init": false
+          },
+          "setup_2d": {
+            "texture_coord_index_stage0": 0,
+            "stage0_filter_values": {
+              "0x10": 2,
+              "0x11": 2,
+              "0x12": 0
+            },
+            "stage0_address_values": {
+              "0xd": 3,
+              "0xe": 3
+            },
+            "texture_transform_flags": 0,
+            "alpha_test_path": {
+              "ALPHATESTENABLE": 1,
+              "ALPHAFUNC": 7,
+              "ALPHAREF": 127
+            },
+            "alpha_blend_path": {
+              "SRCBLEND": 5,
+              "DESTBLEND": 6
+            }
+          },
+          "per_material_filter_or_address_override_found": false
+        }
+      },
+      "holdouts": [
+        {
+          "id": "A07-H1",
+          "source_claim_id": "A07-C7",
+          "status": "hypothesis_only",
+          "topic": "TGA and DDS zero texture-record flag and consequent absence of an automatic alpha-test bit remain static inference",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A07-H2",
+          "source_claim_id": "A07-C11",
+          "status": "hypothesis_only",
+          "topic": "D3D8 enum member names are inferred from numeric state calls; raw numbers are static facts",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A07-H3",
+          "source_claim_id": "A07-C12",
+          "status": "hypothesis_only",
+          "topic": "state-block capture/apply member names are inferred from device vtable calls",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A07-H4",
+          "source_claim_id": null,
+          "status": "unproven",
+          "topic": "terminal D3D upload formats for TGA and TIF are unproven because setters of texture-manager fields +0x1c, +0x20, and +0x24 were not located",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A07-H5",
+          "source_claim_id": null,
+          "status": "unproven",
+          "topic": "3D alpha reference for ALPHATESTENABLE was not set in the 3D path; whether the device default applies is unproven",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A07-H6",
+          "source_claim_id": null,
+          "status": "untested",
+          "topic": "32-bit, RLE, and palette TGA variants and alpha-bearing sample runtime behavior were not tested",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A07-H7",
+          "source_claim_id": null,
+          "status": "unproven",
+          "topic": "DDS mip levels, cube/volume flags, and width/height handling beyond FourCC were only partially traced",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A07-H8",
+          "source_claim_id": null,
+          "status": "unproven",
+          "topic": "Hardware, framebuffer, and display gamma are outside static reach; only absence of decoder/upload sRGB conversion is verified",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A07-H9",
+          "source_claim_id": null,
+          "status": "unproven",
+          "topic": "BMP/JPEG and other decoder paths were not analyzed; scope is TGA, TIF, and DDS only",
+          "runtime_admitted": false
+        }
+      ],
+      "runtime_claims": {
+        "runtime_state_observed": false,
+        "final_tga_tif_upload_format_proven": false,
+        "tga_dds_zero_flag_alpha_test_consequence_proven": false,
+        "dds_header_beyond_fourcc_proven": false,
+        "alpha_reference_in_3d_proven": false,
+        "unsupported_tga_variants_runtime_tested": false,
+        "hardware_display_gamma_proven": false
+      }
+    },
+    "A08": {
+      "gap": "A08",
+      "title": "Texture stem fallback, case normalization, and caller-gap boundary contract",
+      "claim_level": "static_only",
+      "runtime_binding_executed": false,
+      "evidence": {
+        "path": "Docs/recon/a08.json",
+        "sha256": "7bf7eeb805fe7ae9f90801c2548774ed2f2c16816c1c1883cc829abbf6d1d326"
+      },
+      "supporting_evidence": [
+        {
+          "path": "Docs/recon/c-c01.json",
+          "sha256": "d8222cb35f0b5cc1e9ff71a4fd172266fd1b207754216ae08acfe1272571b3fc"
+        }
+      ],
+      "source_status": "verified",
+      "claim_statuses": {
+        "A08-C1": "verified",
+        "A08-C2": "verified",
+        "A08-C3": "verified",
+        "A08-C4": "verified",
+        "A08-C5": "verified",
+        "A08-C6": "hypothesis_only",
+        "A08-C7": "hypothesis_only",
+        "A08-C8": "blocked"
+      },
+      "lookup_stages": {
+        "function_anchors": {
+          "renderer_texture_cache": "0x64013aa0",
+          "renderer_texture_loader": "0x64013670",
+          "renderer_dds_sidecar": "0x64010fc0",
+          "filestorage_open": "0x670017b0",
+          "geometry_material_definition_cache": "0x630091e0",
+          "geometry_material_definition_loader": "0x63001ae0",
+          "executive_material_num": "0x65007e80"
+        },
+        "renderer_cache": {
+          "key": "remove path and ASCII-lowercase the basename; extension is retained",
+          "miss": "call the texture loader with the original name",
+          "status": "verified"
+        },
+        "renderer_loader": {
+          "stage": "same-stem DDS sidecar first, then extension dispatch",
+          "dds_sidecar": "ASCII-lowercase basename plus .dds; require DDS magic and DXT1-DXT5; use it regardless of the originally requested extension",
+          "on_dds_failure": "case-insensitive .tga to TGA, .tif to TIF; unknown extension appends .tga",
+          "status": "verified"
+        },
+        "filestorage_open": {
+          "key": "remove path and ASCII-lowercase the basename; extension is retained",
+          "lookup": "single global VBH exact-key lookup",
+          "extension_substitution": false,
+          "case_variant_retry": false,
+          "miss": "File Not Found and return 0 unless instance mode field +0x2c equals 1 allows disk fallback",
+          "status": "verified"
+        },
+        "dds_replacement_layer": "renderer_name_side_not_filestorage"
+      },
+      "material_definition_loader": {
+        "trigger": "*MATERIAL_NUM",
+        "executive_function": "0x65007e80",
+        "geometry_vtable_slot": "+0x38",
+        "cache_key": "remove path and ASCII-lowercase the basename",
+        "cache_miss_chain": "allocate a 0x9c object; loader reads a 12-byte header then count times 0x230-byte records",
+        "object_kind_proven": false,
+        "renderer_texture_binding_proven": false,
+        "status": "verified_for_definition_load_only"
+      },
+      "candidate_only": {
+        "c01_texture_closure": {
+          "direct_missing": 65,
+          "tga_missing": 65,
+          "dds_candidate_resolved": 65,
+          "dds_candidate_acceptance": "candidate_only_not_identity_resolution",
+          "runtime_binding": "not_run"
+        },
+        "a08_study_counts": {
+          "hfl_texture_refs_missing": 6657,
+          "hfl_same_stem_dds_candidates": 5754,
+          "hfl_candidate_missing": 903,
+          "hfl_cross_pak_unique": 37,
+          "hfl_same_pak_path": 5717,
+          "mtl_missing": 65,
+          "stm_missing": 1519
+        },
+        "acceptance": "counts_and_candidates_are_not_runtime_binding_or_identity_resolution"
+      },
+      "holdouts": [
+        {
+          "id": "A08-H1",
+          "source_claim_id": "A08-C6",
+          "status": "hypothesis_only",
+          "topic": "HFL/terrain texture names to the Renderer DDS-sidecar call chain were not located; 5754 candidates are not proof",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A08-H2",
+          "source_claim_id": "A08-C7",
+          "status": "hypothesis_only",
+          "topic": "terminal behavior after DDS, TGA, and TIF all fail was not traced: no default texture, retry, or error outcome is established",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A08-H3",
+          "source_claim_id": "A08-C8",
+          "status": "blocked",
+          "topic": "MTL/STM texture-name fields to Renderer texture-loading call sites were not located",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A08-H4",
+          "source_claim_id": null,
+          "status": "unproven",
+          "topic": "The 0x9c material-definition object's kind (MTL or another table) and any later texture binding are unproven",
+          "runtime_admitted": false
+        }
+      ],
+      "runtime_claims": {
+        "runtime_binding_executed": false,
+        "hfl_to_renderer_call_path_proven": false,
+        "missing_texture_terminal_behavior_proven": false,
+        "mtl_stm_texture_to_renderer_proven": false,
+        "dds_candidates_are_resolved_identities": false,
+        "material_definition_object_kind_proven": false
+      }
+    }
+  }
+}
