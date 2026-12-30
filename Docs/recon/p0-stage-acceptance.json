@@ -1,0 +1,290 @@
+{
+  "schema_version": 1,
+  "stage": "P0",
+  "title": "消费端语义补全",
+  "plan": "Docs/plans/original-client-replica-plan.md",
+  "gate_status": "pass",
+  "gate_basis": "P0-01..P0-11 cards done; 16 C/A items have static status, P0 treatment, landing phase and explicit holdout/closure; 10 B items are needs_owner with zero runtime evidence; P1 entry list complete and ready_not_started. Residual A09/A11/C04/A12 and staging C02/C03/C04 are explicit restrictions, not promoted; B stays pending.",
+  "runtime_permitted": false,
+  "runtime_observations": 0,
+  "card_count": 11,
+  "item_counts": {
+    "static": 16,
+    "needs_owner": 10,
+    "total": 26,
+    "contract_closed": 0,
+    "contract_closed_with_holdout": 12,
+    "blocked_with_explicit_holdout": 4,
+    "needs_owner_disposition": 10
+  },
+  "cards": [
+    {"id": "LXJ-697", "p0": "P0-01", "card": "Docs/tasks/LXJ-697-p0-semantics-ledger.md", "report": "Docs/reports/LXJ-697-p0-semantics-ledger.md", "status": "done", "commit": "37317a49"},
+    {"id": "LXJ-698", "p0": "P0-02", "card": "Docs/tasks/LXJ-698-p0-source-contracts.md", "report": "Docs/reports/LXJ-698-p0-source-contracts.md", "status": "done", "commit": "a4797a59"},
+    {"id": "LXJ-699", "p0": "P0-03", "card": "Docs/tasks/LXJ-699-p0-material-texture-contracts.md", "report": "Docs/reports/LXJ-699-p0-material-texture-contracts.md", "status": "done", "commit": "8de9e837"},
+    {"id": "LXJ-700", "p0": "P0-04", "card": "Docs/tasks/LXJ-700-p0-geometry-skinning-contracts.md", "report": "Docs/reports/LXJ-700-p0-geometry-skinning-contracts.md", "status": "done", "commit": "fe0e44cc"},
+    {"id": "LXJ-701", "p0": "P0-05", "card": "Docs/tasks/LXJ-701-p0-animation-time-contracts.md", "report": "Docs/reports/LXJ-701-p0-animation-time-contracts.md", "status": "done", "commit": "013e0b49"},
+    {"id": "LXJ-702", "p0": "P0-06", "card": "Docs/tasks/LXJ-702-p0-file-lookup-chx.md", "report": "Docs/reports/LXJ-702-p0-file-lookup-chx.md", "status": "done", "commit": "3a0d22b1"},
+    {"id": "LXJ-703", "p0": "P0-07", "card": "Docs/tasks/LXJ-703-p0-bin-staging-audio.md", "report": "Docs/reports/LXJ-703-p0-bin-staging-audio.md", "status": "done", "commit": "2b49de7b"},
+    {"id": "LXJ-704", "p0": "P0-08", "card": "Docs/tasks/LXJ-704-p0-hfl-material-consumer.md", "report": "Docs/reports/LXJ-704-p0-hfl-material-consumer.md", "status": "done", "commit": "0d1486eb"},
+    {"id": "LXJ-705", "p0": "P0-09", "card": "Docs/tasks/LXJ-705-p0-ui-tree-boundaries.md", "report": "Docs/reports/LXJ-705-p0-ui-tree-boundaries.md", "status": "done", "commit": "321310e2"},
+    {"id": "LXJ-706", "p0": "P0-10", "card": "Docs/tasks/LXJ-706-p0-b-needs-owner.md", "report": "Docs/reports/LXJ-706-p0-b-needs-owner.md", "status": "done", "commit": "e07fdc81"},
+    {"id": "LXJ-707", "p0": "P0-11", "card": "Docs/tasks/LXJ-707-p0-stage-acceptance.md", "report": "Docs/reports/LXJ-707-p0-stage-report.md", "status": "done", "commit": "pending_handoff"}
+  ],
+  "items": [
+    {
+      "id": "C01", "category": "C", "static_status": "partial", "p0_card": "LXJ-698",
+      "p0_followup": "freeze source identity/hash/reference closure and fail-closed manifest contract",
+      "landing_phase": "P1", "landing_scope": "P1 source/reference gate; P2 per-sample provenance; missing or ambiguous references only holdout",
+      "disposition": "contract_closed_with_holdout",
+      "remaining_holdouts": ["missing/unresolved reference rows (57 missing ANM refs; 12194 null-ANM literal refs; 621 cross-PAK duplicate groups per A06 contract) are counted and excluded from closed closure", "no runtime winner/registration order; P1 first slice uses conflict-free closure only"],
+      "evidence": ["Docs/recon/consumer-contracts.json", "Docs/reports/LXJ-698-p0-source-contracts.md", "Tools/audit_consumer_contracts.py"]
+    },
+    {
+      "id": "C02", "category": "C", "static_status": "partial", "p0_card": "LXJ-698",
+      "p0_followup": "freeze part/action names, map transforms, UI widget/text/anchor data as staging with explicit blind spots",
+      "landing_phase": "P1/P2/P3",
+      "landing_scope": "P1 staging only; P2 assembly only for evidenced identity; P3 UI flows only after A11 closure; UI/pet blind spots never become formal DataAssets",
+      "disposition": "contract_closed_with_holdout",
+      "remaining_holdouts": ["C02 UI widget/text/anchor blind spots are staging only (H-C02-UI-WIDGET/H-C02-UI-MAP)", "C02 pet blind spot H-C02-PET is staging only", "no formal DataAsset before the corresponding binding is proven"],
+      "evidence": ["Docs/recon/consumer-contracts.json", "Docs/reports/LXJ-698-p0-source-contracts.md", "Docs/recon/ui-tree-contracts.json", "Tools/audit_consumer_contracts.py"]
+    },
+    {
+      "id": "C03", "category": "C", "static_status": "partial", "p0_card": "LXJ-703",
+      "p0_followup": "freeze BIN shape/row/column staging; no gameplay column is named or admitted",
+      "landing_phase": "P1/P3/P4",
+      "landing_scope": "P1 staging only; no UDataTable gameplay field until a column is evidenced; P3/P4 consume only cross-proven columns",
+      "disposition": "contract_closed_with_holdout",
+      "remaining_holdouts": ["110-entry/table-column semantic mapping is not admitted; no column names", "BIN table counts and values are staging metadata, not gameplay values"],
+      "evidence": ["Docs/recon/bin-staging-audio-contracts.json", "Docs/reports/LXJ-703-p0-bin-staging-audio.md", "Tools/audit_bin_staging_audio_contracts.py"]
+    },
+    {
+      "id": "C04", "category": "C", "static_status": "partial", "p0_card": "LXJ-700",
+      "p0_followup": "freeze raw mesh-local bbox and candidate camera as diagnostic only; no runtime camera/height/scale claim",
+      "landing_phase": "P2", "landing_scope": "P2 diagnostic proportion/camera work only; raw bbox or candidate camera must not become runtime truth",
+      "disposition": "blocked_with_explicit_holdout",
+      "remaining_holdouts": ["C04-H1 active runtime camera/FOV/projection/view offset blocked", "C04-H2 runtime height/scale unit/actor/world AABB blocked", "C04-H3 selected-model camera binding blocked (0 camera objects in selected models)"],
+      "evidence": ["Docs/recon/geometry-skinning-contracts.json", "Docs/reports/LXJ-700-p0-geometry-skinning-contracts.md", "Tools/audit_geometry_skinning_contracts.py"]
+    },
+    {
+      "id": "A01", "category": "A", "static_status": "verified", "p0_card": "LXJ-699",
+      "p0_followup": "freeze MOD 10-slot/material-state binding contract; residual slot/stage/S SetMaterial paths explicit holdout",
+      "landing_phase": "P1/P2", "landing_scope": "P1 material/texture import contract and P2 multi-slot consumption only for contract-covered states",
+      "disposition": "contract_closed_with_holdout",
+      "remaining_holdouts": ["A01-H1 slot1/slot9/slot8 descriptor-to-stage roles untraced", "A01-H2 D3D8 vtable member names inferred from raw offsets", "A01-H3 SetMaterial conditional path and Executive-side overrides not fully traced"],
+      "evidence": ["Docs/recon/material-texture-contracts.json", "Docs/reports/LXJ-699-p0-material-texture-contracts.md", "Tools/audit_material_texture_contracts.py"]
+    },
+    {
+      "id": "A02", "category": "A", "static_status": "verified", "p0_card": "LXJ-700",
+      "p0_followup": "freeze BLK-002 two-zero-weight-vertex rule: no normalization, clamp or silent drop; report true influences",
+      "landing_phase": "P1/P2", "landing_scope": "P1 import trial and zero-weight report; P2 skinning readback only for explicitly reported behavior",
+      "disposition": "contract_closed_with_holdout",
+      "remaining_holdouts": ["A02-H1 UE ImportAssets behavior for zero weights not proven", "A02-H2 vertex/influence reporting details require readback", "A02-H3/H4 additional BLK-002 edge behavior remains runtime-unobserved"],
+      "evidence": ["Docs/recon/geometry-skinning-contracts.json", "Docs/reports/LXJ-700-p0-geometry-skinning-contracts.md", "Tools/audit_geometry_skinning_contracts.py"]
+    },
+    {
+      "id": "A03", "category": "A", "static_status": "verified", "p0_card": "LXJ-700",
+      "p0_followup": "freeze MOD plane branch (flag&0xF)==3 as corpus-zero; keep excluded, never fabricate a sample",
+      "landing_phase": "P1", "landing_scope": "excluded from current P1 slice; no sample is invented; remains explicit holdout",
+      "disposition": "contract_closed_with_holdout",
+      "remaining_holdouts": ["A03 corpus has 0 samples; branch stays excluded from the slice", "A03-H1..H4 branch/parser edge behavior remains unobserved"],
+      "evidence": ["Docs/recon/geometry-skinning-contracts.json", "Docs/reports/LXJ-700-p0-geometry-skinning-contracts.md", "Tools/audit_geometry_skinning_contracts.py"]
+    },
+    {
+      "id": "A04", "category": "A", "static_status": "verified", "p0_card": "LXJ-701",
+      "p0_followup": "freeze ANM key-array sampling and unsigned endpoint clamp; no FPS/ticks->frame or key_step claim",
+      "landing_phase": "P1/P2", "landing_scope": "P1 import/readback and P2 animation readback/playback only for key-array semantics; timing producer is holdout",
+      "disposition": "contract_closed_with_holdout",
+      "remaining_holdouts": ["A04-H1 FPS=30/frame=floor(elapsed*30)/wall-clock producer hypothesis_only", "A04-H2 header first_frame reader outside located functions unproven", "A04-H3 ticks/speed consumers and ticks-to-frame unproven", "A04-H4 virtual call 0x63009b20 target and time unit unresolved", "A04-H5 key_step release interpretation unproven", "A04-H6 duplicate-key exact-hit dynamic outcome unproven"],
+      "evidence": ["Docs/recon/animation-time-contracts.json", "Docs/reports/LXJ-701-p0-animation-time-contracts.md", "Tools/audit_animation_time_contracts.py"]
+    },
+    {
+      "id": "A05", "category": "A", "static_status": "verified", "p0_card": "LXJ-701",
+      "p0_followup": "freeze first=0xFFFFFFFF as lazy; use true keys and header last upper bound, no loop/wrap/sentinel branch",
+      "landing_phase": "P1/P2", "landing_scope": "P1 remove sentinel special-case before import; P2 playback must not treat first as loop/error",
+      "disposition": "contract_closed_with_holdout",
+      "remaining_holdouts": ["A05-H1 header first reader in non-located functions/modules unproven", "A05-H2 time argument origin and virtual call target/unit unresolved", "A05-H3 duplicate-key dynamic timing unproven", "A05-H4 exhaustive 0xFFFFFFFF scan across all threads/modules unproven", "A05-H5 playback loop scheduling outside located functions unproven"],
+      "evidence": ["Docs/recon/animation-time-contracts.json", "Docs/reports/LXJ-701-p0-animation-time-contracts.md", "Tools/audit_animation_time_contracts.py"]
+    },
+    {
+      "id": "A06", "category": "A", "static_status": "verified", "p0_card": "LXJ-702",
+      "p0_followup": "freeze normalized-basename exact lookup, missing-reference behavior and two-stage lookup; cross-PAK winner explicit holdout",
+      "landing_phase": "P1/P2", "landing_scope": "P1 exact basename/missing fail-closed and P2 conflict-free closure only; no extension or MOD substitution",
+      "disposition": "contract_closed_with_holdout",
+      "remaining_holdouts": ["A06-H1 cross-PAK registration order and actual runtime winner hypothesis_only", "A06-H2 FileStorage this+0x2c runtime mode/disk fallback unproven", "A06-H3 PAK loader caller and 7-PAK order unproven", "A06-H4 null.anm sentinel/runtime semantics unproven"],
+      "evidence": ["Docs/recon/file-lookup-chx-contracts.json", "Docs/reports/LXJ-702-p0-file-lookup-chx.md", "Tools/audit_file_lookup_chx_contracts.py"]
+    },
+    {
+      "id": "A07", "category": "A", "static_status": "verified", "p0_card": "LXJ-699",
+      "p0_followup": "freeze TGA/TIF/DDS alpha/color-key/mask/sRGB/UV/filter/addressing contract; unproven upload/format finality explicit holdout",
+      "landing_phase": "P1/P2", "landing_scope": "P1 texture state/import and P2 character/UI texture consumption only for proven states; unproven formats stay holdout",
+      "disposition": "contract_closed_with_holdout",
+      "remaining_holdouts": ["A07-H1..H9 upload finality, DDS mip/cube and unanalyzed format states remain unproven/staging", "runtime sampler/filter ultimate behavior not observed"],
+      "evidence": ["Docs/recon/material-texture-contracts.json", "Docs/reports/LXJ-699-p0-material-texture-contracts.md", "Tools/audit_material_texture_contracts.py"]
+    },
+    {
+      "id": "A08", "category": "A", "static_status": "verified", "p0_card": "LXJ-699",
+      "p0_followup": "freeze Renderer same-stem/FileStorage exact two-stage lookup and name chain; HFL/MTL/STM residual consumer call points explicit holdout",
+      "landing_phase": "P1/P2", "landing_scope": "P1 two-stage lookup/provenance and P2 identity-closed textures only; residual call-point behavior not runtime-admitted",
+      "disposition": "contract_closed_with_holdout",
+      "remaining_holdouts": ["A08-H1..H4 resolver edge cases and failure behavior remain unproven", "A08-C6/C7 transfer was traced at P0-08 but H08-MTL-STM/H08-DRAW consumer call points remain explicit holdout"],
+      "evidence": ["Docs/recon/material-texture-contracts.json", "Docs/reports/LXJ-704-p0-hfl-material-consumer.md", "Docs/recon/hfl-material-consumer-contracts.json", "Tools/audit_material_texture_contracts.py"]
+    },
+    {
+      "id": "A09", "category": "A", "static_status": "hypothesis_only", "p0_card": "LXJ-704",
+      "p0_followup": "P0-08 traced HFL tile/vertical counts and HFL->Renderer/MOD material chain; ground UV/blend/orientation/MTL-STM/draw remain explicit blocked holdout",
+      "landing_phase": "P1/P2", "landing_scope": "P1 terrain pilot only after closure; no HFL formal terrain or self-produced material substitute before closure; otherwise holdout",
+      "disposition": "blocked_with_explicit_holdout",
+      "remaining_holdouts": ["H09-UV HFL ground UV generation unproven", "H09-BLEND HFL ground blend/layer semantics unproven", "H09-ORIENT direction/orientation semantics unproven", "H08-MTL-STM material parser call point unproven", "H08-DRAW ground draw batch path unproven"],
+      "evidence": ["Docs/recon/hfl-material-consumer-contracts.json", "Docs/reports/LXJ-704-p0-hfl-material-consumer.md", "Docs/reports/LXJ-705-p0-ui-tree-boundaries.md", "Tools/audit_hfl_material_consumer_contracts.py"]
+    },
+    {
+      "id": "A10", "category": "A", "static_status": "verified", "p0_card": "LXJ-702",
+      "p0_followup": "freeze CHX multi-model/material/motion slot merge and last-write-wins selection; runtime slot/vtable execution explicit holdout",
+      "landing_phase": "P1/P2", "landing_scope": "P1 assembly/readback and P2 multi-part skeleton only for evidenced slot model; dynamic slot final choice remains separate",
+      "disposition": "contract_closed_with_holdout",
+      "remaining_holdouts": ["A10-H1 loader/model/slot vtable target implementations unproven", "A10-H2 per-frame +0x14 geometry/transform merged result unproven", "A10-H3 count token runtime behavior and 88/48 anomalies unproven", "A10-H4 runtime slot behavior and imported first-slice execution unproven"],
+      "evidence": ["Docs/recon/file-lookup-chx-contracts.json", "Docs/reports/LXJ-702-p0-file-lookup-chx.md", "Tools/audit_file_lookup_chx_contracts.py"]
+    },
+    {
+      "id": "A11", "category": "A", "static_status": "hypothesis_only", "p0_card": "LXJ-705",
+      "p0_followup": "P0-09 closed UI decode/syntax/font-device static subclaims; layer/rect/anchor/9-slice/font/text/pixel/events remain explicit blocked holdout",
+      "landing_phase": "P1/P2/P3", "landing_scope": "P1 staging and P2/P3 UI work only after closure for each subclaim; never claim UMG completion from unclosed layer/anchor/click semantics",
+      "disposition": "blocked_with_explicit_holdout",
+      "remaining_holdouts": ["H-UI-RECT/H-UI-ANCHOR/H-UI-NINESLICE layout geometry unproven", "H-UI-TEXT-MAP/H-UI-FONT-MAP/H-UI-PIXFMT text/font/pixel mapping unproven", "H-UI-LAYER/H-UI-CLIP/H-UI-EVENTS layer/clipping/events blocked", "H-C02-UI-WIDGET/H-C02-PET/H-C02-MAP-UI C02 UI/pet/map blind spots"],
+      "evidence": ["Docs/recon/ui-tree-contracts.json", "Docs/reports/LXJ-705-p0-ui-tree-boundaries.md", "Tools/audit_ui_tree_contracts.py"]
+    },
+    {
+      "id": "A12", "category": "A", "static_status": "verified", "p0_card": "LXJ-703",
+      "p0_followup": "freeze audio loop/distance/volume/channel static contract; SoundList->event ID->playback call mapping remains blocked and never gameplay-admitted",
+      "landing_phase": "P1/P3", "landing_scope": "P1 audio asset/loop/distance contract only for static states; P3 event playback only after mapping closure; event mapping never admitted from staging",
+      "disposition": "blocked_with_explicit_holdout",
+      "remaining_holdouts": ["BIN SoundList event ID -> playback call mapping blocked", "C03 table column/ID naming unproven; no gameplay field", "runtime loop/distance/volume/channel timing not observed"],
+      "evidence": ["Docs/recon/bin-staging-audio-contracts.json", "Docs/reports/LXJ-703-p0-bin-staging-audio.md", "Tools/audit_bin_staging_audio_contracts.py"]
+    },
+    {
+      "id": "B01", "category": "B", "static_status": "needs_owner", "p0_card": "LXJ-706", "needs_owner": true,
+      "p0_followup": "register only; request minimum owner-approved observation before any runtime or original key/camera claim",
+      "landing_phase": "P0", "landing_scope": "P0 registration only; P2 diagnostic camera without original claim; P3 evidence-based input/camera or clearly labelled offline adaptation; unapproved no claim",
+      "disposition": "needs_owner", "runtime_admitted": false,
+      "remaining_holdouts": ["owner decision pending", "runtime observation not performed"],
+      "evidence": ["Docs/recon/b-needs-owner.json", "Docs/reports/LXJ-706-p0-b-needs-owner.md", "Tools/audit_b_needs_owner.py"]
+    },
+    {
+      "id": "B02", "category": "B", "static_status": "needs_owner", "p0_card": "LXJ-706", "needs_owner": true,
+      "p0_followup": "register only; attack startup/hit frame/recovery/combo/cancel requires owner approval",
+      "landing_phase": "P0", "landing_scope": "P0 registration only; P3 non-B gate excludes combat timing; after approval only via new extension card; unapproved no original timing",
+      "disposition": "needs_owner", "runtime_admitted": false,
+      "remaining_holdouts": ["owner decision pending", "runtime observation not performed"],
+      "evidence": ["Docs/recon/b-needs-owner.json", "Docs/reports/LXJ-706-p0-b-needs-owner.md"]
+    },
+    {
+      "id": "B03", "category": "B", "static_status": "needs_owner", "p0_card": "LXJ-706", "needs_owner": true,
+      "p0_followup": "register only; monster AI/patrol/aggro/death/respawn requires owner approval",
+      "landing_phase": "P0", "landing_scope": "P0 registration only; P3 non-B gate excludes AI; never use target-dummy retaliation as AI; unapproved no claim",
+      "disposition": "needs_owner", "runtime_admitted": false,
+      "remaining_holdouts": ["owner decision pending", "runtime observation not performed"],
+      "evidence": ["Docs/recon/b-needs-owner.json", "Docs/reports/LXJ-706-p0-b-needs-owner.md"]
+    },
+    {
+      "id": "B04", "category": "B", "static_status": "needs_owner", "p0_card": "LXJ-706", "needs_owner": true,
+      "p0_followup": "register only; combat values/skill effects/cast/gcd/hit rules require owner approval",
+      "landing_phase": "P0", "landing_scope": "P0 registration only; P1 uses C03 staging only; P3 only cross-proven columns; unapproved no original values or hit rules",
+      "disposition": "needs_owner", "runtime_admitted": false,
+      "remaining_holdouts": ["owner decision pending", "runtime observation not performed"],
+      "evidence": ["Docs/recon/b-needs-owner.json", "Docs/reports/LXJ-706-p0-b-needs-owner.md"]
+    },
+    {
+      "id": "B05", "category": "B", "static_status": "needs_owner", "p0_card": "LXJ-706", "needs_owner": true,
+      "p0_followup": "register only; drop/exp/level/upgrade/economy rules require owner approval",
+      "landing_phase": "P0", "landing_scope": "P0 registration only; P1/P3 catalog/staging only; P4 interaction layer must not generate original probabilities/formulas; deferred",
+      "disposition": "needs_owner", "runtime_admitted": false,
+      "remaining_holdouts": ["owner decision pending", "runtime observation not performed"],
+      "evidence": ["Docs/recon/b-needs-owner.json", "Docs/reports/LXJ-706-p0-b-needs-owner.md"]
+    },
+    {
+      "id": "B06", "category": "B", "static_status": "needs_owner", "p0_card": "LXJ-706", "needs_owner": true,
+      "p0_followup": "register only; real creation option order/binding/preview defaults require owner approval",
+      "landing_phase": "P0", "landing_scope": "P0 registration only; P2 may use C-proven creation UI/option static sample; P3 real binding/defaults deferred; unapproved no fabricated server rule",
+      "disposition": "needs_owner", "runtime_admitted": false,
+      "remaining_holdouts": ["owner decision pending", "runtime observation not performed"],
+      "evidence": ["Docs/recon/b-needs-owner.json", "Docs/reports/LXJ-706-p0-b-needs-owner.md"]
+    },
+    {
+      "id": "B07", "category": "B", "static_status": "needs_owner", "p0_card": "LXJ-706", "needs_owner": true,
+      "p0_followup": "register only; server list/connect/login/secondary password/create/select-role/world and cancel/logout/delete/back require owner approval",
+      "landing_phase": "P0", "landing_scope": "P0 registration only; P3 local offline state machine may use original UI/static-proven chain; real network/transfer parts deferred; unapproved no server behavior",
+      "disposition": "needs_owner", "runtime_admitted": false,
+      "remaining_holdouts": ["owner decision pending", "runtime observation not performed"],
+      "evidence": ["Docs/recon/b-needs-owner.json", "Docs/reports/LXJ-706-p0-b-needs-owner.md"]
+    },
+    {
+      "id": "B08", "category": "B", "static_status": "needs_owner", "p0_card": "LXJ-706", "needs_owner": true,
+      "p0_followup": "register only; pet/titan summon/follow/combat/fusion/level/skills require owner approval",
+      "landing_phase": "P0", "landing_scope": "P0 registration only; P1 resource catalog permitted; P3/P4 behavior deferred; unapproved not in gameplay and not blocking other phases",
+      "disposition": "needs_owner", "runtime_admitted": false,
+      "remaining_holdouts": ["owner decision pending", "runtime observation not performed"],
+      "evidence": ["Docs/recon/b-needs-owner.json", "Docs/reports/LXJ-706-p0-b-needs-owner.md"]
+    },
+    {
+      "id": "B09", "category": "B", "static_status": "needs_owner", "p0_card": "LXJ-706", "needs_owner": true,
+      "p0_followup": "register only; NPC dialogue/shop/quest/script flow and server-required parts require owner approval",
+      "landing_phase": "P0", "landing_scope": "P0 registration only; P3 original text/script catalog permitted; runtime state machine deferred; server-required parts blocked; never fabricate rewards",
+      "disposition": "needs_owner", "runtime_admitted": false,
+      "remaining_holdouts": ["owner decision pending", "runtime observation not performed"],
+      "evidence": ["Docs/recon/b-needs-owner.json", "Docs/reports/LXJ-706-p0-b-needs-owner.md"]
+    },
+    {
+      "id": "B10", "category": "B", "static_status": "needs_owner", "p0_card": "LXJ-706", "needs_owner": true,
+      "p0_followup": "register only; local settings/account-name memory/exit/save timing and server character persistence require owner approval",
+      "landing_phase": "P0", "landing_scope": "P0 registration only; P4 clearly labelled offline-adapted local settings/roster/save; original persistence protocol/timing deferred; never rewrite original bytes",
+      "disposition": "needs_owner", "runtime_admitted": false,
+      "remaining_holdouts": ["owner decision pending", "runtime observation not performed"],
+      "evidence": ["Docs/recon/b-needs-owner.json", "Docs/reports/LXJ-706-p0-b-needs-owner.md"]
+    }
+  ],
+  "dimensions": [
+    {"id": "D1", "name": "资产加载", "primary_phase": "P1", "supporting_phases": ["P0", "P2", "P3", "P4"], "p0_evidence": ["C01", "C02", "A01", "A07", "A08", "A09"], "p1_entry_refs": ["P1-01", "P1-02", "P1-03", "P1-04", "P1-05", "P1-06"], "owner_needs": []},
+    {"id": "D2", "name": "角色", "primary_phase": "P2", "supporting_phases": ["P0", "P1", "P3", "P4"], "p0_evidence": ["A02", "A03", "A10", "C02", "B06"], "p1_entry_refs": ["P1-03", "P1-04", "P1-06"], "owner_needs": ["B06"]},
+    {"id": "D3", "name": "场景", "primary_phase": "P2", "supporting_phases": ["P0", "P1", "P3"], "p0_evidence": ["C04", "A09", "C01"], "p1_entry_refs": ["P1-05"], "owner_needs": []},
+    {"id": "D4", "name": "动画", "primary_phase": "P2", "supporting_phases": ["P0", "P1", "P3", "P4"], "p0_evidence": ["A04", "A05", "A06", "A10"], "p1_entry_refs": ["P1-02", "P1-03", "P1-04"], "owner_needs": ["B02"]},
+    {"id": "D5", "name": "UI", "primary_phase": "P2", "supporting_phases": ["P0", "P1", "P3", "P4"], "p0_evidence": ["A11", "C02"], "p1_entry_refs": ["P1-05"], "owner_needs": []},
+    {"id": "D6", "name": "操作", "primary_phase": "P3", "supporting_phases": ["P0", "P2", "P4"], "p0_evidence": ["B01"], "p1_entry_refs": [], "owner_needs": ["B01"]},
+    {"id": "D7", "name": "玩法", "primary_phase": "P3", "supporting_phases": ["P0", "P1", "P2", "P4"], "p0_evidence": ["C03", "A12", "B02", "B03", "B04", "B05", "B08", "B09"], "p1_entry_refs": ["P1-05"], "owner_needs": ["B02", "B03", "B04", "B05", "B08", "B09"]},
+    {"id": "D8", "name": "存档", "primary_phase": "P4", "supporting_phases": ["P0", "P1", "P2", "P3"], "p0_evidence": ["B10", "C02"], "p1_entry_refs": [], "owner_needs": ["B10"]}
+  ],
+  "b_policy": {
+    "status": "needs_owner",
+    "count": 10,
+    "ids": ["B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10"],
+    "runtime_permitted": false,
+    "owner_decision": "pending",
+    "runtime_observation_recorded": false,
+    "runtime_admitted": false,
+    "non_blocking": true,
+    "source": "Docs/recon/b-needs-owner.json"
+  },
+  "holdout_policy": {
+    "explicit_only": true,
+    "promotion_rule": "no holdout may be relabelled verified/closed/runtime_admitted without new evidence and a separate approved card",
+    "counts_by_disposition": {"contract_closed_with_holdout": 12, "blocked_with_explicit_holdout": 4, "needs_owner": 10},
+    "critical_holdouts": {"A09": ["H09-UV", "H09-BLEND", "H09-ORIENT", "H08-MTL-STM", "H08-DRAW"], "A11": ["H-UI-RECT", "H-UI-ANCHOR", "H-UI-NINESLICE", "H-UI-TEXT-MAP", "H-UI-FONT-MAP", "H-UI-PIXFMT", "H-UI-LAYER", "H-UI-CLIP", "H-UI-EVENTS", "H-C02-UI-WIDGET", "H-C02-PET", "H-C02-MAP-UI"], "C04": ["C04-H1", "C04-H2", "C04-H3"], "A12": ["BIN event ID to playback call mapping"]}
+  },
+  "p1_entry_list": "Docs/recon/p1-entry-list.json",
+  "restrictions": [
+    "HFL formal terrain requires A09 closure; until then holdout/staging only",
+    "UI formal assets require A11 closure; until then staging only",
+    "C02/C03 are staging only; no formal UDataTable gameplay fields or DataAsset from unnamed columns",
+    "C04 camera/height/scale/raw bbox is diagnostic only; never runtime truth",
+    "A12 event ID to playback call mapping is blocked; never connect to gameplay",
+    "B01-B10 remain needs_owner/pending with zero runtime evidence; no runtime claim",
+    "no self-produced replacement assets, no deletion or migration of block validation assets; no original client run/network/anti-cheat bypass",
+    "P0 gate pass is not P1 completion, not UMG/scene completion, not runtime fidelity proof"
+  ],
+  "next_phase_goal": {
+    "phase": "P1",
+    "entry_gate": "P0_STAGE: PASS",
+    "status": "ready_not_started",
+    "p1_entry_list": "Docs/recon/p1-entry-list.json",
+    "note": "create P1 phase goal only after P0 gate acceptance and owner handoff; P0 goal stops here"
+  }
+}
