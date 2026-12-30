@@ -1,0 +1,377 @@
+{
+  "contract_version": 1,
+  "contract_set": "p0-hfl-material-consumer",
+  "claim_level": "static_only",
+  "runtime_admitted": false,
+  "dll_sha256": {
+    "SS3DGeometryForMuk.dll": "8d97819b1a5380ee40c534e9ea4c859576dbee65f82943a249b5e6a78a10579f",
+    "SS3DRendererForMuk.dll": "75d65e76f5a21b0c06e3bcb485927e5c88c8cd75d5c64fbf1ef78b43ec91ff70",
+    "SS3DExecutiveForMuk.dll": "520b3752e744199e2c206c144a364b49547f6aa52d2d7960104ea0c5aae22439",
+    "SS3DFileStorage.dll": "2e5b92148916fe1e6932595febd9f06e811cf1bec1763bd6be8603f180e54ef3"
+  },
+  "evidence_files": {
+    "a09": {
+      "path": "Docs/recon/a09.json",
+      "sha256": "1b911ad3e68afef5e222b98b60b962d93b64879e20bb8d62197ed08d01b118a2"
+    },
+    "a08": {
+      "path": "Docs/recon/a08.json",
+      "sha256": "7bf7eeb805fe7ae9f90801c2548774ed2f2c16816c1c1883cc829abbf6d1d326"
+    },
+    "a_material": {
+      "path": "Docs/recon/a-material.md",
+      "sha256": "92de1603dcbd1431f97b15a1bbaafef82e07ad28043dbc370b840f93c16635dc"
+    },
+    "material_contract": {
+      "path": "Docs/recon/material-texture-contracts.json",
+      "sha256": "f2879ddb14095881bae33a186cc578df750fb3c66e720d761857cc410c8d8153"
+    }
+  },
+  "subsystems": {
+    "A09": {
+      "source_path": "Docs/recon/a09.json",
+      "source_status": "hypothesis_only",
+      "residual_status": "hypothesis_only"
+    },
+    "A08": {
+      "source_path": "Docs/recon/a08.json",
+      "source_status": "verified",
+      "residual_status": "blocked"
+    }
+  },
+  "claims": [
+    {
+      "id": "A09-C1",
+      "source_claim_id": "A09-C1",
+      "source_status": "verified",
+      "status": "verified",
+      "claim": "HFL tile word: low 14 bits are the tile-palette slot, high 2 bits the direction; bucket index is (word >> 14) + (word & 0x3fff) * 4, with four 12-byte entries per slot carrying code slot|dir<<14.",
+      "evidence": [
+        {
+          "dll": "SS3DGeometryForMuk.dll",
+          "function": "FUN_630130f0",
+          "va": "0x630130f0",
+          "excerpt": "A09 verified: low 14 bits = palette slot, high 2 bits = direction; bucket = (word>>14)+(word&0x3fff)*4; 0x30 bytes per slot (4 x 12-byte entries)."
+        }
+      ]
+    },
+    {
+      "id": "A09-C2",
+      "source_claim_id": "A09-C2",
+      "source_status": "verified",
+      "status": "verified",
+      "claim": "Each non-empty (slot,direction) bucket becomes a 0x60-byte record in this+8 with code at +0, count at +0x24, x,y pairs at +0x14 and four parity sublists at +0x3c/+0x3e keyed by (x&1)|((y&1)<<1).",
+      "evidence": [
+        {
+          "dll": "SS3DGeometryForMuk.dll",
+          "function": "FUN_630130f0",
+          "va": "0x630130f0",
+          "excerpt": "A09 verified: 0x60-byte record; tile count +0x24; x,y pairs +0x14; parity bucket key (x&1)|((y&1)<<1); starts +0x3c / counts +0x3e."
+        }
+      ]
+    },
+    {
+      "id": "A09-C3",
+      "source_claim_id": "A09-C3",
+      "source_status": "verified",
+      "status": "verified",
+      "claim": "The HFL texture table (pointer +0x40, count +0x44, 0x82-byte entries, name at +2) is copied and forwarded through interface vtable+0x1c to Renderer FUN_64007b00; per-slot updates go through vtable+0x20 to FUN_64007c80.",
+      "evidence": [
+        {
+          "dll": "SS3DGeometryForMuk.dll",
+          "function": "FUN_6300c1f0",
+          "va": "0x6300c1f0",
+          "excerpt": "uVar4 = param_3 * 0x82; ... uVar1 = (**(code **)(**(int **)(param_1 + 0x14) + 0x1c))(*(int **)(param_1 + 0x14),param_2,param_3);"
+        }
+      ]
+    },
+    {
+      "id": "A09-C4",
+      "source_claim_id": "A09-C4",
+      "source_status": "verified",
+      "status": "verified",
+      "claim": "Renderer tile palette holds one 0xc-byte texture object per slot at this+0x4fc; names come from the 0x82-byte entries at offset +2 and are loaded through FUN_64013aa0; failure logs 'Fail to Load TilePalette, TextureFile Not Found %s' and leaves that zero-initialized descriptor unchanged.",
+      "evidence": [
+        {
+          "dll": "SS3DRendererForMuk.dll",
+          "function": "FUN_64007b00",
+          "va": "0x64007b00",
+          "excerpt": "iVar4 = FUN_64013aa0(*(void **)(*(int *)(param_1 + 0x90) + 0x1c8),(void *)(*(int *)(param_1 + 0x4fc) + local_124),pCVar5,(int *)0x0,1,1,1); pCVar5 = pCVar5 + 0x82;"
+        }
+      ]
+    },
+    {
+      "id": "A09-C5",
+      "source_claim_id": "A09-C5",
+      "source_status": "verified",
+      "status": "verified",
+      "claim": "Renderer FUN_64007930 returns the 0xc-byte palette entry for a slot index and texture/surface key; FUN_64008130 binds an entry, calls FUN_6400f6e0 and submits a batch. This is a generic palette draw helper; its use as the HFL ground draw is not proven.",
+      "evidence": [
+        {
+          "dll": "SS3DRendererForMuk.dll",
+          "function": "FUN_64008130",
+          "va": "0x64008130",
+          "excerpt": "FUN_64007930(param_1,param_3,(uint *)0x0); FUN_6400f6e0(*(void **)((int)param_1 + 0x90),(int)param_2);"
+        }
+      ]
+    },
+    {
+      "id": "A09-C6",
+      "source_claim_id": "A09-C6",
+      "source_status": "hypothesis_only",
+      "status": "hypothesis_only",
+      "claim": "FUN_630127e0 updates an occupancy/parity grid and re-splits record cells into the four parity sublists; it does not emit UV coordinates. FUN_6400f6e0 only sets device/sampler state and shows no vertex or UV output. UV derivation, vertex layout, second-stage sampling and ground material semantics stay unproven.",
+      "evidence": [
+        {
+          "dll": "SS3DGeometryForMuk.dll",
+          "function": "FUN_630127e0",
+          "va": "0x630127e0",
+          "excerpt": "if (*(char *)(param_1 + 0x23) == '\\0') { return 0; } FUN_630114b0(this_00,&puStack_10,&iStack_34,&iStack_2c,&iStack_18,&iStack_30);"
+        },
+        {
+          "dll": "SS3DRendererForMuk.dll",
+          "function": "FUN_6400f6e0",
+          "va": "0x6400f6e0",
+          "excerpt": "State setup only: dispatches renderer/device state calls and a final virtual call; no UV or vertex output is present in the decompiled function."
+        }
+      ]
+    },
+    {
+      "id": "A09-C7",
+      "source_claim_id": "A09-C7",
+      "source_status": "blocked",
+      "status": "blocked",
+      "claim": "HFL ground UV generation, texture-coordinate sampling, multi-layer count and blending, and the mapping from direction bits to UV rotation/world orientation are not located. No direct static evidence in the reviewed Geometry/Renderer functions; do not substitute a self-made material or guess.",
+      "evidence": [
+        {
+          "dll": "SS3DGeometryForMuk.dll",
+          "function": "FUN_630130f0 / FUN_630127e0 / FUN_6300c1f0",
+          "va": "0x630130f0",
+          "excerpt": "Reviewed paths produce palette slots, direction buckets, parity grids and a texture table handoff, but no UV coordinate generation, texture-coordinate transform or layer-blend path was found."
+        }
+      ]
+    },
+    {
+      "id": "A08-C1",
+      "source_claim_id": "A08-C1",
+      "source_status": "verified",
+      "status": "verified",
+      "claim": "Renderer texture lookup normalizes to a path-stripped ASCII-lowercase basename in the VBH cache; on a miss it calls FUN_64013670. This normalization path is verified in A07/A08 and is unchanged here.",
+      "evidence": [
+        {
+          "dll": "SS3DRendererForMuk.dll",
+          "function": "FUN_64013aa0",
+          "va": "0x64013aa0",
+          "excerpt": "_GetNameRemovePath_8(local_104,param_2); _CharToSmallASCII_12(local_104,local_104,iVar1); iVar1 = _VBHSelect_20(...); if (iVar1 == 0) local_108 = FUN_64013670(...);"
+        }
+      ]
+    },
+    {
+      "id": "A08-C2",
+      "source_claim_id": "A08-C2",
+      "source_status": "verified",
+      "status": "verified",
+      "claim": "On a cache miss FUN_64013670 first tries the same-stem .dds sidecar through FUN_64010fc0 (lowercase + '.dds', DDS magic, DXT1..DXT5). This is carried from A07/A08, not re-derived as runtime behavior.",
+      "evidence": [
+        {
+          "dll": "SS3DRendererForMuk.dll",
+          "function": "FUN_64013670",
+          "va": "0x64013670",
+          "excerpt": "A07/A08 verified: FUN_64013670 tries FUN_64010fc0 first; same-stem .dds sidecar is lowercased and checked for 'DDS ' magic and DXT1..DXT5."
+        }
+      ]
+    },
+    {
+      "id": "A08-C3",
+      "source_claim_id": "A08-C3",
+      "source_status": "verified",
+      "status": "verified",
+      "claim": "If the DDS sidecar fails, the original extension selects TGA (.tga/.TGA -> FUN_6400bc10) or TIF (.tif/.TIF -> FUN_6400ba70); an unknown extension appends '.tga'.",
+      "evidence": [
+        {
+          "dll": "SS3DRendererForMuk.dll",
+          "function": "FUN_64013670",
+          "va": "0x64013670",
+          "excerpt": "A07/A08 verified: lstrcmpA .tga/.TGA -> FUN_6400bc10 TGA open; .tif/.TIF -> FUN_6400ba70 TIF; unknown extension lstrcpyA(&local_22c + local_27c, '.tga')."
+        }
+      ]
+    },
+    {
+      "id": "A08-C4",
+      "source_claim_id": "A08-C4",
+      "source_status": "verified",
+      "status": "verified",
+      "claim": "FileStorage FUN_670017b0 only strips path + ASCII-lowercases the basename and does one VBH select; it does not replace or lowercase extensions. A missing file returns 0, so same-stem DDS substitution is a Renderer-side behavior.",
+      "evidence": [
+        {
+          "dll": "SS3DFileStorage.dll",
+          "function": "FUN_670017b0",
+          "va": "0x670017b0",
+          "excerpt": "uVar2 = FUN_67002a10(aCStack_100,param_2); iVar5 = _VBHSelect_20(*(param_1+0xc),&iStack_104,1,aCStack_100,uVar2); failure path returns 0."
+        }
+      ]
+    },
+    {
+      "id": "A08-C5",
+      "source_claim_id": "A08-C5",
+      "source_status": "verified",
+      "status": "verified",
+      "claim": "Executive *MATERIAL_NUM handling passes through Geometry module vtable+0x38 to FUN_63015cc0 -> FUN_630091e0 and loads a 0x9c-byte material-definition object; this shows material-definition loading, not the MTL/STM texture-to-Renderer chain.",
+      "evidence": [
+        {
+          "dll": "SS3DExecutiveForMuk.dll",
+          "function": "FUN_65007e80",
+          "va": "0x65007e80",
+          "excerpt": "lstrcmpA(...,\"*MATERIAL_NUM\") == 0 ... (**(code **)(*unaff_EDI + 0x38))(unaff_EDI,aCStack_118,iVar3,0)"
+        },
+        {
+          "dll": "SS3DGeometryForMuk.dll",
+          "function": "FUN_630091e0",
+          "va": "0x630091e0",
+          "excerpt": "_GetNameRemovePath_8(local_10c,param_1); _CharToSmallASCII_12(...); _VBHSelect_20(...); miss: operator_new(0x9c); FUN_630184c0(); FUN_63018430(...);"
+        }
+      ]
+    },
+    {
+      "id": "A08-C6",
+      "source_claim_id": "A08-C6",
+      "source_status": "hypothesis_only",
+      "status": "verified",
+      "claim": "HFL texture-name delivery to the Renderer loader is now statically proven: Geometry FUN_6300c1f0 copies the 0x82-byte HFL table and calls the renderer interface vtable+0x1c; Renderer FUN_64007b00 iterates the same entries, passes entry+2 to FUN_64013aa0 for each slot, and FUN_64013aa0 reaches FUN_64013670 on a cache miss. Executive duplicate/key handling of terrain names is not part of this claim.",
+      "evidence": [
+        {
+          "dll": "SS3DGeometryForMuk.dll",
+          "function": "FUN_6300c1f0",
+          "va": "0x6300c1f0",
+          "excerpt": "uVar4 = param_3 * 0x82; ... (**(code **)(**(int **)(param_1 + 0x14) + 0x1c))(*(int **)(param_1 + 0x14),param_2,param_3);"
+        },
+        {
+          "dll": "SS3DRendererForMuk.dll",
+          "function": "FUN_64007b00",
+          "va": "0x64007b00",
+          "excerpt": "pCVar5 = (LPCSTR)(param_2 + 2); ... FUN_64013aa0(..., pCVar5, ... ,1,1,1); ... pCVar5 = pCVar5 + 0x82; ... \"Fail to Load TilePalette, TextureFile Not Found %s\""
+        },
+        {
+          "dll": "SS3DRendererForMuk.dll",
+          "function": "FUN_64013aa0",
+          "va": "0x64013aa0",
+          "excerpt": "if (iVar1 == 0) { local_108 = FUN_64013670(this,param_2,(uint *)0x0,1,param_3,param_4,param_5,param_6); }"
+        }
+      ]
+    },
+    {
+      "id": "A08-C7",
+      "source_claim_id": "A08-C7",
+      "source_status": "hypothesis_only",
+      "status": "verified",
+      "claim": "Missing-texture terminal behavior is statically proven for the reached paths: FUN_64013670 returns NULL on decode/load failure; FUN_64013aa0 leaves the descriptor untouched and returns 0; FUN_64005ff0 is a no-op for a zero descriptor, so HFL palette failure leaves that slot zero-initialized and only logs. In FUN_64011f80, failed slot1 calls FUN_64013270 (default texture) and failed slot6 calls FUN_64013340 (default object's texture); slot3 has no explicit fallback in that function.",
+      "evidence": [
+        {
+          "dll": "SS3DRendererForMuk.dll",
+          "function": "FUN_64013670",
+          "va": "0x64013670",
+          "excerpt": "Failure paths jump to LAB_64013a61 and return local_278; local_278 is initialized to 0 and only replaced by operator_new(0xb4) on success."
+        },
+        {
+          "dll": "SS3DRendererForMuk.dll",
+          "function": "FUN_64013aa0",
+          "va": "0x64013aa0",
+          "excerpt": "uVar2 = 0; if (local_108 != (undefined4 *)0x0) { FUN_64006020(local_10c,(int)local_108); uVar2 = 1; } return uVar2;"
+        },
+        {
+          "dll": "SS3DRendererForMuk.dll",
+          "function": "FUN_64005ff0",
+          "va": "0x64005ff0",
+          "excerpt": "if (*(void **)this == (void *)0x0) { return; }"
+        },
+        {
+          "dll": "SS3DRendererForMuk.dll",
+          "function": "FUN_64007b00",
+          "va": "0x64007b00",
+          "excerpt": "Fail to Load TilePalette, TextureFile Not Found %s; loop advances entry by 0x82 bytes regardless and continues."
+        },
+        {
+          "dll": "SS3DRendererForMuk.dll",
+          "function": "FUN_64011f80",
+          "va": "0x64011f80",
+          "excerpt": "iVar2 = FUN_64013aa0(...,param_1,(LPCSTR)(param_2 + 0x1c),...); if (iVar2 == 0) FUN_64013270(...); ... slot +0x11c fail -> FUN_64013340."
+        },
+        {
+          "dll": "SS3DRendererForMuk.dll",
+          "function": "FUN_64013270",
+          "va": "0x64013270",
+          "excerpt": "FUN_64006020(param_1,*(int *)((int)this + 0x34));"
+        },
+        {
+          "dll": "SS3DRendererForMuk.dll",
+          "function": "FUN_64013340",
+          "va": "0x64013340",
+          "excerpt": "FUN_64006020(param_1,*(int *)((int)this + 0x44));"
+        }
+      ]
+    },
+    {
+      "id": "A08-C8",
+      "source_claim_id": "A08-C8",
+      "source_status": "blocked",
+      "status": "blocked",
+      "claim": "MTL/STM texture-name fields to the Renderer loader remain unlocated. This round found an Executive/Geometry 'STM' class factory registration (FUN_63008cb0) and a normalized class cache lookup (FUN_63009080), but neither contains a Renderer texture-loader call or proves MTL/STM texture fields reach FUN_64013aa0/FUN_64013670. Keep blocked.",
+      "evidence": [
+        {
+          "dll": "SS3DGeometryForMuk.dll",
+          "function": "FUN_63008cb0",
+          "va": "0x63008cb0",
+          "excerpt": "iVar3 = lstrlenA(\"STM\"); uVar4 = _VBHInsert_16(param_1[1],iVar2,&DAT_63028718,iVar3); this[8] = iVar2;"
+        },
+        {
+          "dll": "SS3DGeometryForMuk.dll",
+          "function": "FUN_63009080",
+          "va": "0x63009080",
+          "excerpt": "_GetNameRemovePath_8(local_10c,param_1); _CharToSmallASCII_12(...); _VBHSelect_20(...); class cache lookup only; no Renderer call."
+        }
+      ]
+    }
+  ],
+  "holdouts": [
+    {
+      "id": "H09-UV",
+      "source_claim_id": "A09-C6",
+      "status": "hypothesis_only",
+      "topic": "HFL ground UV derivation and vertex layout at FUN_630127e0 / FUN_6400f6e0.",
+      "runtime_admitted": false
+    },
+    {
+      "id": "H09-BLEND",
+      "source_claim_id": "A09-C7",
+      "status": "blocked",
+      "topic": "HFL ground texture sampling, texture-coordinate transform, multi-layer count and blending.",
+      "runtime_admitted": false
+    },
+    {
+      "id": "H09-ORIENT",
+      "source_claim_id": "A09-C7",
+      "status": "blocked",
+      "topic": "HFL direction bits to UV rotation / world orientation mapping.",
+      "runtime_admitted": false
+    },
+    {
+      "id": "H08-MTL-STM",
+      "source_claim_id": "A08-C8",
+      "status": "blocked",
+      "topic": "MTL/STM texture-name fields to Renderer texture cache loader call chain.",
+      "runtime_admitted": false
+    },
+    {
+      "id": "H08-DRAW",
+      "source_claim_id": "A09-C5",
+      "status": "hypothesis_only",
+      "topic": "Whether Renderer generic palette draw helper FUN_64008130 is the actual HFL ground draw.",
+      "runtime_admitted": false
+    }
+  ],
+  "next_probes": [
+    "Trace the real MTL/STM field parser through its class vtable and loader (0x63008cb0/0x63009080 are only class-factory evidence); do not use same-name strings as a substitute for a Renderer loader call.",
+    "Locate the actual HFL ground batch submission and any UV generation in Geometry/Renderer; keep generic palette draw helper use unproven until the ground record is linked to it.",
+    "Find the direct direction-0..3 to UV rotation/world transform instruction or table before admitting orientation or blending into P1/P2."
+  ]
+}

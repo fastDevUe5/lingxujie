@@ -1,7 +1,7 @@
 # 任务卡：LXJ-704（P0-08 HFL/MTL/STM 残余消费点静态闭合，A09 + A08 残余）
 
 > owner：agent；执行级别：`L2 核心`
-> 状态：`in_progress`
+> 状态：`done`
 > scope：`original_client_consumer_contracts`；基线提交：P0-07 工作提交（`Docs/tasks/LXJ-703-p0-bin-staging-audio.md`）
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。结果是 ≤5 行并指向报告。
 
@@ -83,4 +83,8 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 待本卡完成后填写：提交、闭合项与 holdout/blocked、验收输出、偏差与风险，并指向 `Docs/reports/LXJ-704-p0-hfl-material-consumer.md`。
+- 已完成：A08-C6（HFL 贴图名→Renderer `64013aa0`/`64013670` 加载链）与 A08-C7 已到达路径的缺失终局按直接反汇编升格；A08-C8（MTL/STM）仍 blocked，A09-C6 hypothesis_only、A09-C7 blocked，5 个 holdout `runtime_admitted=false`。
+- 验收：`py Tools/audit_hfl_material_consumer_contracts.py --all` → `SELF-TEST 9 false promotions rejected` + `PASS (A09+A08 residual; closed_or_explicit_holdout; runtime_admitted_false)`；既有合同、证据、计划和 `preflight.py` 全 PASS。
+- 偏差：卡要求至少 6 个负例，实际 9 个；专用封闭 schema 审计未复用 P0-05 大 schema 验证器，已记录。
+- 风险/盲区：未运行原客户端，不证明 HFL UV/混合/层数/朝向、通用 palette draw 用途或 MTL/STM 贴图字段消费；本卡 done 不等于 P0 阶段门通过。
+- 完整证据、哈希、holdout 与覆盖/盲区见 `Docs/reports/LXJ-704-p0-hfl-material-consumer.md`。

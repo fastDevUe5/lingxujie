@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "hfl-material-consumer-contracts.schema.json",
+  "title": "LingXuJie P0 HFL/MTL/STM residual consumer contracts",
+  "description": "Closed static-only contract shape for the A09 and A08 residual questions. Schema success never asserts original-client runtime behavior.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "contract_set",
+    "claim_level",
+    "runtime_admitted",
+    "dll_sha256",
+    "evidence_files",
+    "subsystems",
+    "claims",
+    "holdouts",
+    "next_probes"
+  ],
+  "properties": {
+    "contract_version": { "const": 1 },
+    "contract_set": { "const": "p0-hfl-material-consumer" },
+    "claim_level": { "const": "static_only" },
+    "runtime_admitted": { "const": false },
+    "dll_sha256": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "SS3DGeometryForMuk.dll",
+        "SS3DRendererForMuk.dll",
+        "SS3DExecutiveForMuk.dll",
+        "SS3DFileStorage.dll"
+      ],
+      "properties": {
+        "SS3DGeometryForMuk.dll": { "$ref": "#/$defs/sha256" },
+        "SS3DRendererForMuk.dll": { "$ref": "#/$defs/sha256" },
+        "SS3DExecutiveForMuk.dll": { "$ref": "#/$defs/sha256" },
+        "SS3DFileStorage.dll": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "evidence_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["a09", "a08", "a_material", "material_contract"],
+      "properties": {
+        "a09": { "$ref": "#/$defs/evidenceFile" },
+        "a08": { "$ref": "#/$defs/evidenceFile" },
+        "a_material": { "$ref": "#/$defs/evidenceFile" },
+        "material_contract": { "$ref": "#/$defs/evidenceFile" }
+      }
+    },
+    "subsystems": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["A09", "A08"],
+      "properties": {
+        "A09": { "$ref": "#/$defs/subsystem" },
+        "A08": { "$ref": "#/$defs/subsystem" }
+      }
+    },
+    "claims": {
+      "type": "array",
+      "minItems": 15,
+      "maxItems": 15,
+      "items": { "$ref": "#/$defs/claim" }
+    },
+    "holdouts": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": { "$ref": "#/$defs/holdout" }
+    },
+    "next_probes": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "va": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]+$"
+    },
+    "evidenceFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "subsystem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_path", "source_status", "residual_status"],
+      "properties": {
+        "source_path": { "type": "string", "minLength": 1 },
+        "source_status": { "enum": ["verified", "hypothesis_only", "blocked"] },
+        "residual_status": { "enum": ["verified", "hypothesis_only", "blocked"] }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dll", "function", "va", "excerpt"],
+      "properties": {
+        "dll": { "type": "string", "minLength": 1 },
+        "function": { "type": "string", "minLength": 1 },
+        "va": { "$ref": "#/$defs/va" },
+        "excerpt": { "type": "string", "minLength": 8 }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source_claim_id", "source_status", "status", "claim", "evidence"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "source_claim_id": { "type": "string", "minLength": 1 },
+        "source_status": { "enum": ["verified", "hypothesis_only", "blocked"] },
+        "status": { "enum": ["verified", "hypothesis_only", "blocked"] },
+        "claim": { "type": "string", "minLength": 1 },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/evidence" }
+        }
+      }
+    },
+    "holdout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source_claim_id", "status", "topic", "runtime_admitted"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "source_claim_id": { "type": "string", "minLength": 1 },
+        "status": { "enum": ["hypothesis_only", "blocked"] },
+        "topic": { "type": "string", "minLength": 1 },
+        "runtime_admitted": { "const": false }
+      }
+    }
+  }
+}
