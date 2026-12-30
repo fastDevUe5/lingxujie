@@ -113,6 +113,34 @@ namespace
 		return static_cast<float>(Px) * 72.f / 96.f;
 	}
 
+	// LXJ-737: the fixed CN2025 login scripts use FONT0/FONT2 face 2002_EYA (cWindowManager.cpp Init,
+	// cFont.cpp); that font file is not present anywhere offline (Docs/reports/LXJ-736-eya-font.md).
+	// Replacement face: SimSun (the fixed reference rows/header match SimSun at IoU 0.86-1.00,
+	// Saved/AgentScratch/lxj737_fontscore.py; hypothesis_only, release phase must replace the licence).
+	// Official path: FontFileImportFactory (UnrealEd/Classes/Factories/FontFileImportFactory.h) makes a
+	// UFontFace (Engine/FontFace.h) + UFont (Engine/Font.h); FSlateFontInfo(FontObject, Size,
+	// TypefaceFontName, OutlineSettings) (SlateCore/Public/Fonts/SlateFontInfo.h:236) binds the UFont's
+	// composite font (Font.h:236 GetCompositeFont) to Slate; NAME_None picks its first typeface entry.
+	const TCHAR* LoginWidgetScriptFontPath =
+		TEXT("/Game/UI/Login/Fonts/T_LoginScriptFont_Font.T_LoginScriptFont_Font");
+
+	const UObject* LoginWidgetScriptFontObject()
+	{
+		return LoadObject<UObject>(nullptr, LoginWidgetScriptFontPath);
+	}
+
+	FSlateFontInfo LoginWidgetMakeScriptFont(float Size, const FSlateFontInfo& StyleTemplate)
+	{
+		const UObject* ScriptFont = LoginWidgetScriptFontObject();
+		if (ScriptFont)
+		{
+			return FSlateFontInfo(ScriptFont, Size, NAME_None, StyleTemplate.OutlineSettings);
+		}
+		FSlateFontInfo Fallback = StyleTemplate;
+		Fallback.Size = Size;
+		return Fallback;
+	}
+
 	// LXJ-726: fixed #BTNTEXT triplets (normal / over / press).  Official engine path:
 	// FButtonStyle foreground colours (SlateTypes.h:546-557) drive SButton::UpdateForegroundColor
 	// (SButton.cpp:242-261); SButton paints its content through SCompoundWidget with
@@ -206,9 +234,7 @@ namespace
 		UTextBlock* Block = Tree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), WidgetName);
 		Block->SetText(FText::FromString(Text));
 		Block->SetColorAndOpacity(FSlateColor(Color));
-		FSlateFontInfo Font = Block->GetFont();
-		Font.Size = Size;
-		Block->SetFont(Font);
+		Block->SetFont(LoginWidgetMakeScriptFont(Size, Block->GetFont()));
 		Block->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 		return Block;
 	}
@@ -374,7 +400,9 @@ namespace
 		Style.SetForegroundColor(FSlateColor(LoginWidgetScriptWhite));
 		Style.SetFocusedForegroundColor(FSlateColor(LoginWidgetScriptWhite));
 		Style.SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
-		Style.TextStyle.Font.Size = LoginWidgetFontPointsFromPx(11);
+		// LXJ-737: the edit box carries no #FONTIDX -> default FONT0 face 2002_EYA, replaced by the
+		// imported SimSun face like every other login text block.
+		Style.TextStyle.Font = LoginWidgetMakeScriptFont(LoginWidgetFontPointsFromPx(11), Style.TextStyle.Font);
 		Box->SetWidgetStyle(Style);
 		Box->SetIsPassword(bSecret);
 		return Box;
@@ -1321,6 +1349,11 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 		{
 			Check(FMath::IsNearlyEqual(Block->GetFont().Size, ExpectedPoints, 0.01f),
 				FString::Printf(TEXT("%s font %.3fpt != %.3fpt"), WidgetName, Block->GetFont().Size, ExpectedPoints));
+			// LXJ-737: every login text block must carry the imported script face (SimSun substitute).
+			const UObject* ScriptFont = LoginWidgetScriptFontObject();
+			Check(ScriptFont != nullptr && Block->GetFont().FontObject == ScriptFont,
+				FString::Printf(TEXT("%s font object %s != T_LoginScriptFont_Font (LXJ-737 SimSun)"),
+					WidgetName, *GetNameSafe(Block->GetFont().FontObject)));
 		}
 	};
 	auto CheckTextJustify = [&Find, &Check](const TCHAR* WidgetName, ETextJustify::Type Expected)
@@ -1557,6 +1590,12 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 		TEXT("id edit box font != 11px"));
 	Check(Password && FMath::IsNearlyEqual(Password->GetWidgetStyle().TextStyle.Font.Size,
 		LoginWidgetFontPointsFromPx(11), 0.01f), TEXT("password edit box font != 11px"));
+	// LXJ-737: edit boxes carry the imported script face too (FONT0 face 2002_EYA -> SimSun substitute).
+	const UObject* LoginScriptFont = LoginWidgetScriptFontObject();
+	Check(LoginScriptFont != nullptr && Id && Id->GetWidgetStyle().TextStyle.Font.FontObject == LoginScriptFont,
+		TEXT("id edit box font object != T_LoginScriptFont_Font (LXJ-737 SimSun)"));
+	Check(LoginScriptFont != nullptr && Password && Password->GetWidgetStyle().TextStyle.Font.FontObject == LoginScriptFont,
+		TEXT("password edit box font object != T_LoginScriptFont_Font (LXJ-737 SimSun)"));
 	// LXJ-731: fixed edit box #FGCOLOR 255 255 255 / non-active 255 255 255 (cScriptManager.cpp:3832-3857
 	// SetActiveTextColor / SetNonactiveTextColor -> FEditableTextBoxStyle ForegroundColor /
 	// FocusedForegroundColor).
@@ -2078,6 +2117,11 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 		// buttons are arranged here.
 		AddLiveButton(TEXT("Button_ServerConnect"));
 		AddLiveButton(TEXT("Button_ServerExit"));
+		// LXJ-737: the four row buttons are enabled and arranged too; include them in the live-state readback.
+		for (int32 Row = 0; Row < 4; ++Row)
+		{
+			AddLiveButton(*FString::Printf(TEXT("ServerRow%dButton"), Row));
+		}
 	}
 	else if (bDialogVisible)
 	{
@@ -2203,6 +2247,7 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 		OutReport += FString::Printf(TEXT("INFO live-state buttons=%d state=%s\n"), LiveButtonCount, StateName);
 		OutReport += FString::Printf(TEXT("INFO state %s; dialog 197x150 anchor (0.5,0.5) pos (0,-30); title 连接; labels 账号/密码 @y42/74; "),
 			StateName);
+		OutReport += TEXT("script face SimSun (/Game/UI/Login/Fonts/T_LoginScriptFont_Font, LXJ-737 substitute for 2002_EYA); ");
 		const TCHAR* SaveCheckboxState = (SaveCheck && SaveCheck->IsChecked())
 			? TEXT("checked (saved account restored)") : TEXT("unchecked");
 		OutReport += TEXT("editboxes id(visible)/pwd(secret) @y41/73; buttons login enabled, cancel disabled; ");
@@ -2253,6 +2298,222 @@ static FAutoConsoleCommandWithWorld GLoginPanelCheckCommand(
 	TEXT("LingXuJie.LoginPanelCheck"),
 	TEXT("Verify the login UMG panel on L_Login in PIE (debug check)."),
 	FConsoleCommandWithWorldDelegate::CreateStatic(&LoginRunPanelCheck));
+
+// LXJ-737: tri-state pointer commands for the batch screenshot table. SlateInspectorToolset.Click
+// (FSlateApplication::SimulateClick) sends mouse-down and mouse-up back to back and offers no
+// press-and-hold entry point, so the "pressed" screenshot needs a down/up split of the same
+// FSlateApplication events the live-state readback above already uses.
+static void LoginAppendTriStateLine(const FString& Line)
+{
+	const FString Path = FPaths::ProjectSavedDir() / TEXT("scratch/login_tristate.txt");
+	FString Existing;
+	FFileHelper::LoadFileToString(Existing, *Path);
+	Existing += Line;
+	Existing += TEXT("\n");
+	FFileHelper::SaveStringToFile(Existing, *Path, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] %s"), *Line);
+}
+
+static void LoginRunPanelTriState(const TCHAR* Mode, const TCHAR* Name, UWorld* World)
+{
+	FString Line = FString::Printf(TEXT("TRISTATE mode=%s name=%s "), Mode, Name);
+	auto FailWith = [&Line](const TCHAR* Reason)
+	{
+		Line += FString::Printf(TEXT("result=FAIL reason=%s"), Reason);
+		LoginAppendTriStateLine(Line);
+	};
+	ULXJLoginWidget* Panel = nullptr;
+	if (World)
+	{
+		if (ALXJLoginGameMode* GameMode = Cast<ALXJLoginGameMode>(World->GetAuthGameMode()))
+		{
+			Panel = GameMode->GetLoginPrompt();
+		}
+	}
+	if (!Panel)
+	{
+		FailWith(TEXT("no-login-widget"));
+		return;
+	}
+	UButton* Button = Cast<UButton>(Panel->GetWidgetFromName(FName(Name)));
+	if (!Button)
+	{
+		FailWith(TEXT("no-button"));
+		return;
+	}
+	TSharedPtr<SButton> SlateButton = StaticCastSharedPtr<SButton>(Button->GetCachedWidget());
+	if (!SlateButton.IsValid())
+	{
+		FailWith(TEXT("no-slate-button"));
+		return;
+	}
+	const FButtonStyle& Style = Button->GetStyle();
+	const FGeometry& Geometry = SlateButton->GetTickSpaceGeometry();
+	const FVector2D LocalSize = Geometry.GetLocalSize();
+	FSlateApplication& SlateApp = FSlateApplication::Get();
+	TSharedPtr<SWindow> Window = SlateApp.FindWidgetWindow(SlateButton.ToSharedRef());
+	if (!Window.IsValid() || LocalSize.X < 1.f || LocalSize.Y < 1.f)
+	{
+		FailWith(TEXT("not-arranged"));
+		return;
+	}
+	const FVector2D Center = Geometry.GetAbsolutePositionAtCoordinates(FVector2D(0.5f, 0.5f));
+	const FVector2D WindowPos = Window->GetPositionInScreen();
+	const FVector2D Away = WindowPos + FVector2D(6.0, 6.0);
+	const TSet<FKey> NoButtons;
+	const TSet<FKey> LeftButtonDown = {EKeys::LeftMouseButton};
+	const FModifierKeysState NoModifiers;
+	auto MovePointerTo = [&SlateApp, &NoButtons, &NoModifiers](const FVector2D& Pos)
+	{
+		SlateApp.SetCursorPos(Pos);
+		SlateApp.ProcessMouseMoveEvent(FPointerEvent(0, Pos, Pos, NoButtons, EKeys::Invalid, 0.0f, NoModifiers));
+	};
+	const FString ModeName(Mode);
+	if (ModeName == TEXT("park"))
+	{
+		MovePointerTo(Away);
+	}
+	else if (ModeName == TEXT("hover"))
+	{
+		MovePointerTo(Away);
+		MovePointerTo(Center);
+	}
+	else if (ModeName == TEXT("down"))
+	{
+		MovePointerTo(Away);
+		MovePointerTo(Center);
+		SlateApp.SetCursorPos(Center);
+		SlateApp.ProcessMouseButtonDownEvent(Window->GetNativeWindow(),
+			FPointerEvent(0, Center, Center, LeftButtonDown, EKeys::LeftMouseButton, 0.0f, NoModifiers));
+	}
+	else if (ModeName == TEXT("up"))
+	{
+		MovePointerTo(Away);
+		SlateApp.ProcessMouseButtonUpEvent(FPointerEvent(0, Away, Away, NoButtons, EKeys::LeftMouseButton, 0.0f, NoModifiers));
+	}
+	else if (ModeName == TEXT("click"))
+	{
+		// One full press+release at the button center (down and up on the same point), so the
+		// UButton OnClicked path really fires. Dispatches the same FSlateApplication events a
+		// real mouse click produces; used only by the LXJ-737 panel traversal.
+		MovePointerTo(Away);
+		MovePointerTo(Center);
+		SlateApp.SetCursorPos(Center);
+		SlateApp.ProcessMouseButtonDownEvent(Window->GetNativeWindow(),
+			FPointerEvent(0, Center, Center, LeftButtonDown, EKeys::LeftMouseButton, 0.0f, NoModifiers));
+		SlateApp.ProcessMouseButtonUpEvent(FPointerEvent(0, Center, Center, NoButtons, EKeys::LeftMouseButton, 0.0f, NoModifiers));
+	}
+	else if (ModeName != TEXT("state"))
+	{
+		FailWith(TEXT("bad-mode"));
+		return;
+	}
+	FString BorderName = TEXT("other");
+	if (SlateButton->GetBorderImage() == &Style.Normal)
+	{
+		BorderName = TEXT("Normal");
+	}
+	else if (SlateButton->GetBorderImage() == &Style.Hovered)
+	{
+		BorderName = TEXT("Hovered");
+	}
+	else if (SlateButton->GetBorderImage() == &Style.Pressed)
+	{
+		BorderName = TEXT("Pressed");
+	}
+	else if (SlateButton->GetBorderImage() == &Style.Disabled)
+	{
+		BorderName = TEXT("Disabled");
+	}
+	else if (SlateButton->GetBorderImage() == nullptr)
+	{
+		BorderName = TEXT("null");
+	}
+	UWidget* ServerSize = Panel->GetWidgetFromName(TEXT("ServerListSize"));
+	UWidget* LoginSize = Panel->GetWidgetFromName(TEXT("LoginDialogSize"));
+	UWidget* SecondSize = Panel->GetWidgetFromName(TEXT("SecondPasswordSize"));
+	const bool bServerVisible = ServerSize && ServerSize->GetVisibility() != ESlateVisibility::Collapsed;
+	const bool bLoginVisible = LoginSize && LoginSize->GetVisibility() != ESlateVisibility::Collapsed;
+	const bool bSecondVisible = SecondSize && SecondSize->GetVisibility() != ESlateVisibility::Collapsed;
+	const TCHAR* PanelName = bServerVisible ? TEXT("server-list")
+		: (bLoginVisible ? TEXT("login-dialog") : (bSecondVisible ? TEXT("second-password") : TEXT("none")));
+	const TSharedPtr<FSlateUser> CursorUser = SlateApp.GetCursorUser();
+	const int32 CaptorPathCount = CursorUser.IsValid() ? CursorUser->GetCaptorPaths().Num() : -1;
+	bool bInLastPath = false;
+	if (CursorUser.IsValid())
+	{
+		const FWeakWidgetPath LastPath = CursorUser->GetWidgetsUnderPointerLastEventByIndex().FindRef(0);
+		bInLastPath = LastPath.IsValid() && LastPath.ContainsWidget(SlateButton.Get());
+	}
+	const FVector2D CursorNow = SlateApp.GetCursorPos();
+	Line += FString::Printf(
+		TEXT("panel=%s enabled=%d center=(%.0f,%.0f) away=(%.0f,%.0f) hovered=%d pressed=%d border=%s direct=%d captor=%d inlast=%d cursor=(%.0f,%.0f) result=OK"),
+		PanelName, Button->GetIsEnabled() ? 1 : 0, Center.X, Center.Y, Away.X, Away.Y,
+		SlateButton->IsHovered() ? 1 : 0, SlateButton->IsPressed() ? 1 : 0, *BorderName,
+		(CursorUser.IsValid() && CursorUser->IsWidgetDirectlyUnderPointer(SlateButton.ToSharedRef(), 0)) ? 1 : 0,
+		CaptorPathCount, bInLastPath ? 1 : 0, CursorNow.X, CursorNow.Y);
+	LoginAppendTriStateLine(Line);
+}
+
+static void LoginTriParkArgs(const TArray<FString>& Args, UWorld* World)
+{
+	LoginRunPanelTriState(TEXT("park"), Args.Num() > 0 ? *Args[0] : TEXT(""), World);
+}
+
+static void LoginTriHoverArgs(const TArray<FString>& Args, UWorld* World)
+{
+	LoginRunPanelTriState(TEXT("hover"), Args.Num() > 0 ? *Args[0] : TEXT(""), World);
+}
+
+static void LoginTriDownArgs(const TArray<FString>& Args, UWorld* World)
+{
+	LoginRunPanelTriState(TEXT("down"), Args.Num() > 0 ? *Args[0] : TEXT(""), World);
+}
+
+static void LoginTriUpArgs(const TArray<FString>& Args, UWorld* World)
+{
+	LoginRunPanelTriState(TEXT("up"), Args.Num() > 0 ? *Args[0] : TEXT(""), World);
+}
+
+static void LoginTriStateArgs(const TArray<FString>& Args, UWorld* World)
+{
+	LoginRunPanelTriState(TEXT("state"), Args.Num() > 0 ? *Args[0] : TEXT(""), World);
+}
+
+static void LoginTriClickArgs(const TArray<FString>& Args, UWorld* World)
+{
+	LoginRunPanelTriState(TEXT("click"), Args.Num() > 0 ? *Args[0] : TEXT(""), World);
+}
+
+static FAutoConsoleCommandWithWorldAndArgs GLoginPanelTriParkCommand(
+	TEXT("LingXuJie.LoginPanelTriPark"),
+	TEXT("Move the pointer off a login UMG button and record its normal state. Arg: <WidgetName>"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&LoginTriParkArgs));
+
+static FAutoConsoleCommandWithWorldAndArgs GLoginPanelTriHoverCommand(
+	TEXT("LingXuJie.LoginPanelTriHover"),
+	TEXT("Hover a login UMG button and record its Slate state. Arg: <WidgetName>"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&LoginTriHoverArgs));
+
+static FAutoConsoleCommandWithWorldAndArgs GLoginPanelTriDownCommand(
+	TEXT("LingXuJie.LoginPanelTriDown"),
+	TEXT("Press a login UMG button and keep the mouse down. Arg: <WidgetName>"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&LoginTriDownArgs));
+
+static FAutoConsoleCommandWithWorldAndArgs GLoginPanelTriUpCommand(
+	TEXT("LingXuJie.LoginPanelTriUp"),
+	TEXT("Release a held login UMG button off the button. Arg: <WidgetName>"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&LoginTriUpArgs));
+
+static FAutoConsoleCommandWithWorldAndArgs GLoginPanelTriStateCommand(
+	TEXT("LingXuJie.LoginPanelTriState"),
+	TEXT("Record the current Slate state of a login UMG button. Arg: <WidgetName>"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&LoginTriStateArgs));
+
+static FAutoConsoleCommandWithWorldAndArgs GLoginPanelTriClickCommand(
+	TEXT("LingXuJie.LoginPanelTriClick"),
+	TEXT("Send press+release at the center of a login UMG button. Arg: <WidgetName>"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&LoginTriClickArgs));
 
 FReply ULXJLoginWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
 {

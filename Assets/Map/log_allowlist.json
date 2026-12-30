@@ -115,9 +115,9 @@
   },
   {
    "pattern": "Live coding failed, please see Live console for more information",
-   "reason": "Two verified causes on 2026-11-29: (a) PIE still running (the play-mode line above), (b) a genuine code error (error C3861 in LXJHUD.cpp) that Live Coding never prints - only `bash Tools/build_all.sh --skip-level` shows it. So the message itself carries no diagnosis; read the UBT output before guessing. Raise the count if these lines grow.",
+   "reason": "Two verified causes on 2026-11-29: (a) PIE still running (the play-mode line above), (b) a genuine code error (error C3861 in LXJHUD.cpp) that Live Coding never prints - only `bash Tools/build_all.sh --skip-level` shows it. So the message itself carries no diagnosis; read the UBT output before guessing. Raised 4 -> 5 on 2026-12-30 (LXJ-737): the 13:59:50 UTC failure was a genuine code error in the new console tri-state helper (error C2039 AsShared on TSharedPtr<FSlateButton> passed to IsWidgetDirectlyUnderPointer, cascade error C7505 in the same log line); the helper was corrected and the 14:00:23 UTC compile logged 'Live coding succeeded', followed by 14:04:43 UTC for the final font/tri-state build. The earlier four (11:29, 12:26, 12:32, 12:33 UTC) were same-class code-error retries in earlier LXJ-735 rounds. Read the UBT output before guessing; raise the count if these lines grow.",
    "recorded": "2026-11-29",
-   "count": 4
+   "count": 5
   },
   {
    "pattern": "GetCurrentLevel. Can't Get the current level because there is no world.",

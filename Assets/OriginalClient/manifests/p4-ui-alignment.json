@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "task": "LXJ-723",
-  "updated_by": "LXJ-735 (NumberPad runtime key order resolved from the fixed-source implementation cNumberPadDialog.cpp/cNumberPadDialog.h: NUMBERPAD_0+count link, OnActionEvent switch id->digit, no shuffle; second_password_layout.json evidence fields updated; LXJLoginWidget.cpp input cap corrected 16->4 per MAX_CIPHER 4 + RunPanelCheck readback probe; pins re-pinned)",
+  "updated_by": "LXJ-737 (login UI fixed-source close-out: SimSun script font substituted for unavailable 2002_EYA (hypothesis_only; LXJLoginWidget.cpp + Content/UI/Login/Fonts), RunPanelCheck font readback, console tri-state commands LoginPanelTriPark/Hover/Down/Up/TriClick for the single-PIE server-list/login-dialog/second-password button traversal; pins re-pinned; rect ledger unchanged)",
   "title": "P4-03 original-client login / server list / second password / character select / character creation UI alignment ledger",
   "generated": "2026-12-30",
   "gate": "py Tools/original_import/p4_ui_alignment.py --check",
@@ -34,7 +34,7 @@
       },
       {
         "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-        "sha256": "04a75a0803d3d4d47ef09cc248e4e39b9345fa7ec963e410015e109150ca02c3"
+        "sha256": "2150ff4b90b35d4fd0b5b9282d03f203cc36b5a023d029014fc48c9d7d1c4da3"
       }
     ],
     "server_list": [
@@ -44,7 +44,7 @@
       },
       {
         "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-        "sha256": "04a75a0803d3d4d47ef09cc248e4e39b9345fa7ec963e410015e109150ca02c3"
+        "sha256": "2150ff4b90b35d4fd0b5b9282d03f203cc36b5a023d029014fc48c9d7d1c4da3"
       }
     ],
     "second_password": [
@@ -54,7 +54,7 @@
       },
       {
         "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-        "sha256": "04a75a0803d3d4d47ef09cc248e4e39b9345fa7ec963e410015e109150ca02c3"
+        "sha256": "2150ff4b90b35d4fd0b5b9282d03f203cc36b5a023d029014fc48c9d7d1c4da3"
       }
     ],
     "char_select": [
