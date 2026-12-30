@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-30",
-  "status": "done",
+  "status": "ready",
   "phase": "P4",
   "last_completed": {
     "id": "LXJ-721",
@@ -11,7 +11,11 @@
     "summary": "P4-01 离线存档与交互闭环完成：版本化 USaveGame（ULXJSaveGame.Version + ULXJSettingsSaveGame）、LXJOfflineSave v0→v1 迁移/备份回退/旧文本账号迁移、登录与流程子系统 UI 接线（OFFLINE_SAVE 日志）、4 条 LingXuJie.OfflineSave 自动化测试、p4_save.py 账本工具与 audit_original_replica.py --phase P4 --gate static --strict（40 条负例）；因修改账本源文件已刷新 P3-01/P3-02 账本与证据后 P3 门重过。证据等级 offline_adaptation，B10 保持 needs_owner。",
     "verified": "py Tools/audit_original_replica.py --phase P4 --gate static --strict => ORIGINAL_REPLICA_P4_STATIC: PASS offline_save=1 roster=1 settings=1 ui_flow_refs=10 version_migration=1 b_needs_owner=10 unapproved_original_persistence_claims=0；--self-test => SELF-TEST 40 false promotions rejected；p4_save.py --check => ORIGINAL_REPLICA_P4_SAVE: PASS ... offline_save_tests=4 tests_total=185 tests_failed=0 network_refs=0；p4_save.py --self-test => 45 false promotions rejected；run_tests.sh => tests.log 185 条 0 失败（4 条 OfflineSave 全 Success）；--phase P3 --gate static --strict => 原 P3 PASS 行；preflight ready；log_scan RESULT: 0；audit_tooling RESULT: clean；audit_data skill doc matches FIXED_PAYLOAD_17；harvest_skill --check up to date；证据 Saved/OriginalClient/p4-01/audit-output.json verdict pass errors 0。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-722",
+    "file": "Docs/tasks/LXJ-722-p4-pie-runtime-ui-readback.md",
+    "objective": "P4-02：在编辑器真实 PIE 的 UMG 界面上读回 P4-01 离线存档交互（登录保存账号 + PIE 重启恢复 + 取消勾选、选槽、删除二次确认、登出、进世界、创建提交与取消），每步读 OFFLINE_SAVE/FRONTEND 日志与存档变化，既有面板检查回归 PASS，用户存档与编辑器现场恢复原状。"
+  },
   "next_candidates": [
     {
       "scope": "p4_ui_runtime_verification",
@@ -27,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "2026-12-30 owner 校准：当前第一目标锁定为复刻与原作一样的客户端，验收标准是跟原作一样（发行期去原作化仅适用后续阶段）。P3 静态门与 P4-01 离线适配已完成；继续时按 next_candidates（优先 PIE 运行时验证 / 原版固定源对齐复刻）或在继续复刻指令下选下一项。"
+  "owner_instruction": "2026-12-30 owner 校准：当前第一目标锁定为复刻与原作一样的客户端，验收标准是跟原作一样（发行期去原作化仅适用后续阶段）。P3 静态门与 P4-01 离线适配已完成；已按 next_candidates 首项选定 LXJ-722（P4-02 PIE 运行时 UI 读回验证），其余候选保留。"
 }
