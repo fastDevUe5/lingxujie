@@ -1,0 +1,395 @@
+{
+  "schema_version": 1,
+  "manifest_id": "p1-source-manifest-v1",
+  "phase": "P1",
+  "card": "LXJ-708",
+  "source_root": "C:/Users/tk/Desktop/moxiang-study",
+  "fixed_source_only": true,
+  "contract_source": {
+    "path": "Docs/recon/consumer-contracts.json",
+    "sha256": "640b57bad477b8d1cc10f9eca37d212b7090d8af661d44bd1f4416b49bf8c4f4"
+  },
+  "batch_policy": {
+    "pilot_max_ue_assets": 12,
+    "headless_full_import_required": true,
+    "fail_closed": true,
+    "placeholder_or_self_made_allowed": false,
+    "original_client_execution_allowed": false,
+    "network_allowed": false
+  },
+  "counts": {
+    "samples": 2,
+    "verified_source_files": 21,
+    "candidate_only_files": 1,
+    "unresolved_references": 0
+  },
+  "samples": [
+    {
+      "sample_id": "boss01",
+      "domain": "monster",
+      "proposed_ue_root": "/Game/OriginalClient/monster/boss01/",
+      "root_identity": "pak:monster.pak#3158:boss01.chx",
+      "root_path": "extracted/monster/boss01.chx",
+      "evidence_grade": "static_identity_verified",
+      "evidence_refs": [
+        "C01"
+      ],
+      "formal_identity_admitted": true,
+      "chx_closure": {
+        "status": "verified",
+        "mod_file_count": 1,
+        "motion_ref_count": 20,
+        "unique_anm_count": 14,
+        "declared_mod_names": [
+          "boss_01.MOD"
+        ],
+        "declared_motion_refs": [
+          "boss01_stand.ANM",
+          "boss01_move.ANM",
+          "boss01_attack01.ANM",
+          "boss01_attack02.ANM",
+          "boss01_stand.ANM",
+          "boss01_stand.ANM",
+          "boss01_stand.ANM",
+          "boss01_die.ANM",
+          "boss01_die.ANM",
+          "boss01_diestop.ANM",
+          "boss01_diestop.ANM",
+          "boss01_move.ANM",
+          "boss01_cry.ANM",
+          "boss01_summon.ANM",
+          "boss01_step.ANM",
+          "boss01_turn.ANM",
+          "boss01_attack03.ANM",
+          "boss01_attack04.ANM",
+          "boss01_attack05.ANM",
+          "boss01_regen.ANM"
+        ]
+      },
+      "files": [
+        {
+          "path": "extracted/monster/boss01.chx",
+          "identity": "pak:monster.pak#3158:boss01.chx",
+          "byte_size": 458,
+          "sha256": "b8372f025f7abaab8c0c734500d4e716e6b08baa6dba8487f5b965b53e47a424",
+          "format": "chx",
+          "role": "root_chx",
+          "evidence_grade": "static_identity_verified",
+          "evidence_refs": [
+            "C01"
+          ],
+          "formal_identity_admitted": true
+        },
+        {
+          "path": "extracted/monster/boss_01.mod",
+          "identity": "pak:monster.pak#3143:boss_01.mod",
+          "byte_size": 199275,
+          "sha256": "6de13b1571e9b8760ff7a99de40ba57f958c5ee41d0b4d6f87f01c42d5268ef2",
+          "format": "mod",
+          "role": "mod",
+          "evidence_grade": "static_identity_verified",
+          "evidence_refs": [
+            "C01"
+          ],
+          "formal_identity_admitted": true
+        },
+        {
+          "path": "extracted/monster/boss01_attack01.anm",
+          "identity": "pak:monster.pak#3157:boss01_attack01.anm",
+          "byte_size": 375120,
+          "sha256": "8891419160990a8c6de71e0da2ed1e6325eb7c1657998f3be8a6c0d0a78e4003",
+          "format": "anm",
+          "role": "anm",
+          "evidence_grade": "static_identity_verified",
+          "evidence_refs": [
+            "C01"
+          ],
+          "formal_identity_admitted": true
+        },
+        {
+          "path": "extracted/monster/boss01_attack02.anm",
+          "identity": "pak:monster.pak#3156:boss01_attack02.anm",
+          "byte_size": 305280,
+          "sha256": "1cc076ffe55f3af64ade1f3f506c3e071f97a722348be30ca49cedde882169e4",
+          "format": "anm",
+          "role": "anm",
+          "evidence_grade": "static_identity_verified",
+          "evidence_refs": [
+            "C01"
+          ],
+          "formal_identity_admitted": true
+        },
+        {
+          "path": "extracted/monster/boss01_attack03.anm",
+          "identity": "pak:monster.pak#3155:boss01_attack03.anm",
+          "byte_size": 220640,
+          "sha256": "996899a57b3bd1cb54ba93d8be60fd921439c51e543f67d9e4d502d80a0a240f",
+          "format": "anm",
+          "role": "anm",
+          "evidence_grade": "static_identity_verified",
+          "evidence_refs": [
+            "C01"
+          ],
+          "formal_identity_admitted": true
+        },
+        {
+          "path": "extracted/monster/boss01_attack04.anm",
+          "identity": "pak:monster.pak#3154:boss01_attack04.anm",
+          "byte_size": 229440,
+          "sha256": "e79db91ff5375be0c2cddbd9e0790e7f60d8867abad3d366f814837aff62ecde",
+          "format": "anm",
+          "role": "anm",
+          "evidence_grade": "static_identity_verified",
+          "evidence_refs": [
+            "C01"
+          ],
+          "formal_identity_admitted": true
+        },
+        {
+          "path": "extracted/monster/boss01_attack05.anm",
+          "identity": "pak:monster.pak#3153:boss01_attack05.anm",
+          "byte_size": 140960,
+          "sha256": "b25970f2d6f8b9e7c18e9119024cab7d4f678b13aa0cffc4c2d6e9e400aa8e90",
+          "format": "anm",
+          "role": "anm",
+          "evidence_grade": "static_identity_verified",
+          "evidence_refs": [
+            "C01"
+          ],
+          "formal_identity_admitted": true
+        },
+        {
+          "path": "extracted/monster/boss01_cry.anm",
+          "identity": "pak:monster.pak#3152:boss01_cry.anm",
+          "byte_size": 367216,
+          "sha256": "307a165284871e94f4e476a62b693dee0f9077824cf65f77d1fcb0b5e66cc4f6",
+          "format": "anm",
+          "role": "anm",
+          "evidence_grade": "static_identity_verified",
+          "evidence_refs": [
+            "C01"
+          ],
+          "formal_identity_admitted": true
+        },
+        {
+          "path": "extracted/monster/boss01_die.anm",
+          "identity": "pak:monster.pak#3151:boss01_die.anm",
+          "byte_size": 404560,
+          "sha256": "2138869936760e6e8c09674f48aaeb01c6fc43480d5643a2ca11226cc235221f",
+          "format": "anm",
+          "role": "anm",
+          "evidence_grade": "static_identity_verified",
+          "evidence_refs": [
+            "C01"
+          ],
+          "formal_identity_admitted": true
+        },
+        {
+          "path": "extracted/monster/boss01_diestop.anm",
+          "identity": "pak:monster.pak#3150:boss01_diestop.anm",
+          "byte_size": 15944,
+          "sha256": "859fe519d61d27e7c2f33ac74803c31d348fa47073bb5f89430891863fbf735a",
+          "format": "anm",
+          "role": "anm",
+          "evidence_grade": "static_identity_verified",
+          "evidence_refs": [
+            "C01"
+          ],
+          "formal_identity_admitted": true
+        },
+        {
+          "path": "extracted/monster/boss01_move.anm",
+          "identity": "pak:monster.pak#3149:boss01_move.anm",
+          "byte_size": 52480,
+          "sha256": "d1b825a31211a28fd4f34ad2c7f18fb3c6d3309a4d2f827bb09e80a91cd0bcdb",
+          "format": "anm",
+          "role": "anm",
+          "evidence_grade": "static_identity_verified",
+          "evidence_refs": [
+            "C01"
+          ],
+          "formal_identity_admitted": true
+        },
+        {
+          "path": "extracted/monster/boss01_regen.anm",
+          "identity": "pak:monster.pak#3148:boss01_regen.anm",
+          "byte_size": 228960,
+          "sha256": "73827784a12b2d10b1a2c38b7c97d435a01d3d81be94ac30ae1394aed5c4268f",
+          "format": "anm",
+          "role": "anm",
+          "evidence_grade": "static_identity_verified",
+          "evidence_refs": [
+            "C01"
+          ],
+          "formal_identity_admitted": true
+        },
+        {
+          "path": "extracted/monster/boss01_stand.anm",
+          "identity": "pak:monster.pak#3147:boss01_stand.anm",
+          "byte_size": 92880,
+          "sha256": "9a84ac3acc8937b99676f92be5dff79c0c46b9598c359be6a409943480088320",
+          "format": "anm",
+          "role": "anm",
+          "evidence_grade": "static_identity_verified",
+          "evidence_refs": [
+            "C01"
+          ],
+          "formal_identity_admitted": true
+        },
+        {
+          "path": "extracted/monster/boss01_step.anm",
+          "identity": "pak:monster.pak#3146:boss01_step.anm",
+          "byte_size": 65120,
+          "sha256": "4a3d4352004b9ea60853e818fa6cf80db3668903beed1a0fd94ede66b7b4d4dc",
+          "format": "anm",
+          "role": "anm",
+          "evidence_grade": "static_identity_verified",
+          "evidence_refs": [
+            "C01"
+          ],
+          "formal_identity_admitted": true
+        },
+        {
+          "path": "extracted/monster/boss01_summon.anm",
+          "identity": "pak:monster.pak#3145:boss01_summon.anm",
+          "byte_size": 112480,
+          "sha256": "e7e2dc9b4ac969c532148d13d2fbdb9db84b482f7e6eb00423d50357c576268c",
+          "format": "anm",
+          "role": "anm",
+          "evidence_grade": "static_identity_verified",
+          "evidence_refs": [
+            "C01"
+          ],
+          "formal_identity_admitted": true
+        },
+        {
+          "path": "extracted/monster/boss01_turn.anm",
+          "identity": "pak:monster.pak#3144:boss01_turn.anm",
+          "byte_size": 88960,
+          "sha256": "341b3c5cad80595bf0add147f57412a0609361e8a979f94ec51c48d5a402596e",
+          "format": "anm",
+          "role": "anm",
+          "evidence_grade": "static_identity_verified",
+          "evidence_refs": [
+            "C01"
+          ],
+          "formal_identity_admitted": true
+        }
+      ],
+      "candidate_only_paths": [
+        "extracted/monster/boss_mob01.dds"
+      ]
+    },
+    {
+      "sample_id": "m_donew",
+      "domain": "character",
+      "proposed_ue_root": "/Game/OriginalClient/character/m_donew/",
+      "root_identity": "pak:Character.pak#676:m_donew.chx",
+      "root_path": "extracted/Character/m_donew.chx",
+      "evidence_grade": "static_identity_verified",
+      "evidence_refs": [
+        "C01"
+      ],
+      "formal_identity_admitted": true,
+      "chx_closure": {
+        "status": "verified",
+        "mod_file_count": 2,
+        "motion_ref_count": 2,
+        "unique_anm_count": 2,
+        "declared_mod_names": [
+          "Ef_BroadSword001.MOD",
+          "m_donew.MOD"
+        ],
+        "declared_motion_refs": [
+          "Ef_BroadSword001.ANM",
+          "m_donew.ANM"
+        ]
+      },
+      "files": [
+        {
+          "path": "extracted/Character/m_donew.chx",
+          "identity": "pak:Character.pak#676:m_donew.chx",
+          "byte_size": 154,
+          "sha256": "9c306ebbbc2a2e599b85c0350d02497feff7e22083089b3304f53c53f2f959e1",
+          "format": "chx",
+          "role": "root_chx",
+          "evidence_grade": "static_identity_verified",
+          "evidence_refs": [
+            "C01"
+          ],
+          "formal_identity_admitted": true
+        },
+        {
+          "path": "extracted/Character/ef_broadsword001.mod",
+          "identity": "pak:Character.pak#1031:ef_broadsword001.mod",
+          "byte_size": 7756,
+          "sha256": "698fc742415f30696bab85c9cd2532bafc40579575475acf8b39235dae97124e",
+          "format": "mod",
+          "role": "mod",
+          "evidence_grade": "static_identity_verified",
+          "evidence_refs": [
+            "C01"
+          ],
+          "formal_identity_admitted": true
+        },
+        {
+          "path": "extracted/Character/m_donew.mod",
+          "identity": "pak:Character.pak#675:m_donew.mod",
+          "byte_size": 21264,
+          "sha256": "324400b6128b93e5b8b9785e982269ff31feba19ab6e8afa0ca3d816f088598c",
+          "format": "mod",
+          "role": "mod",
+          "evidence_grade": "static_identity_verified",
+          "evidence_refs": [
+            "C01"
+          ],
+          "formal_identity_admitted": true
+        },
+        {
+          "path": "extracted/Character/ef_broadsword001.anm",
+          "identity": "pak:Character.pak#1032:ef_broadsword001.anm",
+          "byte_size": 5296,
+          "sha256": "8fd12ef189018ede38764c501f8cdd610a5342b28fbaa1bb81f6ab84d2290c80",
+          "format": "anm",
+          "role": "anm",
+          "evidence_grade": "static_identity_verified",
+          "evidence_refs": [
+            "C01"
+          ],
+          "formal_identity_admitted": true
+        },
+        {
+          "path": "extracted/Character/m_donew.anm",
+          "identity": "pak:Character.pak#677:m_donew.anm",
+          "byte_size": 195424,
+          "sha256": "a92ba6de2a9268afc7fb04c7293e1e8f4297656f853b1162e0a350cece45a906",
+          "format": "anm",
+          "role": "anm",
+          "evidence_grade": "static_identity_verified",
+          "evidence_refs": [
+            "C01"
+          ],
+          "formal_identity_admitted": true
+        }
+      ],
+      "candidate_only_paths": []
+    }
+  ],
+  "candidates_excluded": [
+    {
+      "path": "extracted/monster/boss_mob01.dds",
+      "near_sample": "boss01",
+      "byte_size": 174888,
+      "sha256": "30ad8640dd5d200a07a1d7c9225ecfe5f3e10e25a602aee7db5c8bcf1c2ac56b",
+      "format": "dds",
+      "evidence_grade": "candidate_only",
+      "evidence_refs": [
+        "C01"
+      ],
+      "formal_identity_admitted": false,
+      "exclusion_reason": "C01 dds_fallback observations are candidate_only_not_identity_resolution; same-stem DDS is not a verified identity-closure member",
+      "declared_in_chx": false
+    }
+  ],
+  "unresolved_references": []
+}

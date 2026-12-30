@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "source-manifest.schema.json",
+  "title": "Original-client frozen source manifest (P1 batch 1)",
+  "description": "Closed schema for the P1-01 selected fixed-source identity manifest. This manifest records source identity and hashes only; it does not approve UE import or runtime use.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "manifest_id",
+    "phase",
+    "card",
+    "source_root",
+    "fixed_source_only",
+    "contract_source",
+    "batch_policy",
+    "counts",
+    "samples",
+    "candidates_excluded",
+    "unresolved_references"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "manifest_id": {"const": "p1-source-manifest-v1"},
+    "phase": {"const": "P1"},
+    "card": {"const": "LXJ-708"},
+    "source_root": {"const": "C:/Users/tk/Desktop/moxiang-study"},
+    "fixed_source_only": {"const": true},
+    "contract_source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {"const": "Docs/recon/consumer-contracts.json"},
+        "sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "batch_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pilot_max_ue_assets",
+        "headless_full_import_required",
+        "fail_closed",
+        "placeholder_or_self_made_allowed",
+        "original_client_execution_allowed",
+        "network_allowed"
+      ],
+      "properties": {
+        "pilot_max_ue_assets": {"const": 12},
+        "headless_full_import_required": {"const": true},
+        "fail_closed": {"const": true},
+        "placeholder_or_self_made_allowed": {"const": false},
+        "original_client_execution_allowed": {"const": false},
+        "network_allowed": {"const": false}
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["samples", "verified_source_files", "candidate_only_files", "unresolved_references"],
+      "properties": {
+        "samples": {"type": "integer", "minimum": 1},
+        "verified_source_files": {"type": "integer", "minimum": 1},
+        "candidate_only_files": {"type": "integer", "minimum": 0},
+        "unresolved_references": {"const": 0}
+      }
+    },
+    "samples": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/sample"}
+    },
+    "candidates_excluded": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/candidate"}
+    },
+    "unresolved_references": {
+      "type": "array",
+      "maxItems": 0
+    }
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "rel_path": {"type": "string", "pattern": "^extracted/[A-Za-z0-9_./-]+$"},
+    "package_identity": {"type": "string", "pattern": "^pak:[A-Za-z0-9_.-]+\\.pak#[0-9]+:[A-Za-z0-9_.-]+$"},
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "identity",
+        "byte_size",
+        "sha256",
+        "format",
+        "role",
+        "evidence_grade",
+        "evidence_refs",
+        "formal_identity_admitted"
+      ],
+      "properties": {
+        "path": {"$ref": "#/$defs/rel_path"},
+        "identity": {"$ref": "#/$defs/package_identity"},
+        "byte_size": {"type": "integer", "minimum": 1},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "format": {"enum": ["chx", "mod", "anm"]},
+        "role": {"enum": ["root_chx", "mod", "anm"]},
+        "evidence_grade": {"const": "static_identity_verified"},
+        "evidence_refs": {"type": "array", "minItems": 1, "maxItems": 1, "items": {"const": "C01"}},
+        "formal_identity_admitted": {"const": true}
+      }
+    },
+    "chx_closure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "mod_file_count",
+        "motion_ref_count",
+        "unique_anm_count",
+        "declared_mod_names",
+        "declared_motion_refs"
+      ],
+      "properties": {
+        "status": {"const": "verified"},
+        "mod_file_count": {"type": "integer", "minimum": 1},
+        "motion_ref_count": {"type": "integer", "minimum": 0},
+        "unique_anm_count": {"type": "integer", "minimum": 0},
+        "declared_mod_names": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "declared_motion_refs": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "sample": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_id",
+        "domain",
+        "proposed_ue_root",
+        "root_identity",
+        "root_path",
+        "evidence_grade",
+        "evidence_refs",
+        "formal_identity_admitted",
+        "chx_closure",
+        "files",
+        "candidate_only_paths"
+      ],
+      "properties": {
+        "sample_id": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+        "domain": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+        "proposed_ue_root": {"type": "string", "pattern": "^/Game/OriginalClient/[a-z0-9_]+/[a-z0-9_]+/$"},
+        "root_identity": {"$ref": "#/$defs/package_identity"},
+        "root_path": {"$ref": "#/$defs/rel_path"},
+        "evidence_grade": {"const": "static_identity_verified"},
+        "evidence_refs": {"type": "array", "minItems": 1, "maxItems": 1, "items": {"const": "C01"}},
+        "formal_identity_admitted": {"const": true},
+        "chx_closure": {"$ref": "#/$defs/chx_closure"},
+        "files": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/file"}},
+        "candidate_only_paths": {"type": "array", "items": {"$ref": "#/$defs/rel_path"}}
+      }
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "near_sample",
+        "byte_size",
+        "sha256",
+        "format",
+        "evidence_grade",
+        "evidence_refs",
+        "formal_identity_admitted",
+        "exclusion_reason",
+        "declared_in_chx"
+      ],
+      "properties": {
+        "path": {"$ref": "#/$defs/rel_path"},
+        "near_sample": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+        "byte_size": {"type": "integer", "minimum": 1},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "format": {"const": "dds"},
+        "evidence_grade": {"const": "candidate_only"},
+        "evidence_refs": {"type": "array", "minItems": 1, "maxItems": 1, "items": {"const": "C01"}},
+        "formal_identity_admitted": {"const": false},
+        "exclusion_reason": {"type": "string", "minLength": 20},
+        "declared_in_chx": {"const": false}
+      }
+    }
+  }
+}
