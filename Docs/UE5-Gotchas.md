@@ -2816,3 +2816,10 @@ root→pelvis→脚（坐凳三循环：pelvis root 下 0.342 m 男 / 0.383 m �
 names=女甲,男乙,男丙,男丁,女戊 materials=40/40`；PIE 混合名册 `Saved/Screenshots/LXJ601_603_seats5_final.png`；真实 Shipping
 启动器（用户 5 个默认蓝袍男角色）`Saved/Screenshots/LXJ603_ship_select5.png`。改表后磁盘重建并重烤 Shipping（同 #169）。
 **教训**：owner 说「其它不对」是**逐席姿态与参考不符**，不等于渲染坏了；按参考裁剪逐席比对姿态与朝向后再改表，不要一次把所有席换成同一个 clip。
+
+## 171. 编辑器构建靠 PCH 掩盖的缺失前置声明会在 Shipping 编译暴露；打包不需要关编辑器
+
+**实例（2026-12-30 LXJ-740）**：`Source/LXJNewClient/NXJGameMode.h:26` 成员用 `AStaticMeshActor*`，但只前向声明了 `class UStaticMesh;`，编辑器目标因 PCH 已包含而编译通过；Shipping 首次编译报 C2143/C4430/C2238/C2039/C3861。在 `class UStaticMesh;` 后补 `class AStaticMeshActor;` 后 `Build.bat LingXuJie Win64 Shipping` 成功。
+**踩坑**：旧 `Tools/Package.ps1` 自己先编 Editor 目标（运行中的编辑器持有 `UnrealEditor-LingXuJie.dll` 且 Live Coding 互斥体挡 UBT），看起来像「打包必须关编辑器」。实际官方 UAT `BuildCookRun -build -nocompileeditor -cook -stage -pak -archive` 会跳过 Editor 目标，编辑器开着也能出 Shipping 包（`ProjectParams.cs:743`、`BuildProjectCommand.Automation.cs:90`）；`HotReload.cs:270-277` 只在缺 `-NoHotReloadFromIDE` 时挡 UBT。
+**验证**：`py Tools/check_package_freshness.py` → `PACKAGE FRESH` + `INTEGRITY ... ok`；真实启动器 `launch ok pid=7180` 后客户区截图 `Saved/Screenshots/LXJ740_packaged_server_list.png` / `LXJ740_packaged_connect_dialog.png` 显示新登录界面。
+**教训**：改了 Content/Source 之后要重烤 Shipping 并从启动器验证（用户看的是启动器包）；改 `Package.ps1` 时保留 `-NoHotReloadFromIDE`，Editor 目标在编辑器运行时跳过；Shipping-only 的编译错误先看头文件缺 include/前置声明。

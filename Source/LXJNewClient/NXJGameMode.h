@@ -5,6 +5,7 @@
 #include "NXJGameMode.generated.h"
 
 class UStaticMesh;
+class AStaticMeshActor;
 
 /**
  * Game mode for L_NewClient_Arena. Builds the arena from engine primitives plus optional

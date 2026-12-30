@@ -2,16 +2,22 @@
 # Packages LingXuJie into a runnable Windows build.
 #
 # Why two steps instead of one BuildCookRun:
-#   The editor's Live Coding holds a mutex on UnrealEditor.exe, so UBT refuses to
-#   build ("Unable to build while Live Coding is active"). BuildCookRun does not
-#   accept -NoHotReloadFromIDE, so we build both targets ourselves first and let
-#   BuildCookRun -skipbuild only cook/stage/pak/archive.
+#   UAT does not pass -NoHotReloadFromIDE, so while Live Coding is active UBT
+#   refuses to build ("Unable to build while Live Coding is active"). We build
+#   the game target ourselves with Build.bat -NoHotReloadFromIDE, then let
+#   BuildCookRun -build -nocompileeditor only cook/stage/pak/archive. The
+#   official -nocompileeditor switch is what lets cook run against the already
+#   installed editor: the running UnrealEditor holds UnrealEditor-<Project>.dll,
+#   so the Editor target is skipped whenever an editor process is alive.
 #
 # Usage:  powershell -ExecutionPolicy Bypass -File Tools\Package.ps1 [-Config Development]
+#         Add -NoEditorBuild to force skipping the Editor target even when no
+#         UnrealEditor.exe process is detected.
 # NOTE: keep this file ASCII-only (PowerShell 5.1 reads BOM-less files as ANSI).
 
 param(
-    [string]$Config = 'Development'
+    [string]$Config = 'Development',
+    [switch]$NoEditorBuild
 )
 
 $ErrorActionPreference = 'Stop'
@@ -21,14 +27,22 @@ $Project = Join-Path $Root 'LingXuJie.uproject'
 $Archive = Join-Path $Root ("Saved\Package\" + $Config)
 $LogDir = Join-Path $Root 'Saved\Logs'
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
-if (Test-Path $Archive) { Remove-Item $Archive -Recurse -Force }
+$prev = $Archive + '.prev'
+if (Test-Path $prev) { Remove-Item $prev -Recurse -Force }
+if (Test-Path $Archive) { Move-Item $Archive $prev }
 
-Write-Host "== 1/2  Building LingXuJieEditor (Development) and LingXuJie ($Config) =="
+Write-Host "== 1/2  Building LingXuJie ($Config) =="
 # The Editor target has no Shipping configuration; it is only needed so the
-# cooker can run, so it always builds Development.
-& (Join-Path $UE 'Engine\Build\BatchFiles\Build.bat') LingXuJieEditor Win64 Development "-Project=$Project" -WaitMutex -NoHotReloadFromIDE |
-    Tee-Object -FilePath (Join-Path $LogDir 'package_build_editor.log') | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "Editor target build failed ($LASTEXITCODE)" }
+# cooker can run, so it always builds Development. Skip it when a running
+# UnrealEditor owns the DLLs (see the header comment).
+$editor = @(Get-Process UnrealEditor -ErrorAction SilentlyContinue).Count -gt 0
+if ($NoEditorBuild -or $editor) {
+    Write-Host ("Skipping LingXuJieEditor build: " + $(if ($editor) { 'running UnrealEditor owns the editor DLLs' } else { '-NoEditorBuild' }))
+} else {
+    & (Join-Path $UE 'Engine\Build\BatchFiles\Build.bat') LingXuJieEditor Win64 Development "-Project=$Project" -WaitMutex -NoHotReloadFromIDE |
+        Tee-Object -FilePath (Join-Path $LogDir 'package_build_editor.log') | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Editor target build failed ($LASTEXITCODE)" }
+}
 
 & (Join-Path $UE 'Engine\Build\BatchFiles\Build.bat') LingXuJie Win64 $Config "-Project=$Project" -WaitMutex -NoHotReloadFromIDE |
     Tee-Object -FilePath (Join-Path $LogDir 'package_build_game.log') | Out-Null
@@ -39,7 +53,7 @@ Write-Host "== 2/2  Cook / Stage / Pak / Archive =="
 # The symbols stay in the project's Binaries folder for crash analysis.
 & (Join-Path $UE 'Engine\Build\BatchFiles\RunUAT.bat') BuildCookRun `
     "-project=$Project" -noP4 -platform=Win64 "-clientconfig=$Config" `
-    -skipbuild -cook -stage -pak -archive -nodebuginfo "-archivedirectory=$Archive" -utf8output |
+    -build -nocompileeditor -cook -stage -pak -archive -nodebuginfo "-archivedirectory=$Archive" -utf8output |
     Tee-Object -FilePath (Join-Path $LogDir 'package_cook.log') | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "BuildCookRun failed ($LASTEXITCODE)" }
 
