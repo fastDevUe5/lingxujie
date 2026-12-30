@@ -23788,3 +23788,34 @@ owner 12-30 22:17 报画面：登录对话框「保存账号」行重叠到密�
 
 ### 下一步
 等 owner 对 LXJ-736 字体决定；O2 勾选视觉/UV 可另卡补断言。
+
+## 782. LXJ-738 登录 UI 固定源收口：list_ctrl 选中行颜色裁决为实测 sRGB(255,219,0) + 机械门禁（2026-12-30）
+
+LXJ-738（登录 UI 固定源收口段最后一处冲突：#TEXTXY 语义 / 2002_EYA.ttf 字族 / list_ctrl 表头行字号与行色 / NumberPad 运行时键序 / 逐按钮三态截图 五项中 list_ctrl「选中行颜色」的固定源与截图冲突）。
+
+### 结论与裁决
+- 固定源冲突：CN2025 客户端脚本 `ServerListDlg` 走 `$LISTCTRL -> cListCtrl` 路径（两列 22px 编号 + 120px 名称），**不经过**兄弟版本 `cListDialog::RenderServerList` 的 `SetItemTextColor(RGBA_MAKE(255,234,0,255))`。`(255,234,0)` 属兄弟 cListDialog 路径，不能套到 CN2025 基线。
+- 用 2026 参考截图 `Docs/reference/login_flow/01_server_list.png` 硬测量（纯 Python zlib 解码 PNG，不依赖 Pillow）：面板内黄色像素 362 颗全部为 **(255,219,0)**，`(255,234,0)` 出现 0 次；行 1 编号+名称仅 `(255,219,0)` 362 颗；行 2/3/4 仅白 `(252/186/242)` 颗；表头仅白 261 颗。
+- 实现已是 `FLinearColor::FromSRGBColor(FColor(255, 219, 0, 255))`，与实测一致 → 该冲突项从 hypothesis_only 改 **verified**。
+
+### 改法（可复现）
+- `Assets/UI/login_ui/server_list_layout.json`：`source.list_ctrl_text.selected_color_source` 记录裁决 + 测量 + 版本依据；`source.blind_spots_lxj731.list_ctrl_text` 同步。新 sha256 `a424b92ffa37ff96be0b91148e6fcbd02a103a501f51df795e6ec0ab67caee31`，同步重钉 `Assets/OriginalClient/manifests/p4-ui-alignment.json` sources.server_list[0].sha256（原 `b46123d8…`）。
+- 新增门禁 `Tools/audit_server_list_color.py`：解码 5 个条带 PNG 校验亮色集合、面板内无 `(255,234,0)`、layout `dialog.selected_color_srgb == [255,219,0]` 及线性 `[1.0,0.7084,0.0,1.0]`、C++ 字面量 `FLinearColor::FromSRGBColor(FColor(255, 219, 0, 255))`。
+- 报告 `Docs/reports/LXJ-738-server-list-row-color.md`；`Docs/reports/LXJ-737-login-ui-fixed-source.md` §5 C4 改 **verified**、§36 行注 row.1.number 转 verified。
+
+### 怎么验证的
+- `py Tools/audit_server_list_color.py` → `RESULT: PASS`（exit 0）
+- `py Saved/AgentScratch/lxj738_measure.py`（DSH bundled python）→ 上述像素计数与独色集合
+- `py Tools/original_import/p4_ui_alignment.py --check` → `ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=95 reference_conflict=0 screenshot_derived=0 blocked_source=0 omitted_by_original=0 deviation_registered=5 strict=not-requested`（`--strict` exit 1 仅既有 5 项 deviation_registered：login_dialog/checkbox.box、checkbox.text、char_make/block.238/273/294）
+- `py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/audit_data.py` → outputs 115/115 match、`skill doc : matches FIXED_PAYLOAD_17`（1 项既有研究区输入漂移 exit 1）
+- 本阶段五项收口（含既有 LXJ-733/734/735/736/737 与本次 LXJ-738）：#TEXTXY 语义 verified、2002_EYA.ttf **BLOCKED**、list_ctrl 表头/行字号与行色 verified、NumberPad 键序 verified、逐按钮三态截图 22/22 verified。
+- 现场恢复：`bash Tools/uepy.sh Saved/AgentScratch/lxj731_load_default.py` → `LXJ731 LOAD_DEFAULT True`；`bash Tools/uepy.sh Tools/reset_view.py`；`Tools/Status.ps1` → editor running pid 5652、`/Game/Maps/L_ReplicaMap17` actors 287、camera 8950,-6200,3900 yaw 0 pitch -2、`default view: yes`、`windows: none`、git dirty 0。
+
+### 残留 / 仍未验
+- **LXJ-736 原版 `2002_EYA.ttf`：BLOCKED**（离线/研究区/系统字体/安装器条目/全目录 grep 均无）。当前 SimSun 替代为 hypothesis_only（C1，IoU 0.861），等 owner 决定：提供合法字体 / 批准替代 / 跳过。
+- NumberPad 键序与 2026 截图 4-2-3 差异记 hypothesis_only（固定源脚本为 789/456/123 直连）。
+- O2 复选框 checked/unchecked 视觉与 18x36 条带上下半区 UV 映射未读回。
+- O9 冷启动需 owner 允许重启编辑器；p4_ship_verify 需先与 owner 确认。
+
+### 下一步
+等 owner 对 LXJ-736 字体决定；O2 勾选视觉/UV 可另卡补断言。仍不启动原客户端、不联网、不做 B01–B10。

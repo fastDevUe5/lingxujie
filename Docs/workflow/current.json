@@ -5,21 +5,18 @@
   "status": "blocked",
   "phase": "original_client_alignment / login UI fixed source stage closeout",
   "last_completed": {
-    "id": "LXJ-737",
-    "commit": "9787ac9d",
-    "summary": "LXJ-737-fix（owner 12-30 22:17 报「记住账号」行重叠密码）：根因是对话框按 CN2025 几何（密码标签 y=74、密码框 (58,73,120,21) 底 94、按钮 y=114），而 CN2025 没有的 N3 额外控件保存账号照抄了 N3 坐标 (24,86,16,16)/(43,84,90,18) 造成重叠。修复：SaveAccountCheck 改 (24,96,16,16)、SaveAccountText 改 (43,94,90,18)，取密码框底与按钮顶之间 20px 空带（hypothesis_only 派生落位）；RunPanelCheck 改断言新槽位并新增 SlotRectOf AABB 不相交断言（对 LoginIdLabel/LoginIdBox/LoginPasswordLabel/LoginPasswordBox/LoginPasswordBoxBack/Button_Login/Button_Cancel），INFO 同步 @24,96。台账 p4-ui-alignment.json 把 login_dialog checkbox.box/checkbox.text 两元素与 login_dialog 面板登记为 deviation_registered（matched 95 / deviation_registered 5）。live_compile 成功两次，connect-dialog 与 server-list LOGIN_PANEL PASS failures=0，second-password 已知瞬态后复跑 PASS；4x 修后截图 Saved/AgentScratch/lxj737_dialog_fix_4x.png 目视无重叠；重钉 LXJLoginWidget.cpp sha 0805d400...；门禁全过；StopPIE → 默认关卡 L_ReplicaMap17 → reset_view（14:26:27 VIEW: camera now）→ Status default view yes / windows none / 编辑器 PID 5652 保持运行。残留：O2 勾选视觉/UV 未验；LXJ-736 原版 2002_EYA.ttf 仍 blocked 等 owner。报告 §4.1。",
+    "id": "LXJ-738",
+    "commit": "5bdc92fe",
+    "summary": "LXJ-738：解决登录 UI 固定源余项中 list_ctrl 行色冲突。CN2025 ServerListDlg 走 $LISTCTRL -> cListCtrl 两列路径，不经过兄弟版本 cListDialog::RenderServerList 的 RGBA(255,234,0,255)；2026 参考截图硬测量面板内 362 颗黄色像素全为 sRGB(255,219,0)，(255,234,0)=0，实现 FLinearColor::FromSRGBColor(FColor(255,219,0,255)) 一致 → verified。server_list_layout.json 写入裁决并重钉 sha256 a424b92f…，p4-ui-alignment.json 同步；新增 Tools/audit_server_list_color.py 机械门禁 PASS；报告 LXJ-738-server-list-row-color.md，LXJ-737 报告 C4 改 verified。阶段五项：#TEXTXY verified、2002_EYA.ttf BLOCKED（SimSun 替代 hypothesis_only）、list_ctrl 字号/行色 verified、NumberPad 键序 verified、三态截图 22/22 verified。现场已恢复 L_ReplicaMap17 + 默认视角。",
     "verified": [
-      "powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1 -> Live coding succeeded x2 (22:18:42, 22:22:25), PID unchanged",
-      "py Saved/AgentScratch/lxj737_stage1.py -> server-list LOGIN_PANEL: PASS failures=0; connect-dialog LOGIN_PANEL: PASS failures=0; second-password first run known FAIL live-state SecondPasswordKey0 transient",
-      "bash Tools/uepy.sh Tools/login_panel_check.py (rerun on second-password) -> LOGIN_PANEL: PASS failures=0; INFO shows 保存账号 checkbox unchecked (16x16 @24,96; label @43,94 derived LXJ-737-fix)",
-      "DSH runtime python Saved/AgentScratch/lxj737_fix_crop.py -> wrote Saved/AgentScratch/lxj737_dialog_fix_4x.png (960x760); before-fix lxj737_dialog_bug_4x.png; visual review: password label/box clear, save-account row between password box bottom 94 and buttons top 114",
-      "py Tools/original_import/p4_ui_alignment.py --check -> ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=95 reference_conflict=0 screenshot_derived=0 blocked_source=0 omitted_by_original=0 deviation_registered=5 (exit 0)",
-      "bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)",
+      "py Tools/audit_server_list_color.py -> RESULT: PASS (exit 0)",
+      "py Saved/AgentScratch/lxj738_measure.py (DSH bundled python, stdlib zlib PNG decode) -> yellow pixels 362 all (255,219,0); (255,234,0) count 0; row2/3/4 only white 252/186/242; header only white 261",
+      "py Tools/original_import/p4_ui_alignment.py --check -> ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=95 deviation_registered=5 (exit 0); --strict exit 1 only pre-existing deviation_registered entries",
       "py Tools/preflight.py -> PREFLIGHT: ready",
       "bash Tools/audit_tooling.sh -> RESULT: clean",
       "py Tools/harvest_skill.py --check -> class register is up to date",
-      "py Tools/audit_data.py -> outputs 115/115 hashes match; PROBLEM: 1 input file hashes differ from the ledger (pre-existing research drift, not this fix); last line skill doc : matches FIXED_PAYLOAD_17; exit 1",
-      "bash Tools/uepy.sh Tools/reset_view.py -> log 14:26:27 [LingXuJie] VIEW: camera now at 8950, -6200, 3900 yaw 0 pitch -2; powershell Tools/Status.ps1 -> editor running pid 5652, L_ReplicaMap17 actors 287, default view: yes, windows: none"
+      "py Tools/audit_data.py -> outputs 115/115 match; skill doc matches FIXED_PAYLOAD_17; 1 pre-existing research input drift (exit 1)",
+      "bash Tools/uepy.sh Saved/AgentScratch/lxj731_load_default.py -> LXJ731 LOAD_DEFAULT True; bash Tools/uepy.sh Tools/reset_view.py; Tools/Status.ps1 -> editor running pid 5652, L_ReplicaMap17 actors 287, camera 8950,-6200,3900 yaw 0 pitch -2, default view: yes, windows: none, git dirty 0"
     ]
   },
   "next_task": {
@@ -34,7 +31,7 @@
     },
     {
       "scope": "original_client_alignment",
-      "reason": "O2：复选框 checked/unchecked 视觉与 18x36 条带上下半区 UV 映射补断言（本轮只修保存账号行重叠与几何不相交断言）。"
+      "reason": "O2：复选框 checked/unchecked 视觉与 18x36 条带上下半区 UV 映射补断言。"
     },
     {
       "scope": "original_client_alignment",
@@ -50,7 +47,7 @@
     }
   ],
   "blocked": {
-    "reason": "原版私有字体 2002_EYA.ttf 离线不可得（LXJ-736），等 owner 提供合法字体 / 明确批准替代 / 跳过；LXJ-737 阶段及本次保存账号行重叠修复本身已完成并验证。"
+    "reason": "原版私有字体 2002_EYA.ttf 离线不可得（LXJ-736），等 owner 提供合法字体 / 明确批准替代 / 跳过；登录 UI 固定源余项其余均已 verified 或 hypothesis_only 收口。"
   },
-  "owner_instruction": "owner 12-30 22:17 报画面缺陷：登录对话框「保存账号」行重叠到密码区域，要求修复。约束不变：不启动原客户端、不联网、不做 B01–B10、不关闭编辑器（PID 5652 保持运行）、命令走启动器（py / bash Tools/*.sh / powershell .ps1）、改 C++ 走 live_compile、临时脚本放 Saved/AgentScratch/、Pillow 只在 DSH 运行时 python。"
+  "owner_instruction": "owner 12-30 要求按阶段目标连续执行完成登录 UI 固定源余项（#TEXTXY、2002_EYA.ttf、list_ctrl、NumberPad 键序、三态截图），缺字体标 blocked 或 hypothesis_only 继续做其他项。约束不变：不启动原客户端、不联网、不做 B01–B10、不关闭编辑器（PID 5652 保持运行）、命令走启动器（py / bash Tools/*.sh / powershell .ps1）、改 C++ 走 live_compile、临时脚本放 Saved/AgentScratch/。"
 }
