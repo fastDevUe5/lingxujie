@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-30",
-  "status": "done",
-  "phase": "P0",
+  "status": "in_progress",
+  "phase": "P1",
   "last_completed": {
-    "id": "LXJ-707",
-    "file": "Docs/tasks/LXJ-707-p0-stage-acceptance.md",
-    "commit": "50a6b7f5",
-    "summary": "P0 阶段集成验收通过（带显式 holdout/限制）：11 张卡 done、26 项全部有静态状态/处理/落点/显式 holdout、8 维映射完整、B01-B10 全部 needs_owner 非阻塞、P1 入口清单 ready_not_started。P0-11 交付 p0-stage-acceptance.json、p1-entry-list.json、audit_p0_stage.py、阶段报告与卡；未启动 P1/P2。",
-    "verified": "py Tools/audit_p0_stage.py --all => SELF-TEST 14 false gates rejected + PASS (cards=11 items=26 static=16 needs_owner=10 gate=pass p1_ready=true); audit_b_needs_owner.py --all PASS; audit_original_client_plan.py PASS; audit_recon_evidence.py RESULT: OK; preflight ready"
+    "id": "LXJ-709",
+    "file": "Docs/tasks/LXJ-709-p1-deterministic-conversion.md",
+    "commit": "559e3ddf",
+    "summary": "P1-02/LXJ-709 完成：2 个 staging job（boss01_stand、m_donew_base）各以同 basename 跑两次隔离转换，4 个 glTF/bin 输出逐字节一致且复跑账本+输出 5 文件 SHA 完全一致；只写 Assets/OriginalClient/converted 与 conversion-ledger，未调用 UE、未写 Content、未生成替代资产。m_donew 0 tracks 保留 anim_zero_tracks_unproven，candidate-only 拒绝，staging/holdout/formal_import_admitted=false 均保留。12 个假通过负例被独立审计拒绝；P1-03/LXJ-710 卡已创建、timeline active，当前准备官方 headless UE Interchange 隔离导入 pilot。",
+    "verified": "py Tools/original_import/convert.py => P1_CONVERSION: PASS jobs=2 runs=2/2 outputs=4 deterministic=2/2 staging_only=2 formal_import_admitted=0；复跑前后 5 文件 SHA 相同 => P1_RERUN_IDENTICAL: True files=5；py Tools/original_import/audit_conversion.py --all => SELF-TEST 12 false claims rejected + PASS jobs=2 outputs=4 deterministic=2/2 staging_only=2 formal_import_admitted=0；py Tools/audit_original_import.py --manifest-only => MANIFEST PASS sources=21 roots=2 candidate_only=1 unresolved=0 + SELF-TEST 15 false promotions rejected；py Tools/preflight.py => PREFLIGHT: ready。证据等级：转换/哈希 reproduced；未做 UE/运行时 measured。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-710",
+    "file": "Docs/tasks/LXJ-710-p1-ue-import-pilot.md",
+    "objective": "P1-03：用官方 headless UnrealEditor-Cmd（pythonscript，-unattended -nop4 -nosplash -nullrhi -NoSound，窗口隐藏）对 P1-02 的 2 个 staging job 做隔离 pilot 导入到 /Game/OriginalClient/P1/<job>（≤12 个生成资产包），完成 UE 原生资产读回与 provenance 账本、≥12 个假通过负例；禁止覆盖方块资产、禁止替代资产、保留 staging/holdout/formal_import_admitted=false；收口后立即创建并执行 P1-04/LXJ-711，不等逐卡放行。"
+  },
   "next_candidates": [
     {
-      "scope": "original_client_p1_import",
-      "reason": "P0 阶段门已通过；P1 入口 p1-entry-list.json 为 ready_not_started，需 owner 另建阶段 goal 后从 P1-01 固定源 manifest/身份哈希开始。"
-    },
-    {
       "scope": "owner_b01_b10_decisions",
-      "reason": "B01-B10 全部 needs_owner/未观察/非阻塞；仅在 owner 批准最小运行时观察申请及授权卡片后推进。"
+      "reason": "B01-B10 全部 needs_owner/未观察/非阻塞；只有 owner 批准最小运行时观察申请及授权卡后才推进，不进入当前 P1 验收声明。"
     },
     {
       "scope": "residual_semantics_holdouts",
-      "reason": "A09 HFL、A11 UI、C04 相机比例、A12 事件映射仍显式 blocked/holdout；需新证据或 owner 决策后另行建卡，当前不宣称闭合。"
+      "reason": "A09 HFL、A11 UI、C02/C03 staging、A12/C04 仍显式 holdout/blocked；P1 继续 fail-closed，不把未证语义升级为 verified。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "P0 阶段已验收通过并在阶段门停止，不自动进入 P1。下一阶段 P1 需 owner 另建阶段 goal（上限 150 轮）并从 Docs/recon/p1-entry-list.json 的 P1-01 开始；B01–B10 保持 needs_owner，不阻塞非 B 阶段；A09/A11/C04/A12 与 C02/C03 staging 限制在进入正式资产前必须继续 fail-closed。"
+  "owner_instruction": "用户已明确授权：P0 计划完成后创建上限 150 轮的阶段 goal，从 P0 第一项起连续执行；每卡写报告/任务卡/current.json/NEXT-SESSION.md 后不要停，继续下一卡；只有阶段验收通过或真正 blocked 才停。P0 已通过；P1 正在执行，不等待逐卡放行。不联网、不运行原客户端、不绕过反作弊；不删除或迁移方块工程验证资产；固定源为唯一资产真源。"
 }

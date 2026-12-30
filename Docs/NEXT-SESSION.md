@@ -22937,3 +22937,51 @@ py Tools/preflight.py
 
 - LXJ-697..706 报告均在 `Docs/reports/`；P0-01..P0-10 工作提交分别为 `37317a49`、`a4797a59`、`8de9e837`、`fe0e44cc`、`013e0b49`、`3a0d22b1`、`2b49de7b`、`0d1486eb`、`321310e2`、`e07fdc81`。
 - 注意：P0-11 自身的工作提交已回填为 `50a6b7f5`；阶段台账/报告矩阵中仍按卡允许写 `pending_handoff`，不代表缺失提交。
+
+## 752. LXJ-709 完成：P1-02 确定性转换通过；进入 P1-03 UE pilot（2026-12-30）
+
+## 做到哪
+
+- P1 阶段 goal 已启动（`goal-6b6c486a1d1d4dbfb0c11d4170c21f91`，上限 150 轮；timeline `tree-f357cbbea3981833`）。P0 11 卡已收口在 `50a6b7f5`。
+- **P1-01/LXJ-708 完成**（`e122039b`）：冻结 21 个正式源 / 2 根，1 个 candidate-only（`boss_mob01.dds`，禁止入输入）；manifest-only PASS。
+- **P1-02/LXJ-709 完成**（`559e3ddf`）：用既有 exporter 对 `boss01_stand`、`m_donew_base` 各跑两次同 basename 隔离转换，glTF/bin 逐字节一致；只写 staging 与账本，未打开 UE、未写 Content、未生成替代资产。`m_donew_base` 的 0 tracks 保持 `anim_zero_tracks_unproven`。
+- 账本 `Assets/OriginalClient/manifests/conversion-ledger.json` 记录源/计划/工具/wrapper/输入/两次 run/输出哈希与统计；wrapper `Tools/original_import/convert.py`（SHA `06606183...fdd5b6`），审计 `Tools/original_import/audit_conversion.py`（12 个假通过负例全拒绝）。
+- 报告：`Docs/reports/LXJ-709-p1-deterministic-conversion-report.md`；本卡 `Docs/tasks/LXJ-709-p1-deterministic-conversion.md` 已 done。
+- **下一卡已创建**：`Docs/tasks/LXJ-710-p1-ue-import-pilot.md`（LXJ-710，P1-03，状态 in_progress）；timeline `p1-03` 已置 active。
+
+## 怎么验证的
+
+```bash
+py Tools/original_import/convert.py
+# P1_CONVERSION: PASS jobs=2 runs=2/2 outputs=4 deterministic=2/2 staging_only=2 formal_import_admitted=0
+py Tools/original_import/audit_conversion.py --all
+# P1_CONVERSION_AUDIT: SELF-TEST 12 false claims rejected
+# P1_CONVERSION_AUDIT: PASS jobs=2 outputs=4 deterministic=2/2 staging_only=2 formal_import_admitted=0
+py Tools/audit_original_import.py --manifest-only
+# ORIGINAL_IMPORT_P1: MANIFEST PASS sources=21 roots=2 candidate_only=1 unresolved=0
+# ORIGINAL_IMPORT_P1: SELF-TEST 15 false promotions rejected
+py Tools/preflight.py
+# PREFLIGHT: ready
+```
+
+- 额外复跑证明：先快照账本+4 输出共 5 文件 SHA-256，再跑 `convert.py`，比较结果 `P1_RERUN_IDENTICAL: True files= 5`。
+- 工作树在指针提交前干净（工作提交 `559e3ddf`；下一卡提交 `72c6a52b`）。未进行任何 UE 导入或运行原客户端。
+
+## 关键边界/未证
+
+- P1-02 只是 staging 转换；不证明 UE Interchange 导入、读回、骨骼/材质槽映射或运行时动画；`m_donew` 零轨道不是动画已验证。
+- `boss_mob01.dds` 仍 candidate-only；其余固定源（贴图/CHX/UI/场景等）与 P1 阶段总门未覆盖。
+- B01–B10 仍 `needs_owner` 非阻塞；A09 HFL/A11 UI/C04/A12 等残余保持显式 holdout，不升级为 verified。
+
+## 下一步（继续，不等待逐卡放行）
+
+1. 读 `Docs/tasks/LXJ-710-p1-ue-import-pilot.md` 与 `Docs/plans/original-client-replica-plan.md` §5；先查本机引擎源码的官方 headless `AssetImportTask`/Interchange 路径与现有 `Tools/lxj696_import.py` 写法（只作参照）。
+2. 在 `/Game/OriginalClient/P1/` 隔离目标上做 2 个 job 的受控 pilot 导入（窗口隐藏、`UnrealEditor-Cmd.exe -run=pythonscript -unattended -nop4 -nosplash -nullrhi -NoSound`），≤12 个生成资产包；写 provenance 账本、实际包清单/读回与 ≤12 上限检查；禁止覆盖方块资产、禁止替代资产、禁止把 pilot 称为正式资产完成。
+3. 实现 `import_ue.py --pilot`、读回与 `audit_ue_import.py --all`（≥12 负例），实跑卡上全部验收命令并写 `Docs/reports/LXJ-710-p1-ue-import-pilot-report.md`。
+4. 收口 LXJ-710：更新卡结果、提交工作、创建 P1-04/LXJ-711 卡并置 in_progress、更新 timeline p1-03 done/p1-04 active、用 `Saved/AgentScratch/handoff.json` 跑 `py Tools/handoff.py`。若官方路径失败，按卡“止损”保留日志并汇报真实阻断，不绕过。
+
+## 续跑提示
+
+- 接续顺序：`Docs/workflow/current.json` → `next_task.file` → 本节；`Docs/tasks/LXJ-709-p1-deterministic-conversion.md` 是上一卡。
+- 不联网、不运行原客户端、不绕过反作弊；不删除/迁移方块工程验证资产；固定源与 P1-01/02 账本不再修改（除本卡明示新文件）。
+- 用户明确授权：计划完成后创建阶段 goal，每卡收尾后继续下一卡，只有阶段验收通过或真正 blocked 才停。
