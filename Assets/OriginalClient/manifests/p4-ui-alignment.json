@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "task": "LXJ-723",
-  "updated_by": "LXJ-725 (server_list and second_password rows re-sourced from the decoded CN2025 fixed scripts)",
+  "updated_by": "LXJ-733 (server_list + second_password text_xy fields recorded, #TEXTXY semantics resolved from the fixed source; source pins re-pinned)",
   "title": "P4-03 original-client login / server list / second password / character select / character creation UI alignment ledger",
   "generated": "2026-12-30",
   "gate": "py Tools/original_import/p4_ui_alignment.py --check",
@@ -34,27 +34,27 @@
       },
       {
         "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-        "sha256": "1df9c8574dc77c30d6929fbb22507e54bca32525b5d900a66f3282f4b1deb603"
+        "sha256": "ebe8827d3fa33477322953d48c82303e059ab867e3ae23cce7479dbfa444f961"
       }
     ],
     "server_list": [
       {
         "path": "Assets/UI/login_ui/server_list_layout.json",
-        "sha256": "f8011350f652be5e0a5f823e6fb5bb039081116a456bdd01010a688de85a2ff3"
+        "sha256": "8ef3c9f5f6c798ff9f867b006c667521af385acd2b1516a9b827434681b57bfc"
       },
       {
         "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-        "sha256": "1df9c8574dc77c30d6929fbb22507e54bca32525b5d900a66f3282f4b1deb603"
+        "sha256": "ebe8827d3fa33477322953d48c82303e059ab867e3ae23cce7479dbfa444f961"
       }
     ],
     "second_password": [
       {
         "path": "Assets/UI/login_ui/second_password_layout.json",
-        "sha256": "9858b55384313fa6fc68330e289113430154eaefa5b798bc405176d6f5423cb5"
+        "sha256": "9551974dfefdbd4525fdbab4c1605e8b1333dea54ceffb90c40c16853c07911f"
       },
       {
         "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-        "sha256": "1df9c8574dc77c30d6929fbb22507e54bca32525b5d900a66f3282f4b1deb603"
+        "sha256": "ebe8827d3fa33477322953d48c82303e059ab867e3ae23cce7479dbfa444f961"
       }
     ],
     "char_select": [

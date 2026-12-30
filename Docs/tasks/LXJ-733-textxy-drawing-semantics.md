@@ -1,6 +1,6 @@
 # 任务卡：LXJ-733（original_client_alignment）
 
-> 状态：`in_progress`；scope：`original_client_alignment`；基线提交：`45dfd746`。
+> 状态：`done`；scope：`original_client_alignment`；基线提交：`45dfd746`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。**结果最多 5 行**（提交、验收 PASS 行、偏差与风险）+ 指向 NEXT-SESSION 节号；完整证据写 NEXT-SESSION 或报告文件。
 
 ## 唯一目标
@@ -93,4 +93,7 @@ py Tools/audit_data.py
 
 ## 结果（≤5 行）
 
-- 待填。
+- 提交：见 `Docs/workflow/current.json` 的 `last_completed.commit`（开卡 `3e901f86`）；证据全文见 `Docs/reports/LXJ-733-textxy-drawing-semantics.md` 与 `Docs/NEXT-SESSION.md` 第 776 节。
+- 改动：`Source/LingXuJie/LXJLoginWidget.cpp` +155 行（`LoginWidgetApplyTextXY`/`LoginWidgetApplyButtonTextXY` 落地 + `RunPanelCheck` 的 `CheckTextMargin`/`CheckButtonTextSlot` 读回）；`server_list_layout.json`、`second_password_layout.json` 补 `text_xy` 字段与盲区结论；`p4-ui-alignment.json` 重钉 3 个文件 sha256。
+- 验收：Live Coding `succeeded`（PID 5652 不变）；PIE `login_panel_check.py` → `LOGIN_PANEL: PASS failures=0`（second-password：`INFO live-state buttons=13`；server-list/connect-dialog 同 PASS）；`p4_ui_alignment.py --check` → `ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 ... deviation_registered=3`；`log_scan` RESULT 0、`preflight` ready、`audit_tooling` clean、`harvest_skill --check` up to date、`audit_data` 末行 `matches FIXED_PAYLOAD_17`。
+- 偏差/风险：字族仍为引擎默认（缺 2002_EYA.ttf）、`list_ctrl` 表头/行字号行色未验、未烤 Shipping、未跑 RunTests；面板切换后立即调用 `login_panel_check.py` 可能复现 LXJ-732 live-state 瞬态 FAIL，重跑即 PASS。

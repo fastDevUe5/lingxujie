@@ -30,6 +30,7 @@
 #include "UObject/UnrealType.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/SWindow.h"
+#include "Widgets/Text/STextBlock.h"
 
 namespace
 {
@@ -229,6 +230,67 @@ namespace
 		}
 	}
 
+	// LXJ-733: fixed #TEXTXY drawing semantics. cScriptManager.cpp:2618 initialises every control's
+	// textXY to (5,6); WT_STATIC (cScriptManager.cpp:3702), WT_PUSHUPBUTTON (:3748) and WT_BUTTON
+	// (:3794) then unconditionally call SetTextXY(textXY.x, textXY.y).  cStatic::SetRenderArea
+	// (cStatic.cpp:169-199) and cButton::SetRenderArea (cButton.cpp:283-318) draw the text with its
+	// left edge at abs.x + textXY.x when left aligned, its right edge at abs.x + width - textXY.x when
+	// right aligned, horizontally centred (textXY.x ignored) when centred, and always with the top at
+	// abs.y + textXY.y.  cEditBox (cEditBox.cpp:41 m_nAlign = TXT_LEFT) does not use textXY.
+	// Official UMG path: UTextLayoutWidget::SetMargin (UMG/Public/Components/TextWidgetTypes.h:92)
+	// for static text; UButtonSlot padding + alignment (Components/ButtonSlot.h:43/48/53) for the
+	// caption of a UButton.  Align: 0 = left, 1 = right, 2 = centre (#TEXTALIGN in the script).
+	void LoginWidgetApplyTextXY(UTextBlock* Block, int32 TextX, int32 TextY, int32 Align)
+	{
+		if (!Block)
+		{
+			return;
+		}
+		FMargin Margin;
+		Margin.Top = static_cast<float>(TextY);
+		if (Align == 0)
+		{
+			Margin.Left = static_cast<float>(TextX);
+		}
+		else if (Align == 1)
+		{
+			Margin.Right = static_cast<float>(TextX);
+		}
+		Block->SetMargin(Margin);
+	}
+
+	void LoginWidgetApplyButtonTextXY(UButton* Button, int32 TextX, int32 TextY, int32 Align)
+	{
+		if (!Button)
+		{
+			return;
+		}
+		UButtonSlot* ContentSlot = Cast<UButtonSlot>(Button->GetContentSlot());
+		if (!ContentSlot)
+		{
+			return;
+		}
+		const float X = static_cast<float>(TextX);
+		const float Y = static_cast<float>(TextY);
+		// UButtonSlot defaults to HAlign_Center/VAlign_Center with Padding (4,2,4,2)
+		// (ButtonSlot.cpp UButtonSlot ctor).  The script's caption top is abs.y + textXY.y, so the
+		// slot fills the button width and pins the caption to the top with Padding.Top = textXY.y.
+		ContentSlot->SetHorizontalAlignment(HAlign_Fill);
+		ContentSlot->SetVerticalAlignment(VAlign_Top);
+		if (Align == 0)
+		{
+			ContentSlot->SetPadding(FMargin(X, Y, 0.f, 0.f));
+		}
+		else if (Align == 1)
+		{
+			ContentSlot->SetPadding(FMargin(0.f, Y, X, 0.f));
+		}
+		else
+		{
+			ContentSlot->SetPadding(FMargin(0.f, Y, 0.f, 0.f));
+		}
+	}
+
 	FButtonStyle LoginWidgetMakeButtonStyle(UTexture2D* Atlas)
 	{
 		FButtonStyle Style = FButtonStyle::GetDefault();
@@ -396,6 +458,7 @@ namespace
 			FName(TEXT("SecondPasswordTitleText")));
 		Title->SetJustification(ETextJustify::Left);
 		LoginWidgetApplyScriptShadow(Title);
+		LoginWidgetApplyTextXY(Title, 0, 0, 0);
 		LoginWidgetPlace(Canvas, Title, 15.f, 3.f, 120.f, 22.f);
 
 		UTextBlock* Display = LoginWidgetMakeText(Tree, TEXT(""), FLinearColor(1.f, 1.f, 0.f, 1.f), LoginWidgetFontPointsFromPx(11),
@@ -431,6 +494,7 @@ namespace
 				{
 					LoginWidgetApplyScriptShadow(DigitText);
 				}
+				LoginWidgetApplyButtonTextXY(Key, 0, 4, 2);
 				Key->SetVisibility(ESlateVisibility::Visible);
 				switch (Digit)
 				{
@@ -460,6 +524,7 @@ namespace
 		{
 			LoginWidgetApplyScriptShadow(ZeroText);
 		}
+		LoginWidgetApplyButtonTextXY(ZeroKey, 0, 4, 2);
 		ZeroKey->SetVisibility(ESlateVisibility::Visible);
 		ZeroKey->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordDigit0Clicked);
 		LoginWidgetPlace(Canvas, ZeroKey, 31.f, 140.f, 86.f, 20.f);
@@ -474,6 +539,7 @@ namespace
 		{
 			LoginWidgetApplyScriptShadow(DeleteText);
 		}
+		LoginWidgetApplyButtonTextXY(DeleteKey, 0, 4, 2);
 		DeleteKey->SetVisibility(ESlateVisibility::Visible);
 		DeleteKey->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordDeleteClicked);
 		LoginWidgetPlace(Canvas, DeleteKey, 131.f, 140.f, 37.f, 20.f);
@@ -484,6 +550,7 @@ namespace
 		LoginWidgetApplyButtonTextStyle(ConfirmKey, Atlas, LoginWidgetServerButtonNormal, LoginWidgetServerButtonOver,
 			LoginWidgetServerButtonPress, LoginWidgetScriptColor(225, 225, 100),
 			LoginWidgetScriptColor(255, 255, 0), LoginWidgetScriptColor(255, 255, 0));
+		LoginWidgetApplyButtonTextXY(ConfirmKey, 0, 4, 2);
 		ConfirmKey->SetVisibility(ESlateVisibility::Visible);
 		ConfirmKey->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordConfirmClicked);
 		LoginWidgetPlace(Canvas, ConfirmKey, 101.f, 173.f, 67.f, 19.f);
@@ -496,16 +563,19 @@ namespace
 			FName(TEXT("SecondPasswordPromptText")));
 		Prompt->SetJustification(ETextJustify::Center);
 		LoginWidgetApplyScriptShadow(Prompt);
+		LoginWidgetApplyTextXY(Prompt, 5, 6, 2);
 		LoginWidgetPlace(Canvas, Prompt, -390.f, 215.f, 998.f, 20.f);
 		UTextBlock* Warning1 = LoginWidgetMakeText(Tree, TEXT("二级密码仅用于游戏内，"), FLinearColor(0.f, 1.f, 0.f, 1.f), LoginWidgetFontPointsFromPx(14),
 			FName(TEXT("SecondPasswordWarning1Text")));
 		Warning1->SetJustification(ETextJustify::Center);
 		LoginWidgetApplyScriptShadow(Warning1);
+		LoginWidgetApplyTextXY(Warning1, 5, 6, 2);
 		LoginWidgetPlace(Canvas, Warning1, -390.f, 250.f, 998.f, 20.f);
 		UTextBlock* Warning2 = LoginWidgetMakeText(Tree, TEXT("官方不会以任何形式要求玩家在“任何网页”中输入二级密码！"),
 			FLinearColor(0.f, 1.f, 0.f, 1.f), LoginWidgetFontPointsFromPx(14), FName(TEXT("SecondPasswordWarning2Text")));
 		Warning2->SetJustification(ETextJustify::Center);
 		LoginWidgetApplyScriptShadow(Warning2);
+		LoginWidgetApplyTextXY(Warning2, 5, 6, 2);
 		LoginWidgetPlace(Canvas, Warning2, -390.f, 270.f, 998.f, 20.f);
 	}
 }
@@ -650,6 +720,7 @@ void ULXJLoginWidget::BuildTree()
 		LoginWidgetFontPointsFromPx(14), FName(TEXT("LoginTitle")));
 	LoginWidgetApplyScriptShadow(Title);
 	Title->SetJustification(ETextJustify::Left);
+	LoginWidgetApplyTextXY(Title, 0, 0, 0);
 	LoginWidgetPlace(Canvas, Title, 15.f, 3.f, 180.f, 16.f);
 
 	// LXJ-724 fixed CN2025 IDDlg.bin: labels $STATIC (20,42,30,18) #TEXT 23 = 账号 and (20,74,30,18) #TEXT 24 = 密码;
@@ -657,11 +728,13 @@ void ULXJLoginWidget::BuildTree()
 	UTextBlock* IdLabel = LoginWidgetMakeText(WidgetTree, TEXT("账号"), LoginWidgetScriptWhite,
 		LoginWidgetFontPointsFromPx(11), FName(TEXT("LoginIdLabel")));
 	IdLabel->SetJustification(ETextJustify::Right);
+	LoginWidgetApplyTextXY(IdLabel, 5, 6, 1);
 	LoginWidgetPlace(Canvas, IdLabel, 20.f, 42.f, 30.f, 18.f);
 
 	UTextBlock* PasswordLabel = LoginWidgetMakeText(WidgetTree, TEXT("密码"), LoginWidgetScriptWhite,
 		LoginWidgetFontPointsFromPx(11), FName(TEXT("LoginPasswordLabel")));
 	PasswordLabel->SetJustification(ETextJustify::Right);
+	LoginWidgetApplyTextXY(PasswordLabel, 5, 6, 1);
 	LoginWidgetPlace(Canvas, PasswordLabel, 20.f, 74.f, 30.f, 18.f);
 
 	// Edit boxes: #POINT (58,41,120,21) MT_IDEDITBOX and (58,73,120,21) MT_PWDEDITBOX, both on atlas
@@ -706,6 +779,7 @@ void ULXJLoginWidget::BuildTree()
 	UTextBlock* SaveAccountText = LoginWidgetMakeText(WidgetTree, TEXT("保存账号"), LoginWidgetScriptWhite,
 		LoginWidgetFontPointsFromPx(11), FName(TEXT("LoginSaveAccountText")));
 	SaveAccountText->SetJustification(ETextJustify::Left);
+	LoginWidgetApplyTextXY(SaveAccountText, 5, 6, 0);
 	LoginWidgetPlace(Canvas, SaveAccountText, 43.f, 84.f, 90.f, 18.f);
 
 	// LXJ-555: two buttons above the dialog - 游戏官网 (MT_BTN_SITE, 25,-30,70,21) and 账号注册
@@ -722,6 +796,7 @@ void ULXJLoginWidget::BuildTree()
 		LoginWidgetApplyButtonTextStyle(SiteButton, Atlas, LoginWidgetTopButtonNormal, LoginWidgetTopButtonNormal,
 			LoginWidgetTopButtonPress, LoginWidgetScriptInk, TopButtonOverColor, TopButtonPressColor);
 		SiteButton->OnClicked.AddDynamic(this, &ULXJLoginWidget::OnSiteClicked);
+		LoginWidgetApplyButtonTextXY(SiteButton, 0, 4, 2);
 		LoginWidgetPlace(Canvas, SiteButton, 25.f, -30.f, 70.f, 21.f);
 
 		UTextBlock* RegisterText = nullptr;
@@ -731,6 +806,7 @@ void ULXJLoginWidget::BuildTree()
 		LoginWidgetApplyButtonTextStyle(RegisterButton, Atlas, LoginWidgetTopButtonNormal, LoginWidgetTopButtonNormal,
 			LoginWidgetTopButtonPress, LoginWidgetScriptInk, TopButtonOverColor, TopButtonPressColor);
 		RegisterButton->OnClicked.AddDynamic(this, &ULXJLoginWidget::OnRegisterClicked);
+		LoginWidgetApplyButtonTextXY(RegisterButton, 0, 4, 2);
 		LoginWidgetPlace(Canvas, RegisterButton, 102.f, -30.f, 70.f, 21.f);
 	}
 
@@ -749,6 +825,7 @@ void ULXJLoginWidget::BuildTree()
 	LoginButton->OnClicked.AddDynamic(this, &ULXJLoginWidget::OnLoginClicked);
 	// Fixed IDDlg: MT_OKBTN #BTNCLICKSOUND 53 = interface\IN_button_OK.wav.
 	LoginSetButtonClickSound(LoginButton, TEXT("/Game/Replica/Audio/Loose/interface/in_button_ok.in_button_ok"));
+	LoginWidgetApplyButtonTextXY(LoginButton, 11, 4, 2);
 	LoginWidgetPlace(Canvas, LoginButton, 37.f, 114.f, 56.f, 19.f);
 
 	UTextBlock* CancelText = nullptr;
@@ -762,6 +839,7 @@ void ULXJLoginWidget::BuildTree()
 	// LXJ-724: owner ruling 2026-12-30 - the original login cancel (MT_ENDBTN / MT_ExitBtnFunc) stays
 	// disabled in the replica, like the original login screen.
 	Cancel->SetIsEnabled(false);
+	LoginWidgetApplyButtonTextXY(Cancel, 16, 4, 2);
 	LoginWidgetPlace(Canvas, Cancel, 107.f, 114.f, 56.f, 19.f);
 
 	// LXJ-556: the first login screen is the server list (owner screenshot 01); the connection dialog
@@ -820,6 +898,7 @@ void ULXJLoginWidget::BuildServerList(UCanvasPanel* Root)
 		LoginWidgetFontPointsFromPx(14), FName(TEXT("ServerListTitleText")));
 	LoginWidgetApplyScriptShadow(Title);
 	Title->SetJustification(ETextJustify::Left);
+	LoginWidgetApplyTextXY(Title, 0, 0, 0);
 	LoginWidgetPlace(Canvas, Title, 15.f, 3.f, 180.f, 26.f);
 
 	// LXJ-726: the LISTCTRL header is the fixed #HEADIMAGE (0,484,580,684,600) = atlas
@@ -902,6 +981,7 @@ void ULXJLoginWidget::BuildServerList(UCanvasPanel* Root)
 		LoginWidgetScriptColor(255, 255, 0));
 	LoginSetButtonClickSound(ConnectButton, TEXT("/Game/Replica/Audio/Loose/interface/in_button_ok.in_button_ok"));
 	ConnectButton->OnClicked.AddDynamic(this, &ULXJLoginWidget::OnServerConnectClicked);
+	LoginWidgetApplyButtonTextXY(ConnectButton, 0, 4, 2);
 	LoginWidgetPlace(Canvas, ConnectButton, 40.f, 350.f, 75.f, 19.f);
 
 	UTextBlock* ExitText = nullptr;
@@ -915,6 +995,7 @@ void ULXJLoginWidget::BuildServerList(UCanvasPanel* Root)
 		LoginWidgetScriptColor(255, 255, 0));
 	LoginSetButtonClickSound(ExitButton, TEXT("/Game/Replica/Audio/Loose/interface/in_button_cancel.in_button_cancel"));
 	ExitButton->OnClicked.AddDynamic(this, &ULXJLoginWidget::OnServerExitClicked);
+	LoginWidgetApplyButtonTextXY(ExitButton, 0, 4, 2);
 	LoginWidgetPlace(Canvas, ExitButton, 140.f, 350.f, 75.f, 19.f);
 }
 
@@ -1224,6 +1305,56 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 				&& JustificationProperty->GetPropertyValue_InContainer(Block) == static_cast<uint8>(Expected),
 			FString::Printf(TEXT("%s justification != %d"), WidgetName, static_cast<int32>(Expected)));
 	};
+	// LXJ-733: fixed #TEXTXY semantics read back from Slate.  Static text: STextBlock::GetMargin()
+	// (Slate/Public/Widgets/Text/STextBlock.h:311) must equal the margin derived from the fixed
+	// cStatic::SetRenderArea (cStatic.cpp:169-199) / cButton::SetRenderArea (cButton.cpp:283-318)
+	// formula: top = textXY.y; left-aligned left = textXY.x; right-aligned right = textXY.x;
+	// centred ignores textXY.x.
+	auto CheckTextMargin = [&Find, &Check](const TCHAR* WidgetName, float Left, float Top, float Right, float Bottom)
+	{
+		const UTextBlock* Block = Cast<UTextBlock>(Find(WidgetName));
+		Check(Block != nullptr, FString::Printf(TEXT("%s missing (textXY margin)"), WidgetName));
+		if (!Block)
+		{
+			return;
+		}
+		const TSharedPtr<STextBlock> SlateBlock = StaticCastSharedPtr<STextBlock>(Block->GetCachedWidget());
+		Check(SlateBlock.IsValid(), FString::Printf(TEXT("%s has no Slate STextBlock for textXY margin read-back"), WidgetName));
+		if (!SlateBlock.IsValid())
+		{
+			return;
+		}
+		const FMargin Actual = SlateBlock->GetMargin();
+		Check(FMath::IsNearlyEqual(Actual.Left, Left, 0.01f) && FMath::IsNearlyEqual(Actual.Top, Top, 0.01f) &&
+			FMath::IsNearlyEqual(Actual.Right, Right, 0.01f) && FMath::IsNearlyEqual(Actual.Bottom, Bottom, 0.01f),
+			FString::Printf(TEXT("%s textXY margin (%.2f,%.2f,%.2f,%.2f) != (%.2f,%.2f,%.2f,%.2f)"),
+				WidgetName, Actual.Left, Actual.Top, Actual.Right, Actual.Bottom, Left, Top, Right, Bottom));
+	};
+	// LXJ-733: button caption placement read back from UButtonSlot (ButtonSlot.h:40/45/50).  The
+	// centered fixed buttons use textXY.y for the top and ignore textXY.x, so the slot is
+	// HAlign_Fill + VAlign_Top with Padding (0, textXY.y, 0, 0).
+	auto CheckButtonTextSlot = [&Find, &Check](const TCHAR* ButtonName, float Left, float Top, float Right)
+	{
+		const UButton* Button = Cast<UButton>(Find(ButtonName));
+		Check(Button != nullptr, FString::Printf(TEXT("%s missing (button textXY slot)"), ButtonName));
+		if (!Button)
+		{
+			return;
+		}
+		const UButtonSlot* ContentSlot = Cast<UButtonSlot>(Button->GetContentSlot());
+		Check(ContentSlot != nullptr, FString::Printf(TEXT("%s content slot is not a UButtonSlot"), ButtonName));
+		if (!ContentSlot)
+		{
+			return;
+		}
+		const FMargin Padding = ContentSlot->GetPadding();
+		Check(ContentSlot->GetHorizontalAlignment() == HAlign_Fill && ContentSlot->GetVerticalAlignment() == VAlign_Top,
+			FString::Printf(TEXT("%s button slot alignment != HAlign_Fill/VAlign_Top"), ButtonName));
+		Check(FMath::IsNearlyEqual(Padding.Left, Left, 0.01f) && FMath::IsNearlyEqual(Padding.Top, Top, 0.01f) &&
+			FMath::IsNearlyEqual(Padding.Right, Right, 0.01f) && FMath::IsNearlyEqual(Padding.Bottom, 0.f, 0.01f),
+			FString::Printf(TEXT("%s button slot padding (%.2f,%.2f,%.2f,%.2f) != (%.2f,%.2f,%.2f,0)"),
+				ButtonName, Padding.Left, Padding.Top, Padding.Right, Padding.Bottom, Left, Top, Right));
+	};
 	// LXJ-730: read back the script shadow (#SHADOW 1 -> offset (1,1), colour (10,10,10)/255, alpha 1;
 	// no #SHADOW -> UTextBlock's default transparent shadow colour, TextBlock.cpp:27-29).
 	auto CheckShadow = [&Find, &Check](const TCHAR* WidgetName, bool bExpected)
@@ -1298,6 +1429,30 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	CheckTextJustify(TEXT("LoginIdLabel"), ETextJustify::Right);
 	CheckTextJustify(TEXT("LoginPasswordLabel"), ETextJustify::Right);
 	CheckTextJustify(TEXT("LoginSaveAccountText"), ETextJustify::Left);
+	// LXJ-733: fixed #TEXTXY read-back for static text (STextBlock::GetMargin) and button captions
+	// (UButtonSlot padding/alignment).  Values from the fixed script decode (see the task card):
+	// titles (0,0) left; login labels (5,6) right; save-account label (5,6) left; NumberPad notices
+	// (5,6) centre; button captions (0,4)/(11,4)/(16,4) centre -> top padding 4.
+	CheckTextMargin(TEXT("LoginTitle"), 0.f, 0.f, 0.f, 0.f);
+	CheckTextMargin(TEXT("SecondPasswordTitleText"), 0.f, 0.f, 0.f, 0.f);
+	CheckTextMargin(TEXT("ServerListTitleText"), 0.f, 0.f, 0.f, 0.f);
+	CheckTextMargin(TEXT("LoginIdLabel"), 0.f, 6.f, 5.f, 0.f);
+	CheckTextMargin(TEXT("LoginPasswordLabel"), 0.f, 6.f, 5.f, 0.f);
+	CheckTextMargin(TEXT("LoginSaveAccountText"), 5.f, 6.f, 0.f, 0.f);
+	CheckTextMargin(TEXT("SecondPasswordPromptText"), 0.f, 6.f, 0.f, 0.f);
+	CheckTextMargin(TEXT("SecondPasswordWarning1Text"), 0.f, 6.f, 0.f, 0.f);
+	CheckTextMargin(TEXT("SecondPasswordWarning2Text"), 0.f, 6.f, 0.f, 0.f);
+	// The edit-box display does not use textXY (cEditBox.cpp:41; cScriptManager.cpp:3832-3857).
+	CheckTextMargin(TEXT("SecondPasswordDisplay"), 0.f, 0.f, 0.f, 0.f);
+	for (const TCHAR* CentredButton : {TEXT("Button_Site"), TEXT("Button_Register"), TEXT("Button_Login"),
+		TEXT("Button_Cancel"), TEXT("Button_ServerConnect"), TEXT("Button_ServerExit"),
+		TEXT("SecondPasswordKey0"), TEXT("SecondPasswordKey1"), TEXT("SecondPasswordKey2"),
+		TEXT("SecondPasswordKey3"), TEXT("SecondPasswordKey4"), TEXT("SecondPasswordKey5"),
+		TEXT("SecondPasswordKey6"), TEXT("SecondPasswordKey7"), TEXT("SecondPasswordKey8"),
+		TEXT("SecondPasswordKey9"), TEXT("SecondPasswordKeyDelete"), TEXT("SecondPasswordKeyConfirm")})
+	{
+		CheckButtonTextSlot(CentredButton, 0.f, 4.f, 0.f);
+	}
 
 	auto CheckPlacement = [&Find, &Check](const TCHAR* WidgetName, float X, float Y, float Width, float Height)
 	{
