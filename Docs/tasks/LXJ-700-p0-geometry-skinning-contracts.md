@@ -1,7 +1,7 @@
 # 任务卡：LXJ-700（P0-04 几何/蒙皮/零权重/plane 排除契约）
 
 > owner：agent；执行级别：`L2 核心`
-> 状态：`in_progress`
+> 状态：`done`
 > scope：`original_client_consumer_contracts`；基线提交：`a4797a59`
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。结果是 ≤5 行并指向报告。
 
@@ -80,5 +80,7 @@ py Tools/audit_original_client_plan.py
 
 ## 结果（≤5 行）
 
-- 待本卡完成后填写：提交、验收输出、偏差与风险。
+- 已冻结 A02/A03/C04 封闭契约与 schema，只读审计 `--gap` 三份全 PASS，`--all` 拒绝 14 个错误提升/篡改负例。
+- 已验证：`audit_recon_evidence` RESULT: OK；`audit_material_texture_contracts --all` PASS（8 负例拒绝）；`audit_original_client_plan` PASS；`preflight` ready；`git diff --check` 干净。
+- 偏差/风险：仅 JSON Schema 子集；A03 零样本排除、C04 运行时相机/身高/比例保持 blocked，未执行原客户端。
 - 完整证据：`Docs/reports/LXJ-700-p0-geometry-skinning-contracts.md`

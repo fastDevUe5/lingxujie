@@ -1,0 +1,296 @@
+{
+  "schema_version": 1,
+  "scope": "original_client_consumer_contracts",
+  "phase": "P0-04",
+  "contracts": {
+    "A02": {
+      "gap": "A02",
+      "claim_level": "static_only",
+      "source_status": "verified",
+      "source_evidence": {
+        "path": "Docs/recon/a02.json",
+        "sha256": "d7375c4d647ef704ea966e78364bad04a182aced4b0336f70bed5f1db62d7376"
+      },
+      "runtime_output_observed": false,
+      "ue_import_behavior_proven": false,
+      "rules": {
+        "weight_field": "record+4 IEEE-754 float, raw value deserialized from MOD and not modified by binding; FUN_63005f70 touches only record+0 and strip-table indices",
+        "bone_field": "record+0 -> bone index; transform indexes the matrix table at index*0x40 (64-byte float matrix per bone)",
+        "local_position": "record+8..+0x14 (x,y,z floats at dwords 2,3,4)",
+        "strip_entry": "5 bytes in memory {u8 boneCount; int32 recordPtr}; on disk the int32 is a record index",
+        "record_stride": "0x2c",
+        "transform_formula": "outPos = sum_{k=0..count-1} weight_k * (M[bone_k] * localPos_k); affine 4x4 with translation at matrix +0xc,+0xd,+0xe",
+        "weight_load": "both deserializer variants copy weight fields raw; FUN_63005e50 copies the first 8 dwords per record, FUN_63005dd0 stream-reads raw 0x2c records",
+        "normalisation_applied": false,
+        "clamp_applied": false,
+        "division_applied": false,
+        "sibling_sum_check_applied": false,
+        "zero_weight_vertices_skipped": false,
+        "sum_tolerance_applied": false,
+        "error_path": "none; transform returns void and has no return code for weight sums",
+        "zero_sum_outcome": "strip loop runs unconditionally for every vertex; with all weights 0.0 each term is multiplied by 0.0 and the output position is exactly (0.0,0.0,0.0) in model space; nothing is skipped, clamped, divided, or errored",
+        "tolerance": {
+          "value": 0.001,
+          "relation_to_client": "unrelated_to_client",
+          "changed": false
+        }
+      },
+      "topology": {
+        "vertices": [1313, 2582],
+        "mesh": "Costume_Wing_15",
+        "strip_count": 2,
+        "bone_count": 2,
+        "weights": [0.0, 0.0],
+        "sum": 0.0,
+        "bones": [22, 15],
+        "mesh_flag": 16,
+        "mesh_flag_hex": "0x10",
+        "plane_branch": false
+      },
+      "blk_002": {
+        "source_asset": "costume_wing_15.mod",
+        "identity": "Character.pak#1074",
+        "mesh": "Costume_Wing_15",
+        "vertices": [1313, 2582],
+        "strip_count": 2,
+        "bone_count": 2,
+        "bones": [22, 15],
+        "weights": [0.0, 0.0],
+        "raw_weight_sum": 0.0,
+        "mesh_flag": 16,
+        "mesh_flag_hex": "0x10",
+        "plane_branch_selected": false,
+        "skinned_output_model_space": [0.0, 0.0, 0.0],
+        "outcome": "silent collapse to the model-space origin ('other'); no skip/clamp/divzero/error",
+        "normalization_applied": false,
+        "clamp_applied": false,
+        "zero_weight_vertices_skipped": false,
+        "sum_tolerance_applied": false,
+        "renderer_final_placement": "expected at the object's pivot only as hypothesis; Renderer model/world matrix multiply was not traced",
+        "runtime_observation": "not_observed"
+      },
+      "limits": [
+        "Static analysis only: no original client run, runtime sample, or GUI.",
+        "Two deserializer variants exist (<2 and >=2); the shipped MOD version branch was not conclusively resolved, but both copy weights raw without validation.",
+        "Shipping GFunc variant (SS3DGFunc/SS3DGFuncN/SS3DGFuncSSE) and exact IAT slot were not runtime-verified; SS3DGFunc.dll is the evidenced body.",
+        "Renderer final model/world matrix multiply that could place a (0,0,0) skinned vertex at the object's pivot was not traced; pivot placement is hypothesis_only.",
+        "Only vertices 1313 and 2582 of costume_wing_15.mod are in scope; no claim is made about other meshes/files."
+      ],
+      "holdouts": [
+        {
+          "id": "A02-H1",
+          "subject": "runtime skinned output observed in original client or UE readback",
+          "status": "unproven",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A02-H2",
+          "subject": "renderer final model/world placement of zero-weight vertices at the object pivot",
+          "status": "hypothesis_only",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A02-H3",
+          "subject": "shipping GFunc variant and IAT slot; shipped MOD deserializer version branch",
+          "status": "unresolved",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A02-H4",
+          "subject": "meshes/files other than vertices 1313 and 2582 of costume_wing_15.mod",
+          "status": "out_of_scope",
+          "runtime_admitted": false
+        }
+      ],
+      "forbidden_claims": [
+        "runtime output observed",
+        "UE importer or skinning behavior confirmed",
+        "zero weights normalized, clamped, skipped, divided, or errored",
+        "0.001 weight-sum tolerance derived from the original client",
+        "renderer final placement at object pivot proven"
+      ]
+    },
+    "A03": {
+      "gap": "A03",
+      "claim_level": "static_only",
+      "source_status": "verified",
+      "source_evidence": {
+        "path": "Docs/recon/a03.json",
+        "sha256": "ddd1449af87a3f521512751894c162d39c7fa2f32858e99aed38880f389740f8"
+      },
+      "runtime_binding_executed": false,
+      "corpus_plane_samples": 0,
+      "sample_policy": "excluded_no_fabrication",
+      "excluded_from_slice": true,
+      "trigger": "read the 32-bit flags dword at mesh+0x18c, take its low byte bVar2; plane branch iff (bVar2 & 0xF) == 3",
+      "flag_field": "dword at mesh+0x18c; only low-nibble trigger and storage offset are verified; individual dword/flag semantics are hypothesis_only",
+      "flags_semantics_proven": false,
+      "other_branches": {
+        "high_nibble_0x30_low_nibble_not_3": "early return with no extra chunk",
+        "other_low_nibbles": "ordinary vertex path: vertex_count*0xc bytes stream-read into mesh+0x1ac"
+      },
+      "control_struct": {
+        "size_bytes": 24,
+        "size_hex": "0x18",
+        "constructor": "FUN_63005cb0",
+        "zeroed_dwords": 6,
+        "stored_at": "mesh+0x1bc",
+        "fields_structural": {
+          "+0x00": "int32 recordCount read from header dword 1; used as operator_new multiplier and serializer count",
+          "+0x04": "int32 header dword 2 retained and exported; meaning hypothesis_only",
+          "+0x08": "int32 header dword 3 retained and exported; meaning hypothesis_only",
+          "+0x0c": "record array pointer allocated with operator_new(count*100)",
+          "+0x10": "int32 header/context dword retained and exported; meaning hypothesis_only",
+          "+0x14": "not written or used by loader/serializer; stays 0"
+        }
+      },
+      "payload_layout": {
+        "header_bytes": 12,
+        "header_fields": ["int32 count", "int32 unkA", "int32 unkB"],
+        "record_bytes": 100,
+        "record_size_hex": "0x64",
+        "payload_formula": "0xc + count*0x64",
+        "record_stream": "count*100 raw bytes read from the current stream position",
+        "serializer": "FUN_630040d0 writes the same 12-byte header + count*100 layout",
+        "magic_or_version_guard": false,
+        "count_bound_or_overflow_check": false
+      },
+      "load_side_effects": {
+        "post_load_zero_offset": "rec+0x5c",
+        "post_load_zero_value": 0,
+        "meaning": "deferred pointer, not a file field; populated later by an unlocated helper"
+      },
+      "structural_record_offsets": {
+        "note": "observed offsets only; physical meaning hypothesis_only",
+        "vector_offsets": ["+0x0c", "+0x18", "+0x30"],
+        "plane_equation_candidate": "+0x44 (4 floats passed to _ComparePlane_8)",
+        "sub_record_count_offset": "+0x58",
+        "sub_record_pointer_offset": "+0x5c",
+        "divisor_like_offset": "+0x60",
+        "sub_record_stride": "0x24",
+        "sub_record_observed_offsets": ["+0x14", "+0x18", "+0x1c", "+0x20"]
+      },
+      "consumers": "FUN_6300ab10 per-frame update via FUN_63004140; FUN_6300ab90 render/query via FUN_63004200; teardown FUN_630037d0 -> FUN_630048f0; accessor FUN_63004110 exports {records,count,+4,+8,tag=2,+0x10}; FUN_63004750 deep copy; FUN_630049b0 n x n sub-grid over sub-records",
+      "corpus": {
+        "total_mod_files": 5107,
+        "plane_branch_matches": 0,
+        "coverage": "0 of 5,107 MOD files hit (mesh_flag & 0xF)==3",
+        "proven_by": "loader + serializer code only",
+        "roundtrip_parse_of_real_file": false,
+        "sample_required": true
+      },
+      "holdouts": [
+        {
+          "id": "A03-H1",
+          "subject": "real plane corpus sample and offline round-trip parse",
+          "status": "no_sample_excluded",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A03-H2",
+          "subject": "physical meaning of header dwords +4/+8/+0x10 and of 100-byte record fields",
+          "status": "hypothesis_only",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A03-H3",
+          "subject": "who populates record+0x5c and its sub-array after load",
+          "status": "unknown",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A03-H4",
+          "subject": "whether plane data reaches rendering through the exported accessor",
+          "status": "unproven",
+          "runtime_admitted": false
+        }
+      ],
+      "forbidden_claims": [
+        "plane branch sample exists in corpus",
+        "plane branch parsed a real file or round-tripped",
+        "individual flag/record field semantics proven",
+        "plane branch included in the current slice or game delivery"
+      ]
+    },
+    "C04": {
+      "gap": "C04",
+      "claim_level": "diagnostic_only",
+      "source_status": "partial",
+      "source_evidence": {
+        "path": "Docs/recon/c-c04.json",
+        "sha256": "7695b08242e000366105ce80503d4230e2606dbaeccb17484fc60bc0e95e1f13"
+      },
+      "runtime_binding_executed": false,
+      "purpose": "diagnostic_only",
+      "acceptance": "model-local raw vertex bbox and camera-node structural candidates; runtime camera activation/projection and scale unit blocked",
+      "raw_mesh_local_only": true,
+      "runtime_camera_proven": false,
+      "runtime_height_proven": false,
+      "runtime_scale_unit_proven": false,
+      "runtime_camera_height_scale_blocked": true,
+      "bbox_basis": "raw mesh-local vertex positions summed over mesh objects; NODE_TM and skeleton/animation transforms are NOT applied; diagnostic extents only, not runtime world AABB, actor/skeletal height, or validated character scale",
+      "models": {
+        "m_donew.mod": {
+          "identity": "pak:Character.pak#675:m_donew.mod",
+          "sha256": "324400b6128b93e5b8b9785e982269ff31feba19ab6e8afa0ca3d816f088598c",
+          "status": "verified_local_vertex_bbox",
+          "bbox_min": [-18.829391479492188, -10.786542892456055, -28.845897674560547],
+          "bbox_max": [42.4109992980957, 117.59681701660156, 32.41679382324219],
+          "extents": [61.24039077758789, 128.38335990905762, 61.262691497802734],
+          "meshes_with_positions": 7
+        },
+        "boss_01.mod": {
+          "identity": "pak:monster.pak#3143:boss_01.mod",
+          "sha256": "6de13b1571e9b8760ff7a99de40ba57f958c5ee41d0b4d6f87f01c42d5268ef2",
+          "status": "verified_local_vertex_bbox",
+          "bbox_min": [-597.2667846679688, -116.36724090576172, -306.3645324707031],
+          "bbox_max": [320.6325988769531, 1092.0377197265625, 133.71958923339844],
+          "extents": [917.8993835449219, 1208.4049606323242, 440.08412170410156],
+          "meshes_with_positions": 16
+        }
+      },
+      "camera_candidates": {
+        "status": "reference_structure_only",
+        "source": "Docs/recon/mod-camera-full-coverage.md",
+        "client_wide_camera_objects": 8,
+        "client_wide_camera_target_objects": 8,
+        "selected_models_camera_objects": {
+          "m_donew.mod": 0,
+          "boss_01.mod": 0
+        },
+        "reason": "8 camera MODs exist client-wide structurally, but no verified evidence binds an active map camera, FOV, projection, or view offset to the first-person/third-person client at this location; needs runtime observation"
+      },
+      "limits": [
+        "raw local vertex bbox ignores NODE_TM and skinning; compare models only as diagnostic extents, not as validated character scale",
+        "no map camera field exists in the map-transform ledger (cam matches were camel substrings; actual camera count 0)"
+      ],
+      "holdouts": [
+        {
+          "id": "C04-H1",
+          "subject": "active runtime camera, FOV, projection, and view offset",
+          "status": "blocked",
+          "runtime_admitted": false
+        },
+        {
+          "id": "C04-H2",
+          "subject": "runtime height, scale unit, and actor/world AABB",
+          "status": "blocked",
+          "runtime_admitted": false
+        },
+        {
+          "id": "C04-H3",
+          "subject": "selected-model camera binding (0 camera objects in each selected model)",
+          "status": "blocked",
+          "runtime_admitted": false
+        }
+      ],
+      "forbidden_claims": [
+        "raw mesh-local bbox is actor/skeletal/world height",
+        "runtime camera or FOV/projection/scale unit proven",
+        "client-wide 8 camera objects belong to selected models",
+        "selected models have active cameras",
+        "raw bbox is validated character scale"
+      ]
+    }
+  }
+}

@@ -1,0 +1,350 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "geometry-skinning-contracts.schema.json",
+  "title": "P0-04 geometry/skinning/plane/camera-diagnostic static contracts",
+  "description": "Closed machine contract for A02, A03, C04. Every runtime or unproven claim is held out and must not be promoted from static evidence.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "scope", "phase", "contracts"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "scope": {"const": "original_client_consumer_contracts"},
+    "phase": {"const": "P0-04"},
+    "contracts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["A02", "A03", "C04"],
+      "properties": {
+        "A02": {"$ref": "#/$defs/A02"},
+        "A03": {"$ref": "#/$defs/A03"},
+        "C04": {"$ref": "#/$defs/C04"}
+      }
+    }
+  },
+  "$defs": {
+    "stringArray": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "vec2Number": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {"type": "number"}
+    },
+    "vec3Number": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {"type": "number"}
+    },
+    "vec2Integer": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {"type": "integer"}
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "holdout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "subject", "status", "runtime_admitted"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "subject": {"type": "string", "minLength": 1},
+        "status": {
+          "type": "string",
+          "enum": ["unproven", "hypothesis_only", "unresolved", "out_of_scope", "no_sample_excluded", "unknown", "blocked"]
+        },
+        "runtime_admitted": {"const": false}
+      }
+    },
+    "A02": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gap", "claim_level", "source_status", "source_evidence", "runtime_output_observed", "ue_import_behavior_proven", "rules", "topology", "blk_002", "limits", "holdouts", "forbidden_claims"],
+      "properties": {
+        "gap": {"const": "A02"},
+        "claim_level": {"const": "static_only"},
+        "source_status": {"const": "verified"},
+        "source_evidence": {"$ref": "#/$defs/evidence"},
+        "runtime_output_observed": {"const": false},
+        "ue_import_behavior_proven": {"const": false},
+        "rules": {"$ref": "#/$defs/A02Rules"},
+        "topology": {"$ref": "#/$defs/A02Topology"},
+        "blk_002": {"$ref": "#/$defs/BLK002"},
+        "limits": {"$ref": "#/$defs/stringArray"},
+        "holdouts": {"type": "array", "minItems": 4, "items": {"$ref": "#/$defs/holdout"}},
+        "forbidden_claims": {"$ref": "#/$defs/stringArray"}
+      }
+    },
+    "A02Rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["weight_field", "bone_field", "local_position", "strip_entry", "record_stride", "transform_formula", "weight_load", "normalisation_applied", "clamp_applied", "division_applied", "sibling_sum_check_applied", "zero_weight_vertices_skipped", "sum_tolerance_applied", "error_path", "zero_sum_outcome", "tolerance"],
+      "properties": {
+        "weight_field": {"type": "string", "minLength": 1},
+        "bone_field": {"type": "string", "minLength": 1},
+        "local_position": {"type": "string", "minLength": 1},
+        "strip_entry": {"type": "string", "minLength": 1},
+        "record_stride": {"const": "0x2c"},
+        "transform_formula": {"type": "string", "minLength": 1},
+        "weight_load": {"type": "string", "minLength": 1},
+        "normalisation_applied": {"const": false},
+        "clamp_applied": {"const": false},
+        "division_applied": {"const": false},
+        "sibling_sum_check_applied": {"const": false},
+        "zero_weight_vertices_skipped": {"const": false},
+        "sum_tolerance_applied": {"const": false},
+        "error_path": {"type": "string", "minLength": 1},
+        "zero_sum_outcome": {"type": "string", "minLength": 1},
+        "tolerance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["value", "relation_to_client", "changed"],
+          "properties": {
+            "value": {"const": 0.001},
+            "relation_to_client": {"const": "unrelated_to_client"},
+            "changed": {"const": false}
+          }
+        }
+      }
+    },
+    "A02Topology": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["vertices", "mesh", "strip_count", "bone_count", "weights", "sum", "bones", "mesh_flag", "mesh_flag_hex", "plane_branch"],
+      "properties": {
+        "vertices": {"$ref": "#/$defs/vec2Integer"},
+        "mesh": {"type": "string", "minLength": 1},
+        "strip_count": {"type": "integer"},
+        "bone_count": {"type": "integer"},
+        "weights": {"$ref": "#/$defs/vec2Number"},
+        "sum": {"type": "number"},
+        "bones": {"$ref": "#/$defs/vec2Integer"},
+        "mesh_flag": {"type": "integer"},
+        "mesh_flag_hex": {"const": "0x10"},
+        "plane_branch": {"const": false}
+      }
+    },
+    "BLK002": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_asset", "identity", "mesh", "vertices", "strip_count", "bone_count", "bones", "weights", "raw_weight_sum", "mesh_flag", "mesh_flag_hex", "plane_branch_selected", "skinned_output_model_space", "outcome", "normalization_applied", "clamp_applied", "zero_weight_vertices_skipped", "sum_tolerance_applied", "renderer_final_placement", "runtime_observation"],
+      "properties": {
+        "source_asset": {"const": "costume_wing_15.mod"},
+        "identity": {"const": "Character.pak#1074"},
+        "mesh": {"const": "Costume_Wing_15"},
+        "vertices": {"$ref": "#/$defs/vec2Integer"},
+        "strip_count": {"const": 2},
+        "bone_count": {"const": 2},
+        "bones": {"$ref": "#/$defs/vec2Integer"},
+        "weights": {"$ref": "#/$defs/vec2Number"},
+        "raw_weight_sum": {"const": 0.0},
+        "mesh_flag": {"const": 16},
+        "mesh_flag_hex": {"const": "0x10"},
+        "plane_branch_selected": {"const": false},
+        "skinned_output_model_space": {"$ref": "#/$defs/vec3Number"},
+        "outcome": {"type": "string", "minLength": 1},
+        "normalization_applied": {"const": false},
+        "clamp_applied": {"const": false},
+        "zero_weight_vertices_skipped": {"const": false},
+        "sum_tolerance_applied": {"const": false},
+        "renderer_final_placement": {"type": "string", "minLength": 1},
+        "runtime_observation": {"type": "string", "minLength": 1}
+      }
+    },
+    "A03": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gap", "claim_level", "source_status", "source_evidence", "runtime_binding_executed", "corpus_plane_samples", "sample_policy", "excluded_from_slice", "trigger", "flag_field", "flags_semantics_proven", "other_branches", "control_struct", "payload_layout", "load_side_effects", "structural_record_offsets", "consumers", "corpus", "holdouts", "forbidden_claims"],
+      "properties": {
+        "gap": {"const": "A03"},
+        "claim_level": {"const": "static_only"},
+        "source_status": {"const": "verified"},
+        "source_evidence": {"$ref": "#/$defs/evidence"},
+        "runtime_binding_executed": {"const": false},
+        "corpus_plane_samples": {"const": 0},
+        "sample_policy": {"const": "excluded_no_fabrication"},
+        "excluded_from_slice": {"const": true},
+        "trigger": {"type": "string", "minLength": 1},
+        "flag_field": {"type": "string", "minLength": 1},
+        "flags_semantics_proven": {"const": false},
+        "other_branches": {"$ref": "#/$defs/A03OtherBranches"},
+        "control_struct": {"$ref": "#/$defs/A03ControlStruct"},
+        "payload_layout": {"$ref": "#/$defs/A03Payload"},
+        "load_side_effects": {"$ref": "#/$defs/A03SideEffects"},
+        "structural_record_offsets": {"$ref": "#/$defs/A03Offsets"},
+        "consumers": {"type": "string", "minLength": 1},
+        "corpus": {"$ref": "#/$defs/A03Corpus"},
+        "holdouts": {"type": "array", "minItems": 4, "items": {"$ref": "#/$defs/holdout"}},
+        "forbidden_claims": {"$ref": "#/$defs/stringArray"}
+      }
+    },
+    "A03OtherBranches": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["high_nibble_0x30_low_nibble_not_3", "other_low_nibbles"],
+      "properties": {
+        "high_nibble_0x30_low_nibble_not_3": {"type": "string", "minLength": 1},
+        "other_low_nibbles": {"type": "string", "minLength": 1}
+      }
+    },
+    "A03ControlStruct": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["size_bytes", "size_hex", "constructor", "zeroed_dwords", "stored_at", "fields_structural"],
+      "properties": {
+        "size_bytes": {"const": 24},
+        "size_hex": {"const": "0x18"},
+        "constructor": {"const": "FUN_63005cb0"},
+        "zeroed_dwords": {"const": 6},
+        "stored_at": {"const": "mesh+0x1bc"},
+        "fields_structural": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["+0x00", "+0x04", "+0x08", "+0x0c", "+0x10", "+0x14"],
+          "properties": {
+            "+0x00": {"type": "string", "minLength": 1},
+            "+0x04": {"type": "string", "minLength": 1},
+            "+0x08": {"type": "string", "minLength": 1},
+            "+0x0c": {"type": "string", "minLength": 1},
+            "+0x10": {"type": "string", "minLength": 1},
+            "+0x14": {"type": "string", "minLength": 1}
+          }
+        }
+      }
+    },
+    "A03Payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["header_bytes", "header_fields", "record_bytes", "record_size_hex", "payload_formula", "record_stream", "serializer", "magic_or_version_guard", "count_bound_or_overflow_check"],
+      "properties": {
+        "header_bytes": {"const": 12},
+        "header_fields": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "string", "minLength": 1}},
+        "record_bytes": {"const": 100},
+        "record_size_hex": {"const": "0x64"},
+        "payload_formula": {"const": "0xc + count*0x64"},
+        "record_stream": {"type": "string", "minLength": 1},
+        "serializer": {"type": "string", "minLength": 1},
+        "magic_or_version_guard": {"const": false},
+        "count_bound_or_overflow_check": {"const": false}
+      }
+    },
+    "A03SideEffects": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["post_load_zero_offset", "post_load_zero_value", "meaning"],
+      "properties": {
+        "post_load_zero_offset": {"const": "rec+0x5c"},
+        "post_load_zero_value": {"const": 0},
+        "meaning": {"type": "string", "minLength": 1}
+      }
+    },
+    "A03Offsets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["note", "vector_offsets", "plane_equation_candidate", "sub_record_count_offset", "sub_record_pointer_offset", "divisor_like_offset", "sub_record_stride", "sub_record_observed_offsets"],
+      "properties": {
+        "note": {"type": "string", "minLength": 1},
+        "vector_offsets": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "string", "minLength": 1}},
+        "plane_equation_candidate": {"type": "string", "minLength": 1},
+        "sub_record_count_offset": {"const": "+0x58"},
+        "sub_record_pointer_offset": {"const": "+0x5c"},
+        "divisor_like_offset": {"const": "+0x60"},
+        "sub_record_stride": {"const": "0x24"},
+        "sub_record_observed_offsets": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "A03Corpus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total_mod_files", "plane_branch_matches", "coverage", "proven_by", "roundtrip_parse_of_real_file", "sample_required"],
+      "properties": {
+        "total_mod_files": {"const": 5107},
+        "plane_branch_matches": {"const": 0},
+        "coverage": {"type": "string", "minLength": 1},
+        "proven_by": {"type": "string", "minLength": 1},
+        "roundtrip_parse_of_real_file": {"const": false},
+        "sample_required": {"const": true}
+      }
+    },
+    "C04": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gap", "claim_level", "source_status", "source_evidence", "runtime_binding_executed", "purpose", "acceptance", "raw_mesh_local_only", "runtime_camera_proven", "runtime_height_proven", "runtime_scale_unit_proven", "runtime_camera_height_scale_blocked", "bbox_basis", "models", "camera_candidates", "limits", "holdouts", "forbidden_claims"],
+      "properties": {
+        "gap": {"const": "C04"},
+        "claim_level": {"const": "diagnostic_only"},
+        "source_status": {"const": "partial"},
+        "source_evidence": {"$ref": "#/$defs/evidence"},
+        "runtime_binding_executed": {"const": false},
+        "purpose": {"const": "diagnostic_only"},
+        "acceptance": {"type": "string", "minLength": 1},
+        "raw_mesh_local_only": {"const": true},
+        "runtime_camera_proven": {"const": false},
+        "runtime_height_proven": {"const": false},
+        "runtime_scale_unit_proven": {"const": false},
+        "runtime_camera_height_scale_blocked": {"const": true},
+        "bbox_basis": {"type": "string", "minLength": 1},
+        "models": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["m_donew.mod", "boss_01.mod"],
+          "properties": {
+            "m_donew.mod": {"$ref": "#/$defs/C04Model"},
+            "boss_01.mod": {"$ref": "#/$defs/C04Model"}
+          }
+        },
+        "camera_candidates": {"$ref": "#/$defs/C04Camera"},
+        "limits": {"$ref": "#/$defs/stringArray"},
+        "holdouts": {"type": "array", "minItems": 3, "items": {"$ref": "#/$defs/holdout"}},
+        "forbidden_claims": {"$ref": "#/$defs/stringArray"}
+      }
+    },
+    "C04Model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identity", "sha256", "status", "bbox_min", "bbox_max", "extents", "meshes_with_positions"],
+      "properties": {
+        "identity": {"type": "string", "minLength": 1},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "status": {"const": "verified_local_vertex_bbox"},
+        "bbox_min": {"$ref": "#/$defs/vec3Number"},
+        "bbox_max": {"$ref": "#/$defs/vec3Number"},
+        "extents": {"$ref": "#/$defs/vec3Number"},
+        "meshes_with_positions": {"type": "integer", "minimum": 0}
+      }
+    },
+    "C04Camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "source", "client_wide_camera_objects", "client_wide_camera_target_objects", "selected_models_camera_objects", "reason"],
+      "properties": {
+        "status": {"const": "reference_structure_only"},
+        "source": {"type": "string", "minLength": 1},
+        "client_wide_camera_objects": {"const": 8},
+        "client_wide_camera_target_objects": {"const": 8},
+        "selected_models_camera_objects": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["m_donew.mod", "boss_01.mod"],
+          "properties": {
+            "m_donew.mod": {"const": 0},
+            "boss_01.mod": {"const": 0}
+          }
+        },
+        "reason": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}
