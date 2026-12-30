@@ -798,7 +798,13 @@ void ULXJLoginWidget::BuildTree()
 	PasswordBox = LoginWidgetMakeEditBox(WidgetTree, FName(TEXT("LoginPasswordBox")), true);
 	LoginWidgetPlace(Canvas, PasswordBox, 58.f, 73.f, 120.f, 21.f);
 
-	// LXJ-555: 保存账号 check box (IDDlg_N3 MT_CB_IDSAVE at 24,86,16,16; #SETCHECK 0 = unchecked).
+	// LXJ-555: 保存账号 check box (IDDlg_N3 MT_CB_IDSAVE extra; #SETCHECK 0 = unchecked).
+	// LXJ-737-fix: the dialog body follows CN2025 IDDlg.bin, whose password edit box is
+	// (58,73,120,21) (bottom 94), while N3's is y=59..80 - so N3's raw checkbox (24,86,16,16) and
+	// text (43,84,90,18) overlap the CN2025 password label and edit box.  CN2025 has no 保存账号
+	// control, so this derived (hypothesis_only) slot uses the free band between the password box
+	// bottom (94) and the bottom buttons top (114): checkbox (24,96,16,16), text (43,94,90,18),
+	// keeping N3's text-box-1px-higher relation.  RunPanelCheck asserts both slots and no overlap.
 	// The 18x18 cells come from T_LoginCheckbox (fixed CN2025 page 201 = 2D/6.tif).  Toggling only
 	// changes the widget state and logs; there is no account store to persist it to.
 	if (UTexture2D* CheckTexture = LoadObject<UTexture2D>(nullptr,
@@ -820,14 +826,14 @@ void ULXJLoginWidget::BuildTree()
 		SaveAccountCheck->SetWidgetStyle(Style);
 		SaveAccountCheck->SetIsChecked(false);
 		SaveAccountCheck->OnCheckStateChanged.AddDynamic(this, &ULXJLoginWidget::OnSaveAccountChanged);
-		LoginWidgetPlace(Canvas, SaveAccountCheck, 24.f, 86.f, 16.f, 16.f);
+		LoginWidgetPlace(Canvas, SaveAccountCheck, 24.f, 96.f, 16.f, 16.f);
 	}
 	// LXJ-727: IDDlg_N3 check box label has #FONTIDX 0 (11px), no text align override.
 	UTextBlock* SaveAccountText = LoginWidgetMakeText(WidgetTree, TEXT("保存账号"), LoginWidgetScriptWhite,
 		LoginWidgetFontPointsFromPx(11), FName(TEXT("LoginSaveAccountText")));
 	SaveAccountText->SetJustification(ETextJustify::Left);
 	LoginWidgetApplyTextXY(SaveAccountText, 5, 6, 0);
-	LoginWidgetPlace(Canvas, SaveAccountText, 43.f, 84.f, 90.f, 18.f);
+	LoginWidgetPlace(Canvas, SaveAccountText, 43.f, 94.f, 90.f, 18.f);
 
 	// LXJ-555: two buttons above the dialog - 游戏官网 (MT_BTN_SITE, 25,-30,70,21) and 账号注册
 	// (MT_BTN_REGIST, 102,-30,70,21).  70x21 atlas rects (700,692)-(770,713) / press (700,734)-(770,755).
@@ -1689,7 +1695,40 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 			TEXT("save-account checked: saved settings account does not match LoginIdBox"));
 	}
 	Check(TextOf(TEXT("LoginSaveAccountText")) == TEXT("保存账号"), TEXT("save-account label text != 保存账号"));
-	CheckPlacement(TEXT("LoginSaveAccount"), 24.f, 86.f, 16.f, 16.f);
+	CheckPlacement(TEXT("LoginSaveAccount"), 24.f, 96.f, 16.f, 16.f);
+	CheckPlacement(TEXT("LoginSaveAccountText"), 43.f, 94.f, 90.f, 18.f);
+	// LXJ-737-fix: the derived 保存账号 row must not intersect the CN2025 password row or the
+	// bottom buttons (the raw N3 coords did overlap - caught by the owner on screen).
+	auto SlotRectOf = [&Find](const TCHAR* WidgetName, FBox2D& OutRect) -> bool
+	{
+		UWidget* Child = Find(WidgetName);
+		UCanvasPanelSlot* ChildSlot = Child ? Cast<UCanvasPanelSlot>(Child->Slot) : nullptr;
+		if (!ChildSlot)
+		{
+			return false;
+		}
+		const FVector2D Pos = ChildSlot->GetPosition();
+		OutRect = FBox2D(Pos, Pos + ChildSlot->GetSize());
+		return true;
+	};
+	for (const TCHAR* SaveWidget : {TEXT("LoginSaveAccount"), TEXT("LoginSaveAccountText")})
+	{
+		FBox2D SaveRect;
+		const bool bHasSaveRect = SlotRectOf(SaveWidget, SaveRect);
+		Check(bHasSaveRect, FString::Printf(TEXT("%s geometry missing for overlap check"), SaveWidget));
+		for (const TCHAR* Neighbour : {TEXT("LoginIdLabel"), TEXT("LoginIdBox"), TEXT("LoginPasswordLabel"),
+			TEXT("LoginPasswordBox"), TEXT("LoginPasswordBoxBack"), TEXT("Button_Login"), TEXT("Button_Cancel")})
+		{
+			FBox2D NeighbourRect;
+			if (!bHasSaveRect || !SlotRectOf(Neighbour, NeighbourRect))
+			{
+				continue;
+			}
+			const bool bOverlaps = SaveRect.Min.X < NeighbourRect.Max.X && NeighbourRect.Min.X < SaveRect.Max.X &&
+				SaveRect.Min.Y < NeighbourRect.Max.Y && NeighbourRect.Min.Y < SaveRect.Max.Y;
+			Check(!bOverlaps, FString::Printf(TEXT("%s overlaps %s"), SaveWidget, Neighbour));
+		}
+	}
 	if (SaveCheck)
 	{
 		UTexture2D* CheckTexture = LoadObject<UTexture2D>(nullptr,
@@ -2252,7 +2291,7 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 			? TEXT("checked (saved account restored)") : TEXT("unchecked");
 		OutReport += TEXT("editboxes id(visible)/pwd(secret) @y41/73; buttons login enabled, cancel disabled; ");
 		OutReport += FString::Printf(
-			TEXT("top buttons 游戏官网/账号注册; 保存账号 checkbox %s (16x16 @24,86); LoginBarTop/Bottom; "),
+			TEXT("top buttons 游戏官网/账号注册; 保存账号 checkbox %s (16x16 @24,96; label @43,94 derived LXJ-737-fix); LoginBarTop/Bottom; "),
 			SaveCheckboxState);
 		OutReport += TEXT("LoginAgeBadge 94x119 @top-right (-28,23); ")
 			TEXT("server list 251x389 centre (0,-50): title 服务器列表 @15,3; header 服务器名称 @98,34 120x23 (8.25pt); ")

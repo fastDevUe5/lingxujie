@@ -3,7 +3,7 @@
 - 阶段 goal：`goal-eff1ee84-c939-4327-b220-21bd2452de9a`（树 `tree-8da7e7b91114d819`「登录 UI 固定源复刻收口」）；本阶段按 owner 指令不逐项开任务卡，故无 `Docs/tasks/LXJ-737-*.md`。
 - 基线：`b971608c`（`docs(handoff): point current.json at 94b24730 (LXJ-736 blocked)`）
 - 范围：登录 3 面板（login_dialog / server_list / second_password，共 49 项）的固定源复刻证据收口；不改 char_select / char_make，不启动原客户端、不联网、不做 B01–B10、不关闭编辑器。
-- 结论：**阶段收口完成**——① 原版私有字体 `2002_EYA.ttf` 仍离线不可得（blocked），以 Windows SimSun 合理替代并记 `hypothesis_only`（C1），UFont 资产已落盘；② 全项盘点表 49 项 = verified 43 / hypothesis_only 6 / needs_owner 0 / blocked 0，另下游 51 项仅静态账本、横切 C1–C10、盲区 O1–O11；③ 单次 PIE 内 22 个按钮 × 正常/悬停/按下三态全部读回并截图，**22/22 verified**（69 张 PNG + 3 张联系表 + 汇总表）；④ 账簿重钉 sha、全套门禁通过、PIE 已停、默认关卡/默认视角已还原。
+- 结论：**阶段收口完成**——① 原版私有字体 `2002_EYA.ttf` 仍离线不可得（blocked），以 Windows SimSun 合理替代并记 `hypothesis_only`（C1），UFont 资产已落盘；② 全项盘点表 49 项 = verified 41 / hypothesis_only 8 / needs_owner 0 / blocked 0（收口时 43/6，LXJ-737-fix 把保存账号两元素改记 `hypothesis_only` 并登记 deviation_registered），另下游 51 项仅静态账本、横切 C1–C11、盲区 O1–O11；③ 单次 PIE 内 22 个按钮 × 正常/悬停/按下三态全部读回并截图，**22/22 verified**（69 张 PNG + 3 张联系表 + 汇总表）；④ 账簿重钉 sha、全套门禁通过、PIE 已停、默认关卡/默认视角已还原；⑤ 收口后按 owner 报画面修 **LXJ-737-fix**：「保存账号」行重叠密码已修（派生落位 `hypothesis_only` + `RunPanelCheck` 不相交断言 + 三面板 PASS + 4x 截图）。
 
 ## 1. 交付物与复现命令
 
@@ -14,7 +14,7 @@
 | 三态汇总对照表 | `Saved/AgentScratch/lxj737_tristate_table.md/.csv/.json` + 联系表 `lxj737_tristate_server-list.png` / `_login-dialog.png` / `_second-password.png` | `& "C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe" Saved/AgentScratch/lxj737_tristate_table.py` → `TABLE rows=22 ok=22 sheets=3` |
 | 字体资产（磁盘，不入 git） | `Content/UI/Login/Fonts/T_LoginScriptFont.uasset`（18,315,690 B，FontFace）、`Content/UI/Login/Fonts/T_LoginScriptFont_Font.uasset`（6,634 B，UFont） | 阶段末 `Get-ChildItem Content\UI\Login\Fonts` 两文件均在；PIE 内 `LoginWidgetScriptFontObject()` 读回见 `LOGIN_PANEL` INFO 行 |
 | 源码 | `Source/LingXuJie/LXJLoginWidget.cpp` | `powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1` → `Live coding succeeded` |
-| 账簿重钉 | `Assets/OriginalClient/manifests/p4-ui-alignment.json` | `py Tools/original_import/p4_ui_alignment.py --check` → `PASS panels=5 elements=100 matched=97 ... deviation_registered=3` |
+| 账簿重钉 | `Assets/OriginalClient/manifests/p4-ui-alignment.json` | `py Tools/original_import/p4_ui_alignment.py --check` → `PASS panels=5 elements=100 matched=97 ... deviation_registered=3`（LXJ-737-fix 后：`matched=95 ... deviation_registered=5`，保存账号两元素改记 deviation_registered） |
 | 日志白名单 | `Assets/Map/log_allowlist.json`（Live coding failed 4→5，已注明原因） | `& "C:\Program Files\Git\bin\bash.exe" Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading` |
 
 ## 2. 子项「字体替换（SimSun 替代 2002_EYA）」（hypothesis_only，C1；固定源本身 blocked，C2）
@@ -32,10 +32,10 @@
 
 ## 3. 子项「全项盘点（stage-inventory）」
 
-- `Saved/AgentScratch/lxj737_stage_inventory.md`：账本 `p4-ui-alignment.json`（sha256 `029241173c5ac69193d4bff98990fa2beeddc4cf62791b27e0d4ecbff3db5cdb`，重钉前）summary `panels=5 elements=100 matched=97 deviation_registered=3`。
-- 计数：登录 3 面板 49 项 = **verified 43 / hypothesis_only 6 / needs_owner 0 / blocked 0**；下游 char_select(15)+char_make(36)=51 项 `out_of_stage_static`（其中 3 项 owner 已裁决 deviation_registered）；横切 C1–C10（hypothesis_only 7 / blocked 1 / verified 2）；盲区 O1–O8。
+- `Saved/AgentScratch/lxj737_stage_inventory.md`：账本 `p4-ui-alignment.json`（sha256 `029241173c5ac69193d4bff98990fa2beeddc4cf62791b27e0d4ecbff3db5cdb`，重钉前）summary `panels=5 elements=100 matched=97 deviation_registered=3`（LXJ-737-fix 后 `matched=95 deviation_registered=5`）。
+- 计数：登录 3 面板 49 项 = **verified 41 / hypothesis_only 8 / needs_owner 0 / blocked 0**（收口时 43/6；LXJ-737-fix 后保存账号 checkbox.box / checkbox.text 2 项改记 hypothesis_only 派生落位）；下游 char_select(15)+char_make(36)=51 项 `out_of_stage_static`（其中 3 项 owner 已裁决 deviation_registered）；横切 C1–C11（hypothesis_only 8 / blocked 1 / verified 2）；盲区 O1–O11。
 - 运行时证据：`Tools/login_panel_check.py`（PIE 内 `bash Tools/uepy.sh Tools/login_panel_check.py`）与 `lxj737_stage1.py` 的 `LOGIN_PANEL: PASS failures=0`；各面板 `INFO state ... dialog ...`、`INFO live-state buttons=13`（登录/服务器各按钮 + 行按钮由 RunPanelCheck 静态刷读取，本阶段三态遍历补证）。
-- 6 项 hypothesis_only：`server_list` 的 `row.1.number`（选中行黄色测量值 255,219,0，C4）、4 个服务器名 `row.1.name`/`row.2.name`/`row.3.name`/`row.4.name`（2026 截图样本，C5）、`second_password` 的 `prompt.0`「请输入二级密码。」（仅 2026 截图可见，C6）。字体替代（C1）影响所有带字元素的字族，但元素本身的几何/文本/样式均已 verified。
+- 8 项 hypothesis_only：`server_list` 的 `row.1.number`（选中行黄色测量值 255,219,0，C4）、4 个服务器名 `row.1.name`/`row.2.name`/`row.3.name`/`row.4.name`（2026 截图样本，C5）、`second_password` 的 `prompt.0`「请输入二级密码。」（仅 2026 截图可见，C6），以及 LXJ-737-fix 后 `login_dialog` 的 `checkbox.box` / `checkbox.text`（CN2025 无该控件，派生落位 24,96,16,16 / 43,94,90,18，C11）。字体替代（C1）影响所有带字元素的字族，但元素本身的几何/文本/样式均已 verified（保存账号两项除外，几何为派生）。
 
 ## 4. 子项「按钮三态批量遍历（lxj737-button-tri-state）」
 
@@ -50,6 +50,17 @@
 - 观察（未查明，如实记录）：`SlateInspectorToolset.Click` 返回 True 但未触发 `UButton::OnClicked`（面板未切换）；改用自写的 `FSlateApplication::ProcessMouseButtonDownEvent/UpEvent` 的 `LoginPanelTriClick` 后有效。本阶段不宣称原因已查明。
 - 已知瞬态：切到 second-password 后首次 `RunPanelCheck` FAIL failures=1（`live-state FirstFailure=SecondPasswordKey0`），重试一次 PASS（LXJ-735 已记）。
 
+## 4.1 缺陷修复 LXJ-737-fix：「保存账号」行重叠密码（owner 2026-12-30 22:17 报画面）
+
+- 现象：登录对话框（connect-dialog）里「保存账号」复选框与文字压住「密码」标签和密码输入框下沿（修前 4x：`Saved/AgentScratch/lxj737_dialog_bug_4x.png`）。
+- 根因：登录框主体按 CN2025 `IDDlg.bin`（密码标签 y=74、密码框 `(58,73,120,21)` 底 94、底部按钮 y=114..133），但「保存账号」行照抄 2026 `IDDlg_N3.bin` 坐标（复选框 `(24,86,16,16)`、文字 `(43,84,90,18)`）；N3 密码框在 y=59..80 不冲突，CN2025 却冲突。上一轮盘点只读回资源与各自槽位，没做矩形相交检查，是验证盲区（O2 当时只标了勾选视觉/UV 未验）；交付时也未就修前对话框裁剪图做目视对照。
+- 修复（`hypothesis_only` 派生落位；CN2025 固定源没有该控件）：取密码框底 94 与按钮顶 114 之间空带：复选框 `(24,96,16,16)`、文字 `(43,94,90,18)`（各留 2px，保留 N3 文字盒比复选框高 1px 的关系）。`Assets/UI/login_ui/login_ui_layout.json` 参考原值不改。
+- 防回归断言（`Source/LingXuJie/LXJLoginWidget.cpp` `RunPanelCheck`）：`CheckPlacement(LoginSaveAccount, 24,96,16,16)`、`CheckPlacement(LoginSaveAccountText, 43,94,90,18)`；对新矩形与 {LoginIdLabel, LoginIdBox, LoginPasswordLabel, LoginPasswordBox, LoginPasswordBoxBack, Button_Login, Button_Cancel} 做 AABB 相交断言（相交即 `%s overlaps %s` 失败）；INFO 行同步 `@24,96 / label @43,94 derived LXJ-737-fix`。
+- 验证：`powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1` → `Live coding succeeded`（22:18:42、22:22:25 两次）；`py Saved/AgentScratch/lxj737_stage1.py` → server-list / connect-dialog `LOGIN_PANEL: PASS failures=0`（second-password 首次为已知 SecondPasswordKey0 瞬态，`bash Tools/uepy.sh Tools/login_panel_check.py` 复跑 `PASS failures=0`）；新截图覆盖 `Saved/AgentScratch/lxj737_shot_*_font.png`，修后 4x `Saved/AgentScratch/lxj737_dialog_fix_4x.png`（`Saved/AgentScratch/lxj737_fix_crop.py` 裁切）目视密码标签完整、密码框无遮挡、保存账号行不与按钮重叠。
+- 残留：复选框 checked/unchecked 视觉与图集 UV 上下半区映射仍未读回（O2 原义），本修复只解决几何重叠并加了不相交断言。
+- 账簿同步（`Assets/OriginalClient/manifests/p4-ui-alignment.json`）：`checkbox.box` / `checkbox.text` 的 anchor literal 改为新落位、`impl_rect` 改为 `24,96,16,16` / `43,94,90,18`、`status` 由 `matched` 改 `deviation_registered` 并加 `note` + `registered_in`（LXJ-737-fix / NEXT-SESSION 781）；`login_dialog` 面板 status 同步、summary `matched 97→95`、`deviation_registered 3→5`。`py Tools/original_import/p4_ui_alignment.py --check` → `ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=95 reference_conflict=0 screenshot_derived=0 blocked_source=0 omitted_by_original=0 deviation_registered=5 strict=not-requested`，`PANELS: login_dialog=deviation_registered server_list=matched second_password=matched char_select=matched char_make=deviation_registered`，exit 0。
+- 收口门禁复跑（22:24 后）：`p4_ui_alignment --check` PASS（matched=95 / deviation_registered=5）；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/audit_data.py` → `outputs 115/115 hashes match`、`skill doc : matches FIXED_PAYLOAD_17`（1 项既有研究区输入漂移，exit 1 属既有 BLK-001）；pins 重钉为 `Source/LingXuJie/LXJLoginWidget.cpp 0805d4007072ed5ab180e832a365e7846057847769a3887c7f0b0cf208dec8cc`（3 处）。
+
 ## 5. hypothesis_only / blocked 汇总
 
 | ID | 项 | 状态 | 依据 |
@@ -62,6 +73,7 @@
 | C6 | 二级密码提示语 prompt.0 | hypothesis_only | CN2025 image_msg 无此串，仅 2026 截图可见 |
 | C7 | 数字键盘键序（CN2025 7-8-9 vs 2026 截图 4-2-3） | hypothesis_only | owner 裁决 CN2025 单基线（LXJ-735）；2026 截图差异原因未查明 |
 | C10 | 2026 与 CN2025 其他差异 | hypothesis_only | owner LXJ-724 裁决只补顶栏按钮与保存账号，其余差异不在范围 |
+| C11 | 「保存账号」行落位（CN2025 固定源无此控件） | hypothesis_only | LXJ-737-fix 派生落位于密码框底 94 与按钮顶 114 之间空带：复选框 (24,96,16,16)、文字 (43,94,90,18)；RunPanelCheck 位置 + 不相交断言；4x 截图目视 |
 | C1 备注 | 替代字体的发行授权 | debt | 发行期须换授权字体，本阶段不展开 |
 
 ## 6. 覆盖范围与盲区（不冒充已验证）
@@ -69,7 +81,7 @@
 | ID | 盲区 | 本阶段处理/状态 |
 | --- | --- | --- |
 | O1 | 行按钮 live 三态 + 全体按钮三态截图矩阵 | **已收口**：22/22 verified（server-list 6 + login-dialog 3 + second-password 13） |
-| O2 | 保存账号复选框 checked/unchecked 视觉与 UV 条带上下半区映射 | 未验；RunPanelCheck 只断言资源同为 T_LoginCheckbox 与位置 |
+| O2 | 保存账号复选框 checked/unchecked 视觉与 UV 条带上下半区映射 | 未验（视觉/UV）；但保存账号行与密码/按钮的**几何重叠缺陷已在 LXJ-737-fix 修复**并加入不相交断言（见 4.1） |
 | O3 | 二级密码提示/警告/输入显示颜色（黄 255,255,0；绿 0,255,0）与输入显示颜色 | RunPanelCheck 无颜色读回，仅代码 + 截图采样 |
 | O4 | 按钮/行点击的行为结果（官网/注册/连接/退出/关闭/选行） | 未验，不联网、不启原客户端；只验 OnClicked 绑定与三态外观 |
 | O5 | PIE 合成事件非 OS 级输入；状态读回非逐像素断言 | 截图目视为补充证据，非像素级断言 |
@@ -86,7 +98,7 @@
 
 | 命令 | 期望 | 实际 |
 | --- | --- | --- |
-| `py Tools/original_import/p4_ui_alignment.py --check` | `PASS panels=5 elements=100 matched=97 ... deviation_registered=3` | `ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 reference_conflict=0 screenshot_derived=0 blocked_source=0 omitted_by_original=0 deviation_registered=3 strict=not-requested`；exit 0 |
+| `py Tools/original_import/p4_ui_alignment.py --check` | `PASS panels=5 elements=100 matched=97 ... deviation_registered=3`（阶段收口时）；LXJ-737-fix 后 `PASS panels=5 elements=100 matched=95 ... deviation_registered=5` | `ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 reference_conflict=0 screenshot_derived=0 blocked_source=0 omitted_by_original=0 deviation_registered=3 strict=not-requested`（收口时 exit 0；修复后 matched=95 deviation_registered=5，PANELS login_dialog=deviation_registered，exit 0） |
 | `bash Tools/log_scan.sh` | `RESULT: 0 problem(s) worth reading` | 首次报 `OVER x5 LogLiveCoding: Live coding failed (allowed 4)`；查清为 LXJ-737 新辅助命令的真实编译错误（`error C2039 AsShared` + 级联 `C7505`，13:59:50 UTC 失败→14:00:23 UTC 编译成功），按白名单规则将 `Assets/Map/log_allowlist.json` 的该条 count 4→5 并写明原因；复跑 `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；exit 0 |
 | `py Tools/preflight.py` | `PREFLIGHT: ready` | `PREFLIGHT: ready`（log/workflow/retro/handoff/kb 问题均 0）；exit 0 |
 | `bash Tools/audit_tooling.sh` | `RESULT: clean` | `RESULT: clean`（workflow problems 0）；exit 0 |
@@ -97,6 +109,7 @@
 | `bash Tools/uepy.sh Saved/AgentScratch/lxj731_load_default.py` | `LXJ731 LOAD_DEFAULT True` | `LXJ731 LOAD_DEFAULT True` |
 | `bash Tools/uepy.sh Tools/reset_view.py` | 默认视角 | 日志 `[LingXuJie] VIEW: camera now at 8950, -6200, 3900 yaw 0 pitch -2`（14:12:50 UTC） |
 | `powershell -ExecutionPolicy Bypass -File Tools/Status.ps1` | default view yes、windows none | `editor: running (pid 5652)`、`level: /Game/Maps/L_ReplicaMap17 \| actors 287`、`camera: 8950, -6200, 3900 yaw 0 pitch -2.0`、`default view: yes`、`windows: none`；收尾时 `git dirty 4`（工作提交前） |
+| 缺陷修复复验（LXJ-737-fix，22:18–22:24） | live_compile 成功；三面板 PASS，新断言生效；账簿门禁 PASS | `Live coding succeeded` ×2（22:18:42、22:22:25）；`py Saved/AgentScratch/lxj737_stage1.py`：server-list PASS failures=0、connect-dialog PASS failures=0、second-password 首次已知瞬态；`bash Tools/uepy.sh Tools/login_panel_check.py` 复跑 `LOGIN_PANEL: PASS failures=0`，INFO `保存账号 checkbox unchecked (16x16 @24,96; label @43,94 derived LXJ-737-fix)`；修后 4x 截图 `lxj737_dialog_fix_4x.png` 目视无重叠；`p4_ui_alignment --check` → PASS matched=95 deviation_registered=5；`log_scan` RESULT 0、`preflight` ready、`audit_tooling` clean、`harvest_skill --check` up to date、`audit_data` outputs 115/115 + skill doc matches（既有 1 项研究区输入漂移） |
 
 - 本次工作提交包含：`Source/LingXuJie/LXJLoginWidget.cpp`、`Assets/OriginalClient/manifests/p4-ui-alignment.json`、`Assets/Map/log_allowlist.json`、`Docs/reports/LXJ-737-login-ui-fixed-source.md`；`Docs/workflow/current.json` + `Docs/NEXT-SESSION.md` 的指针更新由 `py Tools/handoff.py --spec Saved/AgentScratch/lxj737_handoff.json` 单独提交（指针提交只含这两个文件）。
 - `Content/UI/Login/Fonts/T_LoginScriptFont.uasset`（FontFace，18,315,690 B）与 `T_LoginScriptFont_Font.uasset`（UFont，6,634 B）按硬约束 5 不入 git；`Saved/AgentScratch/lxj737_*`、`Saved/scratch/lxj737_tristate/` 为不入库的临时/证据脚本与图片。
@@ -107,4 +120,4 @@
 
 1. 如需原版字形一致性：由 owner 提供合法 `2002_EYA.ttf`（C2 解除 blocked），另卡替换 SimSun 资产并重跑本报告第 1 节复现命令（含 `lxj737_stage1.py` 三面板 PASS 与 4x 对比）。
 2. 若要消除 O9：在允许关闭/重启编辑器的窗口做一次冷启动，重跑 `lxj737_stage1.py` 三面板 PASS，确认 UFont 从磁盘加载；本阶段未做。
-3. 其余未验项（O2/O3/O4/O6/O7/O10/O11）按各自说明另案，均不冒充已验证。
+3. 其余未验项（O2 勾选视觉/UV、O3/O4/O6/O7/O10/O11）按各自说明另案，均不冒充已验证；「保存账号」行几何重叠已由 LXJ-737-fix 修复（C11 hypothesis_only）。

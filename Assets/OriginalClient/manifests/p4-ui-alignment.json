@@ -34,7 +34,7 @@
       },
       {
         "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-        "sha256": "2150ff4b90b35d4fd0b5b9282d03f203cc36b5a023d029014fc48c9d7d1c4da3"
+        "sha256": "0805d4007072ed5ab180e832a365e7846057847769a3887c7f0b0cf208dec8cc"
       }
     ],
     "server_list": [
@@ -44,7 +44,7 @@
       },
       {
         "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-        "sha256": "2150ff4b90b35d4fd0b5b9282d03f203cc36b5a023d029014fc48c9d7d1c4da3"
+        "sha256": "0805d4007072ed5ab180e832a365e7846057847769a3887c7f0b0cf208dec8cc"
       }
     ],
     "second_password": [
@@ -54,7 +54,7 @@
       },
       {
         "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-        "sha256": "2150ff4b90b35d4fd0b5b9282d03f203cc36b5a023d029014fc48c9d7d1c4da3"
+        "sha256": "0805d4007072ed5ab180e832a365e7846057847769a3887c7f0b0cf208dec8cc"
       }
     ],
     "char_select": [
@@ -84,7 +84,7 @@
   },
   "panels": {
     "login_dialog": {
-      "status": "matched",
+      "status": "deviation_registered",
       "elements": [
         {
           "element": "dialog.size",
@@ -377,19 +377,20 @@
           "text": null,
           "impl_rect": [
             24,
-            86,
+            96,
             16,
             16
           ],
           "anchor": {
             "file": "Source/LingXuJie/LXJLoginWidget.cpp",
             "literals": [
-              "LoginWidgetPlace(Canvas, SaveAccountCheck, 24.f, 86.f, 16.f, 16.f);"
+              "LoginWidgetPlace(Canvas, SaveAccountCheck, 24.f, 96.f, 16.f, 16.f);"
             ]
           },
           "impl_text": null,
-          "status": "matched",
-          "note": "2026 install reference IDDlg_N3.bin (Assets/UI/login_ui/login_ui_layout.json) - reference only, supplies only the controls CN2025 lacks (top buttons, 保存账号 checkbox) per owner ruling 2026-12-30 (LXJ-724)"
+          "status": "deviation_registered",
+          "note": "LXJ-737-fix (owner 2026-12-30 reported the 保存账号 row overlapping the password area): the dialog body is CN2025 IDDlg.bin (password edit box y=73..94) while N3's raw checkbox (24,86,16,16) assumed an N3 password box y=59..80; CN2025 has no 保存账号 control, so the derived (hypothesis_only) placement moves it to (24,96,16,16) in the free band 94..112 between the password box bottom and the bottom buttons top (114). RunPanelCheck asserts the slot and AABB non-overlap with password label/edit box/buttons; live_compile succeeded; screenshots Saved/AgentScratch/lxj737_dialog_bug_4x.png (before) vs lxj737_dialog_fix_4x.png (after).",
+          "registered_in": "LXJ-737-fix / NEXT-SESSION 781 / Docs/reports/LXJ-737-login-ui-fixed-source.md 4.1 (owner 2026-12-30 report)"
         },
         {
           "element": "checkbox.text",
@@ -403,19 +404,20 @@
           "text": "保存账号",
           "impl_rect": [
             43,
-            84,
+            94,
             90,
             18
           ],
           "anchor": {
             "file": "Source/LingXuJie/LXJLoginWidget.cpp",
             "literals": [
-              "LoginWidgetPlace(Canvas, SaveAccountText, 43.f, 84.f, 90.f, 18.f);"
+              "LoginWidgetPlace(Canvas, SaveAccountText, 43.f, 94.f, 90.f, 18.f);"
             ]
           },
           "impl_text": "TEXT(\"保存账号\")",
-          "status": "matched",
-          "note": "2026 install reference IDDlg_N3.bin (Assets/UI/login_ui/login_ui_layout.json) - reference only, supplies only the controls CN2025 lacks (top buttons, 保存账号 checkbox) per owner ruling 2026-12-30 (LXJ-724)"
+          "status": "deviation_registered",
+          "note": "LXJ-737-fix (owner 2026-12-30 reported the 保存账号 row overlapping the password area): N3's raw text (43,84,90,18) overlapped the CN2025 password edit box (58,73,120,21); derived (hypothesis_only) placement (43,94,90,18) in the 94..112 band, keeping N3's text-1px-higher relation to the checkbox (24,96,16,16). RunPanelCheck asserts the slot and AABB non-overlap; live_compile succeeded; screenshots Saved/AgentScratch/lxj737_dialog_bug_4x.png (before) vs lxj737_dialog_fix_4x.png (after).",
+          "registered_in": "LXJ-737-fix / NEXT-SESSION 781 / Docs/reports/LXJ-737-login-ui-fixed-source.md 4.1 (owner 2026-12-30 report)"
         },
         {
           "element": "badge.size",
@@ -2754,12 +2756,12 @@
     "panels": 5,
     "elements": 100,
     "by_status": {
-      "matched": 97,
+      "matched": 95,
       "reference_conflict": 0,
       "screenshot_derived": 0,
       "blocked_source": 0,
       "omitted_by_original": 0,
-      "deviation_registered": 3
+      "deviation_registered": 5
     }
   }
 }
