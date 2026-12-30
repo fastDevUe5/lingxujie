@@ -1,0 +1,863 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "bin-staging-audio-contracts.schema.json",
+  "title": "P0-07 C03 staging-only bin contract and A12 static audio parameter contract",
+  "description": "Closed machine contract for C03 (shape-only .bin tables stay staging JSON until column, row-key and consumer semantics are proven) and A12 (verified SoundLib loop/volume/distance mechanics; blocked event-ID binding; hypothesis-only timing). No runtime, network, original-client execution or UE import behavior is claimed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schema_version",
+    "scope",
+    "phase",
+    "contracts"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "scope": {
+      "const": "original_client_consumer_contracts"
+    },
+    "phase": {
+      "const": "P0-07"
+    },
+    "contracts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "C03",
+        "A12"
+      ],
+      "properties": {
+        "C03": {
+          "$ref": "#/$defs/C03"
+        },
+        "A12": {
+          "$ref": "#/$defs/A12"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "sourceDll": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "sha256"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "holdout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "subject",
+        "status",
+        "runtime_admitted"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^(C03|A12)-H[1-4]$"
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "unproven",
+            "hypothesis_only",
+            "unresolved",
+            "blocked"
+          ]
+        },
+        "runtime_admitted": {
+          "const": false
+        }
+      }
+    },
+    "ruleVector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "inputs",
+        "expected",
+        "note"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^(C03|A12)-V[1-7]$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "shape_census",
+            "version_census",
+            "shape_digest",
+            "staging_role",
+            "loop_3d_flag",
+            "bgm_stream",
+            "bgm_volume_gate",
+            "volume_3d_gate",
+            "distance_gate",
+            "event_binding_status"
+          ]
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "expected": {
+          "type": "object"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "tableShape": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "logical_path",
+        "type",
+        "version_base",
+        "rows",
+        "uniform_columns",
+        "profiled",
+        "status",
+        "encoding_heuristic"
+      ],
+      "properties": {
+        "logical_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "integer"
+        },
+        "version_base": {
+          "type": "integer"
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "uniform_columns": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "profiled": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "decoded",
+            "blocked"
+          ]
+        },
+        "encoding_heuristic": {
+          "type": "string",
+          "enum": [
+            "binary",
+            "cp949",
+            "utf-8"
+          ]
+        }
+      }
+    },
+    "C03": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gap",
+        "claim_level",
+        "source_status",
+        "runtime_binding_executed",
+        "runtime_output_observed",
+        "ue_import_behavior_proven",
+        "evidence",
+        "census",
+        "ue_import_policy",
+        "tables",
+        "rule_vectors",
+        "holdout"
+      ],
+      "properties": {
+        "gap": {
+          "const": "C03"
+        },
+        "claim_level": {
+          "const": "staging_only"
+        },
+        "source_status": {
+          "type": "string",
+          "enum": [
+            "partial",
+            "verified"
+          ]
+        },
+        "runtime_binding_executed": {
+          "const": false
+        },
+        "runtime_output_observed": {
+          "const": false
+        },
+        "ue_import_behavior_proven": {
+          "const": false
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "census": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "blocked",
+            "decoded",
+            "decoded_bytes",
+            "decoded_encoding_heuristic",
+            "profiled_columns",
+            "profiled_rows",
+            "tables",
+            "uniform_width_tables",
+            "varying_width_tables",
+            "version_bases"
+          ],
+          "properties": {
+            "blocked": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "decoded": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "decoded_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "decoded_encoding_heuristic": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "binary",
+                "cp949",
+                "utf-8"
+              ],
+              "properties": {
+                "binary": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "cp949": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "utf-8": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "profiled_columns": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "profiled_rows": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tables": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "uniform_width_tables": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "varying_width_tables": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "version_bases": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "15042016",
+                "20040308",
+                "20150413",
+                "20230131"
+              ],
+              "properties": {
+                "15042016": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "20040308": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "20150413": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "20230131": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "ue_import_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "route",
+            "blocked_until",
+            "forbidden_outputs",
+            "column_identity_proven",
+            "column_names_proven",
+            "row_key_semantics_proven",
+            "gameplay_semantics_proven",
+            "datatable_generation_allowed",
+            "primary_data_asset_generation_allowed"
+          ],
+          "properties": {
+            "route": {
+              "const": "decoded_rows_to_staging_json_only"
+            },
+            "blocked_until": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "forbidden_outputs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 4,
+              "maxItems": 4
+            },
+            "column_identity_proven": {
+              "const": false
+            },
+            "column_names_proven": {
+              "const": false
+            },
+            "row_key_semantics_proven": {
+              "const": false
+            },
+            "gameplay_semantics_proven": {
+              "const": false
+            },
+            "datatable_generation_allowed": {
+              "const": false
+            },
+            "primary_data_asset_generation_allowed": {
+              "const": false
+            }
+          }
+        },
+        "tables": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tableShape"
+          },
+          "minItems": 1
+        },
+        "rule_vectors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ruleVector"
+          },
+          "minItems": 1
+        },
+        "holdout": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/holdout"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "A12": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gap",
+        "claim_level",
+        "source_status",
+        "runtime_binding_executed",
+        "runtime_output_observed",
+        "ue_import_behavior_proven",
+        "evidence",
+        "source_dlls",
+        "object_layout",
+        "loop",
+        "volume",
+        "distance",
+        "event_mapping",
+        "timing",
+        "runtime_audio",
+        "runtime_audio_observed",
+        "soundlist_event_import_allowed",
+        "rule_vectors",
+        "holdout"
+      ],
+      "properties": {
+        "gap": {
+          "const": "A12"
+        },
+        "claim_level": {
+          "const": "static_only"
+        },
+        "source_status": {
+          "type": "string",
+          "enum": [
+            "partial",
+            "verified"
+          ]
+        },
+        "runtime_binding_executed": {
+          "const": false
+        },
+        "runtime_output_observed": {
+          "const": false
+        },
+        "ue_import_behavior_proven": {
+          "const": false
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "source_dlls": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sourceDll"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "object_layout": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "size_bytes",
+            "vtable",
+            "position_3d",
+            "volume_3d",
+            "sample_handle",
+            "max_distance",
+            "min_distance",
+            "loop_flag",
+            "digital_driver",
+            "stream_handle",
+            "bgm_volume",
+            "bgm_volume_default",
+            "singleton"
+          ],
+          "properties": {
+            "size_bytes": {
+              "const": 180
+            },
+            "vtable": {
+              "const": "+0x00"
+            },
+            "position_3d": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "volume_3d": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sample_handle": {
+              "type": "string",
+              "minLength": 1
+            },
+            "max_distance": {
+              "type": "string",
+              "minLength": 1
+            },
+            "min_distance": {
+              "type": "string",
+              "minLength": 1
+            },
+            "loop_flag": {
+              "type": "string",
+              "minLength": 1
+            },
+            "digital_driver": {
+              "type": "string",
+              "minLength": 1
+            },
+            "stream_handle": {
+              "type": "string",
+              "minLength": 1
+            },
+            "bgm_volume": {
+              "type": "string",
+              "minLength": 1
+            },
+            "bgm_volume_default": {
+              "const": 0.5
+            },
+            "singleton": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "loop": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "3d_function",
+            "3d_nonzero_flag",
+            "3d_zero_flag",
+            "start_call",
+            "bgm_function",
+            "bgm_stream_loop_count",
+            "bgm_always_infinite",
+            "bgm_success_return",
+            "bgm_open_failure_return"
+          ],
+          "properties": {
+            "3d_function": {
+              "const": "FUN_100039e0"
+            },
+            "3d_nonzero_flag": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "ail_loop_count",
+                "repeats"
+              ],
+              "properties": {
+                "ail_loop_count": {
+                  "const": 0
+                },
+                "repeats": {
+                  "const": "infinite"
+                }
+              }
+            },
+            "3d_zero_flag": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "ail_loop_count",
+                "repeats"
+              ],
+              "properties": {
+                "ail_loop_count": {
+                  "const": 1
+                },
+                "repeats": {
+                  "const": "once"
+                }
+              }
+            },
+            "start_call": {
+              "const": "AIL_start_3D_sample"
+            },
+            "bgm_function": {
+              "const": "FUN_10002270"
+            },
+            "bgm_stream_loop_count": {
+              "const": 0
+            },
+            "bgm_always_infinite": {
+              "const": true
+            },
+            "bgm_success_return": {
+              "const": 0
+            },
+            "bgm_open_failure_return": {
+              "const": 7
+            }
+          }
+        },
+        "volume": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "bgm_function",
+            "bgm_min",
+            "bgm_max",
+            "bgm_out_of_range_stored",
+            "bgm_out_of_range_debug_emitted",
+            "bgm_pan",
+            "d3_function",
+            "d3_min",
+            "d3_max",
+            "d3_out_of_range_assert"
+          ],
+          "properties": {
+            "bgm_function": {
+              "const": "FUN_10002400"
+            },
+            "bgm_min": {
+              "const": 0.0
+            },
+            "bgm_max": {
+              "const": 1.0
+            },
+            "bgm_out_of_range_stored": {
+              "const": false
+            },
+            "bgm_out_of_range_debug_emitted": {
+              "const": true
+            },
+            "bgm_pan": {
+              "const": 0.5
+            },
+            "d3_function": {
+              "const": "FUN_10003d60"
+            },
+            "d3_min": {
+              "const": 0.0
+            },
+            "d3_max": {
+              "const": 1.0
+            },
+            "d3_out_of_range_assert": {
+              "const": true
+            }
+          }
+        },
+        "distance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "function",
+            "min_floor",
+            "requires_min_le_max",
+            "stores_max",
+            "stores_min",
+            "ail_args"
+          ],
+          "properties": {
+            "function": {
+              "const": "FUN_10003b70"
+            },
+            "min_floor": {
+              "const": 0.0
+            },
+            "requires_min_le_max": {
+              "const": true
+            },
+            "stores_max": {
+              "const": "+0x24"
+            },
+            "stores_min": {
+              "const": "+0x28"
+            },
+            "ail_args": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          }
+        },
+        "event_mapping": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "soundlist_sndidx_rows",
+            "beff_soundnum_refs",
+            "unique_ids",
+            "named",
+            "null_placeholder",
+            "missing_source_files",
+            "resolved",
+            "resolved_by_path",
+            "resolved_by_basename",
+            "resolved_wav",
+            "resolved_mp3",
+            "routing",
+            "static_call_chain_found",
+            "soundlist_event_import_allowed"
+          ],
+          "properties": {
+            "status": {
+              "const": "blocked"
+            },
+            "soundlist_sndidx_rows": {
+              "const": 1675
+            },
+            "beff_soundnum_refs": {
+              "const": 5844
+            },
+            "unique_ids": {
+              "const": 399
+            },
+            "named": {
+              "const": 757
+            },
+            "null_placeholder": {
+              "const": 918
+            },
+            "missing_source_files": {
+              "const": 267
+            },
+            "resolved": {
+              "const": 490
+            },
+            "resolved_by_path": {
+              "const": 488
+            },
+            "resolved_by_basename": {
+              "const": 2
+            },
+            "resolved_wav": {
+              "const": 476
+            },
+            "resolved_mp3": {
+              "const": 14
+            },
+            "routing": {
+              "const": "hypothesis_only"
+            },
+            "static_call_chain_found": {
+              "const": false
+            },
+            "soundlist_event_import_allowed": {
+              "const": false
+            }
+          }
+        },
+        "timing": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "runtime_observed",
+            "av_sync_proven",
+            "event_coalescing_proven",
+            "fade_behavior_proven"
+          ],
+          "properties": {
+            "status": {
+              "const": "hypothesis_only"
+            },
+            "runtime_observed": {
+              "const": false
+            },
+            "av_sync_proven": {
+              "const": false
+            },
+            "event_coalescing_proven": {
+              "const": false
+            },
+            "fade_behavior_proven": {
+              "const": false
+            }
+          }
+        },
+        "runtime_audio": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "observed",
+            "per_event_timing_proven",
+            "soundlist_event_import_allowed"
+          ],
+          "properties": {
+            "observed": {
+              "const": false
+            },
+            "per_event_timing_proven": {
+              "const": false
+            },
+            "soundlist_event_import_allowed": {
+              "const": false
+            }
+          }
+        },
+        "runtime_audio_observed": {
+          "const": false
+        },
+        "soundlist_event_import_allowed": {
+          "const": false
+        },
+        "rule_vectors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ruleVector"
+          },
+          "minItems": 1
+        },
+        "holdout": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/holdout"
+          },
+          "minItems": 1
+        }
+      }
+    }
+  }
+}

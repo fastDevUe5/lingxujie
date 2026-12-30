@@ -1,7 +1,7 @@
 # 任务卡：LXJ-703（P0-07 BIN staging 约束与音频循环/距离契约，C03/A12）
 
 > owner：agent；执行级别：`L2 核心`
-> 状态：`in_progress`
+> 状态：`done`
 > scope：`original_client_consumer_contracts`；基线提交：P0-06 交接指针（`Docs/workflow/current.json`）
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。结果是 ≤5 行并指向报告。
 
@@ -90,4 +90,8 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 待本卡完成后填写：提交、验收输出、偏差与风险，并指向 `Docs/reports/LXJ-703-p0-bin-staging-audio.md`。
+- 已完成：C03（110 表 staging-only、禁止列命名/UE 玩法导入）与 A12（SoundLib 循环/音量/距离静态语义；事件映射 blocked、时机 hypothesis_only）契约/schema/只读审计。
+- 验收：`py Tools/audit_bin_staging_audio_contracts.py --all` → `SELF-TEST 18 false promotions rejected` + `PASS (2 contracts; false-promotion negatives rejected)`；`--gap C03`/`--gap A12` 各自 PASS；其余合同、证据、计划与 `preflight.py` 全 PASS。
+- 偏差：卡步骤 1 写 `table_count=3`，实际 `c-c03.json` 为 `table_count=110`（`checks.tables=110`），按证据 110 冻结并在报告记录，未改证据。
+- 风险/盲区：未运行原客户端，不证明 C03 列名/行键/玩法语义/UE 导入，不证明 A12 事件 ID 派发、CoAudio 路由或事件时序；全部 holdout 保持 `runtime_admitted=false`。
+- 完整证据、18 负例与覆盖/盲区见 `Docs/reports/LXJ-703-p0-bin-staging-audio.md`。

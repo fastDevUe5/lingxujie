@@ -1,0 +1,1575 @@
+{
+  "$schema": "bin-staging-audio-contracts.schema.json",
+  "schema_version": 1,
+  "scope": "original_client_consumer_contracts",
+  "phase": "P0-07",
+  "contracts": {
+    "C03": {
+      "gap": "C03",
+      "claim_level": "staging_only",
+      "source_status": "partial",
+      "runtime_binding_executed": false,
+      "runtime_output_observed": false,
+      "ue_import_behavior_proven": false,
+      "evidence": {
+        "path": "Docs/recon/c-c03.json",
+        "sha256": "67870c20a961dead2f0e60a6960e3e64645b5b3dc439de784ae3bdfa2483a4da"
+      },
+      "census": {
+        "blocked": 0,
+        "decoded": 110,
+        "decoded_bytes": 12112047,
+        "decoded_encoding_heuristic": {
+          "binary": 20,
+          "cp949": 31,
+          "utf-8": 59
+        },
+        "profiled_columns": 1073,
+        "profiled_rows": 137413,
+        "tables": 110,
+        "uniform_width_tables": 86,
+        "varying_width_tables": 24,
+        "version_bases": {
+          "15042016": 35,
+          "20040308": 42,
+          "20150413": 12,
+          "20230131": 21
+        }
+      },
+      "ue_import_policy": {
+        "route": "decoded_rows_to_staging_json_only",
+        "blocked_until": [
+          "column identity/type proof from disassembly or runtime consumer",
+          "row key semantic proof",
+          "C03 is not evidence for any current gameplay balance value"
+        ],
+        "forbidden_outputs": [
+          "UDataTable",
+          "UPrimaryDataAsset",
+          "named_columns",
+          "gameplay_values"
+        ],
+        "column_identity_proven": false,
+        "column_names_proven": false,
+        "row_key_semantics_proven": false,
+        "gameplay_semantics_proven": false,
+        "datatable_generation_allowed": false,
+        "primary_data_asset_generation_allowed": false
+      },
+      "tables": [
+        {
+          "logical_path": "Resource/AbilityBaseInfo_N.bin",
+          "type": 9630,
+          "version_base": 15042016,
+          "rows": 68,
+          "uniform_columns": 49,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "binary"
+        },
+        {
+          "logical_path": "Resource/AbilityCalcInfo.bin",
+          "type": 42,
+          "version_base": 15042016,
+          "rows": 30,
+          "uniform_columns": 19,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/AutoHuntingInfo.bin",
+          "type": 42,
+          "version_base": 20230131,
+          "rows": 23,
+          "uniform_columns": null,
+          "profiled": false,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/AvatarEquip.bin",
+          "type": 18468,
+          "version_base": 20230131,
+          "rows": 1745,
+          "uniform_columns": 26,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/CastleGateList.bin",
+          "type": 42,
+          "version_base": 15042016,
+          "rows": 3,
+          "uniform_columns": 26,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/Client/AvatarItemException.bin",
+          "type": 157,
+          "version_base": 20040308,
+          "rows": 20,
+          "uniform_columns": 2,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/Client/BRTList_N.bin",
+          "type": 14,
+          "version_base": 20150413,
+          "rows": 5,
+          "uniform_columns": 1,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "binary"
+        },
+        {
+          "logical_path": "Resource/Client/CharMake_SelectOption.bin",
+          "type": 42,
+          "version_base": 20150413,
+          "rows": 8,
+          "uniform_columns": null,
+          "profiled": false,
+          "status": "decoded",
+          "encoding_heuristic": "binary"
+        },
+        {
+          "logical_path": "Resource/Client/EffectList.bin",
+          "type": 1115,
+          "version_base": 20040308,
+          "rows": 131,
+          "uniform_columns": 1,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/Client/FaceList_M.bin",
+          "type": 47,
+          "version_base": 20040308,
+          "rows": 10,
+          "uniform_columns": 1,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/Client/FaceList_W.bin",
+          "type": 17,
+          "version_base": 20040308,
+          "rows": 10,
+          "uniform_columns": 1,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/Client/HairList_M.bin",
+          "type": 81,
+          "version_base": 20040308,
+          "rows": 9,
+          "uniform_columns": 1,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/Client/HairList_W.bin",
+          "type": 81,
+          "version_base": 20040308,
+          "rows": 9,
+          "uniform_columns": 1,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/Client/IllusionMaterial.bin",
+          "type": 42,
+          "version_base": 20040308,
+          "rows": 2,
+          "uniform_columns": 6,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/Client/ItemChxList.bin",
+          "type": 22,
+          "version_base": 20040308,
+          "rows": 3,
+          "uniform_columns": 1,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/Client/ItemEffect.bin",
+          "type": 183,
+          "version_base": 15042016,
+          "rows": 46,
+          "uniform_columns": 3,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/Client/ItemPairEffect.bin",
+          "type": 56,
+          "version_base": 15042016,
+          "rows": 4,
+          "uniform_columns": 3,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/Client/ModList_M.bin",
+          "type": 6335,
+          "version_base": 20230131,
+          "rows": 857,
+          "uniform_columns": 1,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/Client/ModList_T.bin",
+          "type": 521,
+          "version_base": 20040308,
+          "rows": 44,
+          "uniform_columns": 1,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/Client/ModList_W.bin",
+          "type": 4787,
+          "version_base": 20230131,
+          "rows": 857,
+          "uniform_columns": 1,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/Client/MonsterInfoInMap.bin",
+          "type": 189,
+          "version_base": 20040308,
+          "rows": 14,
+          "uniform_columns": 3,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/Client/MonsterSpeechList.bin",
+          "type": 18468,
+          "version_base": 15042016,
+          "rows": 3390,
+          "uniform_columns": 2,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "binary"
+        },
+        {
+          "logical_path": "Resource/Client/NpcChxList.bin",
+          "type": 182,
+          "version_base": 20040308,
+          "rows": 88,
+          "uniform_columns": 1,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/Client/PetSpeechList.bin",
+          "type": 42,
+          "version_base": 20150413,
+          "rows": 689,
+          "uniform_columns": 2,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "binary"
+        },
+        {
+          "logical_path": "Resource/Client/PhysiqueHairList.bin",
+          "type": 1118,
+          "version_base": 20230131,
+          "rows": 193,
+          "uniform_columns": 2,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/Client/PlusItemEffect.bin",
+          "type": 42,
+          "version_base": 20150413,
+          "rows": 72,
+          "uniform_columns": 1,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/Client/PreLoadData.bin",
+          "type": 138,
+          "version_base": 20040308,
+          "rows": 26,
+          "uniform_columns": null,
+          "profiled": false,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/Client/SFList.bin",
+          "type": 9962,
+          "version_base": 20040308,
+          "rows": 1338,
+          "uniform_columns": 3,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/Client/TCImgList.bin",
+          "type": 18468,
+          "version_base": 20230131,
+          "rows": 255,
+          "uniform_columns": null,
+          "profiled": false,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/Client/Tooltipinfo.bin",
+          "type": 18468,
+          "version_base": 20230131,
+          "rows": 26120,
+          "uniform_columns": 1,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "binary"
+        },
+        {
+          "logical_path": "Resource/Client/UserCommandList.bin",
+          "type": 8,
+          "version_base": 20150413,
+          "rows": 3,
+          "uniform_columns": 2,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/Client/WearedHatListIncludeHair.bin",
+          "type": 393,
+          "version_base": 15042016,
+          "rows": 92,
+          "uniform_columns": 2,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/Client/WeatherEffect.bin",
+          "type": 19,
+          "version_base": 20040308,
+          "rows": 2,
+          "uniform_columns": 1,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/Client/cash_shop_icon_decoration.bin",
+          "type": 99,
+          "version_base": 15042016,
+          "rows": 4,
+          "uniform_columns": null,
+          "profiled": false,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/Client/default.bin",
+          "type": 42,
+          "version_base": 20040308,
+          "rows": 25,
+          "uniform_columns": null,
+          "profiled": false,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/Client/motionList.bin",
+          "type": 17,
+          "version_base": 20040308,
+          "rows": 3,
+          "uniform_columns": 1,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/Client/shadowGhost.bin",
+          "type": 203,
+          "version_base": 20040308,
+          "rows": 26,
+          "uniform_columns": null,
+          "profiled": false,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/DealCashItem_N.bin",
+          "type": 18468,
+          "version_base": 20230131,
+          "rows": 402,
+          "uniform_columns": null,
+          "profiled": false,
+          "status": "decoded",
+          "encoding_heuristic": "binary"
+        },
+        {
+          "logical_path": "Resource/Dealitem.bin",
+          "type": 42,
+          "version_base": 15042016,
+          "rows": 1092,
+          "uniform_columns": null,
+          "profiled": false,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/FilterWord.bin",
+          "type": 18468,
+          "version_base": 20230131,
+          "rows": 9873,
+          "uniform_columns": 1,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "binary"
+        },
+        {
+          "logical_path": "Resource/FlagNpcInfo.bin",
+          "type": 30,
+          "version_base": 20040308,
+          "rows": 17,
+          "uniform_columns": 1,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/FortWarReward.bin",
+          "type": 35,
+          "version_base": 15042016,
+          "rows": 2,
+          "uniform_columns": 3,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/FullMoonRate.bin",
+          "type": 5,
+          "version_base": 20150413,
+          "rows": 3,
+          "uniform_columns": null,
+          "profiled": false,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/GuildAgitInfo.bin",
+          "type": 105,
+          "version_base": 15042016,
+          "rows": 6,
+          "uniform_columns": 7,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/GuildLevel.bin",
+          "type": 11,
+          "version_base": 20040308,
+          "rows": 4,
+          "uniform_columns": 1,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/GuildPointPlustimeList.bin",
+          "type": 42,
+          "version_base": 20150413,
+          "rows": 6,
+          "uniform_columns": 6,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "binary"
+        },
+        {
+          "logical_path": "Resource/GuildTournamentReward.bin",
+          "type": 111,
+          "version_base": 15042016,
+          "rows": 6,
+          "uniform_columns": 6,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/InsDungeonScript/InsDGClearRequital.bin",
+          "type": 1425,
+          "version_base": 15042016,
+          "rows": 77,
+          "uniform_columns": 6,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/InsDungeonScript/InsDGMission.bin",
+          "type": 3107,
+          "version_base": 15042016,
+          "rows": 1043,
+          "uniform_columns": null,
+          "profiled": false,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/InsDungeonScript/InsDGMissionString.bin",
+          "type": 18468,
+          "version_base": 15042016,
+          "rows": 1619,
+          "uniform_columns": null,
+          "profiled": false,
+          "status": "decoded",
+          "encoding_heuristic": "binary"
+        },
+        {
+          "logical_path": "Resource/InsDungeonScript/InsDGRankStandard.bin",
+          "type": 42,
+          "version_base": 20040308,
+          "rows": 9,
+          "uniform_columns": 9,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/InsDungeonScript/InsDG_EntranceCondition.bin",
+          "type": 516,
+          "version_base": 15042016,
+          "rows": 17,
+          "uniform_columns": 8,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/InsDungeonScript/InsDungeonInfo.bin",
+          "type": 648,
+          "version_base": 15042016,
+          "rows": 17,
+          "uniform_columns": 13,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/ItemList.bin",
+          "type": 18468,
+          "version_base": 20230131,
+          "rows": 18075,
+          "uniform_columns": 61,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "binary"
+        },
+        {
+          "logical_path": "Resource/ItemMixList.bin",
+          "type": 18468,
+          "version_base": 20230131,
+          "rows": 65312,
+          "uniform_columns": 28,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/ItemRandomboxCeiling.bin",
+          "type": 198,
+          "version_base": 20230131,
+          "rows": 18,
+          "uniform_columns": null,
+          "profiled": false,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/Item_DragonBlessingOptionInfo.bin",
+          "type": 42,
+          "version_base": 20230131,
+          "rows": 5,
+          "uniform_columns": 33,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/Item_RareOptionInfo.bin",
+          "type": 42,
+          "version_base": 20150413,
+          "rows": 18,
+          "uniform_columns": 39,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/JobSkillList.bin",
+          "type": 42,
+          "version_base": 20150413,
+          "rows": 2,
+          "uniform_columns": 44,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/Jobskill.bin",
+          "type": 42,
+          "version_base": 20040308,
+          "rows": 13,
+          "uniform_columns": 14,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/KyungGongInfo.bin",
+          "type": 3,
+          "version_base": 20040308,
+          "rows": 5,
+          "uniform_columns": 9,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/MapChange.bin",
+          "type": 4873,
+          "version_base": 15042016,
+          "rows": 249,
+          "uniform_columns": 10,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/MapKindInfo.bin",
+          "type": 1458,
+          "version_base": 15042016,
+          "rows": 89,
+          "uniform_columns": null,
+          "profiled": false,
+          "status": "decoded",
+          "encoding_heuristic": "binary"
+        },
+        {
+          "logical_path": "Resource/MonsterList.bin",
+          "type": 18468,
+          "version_base": 20230131,
+          "rows": 659,
+          "uniform_columns": 79,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "binary"
+        },
+        {
+          "logical_path": "Resource/NpcList.bin",
+          "type": 46,
+          "version_base": 15042016,
+          "rows": 97,
+          "uniform_columns": 7,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "binary"
+        },
+        {
+          "logical_path": "Resource/PetBuffList.bin",
+          "type": 42,
+          "version_base": 20230131,
+          "rows": 565,
+          "uniform_columns": 6,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/PetList.bin",
+          "type": 18468,
+          "version_base": 20230131,
+          "rows": 138,
+          "uniform_columns": 51,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "binary"
+        },
+        {
+          "logical_path": "Resource/PetMergeList.bin",
+          "type": 1805,
+          "version_base": 20230131,
+          "rows": 114,
+          "uniform_columns": 5,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/PetRule.bin",
+          "type": 42,
+          "version_base": 15042016,
+          "rows": 15,
+          "uniform_columns": null,
+          "profiled": false,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/PremierSkill.bin",
+          "type": 318,
+          "version_base": 15042016,
+          "rows": 48,
+          "uniform_columns": 3,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/PyogukListInfo.bin",
+          "type": 42,
+          "version_base": 20150413,
+          "rows": 5,
+          "uniform_columns": 1,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/QuestScript/NewbieGuide.bin",
+          "type": 767,
+          "version_base": 20040308,
+          "rows": 84,
+          "uniform_columns": null,
+          "profiled": false,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/QuestScript/QuestItemList.bin",
+          "type": 42,
+          "version_base": 15042016,
+          "rows": 571,
+          "uniform_columns": 7,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "binary"
+        },
+        {
+          "logical_path": "Resource/QuestScript/QuestRegen.bin",
+          "type": 42,
+          "version_base": 20040308,
+          "rows": 128,
+          "uniform_columns": null,
+          "profiled": false,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/QuestScript/QuestScript.bin",
+          "type": 18468,
+          "version_base": 20230131,
+          "rows": 7892,
+          "uniform_columns": null,
+          "profiled": false,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/QuestScript/QuestString.bin",
+          "type": 42,
+          "version_base": 15042016,
+          "rows": 9342,
+          "uniform_columns": null,
+          "profiled": false,
+          "status": "decoded",
+          "encoding_heuristic": "binary"
+        },
+        {
+          "logical_path": "Resource/QuestScript/questnpclist.bin",
+          "type": 466,
+          "version_base": 15042016,
+          "rows": 107,
+          "uniform_columns": 7,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "binary"
+        },
+        {
+          "logical_path": "Resource/RebornStat.bin",
+          "type": 261,
+          "version_base": 15042016,
+          "rows": 40,
+          "uniform_columns": 2,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/SMonsterList.bin",
+          "type": 16,
+          "version_base": 20040308,
+          "rows": 3,
+          "uniform_columns": null,
+          "profiled": false,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/Setitem_Opt.bin",
+          "type": 42,
+          "version_base": 15042016,
+          "rows": 9,
+          "uniform_columns": 38,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/SiegeWarMapInfo.bin",
+          "type": 96,
+          "version_base": 20040308,
+          "rows": 7,
+          "uniform_columns": null,
+          "profiled": false,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/SiegeWarReward.bin",
+          "type": 186,
+          "version_base": 15042016,
+          "rows": 24,
+          "uniform_columns": 4,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/SkillAreaList.bin",
+          "type": 42,
+          "version_base": 20040308,
+          "rows": 3,
+          "uniform_columns": 1,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/SkillLevelSwapList.bin",
+          "type": 42,
+          "version_base": 15042016,
+          "rows": 96,
+          "uniform_columns": 2,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/SkillList.bin",
+          "type": 18468,
+          "version_base": 20230131,
+          "rows": 1907,
+          "uniform_columns": 151,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "binary"
+        },
+        {
+          "logical_path": "Resource/SkillOptionList.bin",
+          "type": 1088,
+          "version_base": 20040308,
+          "rows": 27,
+          "uniform_columns": 21,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/SkillchangeList.bin",
+          "type": 42,
+          "version_base": 15042016,
+          "rows": 54,
+          "uniform_columns": 3,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/SkinSelectItemList.bin",
+          "type": 42,
+          "version_base": 20040308,
+          "rows": 24,
+          "uniform_columns": 6,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/SpecialFeatureItem.bin",
+          "type": 42,
+          "version_base": 15042016,
+          "rows": 20,
+          "uniform_columns": null,
+          "profiled": false,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/StateInfo.bin",
+          "type": 9,
+          "version_base": 15042016,
+          "rows": 3,
+          "uniform_columns": 6,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/StaticNpc.bin",
+          "type": 4380,
+          "version_base": 15042016,
+          "rows": 394,
+          "uniform_columns": 7,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "binary"
+        },
+        {
+          "logical_path": "Resource/SuryunLevelChange.bin",
+          "type": 554,
+          "version_base": 20040308,
+          "rows": 96,
+          "uniform_columns": 4,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/SuryunMonster.bin",
+          "type": 3062,
+          "version_base": 20040308,
+          "rows": 100,
+          "uniform_columns": 16,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/Suryundata.bin",
+          "type": 42,
+          "version_base": 15042016,
+          "rows": 111,
+          "uniform_columns": 23,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/TitanBreakList.bin",
+          "type": 5,
+          "version_base": 20040308,
+          "rows": 1,
+          "uniform_columns": 1,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/TitanList.bin",
+          "type": 126,
+          "version_base": 20040308,
+          "rows": 21,
+          "uniform_columns": null,
+          "profiled": false,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/TitanMixList.bin",
+          "type": 42,
+          "version_base": 20040308,
+          "rows": 1404,
+          "uniform_columns": 27,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/TitanPartsKind.bin",
+          "type": 42,
+          "version_base": 20040308,
+          "rows": 92,
+          "uniform_columns": 3,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/TitanRule.bin",
+          "type": 436,
+          "version_base": 20040308,
+          "rows": 14,
+          "uniform_columns": 2,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/TitanUpgradeInfo.bin",
+          "type": 1725,
+          "version_base": 20040308,
+          "rows": 55,
+          "uniform_columns": 12,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/TowerOfHonorInfo.bin",
+          "type": 4876,
+          "version_base": 20230131,
+          "rows": 135,
+          "uniform_columns": 42,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/UniqueItemMixList.bin",
+          "type": 42,
+          "version_base": 20040308,
+          "rows": 126,
+          "uniform_columns": 14,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/UniqueItemOptionList.bin",
+          "type": 42,
+          "version_base": 20040308,
+          "rows": 411,
+          "uniform_columns": 20,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/characterExpPoint.bin",
+          "type": 42,
+          "version_base": 20150413,
+          "rows": 100,
+          "uniform_columns": 2,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/hideitemlock.bin",
+          "type": 103,
+          "version_base": 20040308,
+          "rows": 22,
+          "uniform_columns": 1,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/itemReinforceList.bin",
+          "type": 42,
+          "version_base": 20150413,
+          "rows": 40,
+          "uniform_columns": 4,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/itembreak.bin",
+          "type": 2772,
+          "version_base": 20230131,
+          "rows": 204,
+          "uniform_columns": 5,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/sat.bin",
+          "type": 42,
+          "version_base": 15042016,
+          "rows": 816,
+          "uniform_columns": null,
+          "profiled": false,
+          "status": "decoded",
+          "encoding_heuristic": "utf-8"
+        },
+        {
+          "logical_path": "Resource/skillTree.bin",
+          "type": 42,
+          "version_base": 20040308,
+          "rows": 30,
+          "uniform_columns": 6,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        },
+        {
+          "logical_path": "Resource/tacticstartinfo.bin",
+          "type": 1170,
+          "version_base": 20040308,
+          "rows": 17,
+          "uniform_columns": 20,
+          "profiled": true,
+          "status": "decoded",
+          "encoding_heuristic": "cp949"
+        }
+      ],
+      "rule_vectors": [
+        {
+          "id": "C03-V1",
+          "kind": "shape_census",
+          "inputs": {
+            "source": "c-c03.checks",
+            "scope": "all"
+          },
+          "expected": {
+            "blocked": 0,
+            "decoded": 110,
+            "decoded_bytes": 12112047,
+            "decoded_encoding_heuristic": {
+              "binary": 20,
+              "cp949": 31,
+              "utf-8": 59
+            },
+            "profiled_columns": 1073,
+            "profiled_rows": 137413,
+            "tables": 110,
+            "uniform_width_tables": 86,
+            "varying_width_tables": 24,
+            "version_bases": {
+              "15042016": 35,
+              "20040308": 42,
+              "20150413": 12,
+              "20230131": 21
+            }
+          },
+          "note": "Recomputed from every decoded table row and encoding sample; no contract boolean is trusted."
+        },
+        {
+          "id": "C03-V2",
+          "kind": "version_census",
+          "inputs": {
+            "source": "c-c03.tables",
+            "field": "version_base"
+          },
+          "expected": {
+            "15042016": 35,
+            "20040308": 42,
+            "20150413": 12,
+            "20230131": 21
+          },
+          "note": "Independent histogram over all 110 table version bases."
+        },
+        {
+          "id": "C03-V3",
+          "kind": "shape_digest",
+          "inputs": {
+            "source": "c-c03.tables",
+            "fields": "all",
+            "canonical": "json_sort_keys_utf8"
+          },
+          "expected": {
+            "sha256": "461c5acacda9db95456e9ed60536800ef04060400b0eef3a931ab6fe86786d26"
+          },
+          "note": "One digest covers every table path, type, version, row count, column count, status and encoding heuristic."
+        },
+        {
+          "id": "C03-V4",
+          "kind": "staging_role",
+          "inputs": {
+            "source": "c-c03.ue_import_spec"
+          },
+          "expected": {
+            "route_policy": "staging_json_only",
+            "blocked_until": [
+              "column identity/type proof from disassembly or runtime consumer",
+              "row key semantic proof",
+              "C03 is not evidence for any current gameplay balance value"
+            ],
+            "forbidden_outputs": [
+              "UDataTable",
+              "UPrimaryDataAsset",
+              "named_columns",
+              "gameplay_values"
+            ],
+            "datatable_generation_allowed": false,
+            "primary_data_asset_generation_allowed": false,
+            "column_identity_proven": false,
+            "column_names_proven": false,
+            "row_key_semantics_proven": false,
+            "gameplay_semantics_proven": false
+          },
+          "note": "Shape-only rows stay staging JSON until column identity, row key and consumer semantics are proven."
+        }
+      ],
+      "holdout": [
+        {
+          "id": "C03-H1",
+          "subject": "column identity and types",
+          "status": "unproven",
+          "runtime_admitted": false
+        },
+        {
+          "id": "C03-H2",
+          "subject": "row key semantics",
+          "status": "unproven",
+          "runtime_admitted": false
+        },
+        {
+          "id": "C03-H3",
+          "subject": "gameplay interpretation of decoded values",
+          "status": "unproven",
+          "runtime_admitted": false
+        },
+        {
+          "id": "C03-H4",
+          "subject": "UDataTable and UPrimaryDataAsset import behavior",
+          "status": "unproven",
+          "runtime_admitted": false
+        }
+      ]
+    },
+    "A12": {
+      "gap": "A12",
+      "claim_level": "static_only",
+      "source_status": "verified",
+      "runtime_binding_executed": false,
+      "runtime_output_observed": false,
+      "ue_import_behavior_proven": false,
+      "evidence": {
+        "path": "Docs/recon/a12.json",
+        "sha256": "c75c5bab3969ef5f3808183e64943567ccfee18800da7609724e1d575b81a494"
+      },
+      "source_dlls": [
+        {
+          "name": "SoundLib.dll",
+          "sha256": "067770704c83d27fe71a555b365da4c38989887db04a131deb78cc4002009555"
+        },
+        {
+          "name": "SS3DAudio_muk.dll",
+          "sha256": "e8bb93f99a4f4c1adf8c918c2ec41777caa6a4944f93a93ab4d582fd853cf927"
+        },
+        {
+          "name": "mss32.dll",
+          "sha256": "7855b8fbae917cb8449f2d4361ab61b5ecec4df0a11130d797cb0aa99b4260ea"
+        }
+      ],
+      "object_layout": {
+        "size_bytes": 180,
+        "vtable": "+0x00",
+        "position_3d": [
+          "+0x04",
+          "+0x08",
+          "+0x0c"
+        ],
+        "volume_3d": "+0x10",
+        "sample_handle": "+0x18",
+        "max_distance": "+0x24",
+        "min_distance": "+0x28",
+        "loop_flag": "+0x2c",
+        "digital_driver": "+0x60",
+        "stream_handle": "+0x64",
+        "bgm_volume": "+0x68",
+        "bgm_volume_default": 0.5,
+        "singleton": "_DAT_10025fc0"
+      },
+      "loop": {
+        "3d_function": "FUN_100039e0",
+        "3d_nonzero_flag": {
+          "ail_loop_count": 0,
+          "repeats": "infinite"
+        },
+        "3d_zero_flag": {
+          "ail_loop_count": 1,
+          "repeats": "once"
+        },
+        "start_call": "AIL_start_3D_sample",
+        "bgm_function": "FUN_10002270",
+        "bgm_stream_loop_count": 0,
+        "bgm_always_infinite": true,
+        "bgm_success_return": 0,
+        "bgm_open_failure_return": 7
+      },
+      "volume": {
+        "bgm_function": "FUN_10002400",
+        "bgm_min": 0.0,
+        "bgm_max": 1.0,
+        "bgm_out_of_range_stored": false,
+        "bgm_out_of_range_debug_emitted": true,
+        "bgm_pan": 0.5,
+        "d3_function": "FUN_10003d60",
+        "d3_min": 0.0,
+        "d3_max": 1.0,
+        "d3_out_of_range_assert": true
+      },
+      "distance": {
+        "function": "FUN_10003b70",
+        "min_floor": 0.0,
+        "requires_min_le_max": true,
+        "stores_max": "+0x24",
+        "stores_min": "+0x28",
+        "ail_args": [
+          "handle",
+          "max",
+          "min"
+        ]
+      },
+      "event_mapping": {
+        "status": "blocked",
+        "soundlist_sndidx_rows": 1675,
+        "beff_soundnum_refs": 5844,
+        "unique_ids": 399,
+        "named": 757,
+        "null_placeholder": 918,
+        "missing_source_files": 267,
+        "resolved": 490,
+        "resolved_by_path": 488,
+        "resolved_by_basename": 2,
+        "resolved_wav": 476,
+        "resolved_mp3": 14,
+        "routing": "hypothesis_only",
+        "static_call_chain_found": false,
+        "soundlist_event_import_allowed": false
+      },
+      "timing": {
+        "status": "hypothesis_only",
+        "runtime_observed": false,
+        "av_sync_proven": false,
+        "event_coalescing_proven": false,
+        "fade_behavior_proven": false
+      },
+      "runtime_audio": {
+        "observed": false,
+        "per_event_timing_proven": false,
+        "soundlist_event_import_allowed": false
+      },
+      "runtime_audio_observed": false,
+      "soundlist_event_import_allowed": false,
+      "rule_vectors": [
+        {
+          "id": "A12-V1",
+          "kind": "loop_3d_flag",
+          "inputs": {
+            "loop_flag": true
+          },
+          "expected": {
+            "ail_loop_count": 0,
+            "repeats": "infinite",
+            "ail_start_after_loop_count": true
+          },
+          "note": "Nonzero loop flag maps to Miles loop count 0 (infinite), then start."
+        },
+        {
+          "id": "A12-V2",
+          "kind": "loop_3d_flag",
+          "inputs": {
+            "loop_flag": false
+          },
+          "expected": {
+            "ail_loop_count": 1,
+            "repeats": "once",
+            "ail_start_after_loop_count": true
+          },
+          "note": "Zero loop flag maps to Miles loop count 1 (play once), then start."
+        },
+        {
+          "id": "A12-V3",
+          "kind": "bgm_stream",
+          "inputs": {
+            "play_bgm": true
+          },
+          "expected": {
+            "stream_loop_count": 0,
+            "infinite": true,
+            "returns": 0,
+            "open_failure_return": 7,
+            "once_mode_available": false
+          },
+          "note": "PlayBGM always sets stream loop count 0; no once-mode path was verified."
+        },
+        {
+          "id": "A12-V4",
+          "kind": "bgm_volume_gate",
+          "inputs": {
+            "values": [
+              -0.1,
+              0.0,
+              0.5,
+              1.0,
+              1.1
+            ]
+          },
+          "expected": {
+            "accepted": [
+              false,
+              true,
+              true,
+              true,
+              false
+            ],
+            "rejected": [
+              -0.1,
+              1.1
+            ],
+            "out_of_range_debug_emitted": true
+          },
+          "note": "BGM volume accepts [0,1]; out-of-range is not stored but debug output still occurs."
+        },
+        {
+          "id": "A12-V5",
+          "kind": "volume_3d_gate",
+          "inputs": {
+            "values": [
+              -0.1,
+              0.0,
+              1.0,
+              1.1
+            ]
+          },
+          "expected": {
+            "accepted": [
+              false,
+              true,
+              true,
+              false
+            ],
+            "out_of_range_assert": true,
+            "assert_predicate": "v < 0.0 or v > 1.0"
+          },
+          "note": "3D volume accepts [0,1] and asserts outside it."
+        },
+        {
+          "id": "A12-V6",
+          "kind": "distance_gate",
+          "inputs": {
+            "pairs": [
+              [
+                10,
+                0
+              ],
+              [
+                10,
+                10
+              ],
+              [
+                10,
+                2
+              ],
+              [
+                10,
+                -1
+              ],
+              [
+                10,
+                11
+              ],
+              [
+                0,
+                0
+              ]
+            ]
+          },
+          "expected": {
+            "accepted": [
+              true,
+              true,
+              true,
+              false,
+              false,
+              true
+            ],
+            "stores": {
+              "max": "+0x24",
+              "min": "+0x28"
+            },
+            "ail_args": [
+              "handle",
+              "max",
+              "min"
+            ]
+          },
+          "note": "Distance setter requires 0 <= min <= max and passes handle, max, min to Miles."
+        },
+        {
+          "id": "A12-V7",
+          "kind": "event_binding_status",
+          "inputs": {
+            "source": "a12.event_id_and_soundlist"
+          },
+          "expected": {
+            "static_call_chain_found": false,
+            "routing": "hypothesis_only",
+            "event_mapping_status": "blocked",
+            "timing_status": "hypothesis_only",
+            "soundlist_event_import_allowed": false
+          },
+          "note": "Event-ID binding is blocked, CoAudio-to-SoundLib routing is hypothesis-only, and timing is unobserved."
+        }
+      ],
+      "holdout": [
+        {
+          "id": "A12-H1",
+          "subject": "event-ID dispatch into SoundLib calls",
+          "status": "blocked",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A12-H2",
+          "subject": "CoAudio to SoundLib routing",
+          "status": "hypothesis_only",
+          "runtime_admitted": false
+        },
+        {
+          "id": "A12-H3",
+          "subject": "event timing, coalescing, fades and A/V sync",
+          "status": "hypothesis_only",
+          "runtime_admitted": false
+        }
+      ]
+    }
+  }
+}
