@@ -5,16 +5,16 @@
   "status": "in_progress",
   "phase": "P0 消费端语义补全",
   "last_completed": {
-    "id": "LXJ-704",
-    "file": "Docs/tasks/LXJ-704-p0-hfl-material-consumer.md",
-    "commit": "0d1486eb",
-    "summary": "P0-08（LXJ-704）完成：A09/A08 残余静态闭合报告与合同、封闭 schema、9 负例审计落地；A08-C6/C7 按直接反汇编升格 verified，A08-C8 与 A09-C6/C7 显式 holdout（runtime_admitted=false）；卡改 done，创建 P0-09 卡 LXJ-705。",
-    "verified": "audit_hfl_material_consumer_contracts.py --all PASS（9 负例）；material/bin 合同审计 PASS；audit_recon_evidence.py OK；audit_original_client_plan.py PASS；preflight.py ready；工作提交 0d1486eb。"
-  },
-  "next_task": {
     "id": "LXJ-705",
     "file": "Docs/tasks/LXJ-705-p0-ui-tree-boundaries.md",
-    "objective": "按 P0-09 卡只读闭合 A11 UI 树/锚点/层级/Z 序/裁剪/九宫格/字体/事件与 C02 残余（UI 控件/文本 ID/锚点、pet、地图放置边界）；新建 ui-tree-contracts.json、封闭 schema、审计（≥6 负例）与报告；无直接证据保持 hypothesis_only/blocked 与 holdout，runtime_admitted=false，不得宣称 UMG 完成；完成后继续 P0-10 LXJ-706。"
+    "commit": "321310e2",
+    "summary": "P0-09（LXJ-705）完成：建立 A11/C02 UI 树边界静态合同、封闭 schema、12 负例只读审计与报告；A11 解码/语法/字体设备路径及 C02 UI/pet/map 冻结状态逐项对齐，10 claims、12 holdouts、6 allowed/11 not_admitted staging 字段全部 runtime_admitted=false；卡改 done，创建 P0-10 B 类 needs_owner 台账卡 LXJ-706。",
+    "verified": "audit_ui_tree_contracts.py --all PASS（12 负例）；HFL/MATERIAL/BIN 合同审计 PASS；audit_recon_evidence.py RESULT OK；audit_original_client_plan.py PASS；preflight.py ready；工作提交 321310e2。"
+  },
+  "next_task": {
+    "id": "LXJ-706",
+    "file": "Docs/tasks/LXJ-706-p0-b-needs-owner.md",
+    "objective": "按 P0-10 卡建立 B01–B10 全部 needs_owner 申请/观察表（b-needs-owner.json + b-runtime-observations.md）与只读审计（≥8 负例）；不运行原客户端、不联网、不绕过反作弊，不宣称任何 B 项获批或 P0 阶段门通过；完成后继续 P0-11 LXJ-707。"
   },
   "next_candidates": [],
   "blocked": null,

@@ -22878,3 +22878,25 @@ py Tools/preflight.py
 - **偏差**：实际 9 个假通过负例（卡要求 ≥6），专用封闭 schema 审计未复用 P0-05 大 schema 验证器；证据写入保存在 `Saved/AgentScratch/a-material/`，不入库。
 - **下一步**：P0-09 `LXJ-705`——只读静态/既有解码语料复核 A11（UI 树/锚点/层级/Z 序/裁剪/九宫格/字体/事件）与 C02 残余（UI 控件/文本 ID/锚点、pet、地图放置边界）；新建 `ui-tree-contracts.json`、schema、审计与报告；无直接证据保持 holdout，不得宣称 UMG/原版 UI 完成。卡文件：`Docs/tasks/LXJ-705-p0-ui-tree-boundaries.md`。
 - **硬边界**：不联网、不运行原客户端、不绕过反作弊；原版 `.mod/.anm/.tga/.chx/.bin` 是唯一资产真源；不自产资产替换原版；不改 UE Content/C++/Python、不删/迁移方块工程验证资产；每卡写报告/卡/current.json/NEXT-SESSION.md 后继续下一卡，只有阶段验收通过或真正 blocked 才停。
+
+## 750. LXJ-705 完成：P0-09 UI 树边界合同与显式 holdout（2026-12-30）
+
+### 做到哪
+
+- P0-09（LXJ-705）完成并提交 `321310e2`；新建 `Docs/recon/ui-tree-contracts.json`、`ui-tree-contracts.schema.json`、`Tools/audit_ui_tree_contracts.py`、`Docs/reports/LXJ-705-p0-ui-tree-boundaries.md`，任务卡改 `done`。
+- 合同对齐 A11 七条（C1/C2/C3/C5 verified；C4/C6 hypothesis_only；C7 blocked）与 C02 UI/pet/map 冻结状态；共 10 claims、12 holdouts、`ui_staging` 6 allowed / 11 not_admitted，全部 `runtime_admitted=false`。
+- 只读复跑既有解码/解析：220/220 解码、cp949 191/utf-8 29、227 block 类型/9405 blocks/310 dialogs（196 distinct）、1459 text-ID-like（2..1444，665 distinct）；31 条解析诊断（12 文件）保留为未解析结构，非解码失败。未新做反汇编，未运行原客户端/联网。
+- 已创建下一卡 `Docs/tasks/LXJ-706-p0-b-needs-owner.md`（P0-10，in_progress）；timeline `p0-09` done、`p0-10` active。
+
+### 怎么验证的
+
+- `py Tools/audit_ui_tree_contracts.py --all` → `UI_TREE_CONTRACT: SELF-TEST 12 false promotions rejected`；`UI_TREE_CONTRACT: PASS (A11+C02 residual; closed_or_explicit_holdout; runtime_admitted_false)`。
+- `py Tools/audit_hfl_material_consumer_contracts.py --all` / `audit_material_texture_contracts.py --all` / `audit_bin_staging_audio_contracts.py --all` 全 PASS。
+- `py Tools/audit_recon_evidence.py` → `RESULT: OK (16 files; A verified=10 hypothesis_only=2; C partial=4)`；`py Tools/audit_original_client_plan.py` → PASS；`py Tools/preflight.py` → ready。
+- 证据覆盖：冻结输入/DLL 哈希、合同状态、holdout 覆盖、staging 闭集与 12 假通过负例。盲区：无原版客户端执行、GUI、输入注入或新反汇编；布局/锚点/九宫格/字体与文本映射/像素格式/层叠/裁剪/事件/pet/map 运行时均未证，不宣称 UMG/原版 UI 完成。
+
+### 下一步
+
+- P0-10（LXJ-706）：写 B01–B10 `needs_owner` 申请/观察表、MD 表、只读审计与报告；所有项 `owner_decision=pending`、`runtime_observation_recorded=false`、`runtime_admitted=false`，并显式声明不阻塞其它阶段。
+- P0-11（LXJ-707）：P0 集成验收、缺口清单、阶段报告与门禁；P0 阶段门在 A11 等未闭合前不得宣称通过。
+- 继续连续执行，不等待逐卡放行；仅阶段验收通过或真正 blocked 才停。
