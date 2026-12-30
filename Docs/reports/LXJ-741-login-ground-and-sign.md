@@ -96,3 +96,10 @@ py Tools/preflight.py ; bash Tools/audit_tooling.sh ; bash Tools/log_scan.sh ; p
 ```
 
 证据图清单：`Saved/Screenshots/LXJ741_packaged_connect_dialog.png`（Shipping 客户区 1440×900）、`Saved/Screenshots/LXJ741_packaged_server_list.png`、`Saved/Screenshots/LXJ741_launcher_click_server_list.png`（启动器点击前）、`Saved/AgentScratch/lxj751_pie_login.png`（PIE）、`Saved/AgentScratch/lxj771_ship_sign3x.png`（Shipping 酒旗 3×）、`Saved/AgentScratch/lxj751_sign_pie3x.png` / `lxj751_sign_ref3x.png`（PIE vs 参考酒旗）、`Saved/AgentScratch/lxj742_ref_content_1440x900.png`（参考 1440×900）、`Saved/AgentScratch/lxj769_overlay_pie.png`（相机投影叠图）。
+
+## 追加（2026-12-31，续查；B 仍未修完）
+
+- **B2 续：Unlit 试验无效，已回滚。** 编辑器内把 `M_LZ_103_GroundTile` 的 BaseColor 改接 Emissive、`shading_model=MSM_UNLIT` 后 PIE 重截 `Saved/AgentScratch/lxj786_pie_unlit.png`；与 lit 基线 `lxj751_pie_login.png` 像素对比 mean abs diff 1.509（bbox 3,110–1439,854），底部石面行仍暗橙（`lxj787_bandc.py`）。故“地面偏橙=DefaultLit 被暖日光染色”的本报告原假说不成立，真正原因**未查明**。已用 `lxj799_revert_unlit.py` 回滚（BaseColor 接回 MaterialExpressionMultiply、shading_model=MSM_DEFAULT_LIT、断开 emissive，读回 shading MSM_DEFAULT_LIT）。
+- **B2 数据链复核：** 可见地面 HFL 索引采样都落在 slot1（Tile_103_floor01）；shade 采样 (255,255,255)；macro 读数 (184,155,149) ≈ 参考地面均值 (180,155,145)。贴图/地面数据无误，偏差在渲染环节，未查明。
+- **B3 续对齐测量（负证据）：** `lxj797_align.py`（Sobel 边 NCC，掩掉 dialog/footer）对 `lxj751_pie_login.png`：零位移 NCC 0.2983，最佳 (dx=0, dy=-9px, scale 1.0) NCC 0.3525 → 我方内容坐标须整体下移约 9px。把相机 pitch 5.916→5.576 后重截 `lxj801_pitch.png`：零位移 NCC 0.2860、最佳 0.3126，比基线更差 → **pitch 不是解**；已 StopPIE + `lxj731_load_login.py` 重载 L_Login，`lxj793_camprobe.py` 读回 pitch=5.916 / yaw=-98.946 / loc=(19621.267,-896.823,419.001) / FOV 50.648 / actors=62，相机恢复原值。
+- **状态不变：** 石路缘/台阶（固定 103 载荷无几何）、门板渲染约 280 vs 256px、酒牌约左 40/下 30px 仍 blocked / 未查明，等 owner 决定（授权读 `Map.pak` / 记已知差异 / 批准数据驱动替身）。本轮未改 C++、未改关卡与材质最终状态；脚本均在 `Saved/AgentScratch/`。
