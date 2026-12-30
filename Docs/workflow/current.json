@@ -3,18 +3,18 @@
   "project": "LingXuJie",
   "updated": "2026-12-30",
   "status": "in_progress",
-  "phase": "P0 original-client consumer semantics: P0-01 captured the full replica plan and 26-gap ledger; continuing P0-02 source identity and reference closure contracts",
+  "phase": "P0 original-client consumer semantics: P0-01..P0-02 complete; continuing P0-03 material/texture static contracts",
   "last_completed": {
-    "id": "LXJ-697",
-    "file": "Docs/tasks/LXJ-697-p0-semantics-ledger.md",
-    "commit": "37317a49",
-    "summary": "Delivered the staged original-client replica plan (P0-P4), machine-readable ledger of 8 dimensions / 26 gaps / 5 phases / 16 C/A static P0 order / 10 B needs_owner / 11 P0 cards, and read-only audit gate. Created P0-02 card and continued immediately.",
-    "verified": "ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11; audit_recon_evidence RESULT: OK (A verified=10 hypothesis_only=2; C partial=4); PREFLIGHT: ready; log_scan RESULT: 0; audit_tooling RESULT: clean. work commit 37317a49."
-  },
-  "next_task": {
     "id": "LXJ-698",
     "file": "Docs/tasks/LXJ-698-p0-source-contracts.md",
-    "objective": "P0-02: deliver machine-readable C01 source identity and C02 reference closure contracts plus schema and audit; missing/ambiguous references fail closed; 65 DDS same-stem candidates remain candidate_only; 3.map/17.map remain partial."
+    "commit": "a4797a59",
+    "summary": "P0-02: delivered evidence-backed C01 source identity/reference closure and C02 proven boundaries in consumer-contracts schema/JSON with fail-closed audit; 2 roots verified, 2 partial, 21 required files hashed, 65 DDS candidates isolated; UI/pet blocked holdouts preserved.",
+    "verified": "CONSUMER_CONTRACT: PASS (2 contracts; fail-closed negatives rejected); audit_recon_evidence RESULT: OK (A verified=10 hypothesis_only=2; C partial=4); ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11; log_scan RESULT: 0; audit_tooling RESULT: clean; PREFLIGHT: ready; work commit a4797a59."
+  },
+  "next_task": {
+    "id": "LXJ-699",
+    "file": "Docs/tasks/LXJ-699-p0-material-texture-contracts.md",
+    "objective": "P0-03: extract A01/A07/A08 static evidence into machine contracts and fail-closed audit; record slot/flags/stages, formats/alpha/sampling state, Renderer->FileStorage two-stage lookup; keep runtime binding, upload terminal, DDS mip/cube, HFL/MTL/STM caller gaps as holdouts; continue immediately."
   },
   "next_candidates": [],
   "blocked": null,

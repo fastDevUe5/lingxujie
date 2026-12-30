@@ -22637,3 +22637,44 @@ bash Tools/audit_tooling.sh
 ## 下一步
 
 立即继续 P0-02 / `LXJ-698`：交付 `Docs/recon/consumer-contracts.json`、schema 与 `Tools/audit_consumer_contracts.py`，先写 C01 来源身份（4 条根、哈希、65 个 DDS 候选仅 candidate_only）与 C02 引用闭包边界，确保缺失引用 fail-closed，不进入正式映射。
+
+## 743. LXJ-698 完成：P0-02 来源身份与引用闭包契约（2026-12-30）
+
+P0-02（LXJ-698）完成，P0-03（LXJ-699）已开卡并立即开始。
+
+## 做到哪
+
+- 新建 `Docs/recon/consumer-contracts.json`、`Docs/recon/consumer-contracts.schema.json`、`Tools/audit_consumer_contracts.py` 与报告 `Docs/reports/LXJ-698-p0-source-contracts.md`。
+- C01 冻结 4 根：`boss01.chx`/`m_donew.chx` 为 verified 且可进入导入门；`3.map`/`17.map` 为 partial，未闭合前不得导入。冻结两个 verified 根共 21 个必需文件的 identity/logical_path/size/sha256 与 manifest sha256；65 个同 stem DDS 只记 candidate_only、不具身份解析资格。
+- C02 冻结两角色与两地图已证结构边界，保留 UI 877 条、宠物 55 份 CHX 的 blocked holdout；不宣称材质/动作时间/帧或单位比例/旋转应用/运行绑定。
+- 审计检查 schema/证据 sha256/源字段/禁止提升，并对 4 个提升负例要求拒绝。
+
+## 怎么验证的
+
+```text
+py Tools/audit_consumer_contracts.py --gap C01
+CONSUMER_CONTRACT: PASS C01 (contract_only; roots verified=2 partial=2; dds_candidates=65 candidate_only)
+py Tools/audit_consumer_contracts.py --gap C02
+CONSUMER_CONTRACT: PASS C02 (contract_only; verified_boundaries recorded; blocked holdouts kept)
+py Tools/audit_consumer_contracts.py --all
+CONSUMER_CONTRACT: PASS (2 contracts; fail-closed negatives rejected)
+py Tools/audit_recon_evidence.py
+RESULT: OK (16 files; A verified=10 hypothesis_only=2; C partial=4)
+py Tools/audit_original_client_plan.py
+ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11
+bash Tools/log_scan.sh
+RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+bash Tools/audit_tooling.sh
+RESULT: clean
+py Tools/preflight.py
+PREFLIGHT: ready
+```
+
+## 边界和风险
+
+- 只证明契约/冻结来源/静态边界与审计负例，不证明运行时语义或 UE 资产行为；未联网、未运行原客户端、未绕反作弊、未改 UE Content 或方块工程验证资产。
+- 本轮 `git commit`：工作提交 `a4797a59`（实现+报告），`34696fe6`（LXJ-698 结果卡 + 新建 LXJ-699 卡）。交接指针由本条交接命令提交。
+
+## 下一步
+
+执行 `Docs/tasks/LXJ-699-p0-material-texture-contracts.md`（P0-03，A01/A07/A08）：先只读 `Docs/recon/a01.json`、`a07.json`、`a08.json` 与 `Docs/recon/a-material.md`，交付只证静态规则的 `material-texture-contracts.json/.schema.json` 与审计；未证的 slot/阶段、上传终局/格式、HFL/MTL/STM 调用点、缺失终局保持 holdout。验收通过或真正 blocked 前不停；完成后写报告与交接并继续 P0-04（LXJ-700）。
