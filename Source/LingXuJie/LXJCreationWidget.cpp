@@ -686,6 +686,12 @@ void ULXJCreationWidget::OnCreateClicked()
 
 void ULXJCreationWidget::OnCancelClicked()
 {
+	// LXJ-718: cancel is the CreationCancelled event of the offline front-end machine; the machine
+	// stays in CharacterCreation, and the panel keeps its existing ResetSelection behaviour.
+	if (ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(GetOwningPlayer()))
+	{
+		Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::CreationCancelled, TEXT("ULXJCreationWidget::OnCancelClicked"));
+	}
 	ResetSelection();
 }
 
@@ -705,6 +711,11 @@ void ULXJCreationWidget::NativeConstruct()
 	{
 		OptionTable = LoadObject<UDataTable>(nullptr,
 			TEXT("/Game/UI/DT_CharMakeOptions.DT_CharMakeOptions"));
+	}
+	// LXJ-718: the creation scene is up; the offline front-end machine leaves Boot / stays in CharacterCreation.
+	if (ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(GetOwningPlayer()))
+	{
+		Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::CharMakeSceneReady, TEXT("ULXJCreationWidget::NativeConstruct"));
 	}
 	RefreshRows();
 }
@@ -2105,133 +2116,6 @@ static FAutoConsoleCommandWithWorldAndArgs GCharMakeRotateCommand(
 	TEXT("LingXuJie.CharMakeRotate"),
 	TEXT("Rotate the whole character-creation preview assembly by a horizontal drag delta (debug)."),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CreationRunCharMakeRotate));
-
-// LXJ-494: debug-only Enter injection for the select-screen flow check. It goes through
-// APlayerController::InputKey (the hardware-key entry point) and the select Tick's IsInputKeyDown,
-// not a direct EnterWorld call. Released after 0.5 s so a rejected Enter does not stick.
-static void CreationRunSelectEnterKey(UWorld* World)
-{
-	if (!World || !GEngine || !GEngine->GameViewport || !GEngine->GameViewport->Viewport)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] FLOW: select Enter injection unavailable"));
-		return;
-	}
-	APlayerController* PC = World->GetFirstPlayerController();
-	if (!PC || !PC->PlayerInput)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] FLOW: select Enter injection unavailable"));
-		return;
-	}
-	FSlateApplication::Get().SetAllUserFocusToGameViewport();
-	const FInputDeviceId Device = FInputDeviceId::CreateFromInternalId(0);
-	TArray<UInputComponent*> Stack;
-	if (PC->InputComponent)
-	{
-		Stack.Add(PC->InputComponent);
-	}
-	if (APawn* Pawn = PC->GetPawn())
-	{
-		if (Pawn->InputComponent)
-		{
-			Stack.Add(Pawn->InputComponent);
-		}
-	}
-	PC->InputKey(FInputKeyEventArgs(GEngine->GameViewport->Viewport, Device, EKeys::Enter, IE_Pressed, 0));
-	PC->PlayerInput->ProcessInputStack(Stack, 0.016f, false);
-	TWeakObjectPtr<APlayerController> WeakPC = PC;
-	FTimerHandle ReleaseHandle;
-	World->GetTimerManager().SetTimer(ReleaseHandle, FTimerDelegate::CreateLambda([WeakPC, Device]()
-	{
-		APlayerController* LivePC = WeakPC.Get();
-		if (!LivePC || !LivePC->PlayerInput || !GEngine || !GEngine->GameViewport || !GEngine->GameViewport->Viewport)
-		{
-			return;
-		}
-		TArray<UInputComponent*> ReleaseStack;
-		if (LivePC->InputComponent)
-		{
-			ReleaseStack.Add(LivePC->InputComponent);
-		}
-		if (APawn* LivePawn = LivePC->GetPawn())
-		{
-			if (LivePawn->InputComponent)
-			{
-				ReleaseStack.Add(LivePawn->InputComponent);
-			}
-		}
-		LivePC->InputKey(FInputKeyEventArgs(GEngine->GameViewport->Viewport, Device, EKeys::Enter, IE_Released, 1));
-		LivePC->PlayerInput->ProcessInputStack(ReleaseStack, 0.016f, false);
-	}), 0.5f, false);
-	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] FLOW: select Enter key-down injected (0.5 s)"));
-}
-
-static FAutoConsoleCommandWithWorld GSelectEnterKeyCommand(
-	TEXT("LingXuJie.SelectEnterKey"),
-	TEXT("Inject a 0.5 s Enter key-down through the player controller for the select flow check (debug)."),
-	FConsoleCommandWithWorldDelegate::CreateStatic(&CreationRunSelectEnterKey));
-
-// LXJ-497: same hardware-key injection for Escape, so the select prompt's back-to-login path is
-// checked through the GameMode's real IsInputKeyDown edge, not by calling BeginLogin from a test.
-static void CreationRunSelectEscapeKey(UWorld* World)
-{
-	if (!World || !GEngine || !GEngine->GameViewport || !GEngine->GameViewport->Viewport)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] FLOW: select Escape injection unavailable"));
-		return;
-	}
-	APlayerController* PC = World->GetFirstPlayerController();
-	if (!PC || !PC->PlayerInput)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] FLOW: select Escape injection unavailable"));
-		return;
-	}
-	FSlateApplication::Get().SetAllUserFocusToGameViewport();
-	const FInputDeviceId Device = FInputDeviceId::CreateFromInternalId(0);
-	TArray<UInputComponent*> Stack;
-	if (PC->InputComponent)
-	{
-		Stack.Add(PC->InputComponent);
-	}
-	if (APawn* Pawn = PC->GetPawn())
-	{
-		if (Pawn->InputComponent)
-		{
-			Stack.Add(Pawn->InputComponent);
-		}
-	}
-	PC->InputKey(FInputKeyEventArgs(GEngine->GameViewport->Viewport, Device, EKeys::Escape, IE_Pressed, 0));
-	PC->PlayerInput->ProcessInputStack(Stack, 0.016f, false);
-	TWeakObjectPtr<APlayerController> WeakPC = PC;
-	FTimerHandle ReleaseHandle;
-	World->GetTimerManager().SetTimer(ReleaseHandle, FTimerDelegate::CreateLambda([WeakPC, Device]()
-	{
-		APlayerController* LivePC = WeakPC.Get();
-		if (!LivePC || !LivePC->PlayerInput || !GEngine || !GEngine->GameViewport || !GEngine->GameViewport->Viewport)
-		{
-			return;
-		}
-		TArray<UInputComponent*> ReleaseStack;
-		if (LivePC->InputComponent)
-		{
-			ReleaseStack.Add(LivePC->InputComponent);
-		}
-		if (APawn* LivePawn = LivePC->GetPawn())
-		{
-			if (LivePawn->InputComponent)
-			{
-				ReleaseStack.Add(LivePawn->InputComponent);
-			}
-		}
-		LivePC->InputKey(FInputKeyEventArgs(GEngine->GameViewport->Viewport, Device, EKeys::Escape, IE_Released, 1));
-		LivePC->PlayerInput->ProcessInputStack(ReleaseStack, 0.016f, false);
-	}), 0.5f, false);
-	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] FLOW: select Escape key-down injected (0.5 s)"));
-}
-
-static FAutoConsoleCommandWithWorld GSelectEscapeKeyCommand(
-	TEXT("LingXuJie.SelectEscapeKey"),
-	TEXT("Inject a 0.5 s Escape key-down through the player controller for the select back check (debug)."),
-	FConsoleCommandWithWorldDelegate::CreateStatic(&CreationRunSelectEscapeKey));
 
 // LXJ-495 spike: can the world player show a creation-part assembly while the original SK_Man stays the
 // pose leader? Debug-only; do not wire this into ApplyCreationDef until the PIE evidence is in.

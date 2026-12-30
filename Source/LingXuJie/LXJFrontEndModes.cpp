@@ -25,7 +25,6 @@
 #include "LXJCharMakeTable.h"
 #include "LXJCharacterDef.h"
 #include "LXJFlowSubsystem.h"
-#include "LXJLoginHUD.h"
 #include "LXJLoginWidget.h"
 #include "LXJSelectWidget.h"
 #include "TimerManager.h"
@@ -35,13 +34,6 @@
 
 namespace
 {
-	// Edge detection for the select scene's Enter. File-statics rather than members: adding a member to a
-	// UCLASS is a class-layout change, which needs a full rebuild instead of Live Coding.
-	bool GSelectEnterHeld = false;
-	bool GSelectEscapeHeld = false;
-	// Edge detection for the login scene's Enter (LXJ-523; preserves the old HUD's keyboard route).
-	bool GLoginEnterHeld = false;
-
 	// LXJ-564: the login and select screens are UMG panels too. Their game modes use the engine's default
 	// APlayerController (the creation scene has ALXJCharMakeController); without this the cursor is hidden
 	// and the mouse never reaches the buttons in a packaged client (PIE Slate tests bypassed that).
@@ -875,18 +867,6 @@ void ALXJLoginGameMode::Tick(float DeltaSeconds)
 			LoginPrompt->AddToPlayerScreen(10);
 		}
 	}
-
-	// Preserve the old HUD's Enter route (LXJ-494/497): Enter on the login screen opens character creation.
-	const bool bDown = PC->IsInputKeyDown(EKeys::Enter);
-	if (bDown && !GLoginEnterHeld)
-	{
-		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: enter -> character creation"));
-		if (ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(World))
-		{
-			Flow->StartCharMake();
-		}
-	}
-	GLoginEnterHeld = bDown;
 }
 
 ALXJCharMakeGameMode::ALXJCharMakeGameMode()
@@ -1284,46 +1264,6 @@ void ALXJSelectGameMode::Tick(float DeltaSeconds)
 		SpawnSelectCharacter(World);
 		ShownRosterRevision = RosterRevision;
 	}
-
-	const bool bDown = PC->IsInputKeyDown(EKeys::Enter);
-	if (bDown && !GSelectEnterHeld)
-	{
-		ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(World);
-		if (!Flow)
-		{
-			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: enter ignored (no flow subsystem)"));
-		}
-		else if (!Flow->HasCharacterDef())
-		{
-			// A direct PIE on the select map has no committed character. Do not enter the world with
-			// the defaults: stay on the select scene so the failure is visible/retryable (CREATE-005).
-			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: enter ignored (no committed character)"));
-		}
-		else
-		{
-			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: enter -> world"));
-			Flow->EnterWorld();
-		}
-	}
-	GSelectEnterHeld = bDown;
-
-	// LXJ-497: the bare select scene gets a visible placeholder and a keyboard route back to login.
-	// This is not the original slot list; the real select UI is still an open CREATE-005 item.
-	const bool bEscapeDown = PC->IsInputKeyDown(EKeys::Escape);
-	if (bEscapeDown && !GSelectEscapeHeld)
-	{
-		ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(World);
-		if (Flow)
-		{
-			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: escape -> login"));
-			Flow->BeginLogin();
-		}
-		else
-		{
-			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: escape ignored (no flow subsystem)"));
-		}
-	}
-	GSelectEscapeHeld = bEscapeDown;
 }
 
 // LXJ-539: PIE readback for the selected character standing on the L_CharSelect 103 inn floor

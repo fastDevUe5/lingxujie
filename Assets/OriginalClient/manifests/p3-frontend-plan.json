@@ -1,0 +1,606 @@
+{
+  "schema_version": 1,
+  "plan_id": "LXJ-718-p3-offline-frontend",
+  "phase": "P3",
+  "card": "LXJ-718",
+  "scope": "p3_offline_frontend",
+  "policy": {
+    "staging_only": true,
+    "formal_import_admitted": false,
+    "runtime_claims": 0,
+    "original_client_executed": false,
+    "network_enabled": false,
+    "network_refs_expected": 0,
+    "legacy_polling_removed": true,
+    "b_runtime_permitted": false,
+    "holdouts_runtime_admitted": false,
+    "evidence_grade": "offline_adaptation"
+  },
+  "expected_counts": {
+    "states": 7,
+    "events": 17,
+    "transitions": 24,
+    "guards": 5,
+    "ui_bindings": 24,
+    "offline_adaptations": 24,
+    "network_refs": 0,
+    "b_needs_owner": 10,
+    "unapproved_b_claims": 0
+  },
+  "state_machine": {
+    "states": [
+      "Boot",
+      "ServerList",
+      "LoginDialog",
+      "SecondPassword",
+      "CharacterCreation",
+      "CharacterSelect",
+      "World"
+    ],
+    "events": [
+      "LoginSceneReady",
+      "CharMakeSceneReady",
+      "SelectSceneReady",
+      "WorldSceneReady",
+      "ServerSelected",
+      "ServerConnectRequested",
+      "LoginSubmitted",
+      "SecondPasswordClosed",
+      "SecondPasswordConfirmed",
+      "CreateRequested",
+      "CharacterCommitted",
+      "CreationCancelled",
+      "CharacterSelected",
+      "DeleteRequested",
+      "DeleteConfirmed",
+      "WorldEnterRequested",
+      "LogoutRequested"
+    ],
+    "guards_all": [
+      "None",
+      "NoCharacter",
+      "HasCharacter",
+      "RosterHasSpace",
+      "SlotOccupied",
+      "HasSelectedCharacter"
+    ],
+    "guards_non_none": [
+      "NoCharacter",
+      "HasCharacter",
+      "RosterHasSpace",
+      "SlotOccupied",
+      "HasSelectedCharacter"
+    ],
+    "rules": [
+      "Entry",
+      "Stay",
+      "Travel"
+    ],
+    "rule_counts": {
+      "Entry": 4,
+      "Stay": 11,
+      "Travel": 9
+    },
+    "transitions": [
+      {
+        "from": "Boot",
+        "event": "LoginSceneReady",
+        "guard": "None",
+        "to": "ServerList",
+        "rule": "Entry",
+        "evidence_grade": "offline_adaptation"
+      },
+      {
+        "from": "Boot",
+        "event": "CharMakeSceneReady",
+        "guard": "None",
+        "to": "CharacterCreation",
+        "rule": "Entry",
+        "evidence_grade": "offline_adaptation"
+      },
+      {
+        "from": "Boot",
+        "event": "SelectSceneReady",
+        "guard": "None",
+        "to": "CharacterSelect",
+        "rule": "Entry",
+        "evidence_grade": "offline_adaptation"
+      },
+      {
+        "from": "Boot",
+        "event": "WorldSceneReady",
+        "guard": "None",
+        "to": "World",
+        "rule": "Entry",
+        "evidence_grade": "offline_adaptation"
+      },
+      {
+        "from": "ServerList",
+        "event": "ServerSelected",
+        "guard": "None",
+        "to": "ServerList",
+        "rule": "Stay",
+        "evidence_grade": "offline_adaptation"
+      },
+      {
+        "from": "ServerList",
+        "event": "ServerConnectRequested",
+        "guard": "None",
+        "to": "LoginDialog",
+        "rule": "Travel",
+        "evidence_grade": "offline_adaptation"
+      },
+      {
+        "from": "ServerList",
+        "event": "LoginSceneReady",
+        "guard": "None",
+        "to": "ServerList",
+        "rule": "Stay",
+        "evidence_grade": "offline_adaptation"
+      },
+      {
+        "from": "LoginDialog",
+        "event": "LoginSubmitted",
+        "guard": "None",
+        "to": "SecondPassword",
+        "rule": "Travel",
+        "evidence_grade": "offline_adaptation"
+      },
+      {
+        "from": "LoginDialog",
+        "event": "LoginSceneReady",
+        "guard": "None",
+        "to": "LoginDialog",
+        "rule": "Stay",
+        "evidence_grade": "offline_adaptation"
+      },
+      {
+        "from": "SecondPassword",
+        "event": "SecondPasswordClosed",
+        "guard": "None",
+        "to": "LoginDialog",
+        "rule": "Travel",
+        "evidence_grade": "offline_adaptation"
+      },
+      {
+        "from": "SecondPassword",
+        "event": "SecondPasswordConfirmed",
+        "guard": "NoCharacter",
+        "to": "CharacterCreation",
+        "rule": "Travel",
+        "evidence_grade": "offline_adaptation"
+      },
+      {
+        "from": "SecondPassword",
+        "event": "SecondPasswordConfirmed",
+        "guard": "HasCharacter",
+        "to": "CharacterSelect",
+        "rule": "Travel",
+        "evidence_grade": "offline_adaptation"
+      },
+      {
+        "from": "SecondPassword",
+        "event": "LoginSceneReady",
+        "guard": "None",
+        "to": "SecondPassword",
+        "rule": "Stay",
+        "evidence_grade": "offline_adaptation"
+      },
+      {
+        "from": "CharacterCreation",
+        "event": "CharMakeSceneReady",
+        "guard": "None",
+        "to": "CharacterCreation",
+        "rule": "Stay",
+        "evidence_grade": "offline_adaptation"
+      },
+      {
+        "from": "CharacterCreation",
+        "event": "CharacterCommitted",
+        "guard": "RosterHasSpace",
+        "to": "CharacterSelect",
+        "rule": "Travel",
+        "evidence_grade": "offline_adaptation"
+      },
+      {
+        "from": "CharacterCreation",
+        "event": "CreationCancelled",
+        "guard": "None",
+        "to": "CharacterCreation",
+        "rule": "Stay",
+        "evidence_grade": "offline_adaptation"
+      },
+      {
+        "from": "CharacterSelect",
+        "event": "SelectSceneReady",
+        "guard": "None",
+        "to": "CharacterSelect",
+        "rule": "Stay",
+        "evidence_grade": "offline_adaptation"
+      },
+      {
+        "from": "CharacterSelect",
+        "event": "CharacterSelected",
+        "guard": "SlotOccupied",
+        "to": "CharacterSelect",
+        "rule": "Stay",
+        "evidence_grade": "offline_adaptation"
+      },
+      {
+        "from": "CharacterSelect",
+        "event": "CreateRequested",
+        "guard": "RosterHasSpace",
+        "to": "CharacterCreation",
+        "rule": "Travel",
+        "evidence_grade": "offline_adaptation"
+      },
+      {
+        "from": "CharacterSelect",
+        "event": "DeleteRequested",
+        "guard": "HasSelectedCharacter",
+        "to": "CharacterSelect",
+        "rule": "Stay",
+        "evidence_grade": "offline_adaptation"
+      },
+      {
+        "from": "CharacterSelect",
+        "event": "DeleteConfirmed",
+        "guard": "HasSelectedCharacter",
+        "to": "CharacterSelect",
+        "rule": "Stay",
+        "evidence_grade": "offline_adaptation"
+      },
+      {
+        "from": "CharacterSelect",
+        "event": "WorldEnterRequested",
+        "guard": "HasSelectedCharacter",
+        "to": "World",
+        "rule": "Travel",
+        "evidence_grade": "offline_adaptation"
+      },
+      {
+        "from": "CharacterSelect",
+        "event": "LogoutRequested",
+        "guard": "None",
+        "to": "ServerList",
+        "rule": "Travel",
+        "evidence_grade": "offline_adaptation"
+      },
+      {
+        "from": "World",
+        "event": "WorldSceneReady",
+        "guard": "None",
+        "to": "World",
+        "rule": "Stay",
+        "evidence_grade": "offline_adaptation"
+      }
+    ]
+  },
+  "ui_bindings": [
+    {
+      "id": "login.scene_ready",
+      "panel": "login",
+      "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+      "symbol": "NativeConstruct",
+      "event": "LoginSceneReady",
+      "kind": "scene_ready",
+      "marker": "Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::LoginSceneReady, TEXT(\"ULXJLoginWidget::NativeConstruct\"))",
+      "evidence_grade": "offline_adaptation",
+      "verified": true
+    },
+    {
+      "id": "login.server_selected",
+      "panel": "login",
+      "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+      "symbol": "SelectServer",
+      "event": "ServerSelected",
+      "kind": "button",
+      "marker": "Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::ServerSelected, TEXT(\"ULXJLoginWidget::SelectServer\"))",
+      "evidence_grade": "offline_adaptation",
+      "verified": true
+    },
+    {
+      "id": "login.server_connect",
+      "panel": "login",
+      "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+      "symbol": "OnServerConnectClicked",
+      "event": "ServerConnectRequested",
+      "kind": "button",
+      "marker": "Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::ServerConnectRequested, TEXT(\"ULXJLoginWidget::OnServerConnectClicked\"))",
+      "evidence_grade": "offline_adaptation",
+      "verified": true
+    },
+    {
+      "id": "login.login_submit",
+      "panel": "login",
+      "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+      "symbol": "OnLoginClicked",
+      "event": "LoginSubmitted",
+      "kind": "button",
+      "marker": "Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::LoginSubmitted, TEXT(\"ULXJLoginWidget::OnLoginClicked\"))",
+      "evidence_grade": "offline_adaptation",
+      "verified": true
+    },
+    {
+      "id": "login.second_password_confirm",
+      "panel": "login",
+      "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+      "symbol": "OnSecondPasswordConfirmClicked",
+      "event": "SecondPasswordConfirmed",
+      "kind": "button",
+      "marker": "Flow->ContinueAfterLogin();",
+      "evidence_grade": "offline_adaptation",
+      "verified": true
+    },
+    {
+      "id": "login.second_password_close",
+      "panel": "login",
+      "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+      "symbol": "OnSecondPasswordCloseClicked",
+      "event": "SecondPasswordClosed",
+      "kind": "button",
+      "marker": "Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::SecondPasswordClosed, TEXT(\"ULXJLoginWidget::OnSecondPasswordCloseClicked\"))",
+      "evidence_grade": "offline_adaptation",
+      "verified": true
+    },
+    {
+      "id": "select.scene_ready",
+      "panel": "select",
+      "file": "Source/LingXuJie/LXJSelectWidget.cpp",
+      "symbol": "NativeConstruct",
+      "event": "SelectSceneReady",
+      "kind": "scene_ready",
+      "marker": "Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::SelectSceneReady, TEXT(\"ULXJSelectWidget::NativeConstruct\"))",
+      "evidence_grade": "offline_adaptation",
+      "verified": true
+    },
+    {
+      "id": "select.create",
+      "panel": "select",
+      "file": "Source/LingXuJie/LXJSelectWidget.cpp",
+      "symbol": "OnCreateClicked",
+      "event": "CreateRequested",
+      "kind": "button",
+      "marker": "Flow->StartCharMake();",
+      "evidence_grade": "offline_adaptation",
+      "verified": true
+    },
+    {
+      "id": "select.enter_world",
+      "panel": "select",
+      "file": "Source/LingXuJie/LXJSelectWidget.cpp",
+      "symbol": "OnConnectClicked",
+      "event": "WorldEnterRequested",
+      "kind": "button",
+      "marker": "Flow->EnterWorld();",
+      "evidence_grade": "offline_adaptation",
+      "verified": true
+    },
+    {
+      "id": "select.logout",
+      "panel": "select",
+      "file": "Source/LingXuJie/LXJSelectWidget.cpp",
+      "symbol": "OnLogoutClicked",
+      "event": "LogoutRequested",
+      "kind": "button",
+      "marker": "Flow->BeginLogin();",
+      "evidence_grade": "offline_adaptation",
+      "verified": true
+    },
+    {
+      "id": "select.select_slot",
+      "panel": "select",
+      "file": "Source/LingXuJie/LXJSelectWidget.cpp",
+      "symbol": "SelectSlot",
+      "event": "CharacterSelected",
+      "kind": "button",
+      "marker": "Flow->SelectCharacter(Index);",
+      "evidence_grade": "offline_adaptation",
+      "verified": true
+    },
+    {
+      "id": "select.delete_request",
+      "panel": "select",
+      "file": "Source/LingXuJie/LXJSelectWidget.cpp",
+      "symbol": "OnDeleteClicked",
+      "event": "DeleteRequested",
+      "kind": "button",
+      "marker": "Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::DeleteRequested, TEXT(\"ULXJSelectWidget::OnDeleteClicked\"))",
+      "evidence_grade": "offline_adaptation",
+      "verified": true
+    },
+    {
+      "id": "select.delete_confirm",
+      "panel": "select",
+      "file": "Source/LingXuJie/LXJSelectWidget.cpp",
+      "symbol": "OnDeleteClicked",
+      "event": "DeleteConfirmed",
+      "kind": "button",
+      "marker": "Flow->DeleteSelectedCharacter();",
+      "evidence_grade": "offline_adaptation",
+      "verified": true
+    },
+    {
+      "id": "creation.scene_ready",
+      "panel": "creation",
+      "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+      "symbol": "NativeConstruct",
+      "event": "CharMakeSceneReady",
+      "kind": "scene_ready",
+      "marker": "Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::CharMakeSceneReady, TEXT(\"ULXJCreationWidget::NativeConstruct\"))",
+      "evidence_grade": "offline_adaptation",
+      "verified": true
+    },
+    {
+      "id": "creation.cancel",
+      "panel": "creation",
+      "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+      "symbol": "OnCancelClicked",
+      "event": "CreationCancelled",
+      "kind": "button",
+      "marker": "Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::CreationCancelled, TEXT(\"ULXJCreationWidget::OnCancelClicked\"))",
+      "evidence_grade": "offline_adaptation",
+      "verified": true
+    },
+    {
+      "id": "creation.commit",
+      "panel": "creation",
+      "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+      "symbol": "TryCommit",
+      "event": "CharacterCommitted",
+      "kind": "button",
+      "marker": "if (!Flow->CommitCharacter(Definition))",
+      "evidence_grade": "offline_adaptation",
+      "verified": true
+    },
+    {
+      "id": "gamemode.world_scene_ready",
+      "panel": "gamemode",
+      "file": "Source/LingXuJie/LXJGameMode.cpp",
+      "symbol": "StartPlay",
+      "event": "WorldSceneReady",
+      "kind": "scene_ready",
+      "marker": "Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::WorldSceneReady, TEXT(\"ALXJGameMode::StartPlay\"))",
+      "evidence_grade": "offline_adaptation",
+      "verified": true
+    },
+    {
+      "id": "flow.select_character",
+      "panel": "flow",
+      "file": "Source/LingXuJie/LXJFlowSubsystem.cpp",
+      "symbol": "SelectCharacter",
+      "event": "CharacterSelected",
+      "kind": "flow_gate",
+      "marker": "AcceptOfflineFrontendEvent(ELXJOfflineFrontendEvent::CharacterSelected, MakeOfflineFrontendFacts(Characters.IsValidIndex(Index)), TEXT(\"SelectCharacter\"))",
+      "evidence_grade": "offline_adaptation",
+      "verified": true
+    },
+    {
+      "id": "flow.delete_confirmed",
+      "panel": "flow",
+      "file": "Source/LingXuJie/LXJFlowSubsystem.cpp",
+      "symbol": "DeleteSelectedCharacter",
+      "event": "DeleteConfirmed",
+      "kind": "flow_gate",
+      "marker": "AcceptOfflineFrontendEvent(ELXJOfflineFrontendEvent::DeleteConfirmed, MakeOfflineFrontendFacts(false), TEXT(\"DeleteSelectedCharacter\"))",
+      "evidence_grade": "offline_adaptation",
+      "verified": true
+    },
+    {
+      "id": "flow.logout",
+      "panel": "flow",
+      "file": "Source/LingXuJie/LXJFlowSubsystem.cpp",
+      "symbol": "BeginLogin",
+      "event": "LogoutRequested",
+      "kind": "flow_gate",
+      "marker": "AcceptOfflineFrontendEvent(ELXJOfflineFrontendEvent::LogoutRequested, MakeOfflineFrontendFacts(false), TEXT(\"BeginLogin\"))",
+      "evidence_grade": "offline_adaptation",
+      "verified": true
+    },
+    {
+      "id": "flow.create",
+      "panel": "flow",
+      "file": "Source/LingXuJie/LXJFlowSubsystem.cpp",
+      "symbol": "StartCharMake",
+      "event": "CreateRequested",
+      "kind": "flow_gate",
+      "marker": "AcceptOfflineFrontendEvent(ELXJOfflineFrontendEvent::CreateRequested, MakeOfflineFrontendFacts(false), TEXT(\"StartCharMake\"))",
+      "evidence_grade": "offline_adaptation",
+      "verified": true
+    },
+    {
+      "id": "flow.second_password_confirm",
+      "panel": "flow",
+      "file": "Source/LingXuJie/LXJFlowSubsystem.cpp",
+      "symbol": "ContinueAfterLogin",
+      "event": "SecondPasswordConfirmed",
+      "kind": "flow_gate",
+      "marker": "AcceptOfflineFrontendEvent(ELXJOfflineFrontendEvent::SecondPasswordConfirmed, MakeOfflineFrontendFacts(false), TEXT(\"ContinueAfterLogin\"))",
+      "evidence_grade": "offline_adaptation",
+      "verified": true
+    },
+    {
+      "id": "flow.commit_character",
+      "panel": "flow",
+      "file": "Source/LingXuJie/LXJFlowSubsystem.cpp",
+      "symbol": "CommitCharacter",
+      "event": "CharacterCommitted",
+      "kind": "flow_gate",
+      "marker": "AcceptOfflineFrontendEvent(ELXJOfflineFrontendEvent::CharacterCommitted, MakeOfflineFrontendFacts(false), TEXT(\"CommitCharacter\"))",
+      "evidence_grade": "offline_adaptation",
+      "verified": true
+    },
+    {
+      "id": "flow.enter_world",
+      "panel": "flow",
+      "file": "Source/LingXuJie/LXJFlowSubsystem.cpp",
+      "symbol": "EnterWorld",
+      "event": "WorldEnterRequested",
+      "kind": "flow_gate",
+      "marker": "AcceptOfflineFrontendEvent(ELXJOfflineFrontendEvent::WorldEnterRequested, MakeOfflineFrontendFacts(false), TEXT(\"EnterWorld\"))",
+      "evidence_grade": "offline_adaptation",
+      "verified": true
+    }
+  ],
+  "source_files": [
+    "Source/LingXuJie/LXJOfflineFrontend.h",
+    "Source/LingXuJie/LXJOfflineFrontend.cpp",
+    "Source/LingXuJie/LXJFlowSubsystem.h",
+    "Source/LingXuJie/LXJFlowSubsystem.cpp",
+    "Source/LingXuJie/LXJLoginWidget.cpp",
+    "Source/LingXuJie/LXJSelectWidget.cpp",
+    "Source/LingXuJie/LXJCreationWidget.cpp",
+    "Source/LingXuJie/LXJGameMode.cpp",
+    "Source/LingXuJie/LXJFrontEndModes.cpp",
+    "Source/LingXuJie/Private/Tests/LXJOfflineFrontendTests.cpp",
+    "Source/LingXuJie/LingXuJie.Build.cs",
+    "Assets/OriginalClient/manifests/p2-ui-ledger.json"
+  ],
+  "code_sources": [
+    "Source/LingXuJie/LXJOfflineFrontend.h",
+    "Source/LingXuJie/LXJOfflineFrontend.cpp",
+    "Source/LingXuJie/LXJFlowSubsystem.h",
+    "Source/LingXuJie/LXJFlowSubsystem.cpp",
+    "Source/LingXuJie/LXJLoginWidget.cpp",
+    "Source/LingXuJie/LXJSelectWidget.cpp",
+    "Source/LingXuJie/LXJCreationWidget.cpp",
+    "Source/LingXuJie/LXJGameMode.cpp",
+    "Source/LingXuJie/LXJFrontEndModes.cpp",
+    "Source/LingXuJie/Private/Tests/LXJOfflineFrontendTests.cpp",
+    "Source/LingXuJie/LingXuJie.Build.cs"
+  ],
+  "b_source": "Docs/recon/b-needs-owner.json",
+  "ui_contract_source": "Docs/recon/ui-tree-contracts.json",
+  "ui_layout_source": "Assets/OriginalClient/manifests/p2-ui-ledger.json",
+  "tests": {
+    "source_log": "Saved/Logs/tests.log",
+    "extract": "Saved/OriginalClient/p3-01/tests-extract.txt",
+    "expected_tests": [
+      "LingXuJie.OfflineFrontend.FirstRunPath",
+      "LingXuJie.OfflineFrontend.GuardsAndRejections",
+      "LingXuJie.OfflineFrontend.NamesAndGuards",
+      "LingXuJie.OfflineFrontend.ReturnWithCharacterPath",
+      "LingXuJie.OfflineFrontend.TransitionTable"
+    ],
+    "min_total": 176,
+    "max_failed": 0
+  },
+  "holdout_ids": [
+    "H-UI-RECT",
+    "H-UI-ANCHOR",
+    "H-UI-NINESLICE",
+    "H-UI-TEXT-MAP",
+    "H-UI-FONT-MAP",
+    "H-UI-PIXFMT",
+    "H-UI-LAYER",
+    "H-UI-CLIP",
+    "H-UI-EVENTS",
+    "H-C02-UI-WIDGET",
+    "H-C02-PET",
+    "H-C02-MAP-UI"
+  ],
+  "evidence_grade": "offline_adaptation",
+  "runtime_claims": 0,
+  "formal_import_admitted": false,
+  "original_client_executed": false
+}

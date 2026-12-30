@@ -14,6 +14,7 @@
 
 #include "CoreMinimal.h"
 #include "LXJCharacterDef.h"
+#include "LXJOfflineFrontend.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "LXJFlowSubsystem.generated.h"
 
@@ -85,10 +86,22 @@ public:
 	static FName SelectMap() { return FName(TEXT("/Game/Maps/L_CharSelect")); }
 	static FName WorldMap() { return FName(TEXT("/Game/Maps/L_ReplicaMap17")); }
 
+	/**
+	 * LXJ-718 (P3-01): offline front-end state machine accessors. The machine is an offline adaptation
+	 * (see LXJOfflineFrontend.h); it is not an original-client scripting VM or network protocol claim.
+	 */
+	ELXJOfflineFrontendState GetOfflineFrontendState() const { return FrontendState; }
+	int32 GetOfflineFrontendRevision() const { return FrontendRevision; }
+
+	/** Notify the machine of an offline UI / scene event that does not itself travel (panel buttons, scene ready). */
+	bool NotifyOfflineFrontend(ELXJOfflineFrontendEvent Event, const TCHAR* Caller);
+
 private:
 	void TravelTo(FName MapName);
 	void LoadRoster();
 	bool SaveRoster();
+	FLXJOfflineFrontendFacts MakeOfflineFrontendFacts(bool bSlotOccupied) const;
+	bool AcceptOfflineFrontendEvent(ELXJOfflineFrontendEvent Event, const FLXJOfflineFrontendFacts& Facts, const TCHAR* Caller);
 
 	UPROPERTY(Transient)
 	TArray<FLXJCharacterDef> Characters;
@@ -98,4 +111,8 @@ private:
 
 	/** Plain runtime counter: not part of the save file. */
 	int32 RosterRevision = 0;
+
+	/** LXJ-718 offline front-end machine state (plain runtime values, not part of the save file). */
+	ELXJOfflineFrontendState FrontendState = ELXJOfflineFrontendState::Boot;
+	int32 FrontendRevision = 0;
 };

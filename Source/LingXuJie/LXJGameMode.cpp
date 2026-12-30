@@ -19,6 +19,11 @@ ALXJGameMode::ALXJGameMode()
 void ALXJGameMode::StartPlay()
 {
 	Super::StartPlay();
+	// LXJ-718: the world scene is up; the offline front-end machine enters or stays in World.
+	if (ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(GetWorld()))
+	{
+		Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::WorldSceneReady, TEXT("ALXJGameMode::StartPlay"));
+	}
 	ApplyCreationDefToPlayer();
 }
 

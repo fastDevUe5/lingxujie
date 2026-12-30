@@ -1,0 +1,454 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "LXJ-718 P3 offline frontend plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "plan_id",
+    "phase",
+    "card",
+    "scope",
+    "policy",
+    "expected_counts",
+    "state_machine",
+    "ui_bindings",
+    "source_files",
+    "code_sources",
+    "b_source",
+    "ui_contract_source",
+    "ui_layout_source",
+    "tests",
+    "holdout_ids",
+    "evidence_grade",
+    "runtime_claims",
+    "formal_import_admitted",
+    "original_client_executed"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "plan_id": {
+      "const": "LXJ-718-p3-offline-frontend"
+    },
+    "phase": {
+      "const": "P3"
+    },
+    "card": {
+      "const": "LXJ-718"
+    },
+    "scope": {
+      "const": "p3_offline_frontend"
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "staging_only",
+        "formal_import_admitted",
+        "runtime_claims",
+        "original_client_executed",
+        "network_enabled",
+        "network_refs_expected",
+        "legacy_polling_removed",
+        "b_runtime_permitted",
+        "holdouts_runtime_admitted",
+        "evidence_grade"
+      ],
+      "properties": {
+        "staging_only": {
+          "const": true
+        },
+        "formal_import_admitted": {
+          "const": false
+        },
+        "runtime_claims": {
+          "const": 0
+        },
+        "original_client_executed": {
+          "const": false
+        },
+        "network_enabled": {
+          "const": false
+        },
+        "network_refs_expected": {
+          "const": 0
+        },
+        "legacy_polling_removed": {
+          "const": true
+        },
+        "b_runtime_permitted": {
+          "const": false
+        },
+        "holdouts_runtime_admitted": {
+          "const": false
+        },
+        "evidence_grade": {
+          "const": "offline_adaptation"
+        }
+      }
+    },
+    "expected_counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "states",
+        "events",
+        "transitions",
+        "guards",
+        "ui_bindings",
+        "offline_adaptations",
+        "network_refs",
+        "b_needs_owner",
+        "unapproved_b_claims"
+      ],
+      "properties": {
+        "states": {
+          "const": 7
+        },
+        "events": {
+          "const": 17
+        },
+        "transitions": {
+          "const": 24
+        },
+        "guards": {
+          "const": 5
+        },
+        "ui_bindings": {
+          "const": 24
+        },
+        "offline_adaptations": {
+          "const": 24
+        },
+        "network_refs": {
+          "const": 0
+        },
+        "b_needs_owner": {
+          "const": 10
+        },
+        "unapproved_b_claims": {
+          "const": 0
+        }
+      }
+    },
+    "state_machine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "states",
+        "events",
+        "guards_all",
+        "guards_non_none",
+        "rules",
+        "rule_counts",
+        "transitions"
+      ],
+      "properties": {
+        "states": {
+          "type": "array",
+          "minItems": 7,
+          "maxItems": 7,
+          "items": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "type": "array",
+          "minItems": 17,
+          "maxItems": 17,
+          "items": {
+            "type": "string"
+          }
+        },
+        "guards_all": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": {
+            "type": "string"
+          }
+        },
+        "guards_non_none": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "type": "string"
+          }
+        },
+        "rules": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "string"
+          }
+        },
+        "rule_counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "Entry",
+            "Stay",
+            "Travel"
+          ],
+          "properties": {
+            "Entry": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "Stay": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "Travel": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "transitions": {
+          "type": "array",
+          "minItems": 24,
+          "maxItems": 24,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "event",
+              "guard",
+              "to",
+              "rule",
+              "evidence_grade"
+            ],
+            "properties": {
+              "from": {
+                "enum": [
+                  "Boot",
+                  "ServerList",
+                  "LoginDialog",
+                  "SecondPassword",
+                  "CharacterCreation",
+                  "CharacterSelect",
+                  "World"
+                ]
+              },
+              "event": {
+                "enum": [
+                  "LoginSceneReady",
+                  "CharMakeSceneReady",
+                  "SelectSceneReady",
+                  "WorldSceneReady",
+                  "ServerSelected",
+                  "ServerConnectRequested",
+                  "LoginSubmitted",
+                  "SecondPasswordClosed",
+                  "SecondPasswordConfirmed",
+                  "CreateRequested",
+                  "CharacterCommitted",
+                  "CreationCancelled",
+                  "CharacterSelected",
+                  "DeleteRequested",
+                  "DeleteConfirmed",
+                  "WorldEnterRequested",
+                  "LogoutRequested"
+                ]
+              },
+              "guard": {
+                "enum": [
+                  "None",
+                  "NoCharacter",
+                  "HasCharacter",
+                  "RosterHasSpace",
+                  "SlotOccupied",
+                  "HasSelectedCharacter"
+                ]
+              },
+              "to": {
+                "enum": [
+                  "Boot",
+                  "ServerList",
+                  "LoginDialog",
+                  "SecondPassword",
+                  "CharacterCreation",
+                  "CharacterSelect",
+                  "World"
+                ]
+              },
+              "rule": {
+                "enum": [
+                  "Entry",
+                  "Stay",
+                  "Travel"
+                ]
+              },
+              "evidence_grade": {
+                "const": "offline_adaptation"
+              }
+            }
+          }
+        }
+      }
+    },
+    "ui_bindings": {
+      "type": "array",
+      "minItems": 24,
+      "maxItems": 24,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "panel",
+          "file",
+          "symbol",
+          "event",
+          "kind",
+          "marker",
+          "evidence_grade",
+          "verified"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "panel": {
+            "enum": [
+              "login",
+              "select",
+              "creation",
+              "gamemode",
+              "flow"
+            ]
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1
+          },
+          "symbol": {
+            "type": "string",
+            "minLength": 1
+          },
+          "event": {
+            "enum": [
+              "LoginSceneReady",
+              "CharMakeSceneReady",
+              "SelectSceneReady",
+              "WorldSceneReady",
+              "ServerSelected",
+              "ServerConnectRequested",
+              "LoginSubmitted",
+              "SecondPasswordClosed",
+              "SecondPasswordConfirmed",
+              "CreateRequested",
+              "CharacterCommitted",
+              "CreationCancelled",
+              "CharacterSelected",
+              "DeleteRequested",
+              "DeleteConfirmed",
+              "WorldEnterRequested",
+              "LogoutRequested"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "scene_ready",
+              "button",
+              "flow_gate"
+            ]
+          },
+          "marker": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence_grade": {
+            "const": "offline_adaptation"
+          },
+          "verified": {
+            "const": true
+          }
+        }
+      }
+    },
+    "source_files": {
+      "type": "array",
+      "minItems": 12,
+      "items": {
+        "type": "string"
+      }
+    },
+    "code_sources": {
+      "type": "array",
+      "minItems": 11,
+      "items": {
+        "type": "string"
+      }
+    },
+    "b_source": {
+      "const": "Docs/recon/b-needs-owner.json"
+    },
+    "ui_contract_source": {
+      "const": "Docs/recon/ui-tree-contracts.json"
+    },
+    "ui_layout_source": {
+      "const": "Assets/OriginalClient/manifests/p2-ui-ledger.json"
+    },
+    "tests": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_log",
+        "extract",
+        "expected_tests",
+        "min_total",
+        "max_failed"
+      ],
+      "properties": {
+        "source_log": {
+          "const": "Saved/Logs/tests.log"
+        },
+        "extract": {
+          "const": "Saved/OriginalClient/p3-01/tests-extract.txt"
+        },
+        "expected_tests": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "type": "string"
+          }
+        },
+        "min_total": {
+          "const": 176
+        },
+        "max_failed": {
+          "const": 0
+        }
+      }
+    },
+    "holdout_ids": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "items": {
+        "type": "string"
+      }
+    },
+    "evidence_grade": {
+      "const": "offline_adaptation"
+    },
+    "runtime_claims": {
+      "const": 0
+    },
+    "formal_import_admitted": {
+      "const": false
+    },
+    "original_client_executed": {
+      "const": false
+    }
+  }
+}

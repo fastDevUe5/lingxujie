@@ -412,6 +412,11 @@ void ULXJLoginWidget::NativeConstruct()
 	}
 	// Keep the existing readback line (LXJ-497): checks/log scans look for LOGIN: HUD up.
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: HUD up (create-character entry points at the creation scene)"));
+	// LXJ-718: the login scene is up; the offline front-end machine leaves Boot (or stays put on re-entry).
+	if (ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(GetOwningPlayer()))
+	{
+		Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::LoginSceneReady, TEXT("ULXJLoginWidget::NativeConstruct"));
+	}
 }
 
 void ULXJLoginWidget::BuildTree()
@@ -736,6 +741,10 @@ void ULXJLoginWidget::SelectServer(int32 Index)
 	{
 		return;
 	}
+	if (ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(GetOwningPlayer()))
+	{
+		Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::ServerSelected, TEXT("ULXJLoginWidget::SelectServer"));
+	}
 	SelectedServerIndex = Index;
 	for (int32 Row = 0; Row < 4; ++Row)
 	{
@@ -762,6 +771,12 @@ void ULXJLoginWidget::OnServerRow3Clicked() { SelectServer(3); }
 
 void ULXJLoginWidget::OnServerConnectClicked()
 {
+	ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(GetOwningPlayer());
+	if (!Flow || !Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::ServerConnectRequested, TEXT("ULXJLoginWidget::OnServerConnectClicked")))
+	{
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: server connect ignored (offline front-end state)"));
+		return;
+	}
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: server connect -> login dialog"));
 	if (UWidget* Layer = GetWidgetFromName(TEXT("ServerListSize")))
 	{
@@ -783,6 +798,13 @@ void ULXJLoginWidget::OnServerExitClicked()
 
 void ULXJLoginWidget::OnLoginClicked()
 {
+	// LXJ-718: the login button is the LoginSubmitted event of the offline front-end machine.
+	ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(GetOwningPlayer());
+	if (!Flow || !Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::LoginSubmitted, TEXT("ULXJLoginWidget::OnLoginClicked")))
+	{
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: login ignored (offline front-end state)"));
+		return;
+	}
 	// LXJ-561: on login remember the account NAME if 保存账号 is checked.  (No password is stored.)
 	if (SaveAccountCheck && SaveAccountCheck->IsChecked())
 	{
@@ -910,6 +932,12 @@ void ULXJLoginWidget::OnSecondPasswordConfirmClicked()
 
 void ULXJLoginWidget::OnSecondPasswordCloseClicked()
 {
+	ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(GetOwningPlayer());
+	if (!Flow || !Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::SecondPasswordClosed, TEXT("ULXJLoginWidget::OnSecondPasswordCloseClicked")))
+	{
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: second password close ignored (offline front-end state)"));
+		return;
+	}
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: second password close -> login dialog"));
 	SecondPasswordCode().Reset();
 	if (UWidget* Second = GetWidgetFromName(TEXT("SecondPasswordSize")))

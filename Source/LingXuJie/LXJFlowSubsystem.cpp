@@ -37,6 +37,8 @@ void ULXJFlowSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Characters.Reset();
 	SelectedCharacterIndex = INDEX_NONE;
 	RosterRevision = 0;
+	FrontendState = ELXJOfflineFrontendState::Boot;
+	FrontendRevision = 0;
 	LoadRoster();
 }
 
@@ -134,6 +136,11 @@ const FLXJCharacterDef* ULXJFlowSubsystem::GetCharacterAt(int32 Index) const
 
 bool ULXJFlowSubsystem::SelectCharacter(int32 Index)
 {
+	if (!AcceptOfflineFrontendEvent(ELXJOfflineFrontendEvent::CharacterSelected, MakeOfflineFrontendFacts(Characters.IsValidIndex(Index)), TEXT("SelectCharacter")))
+	{
+		FLOW_LOG(TEXT("character select ignored: slot %d is empty or the offline front-end refused it"), Index);
+		return false;
+	}
 	if (!Characters.IsValidIndex(Index))
 	{
 		FLOW_LOG(TEXT("character select ignored: slot %d is empty"), Index);
@@ -153,6 +160,11 @@ bool ULXJFlowSubsystem::SelectCharacter(int32 Index)
 
 bool ULXJFlowSubsystem::DeleteSelectedCharacter()
 {
+	if (!AcceptOfflineFrontendEvent(ELXJOfflineFrontendEvent::DeleteConfirmed, MakeOfflineFrontendFacts(false), TEXT("DeleteSelectedCharacter")))
+	{
+		FLOW_LOG(TEXT("character delete ignored: no selected character or the offline front-end refused it"));
+		return false;
+	}
 	if (!Characters.IsValidIndex(SelectedCharacterIndex))
 	{
 		FLOW_LOG(TEXT("character delete ignored: no selected character"));
@@ -210,18 +222,66 @@ void ULXJFlowSubsystem::TravelTo(FName MapName)
 	UGameplayStatics::OpenLevel(World, MapName);
 }
 
+FLXJOfflineFrontendFacts ULXJFlowSubsystem::MakeOfflineFrontendFacts(bool bSlotOccupied) const
+{
+	FLXJOfflineFrontendFacts Facts;
+	Facts.bHasCharacter = Characters.Num() > 0;
+	Facts.bHasSelectedCharacter = Characters.IsValidIndex(SelectedCharacterIndex);
+	Facts.bRosterHasSpace = Characters.Num() < MaxCharacterSlots;
+	Facts.bSlotOccupied = bSlotOccupied;
+	return Facts;
+}
+
+bool ULXJFlowSubsystem::AcceptOfflineFrontendEvent(ELXJOfflineFrontendEvent Event, const FLXJOfflineFrontendFacts& Facts, const TCHAR* Caller)
+{
+	const ELXJOfflineFrontendState From = FrontendState;
+	FLXJOfflineFrontendEvaluation Evaluation;
+	const bool bAccepted = EvaluateLXJOfflineFrontend(From, Event, Facts, Evaluation);
+	if (!bAccepted)
+	{
+		FLOW_LOG(TEXT("FRONTEND: state=%s event=%s -> %s rejected reason=%s caller=%s revision=%d"),
+			LXJOfflineFrontendStateName(From), LXJOfflineFrontendEventName(Event),
+			LXJOfflineFrontendStateName(FrontendState), *Evaluation.RejectionReason, Caller, FrontendRevision);
+		return false;
+	}
+	FrontendState = Evaluation.To;
+	++FrontendRevision;
+	FLOW_LOG(TEXT("FRONTEND: state=%s event=%s -> %s accepted rule=%s guard=%s evidence=offline_adaptation caller=%s revision=%d"),
+		LXJOfflineFrontendStateName(From), LXJOfflineFrontendEventName(Event),
+		LXJOfflineFrontendStateName(FrontendState), LXJOfflineFrontendRuleName(Evaluation.Rule),
+		LXJOfflineFrontendGuardName(Evaluation.Guard), Caller, FrontendRevision);
+	return true;
+}
+
+bool ULXJFlowSubsystem::NotifyOfflineFrontend(ELXJOfflineFrontendEvent Event, const TCHAR* Caller)
+{
+	return AcceptOfflineFrontendEvent(Event, MakeOfflineFrontendFacts(false), Caller);
+}
+
 void ULXJFlowSubsystem::BeginLogin()
 {
+	if (!AcceptOfflineFrontendEvent(ELXJOfflineFrontendEvent::LogoutRequested, MakeOfflineFrontendFacts(false), TEXT("BeginLogin")))
+	{
+		return;
+	}
 	TravelTo(LoginMap());
 }
 
 void ULXJFlowSubsystem::StartCharMake()
 {
+	if (!AcceptOfflineFrontendEvent(ELXJOfflineFrontendEvent::CreateRequested, MakeOfflineFrontendFacts(false), TEXT("StartCharMake")))
+	{
+		return;
+	}
 	TravelTo(CharMakeMap());
 }
 
 void ULXJFlowSubsystem::ContinueAfterLogin()
 {
+	if (!AcceptOfflineFrontendEvent(ELXJOfflineFrontendEvent::SecondPasswordConfirmed, MakeOfflineFrontendFacts(false), TEXT("ContinueAfterLogin")))
+	{
+		return;
+	}
 	if (Characters.Num() > 0)
 	{
 		if (!Characters.IsValidIndex(SelectedCharacterIndex))
@@ -238,6 +298,11 @@ void ULXJFlowSubsystem::ContinueAfterLogin()
 
 bool ULXJFlowSubsystem::CommitCharacter(const FLXJCharacterDef& Definition)
 {
+	if (!AcceptOfflineFrontendEvent(ELXJOfflineFrontendEvent::CharacterCommitted, MakeOfflineFrontendFacts(false), TEXT("CommitCharacter")))
+	{
+		FLOW_LOG(TEXT("character commit rejected: offline front-end refused the event (roster %d/%d)"), Characters.Num(), MaxCharacterSlots);
+		return false;
+	}
 	if (Characters.Num() >= MaxCharacterSlots)
 	{
 		FLOW_LOG(TEXT("character commit rejected: roster full (%d/%d)"), Characters.Num(), MaxCharacterSlots);
@@ -261,6 +326,10 @@ bool ULXJFlowSubsystem::EnterWorld()
 	if (!World)
 	{
 		FLOW_LOG(TEXT("no world; cannot enter the game world"));
+		return false;
+	}
+	if (!AcceptOfflineFrontendEvent(ELXJOfflineFrontendEvent::WorldEnterRequested, MakeOfflineFrontendFacts(false), TEXT("EnterWorld")))
+	{
 		return false;
 	}
 	FLOW_LOG(TEXT("enter world with %s: %s"),

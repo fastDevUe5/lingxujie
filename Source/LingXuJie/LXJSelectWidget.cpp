@@ -143,6 +143,11 @@ TSharedRef<SWidget> ULXJSelectWidget::RebuildWidget()
 void ULXJSelectWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
+	// LXJ-718: the select scene is up; the offline front-end machine leaves Boot / stays in CharacterSelect.
+	if (ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(GetOwningPlayer()))
+	{
+		Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::SelectSceneReady, TEXT("ULXJSelectWidget::NativeConstruct"));
+	}
 	RefreshFromFlow();
 }
 
@@ -413,6 +418,11 @@ void ULXJSelectWidget::OnDeleteClicked()
 	const FString CharacterName = Flow->GetCharacterDef().Name;
 	if (PendingDeleteIndex != Index)
 	{
+		if (!Flow->NotifyOfflineFrontend(ELXJOfflineFrontendEvent::DeleteRequested, TEXT("ULXJSelectWidget::OnDeleteClicked")))
+		{
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: delete confirm ignored (offline front-end state)"));
+			return;
+		}
 		PendingDeleteIndex = Index;
 		RefreshFromFlow();
 		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: delete confirm requested slot=%d name=%s"),

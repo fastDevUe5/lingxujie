@@ -3,19 +3,27 @@
   "project": "LingXuJie",
   "updated": "2026-12-30",
   "status": "done",
-  "phase": "P2",
+  "phase": "P3",
   "last_completed": {
-    "id": "LXJ-717",
-    "file": "Docs/tasks/LXJ-717-p2-stage-gate.md",
-    "commit": "08eafa7f",
-    "summary": "P2-04/LXJ-717 完成：新增只读阶段总门 Tools/audit_original_replica.py（--phase P2 --strict / --self-test），以子进程重跑 P1 门与 P2-01/02/03 三个 --check 子门并校验退出码与期望 PASS 行，独立加载三份 P2 账本核对策略/计数/隔离根/占位/holdout 未证不变式，fail-closed 输出 FAIL 并 exit 1，写证据 Saved/OriginalClient/p2-04/audit-output.json 与报告 Docs/reports/LXJ-717-p2-stage-gate-report.md；36 条负例自测全拒。P2-01/02/03 的已闭合子集通过，21 条 holdout（P2-01 7、P2-02 8、P2-03 6）保持未证，A09/A11 等仍 hypothesis_only，staging_only=true/formal_import_admitted=false 不变；不声称完整 P2 通过。未修改 P1/P2 子门资产、账本、schema、地图、证据与阈值。",
-    "verified": "py Tools/audit_original_replica.py --phase P2 --strict => ORIGINAL_REPLICA_P2: PASS character=1 animations>=3 scene=1 ui=1 placeholder_delivery_refs=0 unproven_formal=0；--self-test => ORIGINAL_REPLICA_P2: SELF-TEST 36 false promotions rejected；p2_character --check => ORIGINAL_REPLICA_P2_CHARACTER: PASS animations=4 skeleton_bones=66 slots=41 animation_readback=4/4 runtime_claims=0 placeholder_refs=0；p2_scene --check => ORIGINAL_REPLICA_P2_SCENE: PASS meshes=8 placements=36 scene_readback=8/8 runtime_claims=0 placeholder_refs=0；p2_ui --check => ORIGINAL_REPLICA_P2_UI: PASS panels=1 source_decode=220/220 semantic_claims=0 placeholder_refs=0；audit_original_import --phase P1 --strict => ORIGINAL_IMPORT_P1: PASS sources=21 imported=7 deterministic=2/2 unproven_formal_assets=0 placeholder_refs=0（SELF-TEST 33）；py Tools/preflight.py => PREFLIGHT: ready；Git bash Tools/log_scan.sh => RESULT: 0 (hard 0, new errors 0, new warnings 0)；Git bash Tools/audit_tooling.sh => RESULT: clean；py Tools/audit_data.py => skill doc matches FIXED_PAYLOAD_17（1 条历史哈希差异非本块）；harvest_skill --check => class register is up to date。"
+    "id": "LXJ-718",
+    "file": "Docs/tasks/LXJ-718-p3-offline-frontend.md",
+    "commit": "pending",
+    "summary": "P3-01/LXJ-718 完成：新增非反射纯 C++ 离线前端状态机 LXJOfflineFrontend（7 状态 17 事件 5 守卫 24 转换：Entry 4/Stay 11/Travel 9）+ ULXJFlowSubsystem 门控（FRONTEND 日志 + revision）+ 三个 UMG 面板与 ALXJGameMode::StartPlay 的 24 条绑定；删除旧 Canvas HUD LXJLoginHUD.{h,cpp} 与 LXJFrontEndModes.cpp 中 Enter/Escape 轮询；新增 5 条 Automation 测试（全量 176 通过 0 失败）；新增 Tools/original_import/p3_frontend.py（--assemble/--check/--self-test 20 负例）与 4 个 p3-frontend manifest、报告与证据。偏差：卡写 BeginPlay，通知落 StartPlay。B01–B10 仍 needs_owner，12 条 UI holdout 不变，证据等级仅 offline_adaptation。",
+    "verified": "py Tools/original_import/p3_frontend.py --check => ORIGINAL_REPLICA_P3_FRONTEND: PASS states=7 events=17 transitions=24 guards=5 ui_bindings=24 offline_adaptations=24 network_refs=0 b_needs_owner=10 unapproved_b_claims=0；--self-test => ORIGINAL_REPLICA_P3_FRONTEND: SELF-TEST 20 false promotions rejected；powershell Tools\\RunTests.ps1 => completed=176 failed=0 ALL TESTS PASSED；py Tools/preflight.py => PREFLIGHT: ready；bash Tools/log_scan.sh => RESULT: 0；bash Tools/audit_tooling.sh => RESULT: clean；py Tools/audit_data.py => skill doc matches FIXED_PAYLOAD_17（1 条既有历史哈希差异非本块）；py Tools/harvest_skill.py --check => class register is up to date。"
   },
   "next_task": null,
   "next_candidates": [
     {
+      "scope": "p3_offline_catalog",
+      "reason": "P3-02 可见的原版目录浏览/离线交互：按已证表列/目录实现物品/技能/装备/NPC 文本/任务入口等可浏览目录（C03 中有消费方证据的列接入 UDataTable/玩法；B 依赖保持 needs_owner/deferred）；先调研研究区已有结论，再按 TEMPLATE 建卡，不重复逆向后实施。"
+    },
+    {
+      "scope": "p3_stage_gate",
+      "reason": "P3-03 静态阶段总门：按计划 §7.4 扩展 Tools/audit_original_replica.py 支持 --phase P3 --gate static --strict（预期行 ORIGINAL_REPLICA_P3_STATIC: PASS offline_frontend=1 ui_from_original=1 catalog_refs=<N> b_needs_owner=10 unapproved_b_claims=0），汇总 P3 已闭合子集与 holdout，不把离线适配说成原版运行时证明。"
+    },
+    {
       "scope": "owner_b01_b10_decisions",
-      "reason": "B01–B10 全部 needs_owner，非阻塞；需 owner 批准最小运行时观察申请后才可能有运行时证据，不进入 P2 验收声明。"
+      "reason": "B01–B10 全部 needs_owner，非阻塞；需 owner 批准最小运行时观察申请后才可能有运行时证据，不进入 P3 验收声明。"
     },
     {
       "scope": "residual_semantics_holdouts",
@@ -23,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 对 LXJ-716 的 UMG 实现路径选择 A（改卡放行最小 C++ UUserWidget 子类与数据资产）；P2 四张卡 LXJ-714/715/716/717 已全部按计划 §6 完成。后续仅剩不阻塞的 owner 决策与残余语义 holdout，均不进入正式导入验收；若 owner 要继续推进 B01–B10 或残余语义，再建新卡。"
+  "owner_instruction": "owner 批准 LXJ-718 编译方式「可以，关编辑器跑 UBT 再重开（推荐）」。P3-01 已完成；下一候选为 p3_offline_catalog（先调研并建 LXJ-719 卡）。"
 }
