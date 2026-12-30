@@ -22678,3 +22678,44 @@ PREFLIGHT: ready
 ## 下一步
 
 执行 `Docs/tasks/LXJ-699-p0-material-texture-contracts.md`（P0-03，A01/A07/A08）：先只读 `Docs/recon/a01.json`、`a07.json`、`a08.json` 与 `Docs/recon/a-material.md`，交付只证静态规则的 `material-texture-contracts.json/.schema.json` 与审计；未证的 slot/阶段、上传终局/格式、HFL/MTL/STM 调用点、缺失终局保持 holdout。验收通过或真正 blocked 前不停；完成后写报告与交接并继续 P0-04（LXJ-700）。
+
+## 744. LXJ-699 完成：P0-03 材质/贴图三契约冻结并通过审计（2026-12-30）
+
+P0-03（LXJ-699，材质/贴图状态与两阶段查找契约）已完成，工作提交 `8de9e837`；随后由 `Tools/handoff.py` 生成本节的指针提交。
+
+**交付**
+- `Docs/recon/material-texture-contracts.schema.json` + `Docs/recon/material-texture-contracts.json`：冻结 A01 材质槽/旗标/阶段、A07 格式/alpha/采样状态、A08 Renderer→FileStorage 两阶段查找；所有 claim 仅 `static_only`，明确列出 holdout 与禁止提升项。
+- `Tools/audit_material_texture_contracts.py`：只读校验 schema、冻结证据 sha256、关键规则、holdout 与 8 个禁止提升负例（全部拒绝）。
+- `Docs/reports/LXJ-699-p0-material-texture-contracts.md`：完整证据、覆盖范围/盲区与偏差说明（首次审计 token 过严已只修审计脚本，未改冻结源或事实）。
+- `Docs/tasks/LXJ-700-p0-geometry-skinning-contracts.md`：下一卡已创建并置 `in_progress`。
+
+**验收（均已实际执行，exit 0）**
+```text
+py Tools/audit_material_texture_contracts.py --gap A01
+MATERIAL_TEXTURE_CONTRACT: PASS A01 (static_only; slot_flags_stages recorded; runtime_not_asserted)
+py Tools/audit_material_texture_contracts.py --gap A07
+MATERIAL_TEXTURE_CONTRACT: PASS A07 (static_only; formats_alpha_state recorded; unproven_terminal_holdouts kept)
+py Tools/audit_material_texture_contracts.py --gap A08
+MATERIAL_TEXTURE_CONTRACT: PASS A08 (static_only; two_stage_lookup recorded; caller_gaps_kept)
+py Tools/audit_material_texture_contracts.py --all
+MATERIAL_TEXTURE_CONTRACT: SELF-TEST 8 false promotions rejected
+MATERIAL_TEXTURE_CONTRACT: PASS (3 contracts; false-promotion negatives rejected)
+py Tools/audit_recon_evidence.py
+RESULT: OK (16 files; A verified=10 hypothesis_only=2; C partial=4)
+py Tools/audit_original_client_plan.py
+ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11
+py Tools/preflight.py
+PREFLIGHT: ready
+bash Tools/log_scan.sh
+RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+bash Tools/audit_tooling.sh
+RESULT: clean
+```
+
+**边界与盲区**
+- 未联网、未运行原客户端、未绕过反作弊；未改 UE Content、方块工程验证资产、研究区固定源、C01/C02 合同。
+- 只冻结静态证据：不宣称运行绑定、TGA/TIF 上传终局、DDS mip/cube、HFL/MTL/STM 调用点或 65 条同 stem DDS 候选已解析；未闭合项保留 holdout/blocked。
+- 证据等级：已有静态证据 + 本次只读工具实测；运行时语义仍未观察。
+
+**下一步（立即执行，不等逐卡放行）**
+按 `Docs/tasks/LXJ-700-p0-geometry-skinning-contracts.md` 执行 P0-04：从 `a02/a03/c-c04` 冻结几何/蒙皮/零权重/plane 排除契约，包含 BLK-002 字段、零权重不归一化/不 clamp/不跳过、A03 零样本排除不伪造、C04 raw bbox 仅诊断且 camera 运行时 blocked；写 schema/JSON/只读审计/报告，跑验收后提交、更新 timeline、交接，再继续 P0-05。

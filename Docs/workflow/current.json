@@ -3,20 +3,20 @@
   "project": "LingXuJie",
   "updated": "2026-12-30",
   "status": "in_progress",
-  "phase": "P0 original-client consumer semantics: P0-01..P0-02 complete; continuing P0-03 material/texture static contracts",
+  "phase": "P0 original-client consumer semantics: P0-01..P0-03 complete; continuing P0-04 geometry/skinning static contracts",
   "last_completed": {
-    "id": "LXJ-698",
-    "file": "Docs/tasks/LXJ-698-p0-source-contracts.md",
-    "commit": "a4797a59",
-    "summary": "P0-02: delivered evidence-backed C01 source identity/reference closure and C02 proven boundaries in consumer-contracts schema/JSON with fail-closed audit; 2 roots verified, 2 partial, 21 required files hashed, 65 DDS candidates isolated; UI/pet blocked holdouts preserved.",
-    "verified": "CONSUMER_CONTRACT: PASS (2 contracts; fail-closed negatives rejected); audit_recon_evidence RESULT: OK (A verified=10 hypothesis_only=2; C partial=4); ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11; log_scan RESULT: 0; audit_tooling RESULT: clean; PREFLIGHT: ready; work commit a4797a59."
-  },
-  "next_task": {
     "id": "LXJ-699",
     "file": "Docs/tasks/LXJ-699-p0-material-texture-contracts.md",
-    "objective": "P0-03: extract A01/A07/A08 static evidence into machine contracts and fail-closed audit; record slot/flags/stages, formats/alpha/sampling state, Renderer->FileStorage two-stage lookup; keep runtime binding, upload terminal, DDS mip/cube, HFL/MTL/STM caller gaps as holdouts; continue immediately."
+    "commit": "8de9e837",
+    "summary": "P0-03: froze A01/A07/A08 into closed machine contracts + schema and a read-only fail-closed audit; recorded slot/flags/stages, TGA/TIF/DDS alpha/sampling state, and Renderer->FileStorage two-stage lookup with explicit holdouts; 8 false-promotion negatives rejected. Opened P0-04 card LXJ-700.",
+    "verified": "MATERIAL_TEXTURE_CONTRACT PASS A01/A07/A08 and --all (8 false promotions rejected); audit_recon_evidence RESULT: OK (16 files; A verified=10 hypothesis_only=2; C partial=4); ORIGINAL_CLIENT_PLAN PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11; PREFLIGHT ready; log_scan RESULT: 0; audit_tooling RESULT: clean; work commit 8de9e837."
+  },
+  "next_task": {
+    "id": "LXJ-700",
+    "file": "Docs/tasks/LXJ-700-p0-geometry-skinning-contracts.md",
+    "objective": "P0-04: extract A02/A03/C04 static evidence into geometry-skinning contracts + schema + fail-closed audit; include BLK-002 fields, zero-weight no-normalization/no-clamp/no-skip boundary, A03 zero plane corpus samples excluded without fabrication, C04 raw mesh-local bbox diagnostic only with camera/height/scale runtime blocked; continue immediately."
   },
   "next_candidates": [],
   "blocked": null,
-  "owner_instruction": "Owner m01185 agreed to proceed with LXJ-696 after the route critique. Constraints: no network, no official server, no running original client without separate approval, no anti-cheat bypass, no modifying fixed sources or runtime placeholder levels; original assets remain isolated to prototype area; placeholders are test fixtures, not acceptance imagery."
+  "owner_instruction": "Owner m00001: continue executing the staged replica plan autonomously (max 150 rounds); after each card report/task card/current.json/NEXT-SESSION.md do not stop, continue to the next card; stop only when a phase acceptance passes or truly blocked. Constraints: no network, no running original client, no anti-cheat bypass, no replacing original assets, no deleting or migrating the square engineering-verification assets."
 }
