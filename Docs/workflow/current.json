@@ -2,28 +2,37 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-30",
-  "status": "in_progress",
-  "phase": "original_client_alignment / login scene ground and sign fixed source fix",
+  "status": "done",
+  "phase": "original_client_alignment / login scene arch alpha fixed; ground+sign findings blocked for owner decision",
   "last_completed": {
-    "id": "LXJ-740",
-    "file": "Docs/tasks/LXJ-740-launcher-repack.md",
-    "commit": "66b91c53",
-    "summary": "LXJ-740：owner 指出启动器启动的 Shipping 包没有 LXJ-739 登录 UI 改动（check_package_freshness 报 PACKAGE STALE）。确认官方不需要关编辑器：UAT BuildCookRun -build -nocompileeditor 跳过 Editor 目标；旧 Package.ps1 先编 Editor 目标造成必须关编辑器的假象。修复 Shipping 首次编译暴露的 NXJGameMode.h 缺 AStaticMeshActor 前置声明（编辑器靠 PCH 掩盖）；改 Tools/Package.ps1（编辑器运行中/-NoEditorBuild 跳过 Editor 目标、UAT 加 -build -nocompileeditor、旧包改名 .prev、CRT 拷入包内）；在编辑器 PID 5652 全程运行下重烤 Shipping 成功（paks 22:57:49），真实启动器 launch ok pid=7180 + 客户区截图 LXJ740_packaged_server_list.png / LXJ740_packaged_connect_dialog.png 显示新登录界面。新卡/报告 LXJ-740、DECISIONS D36、Gotchas #171。",
-    "verified": [
-      "py Tools/check_package_freshness.py -> package 2026-12-30 22:57:49 global.utoc; newest in 2026-12-30 22:56:09 Source/LXJNewClient/NXJGameMode.h; PACKAGE FRESH (by 1.7 min); INTEGRITY ok; exit 0 (mtime only)",
-      "RunUAT BuildCookRun Shipping -build -nocompileeditor -cook -stage -pak -archive -> BUILD SUCCESSFUL 46.57s, editor PID 5652 kept running (logs Saved/Logs/package_lxj739_buildcookrun.log, uat_build_test.log)",
-      "Build.bat LingXuJie Win64 Shipping -WaitMutex -NoHotReloadFromIDE -> Succeeded after adding class AStaticMeshActor; forward declaration in Source/LXJNewClient/NXJGameMode.h",
-      "launcher Saved/scratch/lxj564_drive.py -> 2026-12-30 22:58:41 launch ok pid=7180 exe=Saved/Package/Shipping/Windows/LingXuJie.exe; UnrealWindow pid 7896",
-      "Saved/AgentScratch/lxj740_drive_login.py -> Saved/Screenshots/LXJ740_packaged_server_list.png (1440x900, 4 server rows) and LXJ740_packaged_connect_dialog.png (connect dialog: title 连接, top buttons, labels 账号/密码, edit boxes, 保存账号 checkbox, 登录/取消)",
-      "py Tools/preflight.py -> PREFLIGHT: ready; bash Tools/audit_tooling.sh -> RESULT: clean; bash Tools/log_scan.sh -> RESULT: 0; py Tools/audit_data.py -> exit 1 due to pre-existing research-area drift: Docs/replica-manifest.json (research C:\\Users\\tk\\Desktop\\moxiang-study\\Docs\\replica-manifest.json, mtime 2026-12-29 22:02:57, research commit 17779c2) actual bytes 81603 sha 883c4cfb... vs ledger bytes 83294 sha 96bfea43...; skill doc line still matches FIXED_PAYLOAD_17; ledger not touched (see report)"
-    ]
-  },
-  "next_task": {
     "id": "LXJ-741",
     "file": "Docs/tasks/LXJ-741-login-ground-and-sign.md",
-    "objective": "修复 L_Login（103 室外天安楼）两处复刻缺陷：① 左下角酒旗黑框（103_daco00 alpha 丢失→RGBA+Masked 材质，按 0e 全类审计 20 组 arch alpha）；② 前景缺参考浅灰石路缘/浅色石板地与地面偏橙偏暗、酒牌偏移（查清固定源后修正并对照参考截图验收）。"
+    "commit": "5a3c4bd7",
+    "summary": "LXJ-741：owner 报 L_Login（103 室外天安楼）Shipping 画面「地面和左下角酒牌没有复刻正确」。A（已修 verified）：全类审计 20 组 arch alpha，固定源仅 103_daco00(38.51%)/103_daco01(6.01%)/54_nanju_water00(69.14%) 有截断 alpha；从研究区 TIF 生成 RGBA PNG（研究区只读），Tools/build_creation_scene.py 新增 ARCH_BAKED_MASKED_MASTER=M_LZ_103C_ARCH_BakedMasked（BLEND_MASKED / BaseTex.A→MP_OPACITY_MASK / opacity_mask_clip_value=0.5）+ reimport_texture_in_place（AssetImportTask replace_existing=True 就地重导）+ 三组 MIC parent 改指 Masked，其余 17 组保持 Opaque；PIE 与 Shipping 截图酒旗/灯笼/叶卡黑框消失。B（未修，blocked/未查明）：参考前景浅灰石路缘/台阶 + 浅色石板地来自 live 2026 客户端截图，固定 103 载荷（103.stm 20 组全量、103.map 36 对象、103.hfl 全 0、tile 索引全 slot1、无高度）里没有这段几何；我方 y767-796 木色带 = MX_LZ_103_DOOR00 门板 quad（逐组 hide+差分定位）；地面偏橙根因 = 共享 master M_Map17_Ground 为 DefaultLit 被暖日光染色（未改，跨场景影响），酒牌偏 40/30px 与门板渲染偏大原因未查明。Shipping 以 UAT 重烤（编辑器 PID 5652 保持运行）→ PACKAGE FRESH，真启动器 launch ok pid=20252 + 新截图 LXJ741_packaged_*.png。门禁：preflight ready、audit_tooling clean、log_scan 0（play-mode allowlist 47→87）、harvest up to date。新报告 Docs/reports/LXJ-741-login-ground-and-sign.md、Gotchas #172。",
+    "verified": [
+      "lxj747_alpha20.json: 20 arch TIF alpha 审计，仅 103_daco00 (frac<128 0.3851)、103_daco01 (0.0601)、54_nanju_water00 (0.6914) 有透明 alpha，其余 17 组 alpha=255",
+      "lxj750_rebuild_out.txt -> LOGIN_SCENE_BUILD: PASS；lxj753_out.txt 读回 M_LZ_103C_ARCH_BakedMasked BLEND_MASKED/clip=0.5，3 组 MIC parent=BakedMasked",
+      "Saved/AgentScratch/lxj751_pie_login.png (+lxj751_sign_pie3x.png) PIE 酒旗布外透墙无黑框",
+      "Tools/Package.ps1 -Config Shipping (编辑器运行中, Skipping LingXuJieEditor build) -> paks 2026-12-30 23:53:52；py Tools/check_package_freshness.py -> PACKAGE FRESH (by 23.7 min) / INTEGRITY ok / exit 0",
+      "Saved/scratch/lxj564_drive.py -> launch ok pid=20252 UnrealWindow pid=14344；lxj741_drive_login.py -> Saved/Screenshots/LXJ741_packaged_server_list.png 与 LXJ741_packaged_connect_dialog.png (1440x900)，+ Saved/AgentScratch/lxj771_ship_sign3x.png 无黑框",
+      "py Tools/preflight.py -> PREFLIGHT: ready (log problems 0)；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/log_scan.sh -> RESULT: 0；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/audit_data.py -> outputs 115/115、skill doc matches FIXED_PAYLOAD_17，既有 1 项 replica-manifest 漂移（LXJ-740 已记）未动",
+      "Assets/Map/log_allowlist.json: The Editor is currently in a play mode. 预算 47 -> 87（LXJ-741 hide-test PIE 循环；uepy.sh PIE 守卫仍未加，列候选）"
+    ]
   },
+  "next_task": null,
   "next_candidates": [
+    {
+      "scope": "original_client_alignment",
+      "reason": "P1：地面偏橙偏暗根因已定位——M_LZ_103_GroundTile 的共享 master M_Map17_Ground (Tools/replica_map_materials.py:90/1212) 是 DefaultLit 被登录暖日光染色；参考读数 (184,155,149)=地面 macro 图读数（原作固定管线烘焙 unlit）。改烘焙 Unlit gamma-space 影响地图17/103 等全场景并触发 used==expected 基线，需新卡 + 跨场景回归（未获 owner 批准，本轮未改）"
+    },
+    {
+      "scope": "original_client_alignment",
+      "reason": "P2：请 owner 授权读 live 2026 客户端 C:\\MoyoI\\新墨香\\Map.pak（当前 Python open 报 PermissionError，未绕过）以查清参考前景浅灰石路缘/台阶与酒牌偏 40/30px、门板渲染偏大的来源；或由 owner 裁定「记已知差异」/批准替身台基（AGENTS 禁止照参考图硬造固定源没有的几何）"
+    },
+    {
+      "scope": "workflow",
+      "reason": "P3：给 Tools/uepy.sh 加 PIE 守卫（log allowlist 条目要求：PIE 活动时先 StopPIE/拒绝执行并提示，而不是继续涨 play-mode 预算），同步 audit_tooling"
+    },
     {
       "scope": "original_client_alignment",
       "reason": "O2：复选框 checked/unchecked 视觉与 18x36 条带上下半区 UV 映射补断言（已装客户端基线）"
@@ -45,6 +54,8 @@
       "reason": "b_needs_owner_observations：B01–B10 原版运行时观察，需 owner 批准"
     }
   ],
-  "blocked": null,
-  "owner_instruction": "owner 2026-12-30 22:41 三条裁决（m00481）：①字体无所谓（2002_EYA.ttf 接受 SimSun 替代，owner_waived）；②③按本机安装的原作客户端 C:\\MoyoI\\新墨香 为唯一参照基线，不纠结版本、不比较版本。owner 追问 m01000/m01032 后新增 D36：打包不关闭编辑器，用官方 UAT -build -nocompileeditor；内容变更后要重烤 Shipping 并用真实启动器验证。此前约束不变：不启动原客户端、不联网、不做 B01–B10、不关闭编辑器（PID 5652 保持运行）、改 C++ 走 live_compile、临时脚本放 Saved/AgentScratch/。"
+  "blocked": {
+    "reason": "B1/B3：参考前景石路缘/台阶在固定 103 载荷里无几何（stm/map/hfl/tile 全查无），live 2026 客户端 Map.pak 读报 PermissionError；酒牌偏移来源未查明。需 owner 决定（授权读 Map.pak / 记已知差异 / 批准替身）。B2 地面偏橙根因已查清但改共享 master 影响全场景未获批准。"
+  },
+  "owner_instruction": "owner 2026-12-30 22:41 三条裁决（m00481）：①字体无所谓（2002_EYA.ttf 接受 SimSun 替代，owner_waived）；②③按本机安装的原作客户端 C:\\MoyoI\\新墨香 为唯一参照基线，不纠结版本、不比较版本。owner 追问 m01000/m01032 后新增 D36：打包不关闭编辑器，用官方 UAT -build -nocompileeditor；内容变更后要重烤 Shipping 并用真实启动器验证。owner 2026-12-30 23:03 报告 L_Login Shipping 画面「好像地面和左下角酒牌没有复刻正确」（m01387）：酒旗黑框已修；地面/石路缘/酒牌偏移查清固定源无几何且 live Map.pak 不可读，待 owner 决定（见 next_candidates P1/P2）。此前约束不变：不启动原客户端、不联网、不做 B01–B10、不关闭编辑器（PID 5652 保持运行）、改 C++ 走 live_compile、临时脚本放 Saved/AgentScratch/。"
 }
