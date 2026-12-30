@@ -98,6 +98,15 @@ ARCH_GLTF_DIR = os.path.join(IMPORT_DIR, "creation_scene103_arch")
 ARCH_BAKED_MESH_PREFIX = "SM_LZ_103C_"
 ARCH_BAKED_MAT_PREFIX = "M_LZ_103C_"
 ARCH_BAKED_MASTER = "M_LZ_103C_ARCH_Baked"
+ARCH_BAKED_MASKED_MASTER = "M_LZ_103C_ARCH_BakedMasked"
+# LXJ-741: arch groups whose fixed-source texture carries cut-out alpha (alpha < 128 pixels):
+# 103_daco00 (wine flag / lantern / leaf cards, 38.5% transparent), 103_daco01 (6.0%),
+# 54_nanju_water00 (69.1%, semi-transparent water strip alpha 118 + binary posts).
+# Audit of all 20 groups: Saved/AgentScratch/lxj747_alpha20.json (16 DDS DXT1 + sky TIF = alpha
+# 255 everywhere).  Alpha is cut at 0.5 (water's 118/255 must be rejected; UE default 0.333
+# would keep it opaque, which rendered the teal water quad seen behind the right horses).
+ARCH_MASKED_SLUGS = ("103_daco00", "103_daco01", "54_nanju_water00")
+ARCH_OPACITY_MASK_CLIP = 0.5
 ARCH_BAKED_GAIN = 1.0
 GAMMA_BYTE_EXPONENT = 1.0 / 2.2
 LINEAR_DISPLAY_EXPONENT = 2.2
@@ -324,8 +333,76 @@ def ensure_color_texture(texture, slug):
     return texture
 
 
+def project_texture_source(slug):
+    for folder in TEXTURE_DIRS:
+        for extension in (".png", ".PNG"):
+            candidate = os.path.join(folder, slug + extension)
+            if os.path.exists(candidate):
+                return candidate
+    return None
+
+
+def texture_asset_is_stale(name, source):
+    """True when the project PNG is newer than the saved .uasset (first import or changed PNG)."""
+    try:
+        asset_file = os.path.join(ROOT, "Content", "Moxiang", name + ".uasset")
+        return (not os.path.exists(asset_file)
+                or os.stat(source).st_mtime > os.stat(asset_file).st_mtime)
+    except OSError:
+        return True
+
+
+def reimport_texture_in_place(name, source):
+    """Official AssetImportTask reimport (replace_existing) without deleting the asset.
+
+    LXJ-741: bm.import_texture deletes + recreates; this keeps the UTexture2D identity so every
+    MIC BaseTex override stays valid while the pixel data (now RGBA) is replaced.
+    """
+    task = unreal.AssetImportTask()
+    task.set_editor_property("filename", source)
+    task.set_editor_property("destination_path", "/Game/Moxiang")
+    task.set_editor_property("destination_name", name)
+    task.set_editor_property("replace_existing", True)
+    task.set_editor_property("replace_existing_settings", False)
+    task.set_editor_property("automated", True)
+    task.set_editor_property("save", True)
+    try:
+        unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    except Exception as error:  # noqa: BLE001
+        log("%-24s texture reimport failed: %s: %s" % (name, type(error).__name__, error))
+        return None
+    texture = load_existing(name, unreal.Texture2D)
+    if texture is None:
+        log("%-24s texture reimport produced no Texture2D" % name)
+        return None
+    # An RGB import may have flagged CompressionNoAlpha; the RGBA PNG needs the alpha channel.
+    try:
+        if texture.get_editor_property("compression_no_alpha"):
+            texture.set_editor_property("compression_no_alpha", False)
+            unreal.EditorAssetLibrary.save_loaded_asset(texture)
+    except Exception as error:  # noqa: BLE001
+        log("%-24s could not clear CompressionNoAlpha: %s" % (name, error))
+    log("%-14s reimported %s <- %s (in place, replace_existing)" % (name, name, source))
+    return texture
+
+
 def texture_for_slug(slug):
     texture = load_existing(slug, unreal.Texture2D)
+    project_source = project_texture_source(slug)
+    if slug in ARCH_MASKED_SLUGS and project_source is not None:
+        # LXJ-741: alpha-cutout group.  The fresh RGBA PNG lives in Assets/Moxiang/textures_png;
+        # reimport in place whenever it is newer than the saved asset (keeps BaseTex valid).
+        legacy = (texture is not None
+                  and "moxiang-study/resources/" in texture_import_source(texture))
+        target_name = ("T_LZ_103_%s" % slug.upper()) if legacy else slug
+        asset = load_existing(target_name, unreal.Texture2D)
+        if asset is None:
+            asset = bm.import_texture(target_name, project_source)
+            if asset is not None:
+                log("%-14s imported fresh texture %s <- %s" % (slug, target_name, project_source))
+        elif texture_asset_is_stale(target_name, project_source):
+            asset = reimport_texture_in_place(target_name, project_source) or asset
+        return ensure_color_texture(asset, slug)
     if texture is not None and "moxiang-study/resources/" not in texture_import_source(texture):
         return texture
     if texture is not None:
@@ -470,13 +547,17 @@ def connect_arch_node(mel, source, source_out, target, target_in):
             source.get_name(), source_out or "(default)", target.get_name(), target_in or "(default)"))
 
 
-def configure_baked_arch_material(material, mel):
+def configure_baked_arch_material(material, mel, masked=False):
     """D3D8 fixed-function gamma-space modulate, as UE linear shader graph (LXJ-537/97 proven):
 
         display = saturate( pow(BaseTex, 1/2.2) * VertexColor.RGB * Gain )
         Emissive(linear) = pow(display, 2.2)
+
+    LXJ-741: the masked variant is the same graph with Blend Mode = Masked and the texture's
+    alpha (TextureSample A) wired to the Opacity Mask material property.
     """
-    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+    material.set_editor_property(
+        "blend_mode", unreal.BlendMode.BLEND_MASKED if masked else unreal.BlendMode.BLEND_OPAQUE)
     material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
     material.set_editor_property("two_sided", True)
     sample = mel.create_material_expression(
@@ -517,39 +598,54 @@ def configure_baked_arch_material(material, mel):
     if not mel.connect_material_property(
             to_linear, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR):
         raise RuntimeError("connect failed: gamma emissive -> MP_EMISSIVE_COLOR")
+    if masked:
+        material.set_editor_property("opacity_mask_clip_value", float(ARCH_OPACITY_MASK_CLIP))
+        if not mel.connect_material_property(
+                sample, "A", unreal.MaterialProperty.MP_OPACITY_MASK):
+            raise RuntimeError("connect failed: BaseTex alpha -> MP_OPACITY_MASK")
 
 
-def ensure_baked_arch_material():
-    """103 arch master (LXJ-568): Unlit two-sided gamma-space BaseTex * VertexColor * Gain."""
+def ensure_baked_arch_material(name=None, masked=False):
+    """103 arch master (LXJ-568): Unlit two-sided gamma-space BaseTex * VertexColor * Gain.
+
+    LXJ-741: also builds the Masked sibling (`M_LZ_103C_ARCH_BakedMasked`) for the three
+    alpha-cutout groups; the opaque master is untouched for the other 17.
+    """
     mel = unreal.MaterialEditingLibrary
-    path = asset_path(ARCH_BAKED_MASTER)
+    if name is None:
+        name = ARCH_BAKED_MASKED_MASTER if masked else ARCH_BAKED_MASTER
+    path = asset_path(name)
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         existing = unreal.EditorAssetLibrary.load_asset(path)
         if not isinstance(existing, unreal.Material):
-            log("%s exists but is not a Material; leaving it alone" % ARCH_BAKED_MASTER)
+            log("%s exists but is not a Material; leaving it alone" % name)
             return None
-        if is_gamma_emissive_graph(existing, mel):
+        blend_ok = (existing.get_editor_property("blend_mode")
+                    == (unreal.BlendMode.BLEND_MASKED if masked else unreal.BlendMode.BLEND_OPAQUE))
+        if is_gamma_emissive_graph(existing, mel) and blend_ok:
             if sync_arch_gain(existing, mel):
-                log("%s: Gain default updated to %.2f" % (ARCH_BAKED_MASTER, ARCH_BAKED_GAIN))
+                log("%s: Gain default updated to %.2f" % (name, ARCH_BAKED_GAIN))
             return existing
         clear_material_expressions(existing, mel)
-        configure_baked_arch_material(existing, mel)
+        configure_baked_arch_material(existing, mel, masked)
         mel.layout_material_expressions(existing)
         mel.recompile_material(existing)
         unreal.EditorAssetLibrary.save_loaded_asset(existing)
-        log("rebuilt baked arch master %s with gamma-space graph" % ARCH_BAKED_MASTER)
+        log("rebuilt baked arch master %s with gamma-space graph" % name)
         return existing
     material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
-        ARCH_BAKED_MASTER, "/Game/Moxiang", unreal.Material, unreal.MaterialFactoryNew())
+        name, "/Game/Moxiang", unreal.Material, unreal.MaterialFactoryNew())
     if material is None:
-        log("could not create %s" % ARCH_BAKED_MASTER)
+        log("could not create %s" % name)
         return None
-    configure_baked_arch_material(material, mel)
+    configure_baked_arch_material(material, mel, masked)
     mel.layout_material_expressions(material)
     mel.recompile_material(material)
     unreal.EditorAssetLibrary.save_loaded_asset(material)
     log("created baked arch master %s (Unlit two-sided, gamma-space BaseTex^(1/2.2) * "
-        "VertexColor.RGB * Gain %.2f -> saturate -> ^2.2)" % (ARCH_BAKED_MASTER, ARCH_BAKED_GAIN))
+        "VertexColor.RGB * Gain %.2f -> saturate -> ^2.2%s)" % (
+            name, ARCH_BAKED_GAIN,
+            ", Blend Masked + OpacityMask=A, clip %.2f" % ARCH_OPACITY_MASK_CLIP if masked else ""))
     return material
 
 
@@ -589,19 +685,43 @@ def import_baked_arch_mesh(slug):
     return mesh
 
 
-def baked_arch_material_for(entry, texture, master):
-    name = ARCH_BAKED_MAT_PREFIX + entry["slug"].upper()
+def baked_arch_material_for(entry, texture, master, masked_master=None):
+    slug = entry["slug"]
+    name = ARCH_BAKED_MAT_PREFIX + slug.upper()
+    wanted_master = masked_master if slug in ARCH_MASKED_SLUGS else master
     material = load_existing(name, unreal.MaterialInstanceConstant)
     if material is not None:
+        # LXJ-741: existing MICs were all parented to the opaque master.  Move the alpha-cutout
+        # groups to the Masked master (keeps the BaseTex override, which shares the parameter
+        # name) and re-assert BaseTex so a stale texture pointer can never survive a reimport.
+        changed = False
+        current_parent = material.get_editor_property("parent")
+        if wanted_master is not None and (
+                current_parent is None
+                or normalize_object_path(current_parent.get_path_name())
+                != normalize_object_path(wanted_master.get_path_name())):
+            unreal.MaterialEditingLibrary.set_material_instance_parent(material, wanted_master)
+            changed = True
+        if texture is not None and not material_uses_texture(material, texture):
+            unreal.MaterialEditingLibrary.set_material_instance_texture_parameter_value(
+                material, "BaseTex", texture)
+            changed = True
+        if changed:
+            unreal.MaterialEditingLibrary.update_material_instance(material)
+            unreal.EditorAssetLibrary.save_loaded_asset(material)
+            log("%-14s MIC %s synced -> parent %s texture %s" % (
+                slug, name,
+                wanted_master.get_name() if wanted_master is not None else "none",
+                texture.get_name() if texture is not None else "none"))
         return material
     if unreal.EditorAssetLibrary.does_asset_exist(asset_path(name)):
         log("%-24s exists but is not a MaterialInstanceConstant; leaving it alone" % name)
         return None
-    if master is None or texture is None:
+    if wanted_master is None or texture is None:
         return None
-    material = bm.make_texture_instance(name, master, texture)
+    material = bm.make_texture_instance(name, wanted_master, texture)
     if material is not None:
-        log("%-14s created baked MIC %s <- %s" % (entry["slug"], name, texture.get_name()))
+        log("%-14s created baked MIC %s <- %s" % (slug, name, texture.get_name()))
     return material
 
 
@@ -623,6 +743,10 @@ def build_arch():
     if master is None:
         log("missing baked arch master %s" % ARCH_BAKED_MASTER)
         return 0
+    masked_master = ensure_baked_arch_material(masked=True)
+    if masked_master is None:
+        log("missing baked arch masked master %s" % ARCH_BAKED_MASKED_MASTER)
+        return 0
     placed = 0
     textured = 0
     for entry in groups:
@@ -632,7 +756,7 @@ def build_arch():
             log("%-14s missing/failed coloured arch mesh" % slug)
             continue
         texture = texture_for_slug(slug)
-        material = baked_arch_material_for(entry, texture, master)
+        material = baked_arch_material_for(entry, texture, master, masked_master)
         if material is not None:
             textured += 1
         actor = bm.place(mesh, material, entry["label"], quiet=True)

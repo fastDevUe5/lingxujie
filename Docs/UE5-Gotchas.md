@@ -2823,3 +2823,9 @@ names=女甲,男乙,男丙,男丁,女戊 materials=40/40`；PIE 混合名册 `Sa
 **踩坑**：旧 `Tools/Package.ps1` 自己先编 Editor 目标（运行中的编辑器持有 `UnrealEditor-LingXuJie.dll` 且 Live Coding 互斥体挡 UBT），看起来像「打包必须关编辑器」。实际官方 UAT `BuildCookRun -build -nocompileeditor -cook -stage -pak -archive` 会跳过 Editor 目标，编辑器开着也能出 Shipping 包（`ProjectParams.cs:743`、`BuildProjectCommand.Automation.cs:90`）；`HotReload.cs:270-277` 只在缺 `-NoHotReloadFromIDE` 时挡 UBT。
 **验证**：`py Tools/check_package_freshness.py` → `PACKAGE FRESH` + `INTEGRITY ... ok`；真实启动器 `launch ok pid=7180` 后客户区截图 `Saved/Screenshots/LXJ740_packaged_server_list.png` / `LXJ740_packaged_connect_dialog.png` 显示新登录界面。
 **教训**：改了 Content/Source 之后要重烤 Shipping 并从启动器验证（用户看的是启动器包）；改 `Package.ps1` 时保留 `-NoHotReloadFromIDE`，Editor 目标在编辑器运行时跳过；Shipping-only 的编译错误先看头文件缺 include/前置声明。
+
+## 172. 固定源 RGBA 贴图的 alpha 裁剪要走官方 Material Masked；固定源没有的前景几何不要凭参考图硬造
+
+**实例（2026-12-30 LXJ-741）**：`103_daco00.TIF` 是 RGBA（alpha=0 占 38.48%），旧管道转成 RGB 黑底，arch Unlit/Opaque master 不采 alpha → 酒旗/灯笼/叶卡出黑框。修法：`AssetImportTask replace_existing=True` 就地重导 RGBA PNG 为 `UTexture2D`（保持资产身份），新建 `M_LZ_103C_ARCH_BakedMasked`（`BLEND_MASKED` + `OpacityMask` 接 `BaseTex.A` + `opacity_mask_clip_value=0.5`），只把有截断 alpha 的组（全类 20 组里 3 组：daco00/daco01/54_nanju_water00）的 MIC parent 指过去。注意 `54_nanju_water00` 水面 alpha=118（<0.5）——UE 默认 clip 0.333 会保留成不透明青绿块，必须显式设 0.5。全类清单 `Saved/AgentScratch/lxj747_alpha20.json`。
+**踩坑**：owner 参考截图（live 2026 客户端 `CMK26122301`）前景的浅灰石台/路缘在固定 103 载荷里根本没有：`103.stm` 20 组全量、`103.map` 36 个 GX_OBJECT、`103.hfl` 全 0、tile 索引可见区全 slot1；且我方 y767-796 的木色带是 `MX_LZ_103_DOOR00` 门板 quad（逐组 hide + 差分定位）。live `Map.pak` 读不了（`PermissionError`）。
+**教训**：先证明「固定源有没有」再动手；没有就写 blocked 交 owner 决定，不要照参考图造几何；地面偏橙是共享 master `M_Map17_Ground` 为 DefaultLit 被暖日光染色（参考读数=macro 图读数，原作固定管线烘焙），改它影响全地图，需单独卡 + 跨场景回归。验证：`lxj750_rebuild_out.txt` `LOGIN_SCENE_BUILD: PASS`、`lxj753_out.txt` 材质读回 `BLEND_MASKED/clip=0.5`、`LXJ741_packaged_connect_dialog.png` Shipping 截酒旗无黑框。

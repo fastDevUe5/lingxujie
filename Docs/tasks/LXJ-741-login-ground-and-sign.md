@@ -1,6 +1,6 @@
 # 任务卡：LXJ-741（original_client_alignment）
 
-> 状态：`in_progress`；scope：`original_client_alignment`；基线提交：`88b9bbc4`。
+> 状态：`done`；scope：`original_client_alignment`；基线提交：`88b9bbc4`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。**结果最多 5 行** + 指向 NEXT-SESSION 节号与报告文件；完整证据写报告 `Docs/reports/LXJ-741-login-ground-and-sign.md`。
 
 ## 唯一目标
@@ -69,5 +69,8 @@ py Tools/harvest_skill.py --check
 
 ## 结果（≤5 行）
 
-- 提交：进行中；验收：进行中；偏差与风险：待收尾填写。
-- 完整证据：`Docs/NEXT-SESSION.md` 新节 / `Docs/reports/LXJ-741-login-ground-and-sign.md`
+- A 已修（verified）：20 组 arch alpha 全审（3 组有截断 alpha：daco00 38.51%、daco01 6.01%、54_nanju_water00 69.14%；17 组全不透明），RGBA 重导 + `M_LZ_103C_ARCH_BakedMasked`（Masked/clip 0.5/BaseTex.A→OpacityMask），3 组 MIC 改指 Masked；`LOGIN_SCENE_BUILD: PASS`，PIE 与 Shipping 真启动器截图酒旗无黑框（`LXJ741_packaged_connect_dialog.png`）。
+- B 未修完：前景浅灰石路缘/台阶在固定 103 载荷（stm 20 组/103.map 36 对象/hfl 全 0/tile 全 slot1）里不存在，参考来自 live 2026 客户端且 `Map.pak` 不可读 → blocked/未查明（交 owner 决定）；地面偏橙根因 = 共享 master `M_Map17_Ground` 为 DefaultLit 被暖日光染色（未改，列下一候选）；酒牌偏 40/30px 与门板渲染偏大原因未查明。
+- Shipping 重烤：paks 2026-12-30 23:53:52 `PACKAGE FRESH`、`INTEGRITY ok`，真启动器 `launch ok pid=20252`。
+- 门禁：preflight ready / audit_tooling clean / log_scan 0 / harvest up to date / audit_data 既有 1 项 replica-manifest 漂移未动。
+- 完整证据：`Docs/NEXT-SESSION.md` §785 / `Docs/reports/LXJ-741-login-ground-and-sign.md`
