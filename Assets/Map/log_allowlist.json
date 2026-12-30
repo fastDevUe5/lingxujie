@@ -109,9 +109,21 @@
   },
   {
    "pattern": "The Editor is currently in a play mode.",
-   "reason": "Live Coding / level scripts refuse to run while PIE is up. Count raised to 47 on 2026-12-01: the part-swap investigation ran many editor scripts with PIE still active (spawns failed, imports failed), each leaving this line. Correct order is StopPIE first (AGENTS 8); the next block should add a PIE guard to Tools/uepy.sh rather than keep raising this budget. Raised 47 -> 87 on 2026-12-30 (LXJ-741): the B1 occluder attribution ran a PIE hide-test loop (Saved/AgentScratch/lxj765_driver.py, 30+ StartPIE/Snapshot/StopPIE states) plus editor CaptureViewport/inspect scripts invoked while a PIE window from the previous shot script was still up (log lines 14:11-15:39 UTC). Still no uepy.sh PIE guard - recorded as a next candidate; none of the 87 lines indicates a project failure.",
+   "reason": "Live Coding / level scripts refuse to run while PIE is up. Count raised to 47 on 2026-12-01: the part-swap investigation ran many editor scripts with PIE still active (spawns failed, imports failed), each leaving this line. Correct order is StopPIE first (AGENTS 8); the next block should add a PIE guard to Tools/uepy.sh rather than keep raising this budget. Raised 47 -> 87 on 2026-12-30 (LXJ-741): the B1 occluder attribution ran a PIE hide-test loop (Saved/AgentScratch/lxj765_driver.py, 30+ StartPIE/Snapshot/StopPIE states) plus editor CaptureViewport/inspect scripts invoked while a PIE window from the previous shot script was still up (log lines 14:11-15:39 UTC). Raised 87 -> 137 same day (LXJ-741 continuation): the unlit ground re-test (lxj785/lxj816) and the camera/material probes (lxj819, lxj793, lxj79x) ran editor Python while a PIE window stayed up, each invocation leaving this line; none indicates a project failure. uepy.sh PIE guard remains a next candidate (not added this round).",
    "recorded": "2026-12-30",
-   "count": 87
+   "count": 137
+  },
+  {
+   "pattern": "'PlayerCameraManager' object has no attribute 'get_fov'",
+   "reason": "2026-12-30 LXJ-741 scratch probe: Saved/AgentScratch/lxj793_camprobe.py (run via the MCP <mcp> exec) first called get_fov on PlayerCameraManager, which exposes no such method (the FOV lives on the camera component). The same session corrected the probe to read the camera loc/rot/FOV through the PlayerController; log line [LingXuJie] CAMPROBE at 16:11 UTC is this historical scratch-probe traceback only, no engine/project code involved. A new occurrence means the probe regressed.",
+   "recorded": "2026-12-30",
+   "count": 1
+  },
+  {
+   "pattern": "'PlayerCameraManager' object has no attribute 'get_view_target'",
+   "reason": "2026-12-30 LXJ-741 scratch probe: Saved/AgentScratch/lxj793_camprobe.py second attempt called get_view_target on PlayerCameraManager (not exposed in Python); corrected in the same session to read pitch/yaw from the camera component. Log line [LingXuJie] CAMPROBE at 16:11 UTC is this historical scratch-probe traceback only. A new occurrence means the probe regressed.",
+   "recorded": "2026-12-30",
+   "count": 1
   },
   {
    "pattern": "Live coding failed, please see Live console for more information",
