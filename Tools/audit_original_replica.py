@@ -111,6 +111,83 @@ HOLDOUT_STATUS_ALLOWED = {
 HOLDOUT_STATUS_FORMAL = {"formal", "verified", "admitted", "imported", "pass"}
 FORMAL_KEYS = ("formal", "imported", "admitted", "verified")
 
+# ---------------------------------------------------------------------------
+# LXJ-720 (P3-03) static stage gate (plan §7.4)
+# ---------------------------------------------------------------------------
+
+P3_EVIDENCE_REL = "Saved/OriginalClient/p3-03/audit-output.json"
+P3_LEDGER_RELS = {
+    "frontend": "Assets/OriginalClient/manifests/p3-frontend-ledger.json",
+    "catalog": "Assets/OriginalClient/manifests/p3-catalog-ledger.json",
+    "b_needs_owner": "Docs/recon/b-needs-owner.json",
+}
+P3_UI_SOURCE_REL = "Assets/OriginalClient/manifests/p2-ui-ledger.json"
+P3_PASS_LINE = (
+    "ORIGINAL_REPLICA_P3_STATIC: PASS offline_frontend=1 ui_from_original=1 "
+    "catalog_refs=110 b_needs_owner=10 unapproved_b_claims=0"
+)
+P3_EXPECTED = {
+    "frontend": {
+        "args": ["Tools/original_import/p3_frontend.py", "--check"],
+        "line": (
+            "ORIGINAL_REPLICA_P3_FRONTEND: PASS states=7 events=17 transitions=24 "
+            "guards=5 ui_bindings=24 offline_adaptations=24 network_refs=0 "
+            "b_needs_owner=10 unapproved_b_claims=0"
+        ),
+        "prefix": "ORIGINAL_REPLICA_P3_FRONTEND: PASS ",
+    },
+    "catalog": {
+        "args": ["Tools/original_import/p3_catalog.py", "--check"],
+        "line": (
+            "ORIGINAL_REPLICA_P3_CATALOG: PASS tables=110 catalog_refs=110 shown_fields=7 "
+            "column_semantics=0 datatable_imports=0 b_needs_owner=10 unapproved_b_claims=0"
+        ),
+        "prefix": "ORIGINAL_REPLICA_P3_CATALOG: PASS ",
+    },
+    "p2": {
+        "args": ["Tools/audit_original_replica.py", "--phase", "P2", "--strict"],
+        "line": PASS_LINE,
+        "prefix": "ORIGINAL_REPLICA_P2: PASS ",
+    },
+}
+P3_B_IDS = ["B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10"]
+P3_CATALOG_HOLDOUTS = ("C03-H1", "C03-H2", "C03-H3", "C03-H4")
+P3_CATALOG_DISPLAY_FIELDS = (
+    "logical_path",
+    "type",
+    "version_base",
+    "rows",
+    "uniform_columns",
+    "status",
+    "encoding_heuristic",
+)
+P3_FRONTEND_PANELS = ("creation", "flow", "gamemode", "login", "select")
+P3_FRONTEND_KINDS = ("button", "flow_gate", "scene_ready")
+P3_FRONTEND_COUNTS = (
+    ("states", 7),
+    ("events", 17),
+    ("transitions", 24),
+    ("guards", 5),
+    ("ui_bindings", 24),
+    ("offline_adaptations", 24),
+    ("network_refs", 0),
+    ("b_needs_owner", 10),
+    ("unapproved_b_claims", 0),
+)
+P3_CATALOG_COUNTS = (
+    ("tables", 110),
+    ("catalog_refs", 110),
+    ("shown_fields", 7),
+    ("column_semantics", 0),
+    ("datatable_imports", 0),
+    ("datatable_assets", 0),
+    ("b_needs_owner", 10),
+    ("unapproved_b_claims", 0),
+    ("uniform_width_tables", 86),
+    ("varying_width_tables", 24),
+    ("groups", 4),
+)
+
 
 def as_dict(value):
     return value if isinstance(value, dict) else {}
@@ -679,8 +756,8 @@ def build_payload(args, facts: dict, errors: list, gates: dict, ledgers: dict) -
     }
 
 
-def write_evidence(payload: dict) -> None:
-    path = ROOT / EVIDENCE_REL
+def write_evidence(payload: dict, rel: str = EVIDENCE_REL) -> None:
+    path = ROOT / rel
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -907,6 +984,857 @@ def run_self_test(ledgers: dict, gates: dict, load_errors: list) -> int:
 
 
 # ---------------------------------------------------------------------------
+# P3 static stage gate (LXJ-720): independent cross-checks
+# ---------------------------------------------------------------------------
+
+def _check_p3_holdouts(errors: list, tag: str, items) -> int:
+    """Fail-closed over P3 holdout items. Returns the number of well-formed items."""
+    if not isinstance(items, list) or not items:
+        errors.append("%s: missing or empty" % tag)
+        return 0
+    count = 0
+    seen = set()
+    for i, item in enumerate(items):
+        d = as_dict(item)
+        hid = d.get("id")
+        if not d or not isinstance(hid, str) or not hid:
+            errors.append("%s[%d]: missing id" % (tag, i))
+            continue
+        if hid in seen:
+            errors.append("%s[%d]: duplicate id %r" % (tag, i, hid))
+        seen.add(hid)
+        for key in FORMAL_KEYS:
+            if d.get(key) is True:
+                errors.append(
+                    "%s[%d] (%s): unproven holdout must not be marked %s=true"
+                    % (tag, i, hid, key)
+                )
+        if d.get("runtime_admitted") is True:
+            errors.append(
+                "%s[%d] (%s): unproven holdout must not be runtime_admitted" % (tag, i, hid)
+            )
+        status = d.get("status")
+        if status is not None:
+            if status in HOLDOUT_STATUS_FORMAL:
+                errors.append(
+                    "%s[%d] (%s): unproven holdout must not have formal status %r"
+                    % (tag, i, hid, status)
+                )
+            elif status not in HOLDOUT_STATUS_ALLOWED:
+                errors.append(
+                    "%s[%d] (%s): unexpected status %r" % (tag, i, hid, status)
+                )
+        count += 1
+    return count
+
+
+def audit_p3_frontend(errors: list, fe: dict, facts: dict) -> bool:
+    """Validate the P3-01 frontend ledger independently of sub-gate stdout."""
+    tag = "frontend"
+    if not fe:
+        errors.append("frontend: ledger missing or empty")
+        return False
+    n0 = len(errors)
+    eq(errors, tag + ".phase", fe.get("phase"), "P3")
+    eq(errors, tag + ".card", fe.get("card"), "LXJ-718")
+    eq(errors, tag + ".scope", fe.get("scope"), "p3_offline_frontend")
+    eq(errors, tag + ".verdict", fe.get("verdict"), "pass")
+    eq(errors, tag + ".evidence_grade", fe.get("evidence_grade"), "offline_adaptation")
+    eq(errors, tag + ".runtime_claims", fe.get("runtime_claims"), 0)
+    eq(errors, tag + ".formal_import_admitted", fe.get("formal_import_admitted"), False)
+    eq(errors, tag + ".original_client_executed", fe.get("original_client_executed"), False)
+    eq(errors, tag + ".legacy_polling_refs", fe.get("legacy_polling_refs"), 0)
+    policy = as_dict(fe.get("policy"))
+    for key, expected in (
+        ("staging_only", True),
+        ("formal_import_admitted", False),
+        ("runtime_claims", 0),
+        ("original_client_executed", False),
+        ("network_enabled", False),
+        ("network_refs_expected", 0),
+        ("legacy_polling_removed", True),
+        ("b_runtime_permitted", False),
+        ("holdouts_runtime_admitted", False),
+        ("evidence_grade", "offline_adaptation"),
+    ):
+        eq(errors, tag + ".policy." + key, policy.get(key), expected)
+    counts = as_dict(fe.get("counts"))
+    for key, expected in P3_FRONTEND_COUNTS:
+        eq(errors, tag + ".counts." + key, counts.get(key), expected)
+
+    sm = as_dict(fe.get("state_machine"))
+    for key, expected in (
+        ("states", 7),
+        ("events", 17),
+        ("guards_all", 6),
+        ("guards_non_none", 5),
+        ("reachable_states", 7),
+        ("transitions", 24),
+    ):
+        value = sm.get(key)
+        if isinstance(value, list):
+            value = len(value)
+        eq(errors, tag + ".state_machine." + key, value, expected)
+
+    bindings = fe.get("ui_bindings")
+    if not isinstance(bindings, list):
+        errors.append(tag + ".ui_bindings: missing or not a list")
+        bindings = []
+    eq(errors, tag + ".ui_bindings length", len(bindings), 24)
+    panels = set()
+    kinds = set()
+    verified_offline = 0
+    for i, item in enumerate(bindings):
+        d = as_dict(item)
+        if not d:
+            errors.append("%s.ui_bindings[%d]: not an object" % (tag, i))
+            continue
+        for field in ("file", "symbol", "marker", "event"):
+            if not isinstance(d.get(field), str) or not d.get(field):
+                errors.append("%s.ui_bindings[%d]: missing %s" % (tag, i, field))
+        panel = d.get("panel")
+        if isinstance(panel, str) and panel:
+            panels.add(panel)
+        else:
+            errors.append("%s.ui_bindings[%d]: missing panel" % (tag, i))
+        kind = d.get("kind")
+        if isinstance(kind, str) and kind:
+            kinds.add(kind)
+        else:
+            errors.append("%s.ui_bindings[%d]: missing kind" % (tag, i))
+        if d.get("verified") is not True:
+            errors.append("%s.ui_bindings[%d]: verified is not true" % (tag, i))
+        grade = d.get("evidence_grade")
+        if grade != "offline_adaptation":
+            errors.append(
+                "%s.ui_bindings[%d]: evidence_grade must be offline_adaptation, got %r"
+                % (tag, i, grade)
+            )
+        elif d.get("verified") is True:
+            verified_offline += 1
+    eq(errors, tag + ".ui_bindings panels", sorted(panels), sorted(P3_FRONTEND_PANELS))
+    eq(errors, tag + ".ui_bindings kinds", sorted(kinds), sorted(P3_FRONTEND_KINDS))
+    eq(errors, tag + ".ui_bindings verified offline_adaptation", verified_offline, 24)
+
+    flow_runtime = as_dict(fe.get("flow_runtime"))
+    eq(errors, tag + ".flow_runtime.accept_log_present", flow_runtime.get("accept_log_present"), True)
+    eq(errors, tag + ".flow_runtime.reject_log_present", flow_runtime.get("reject_log_present"), True)
+
+    tests = as_dict(as_dict(fe.get("evidence")).get("tests"))
+    total_failed = tests.get("total_failed")
+    if not is_int(total_failed):
+        errors.append(tag + ".evidence.tests.total_failed: missing integer")
+    else:
+        eq(errors, tag + ".evidence.tests.total_failed", total_failed, 0)
+    total_completed = tests.get("total_completed")
+    if not is_int(total_completed) or total_completed < 176:
+        errors.append(
+            "%s.evidence.tests.total_completed: expected integer >= 176, got %r"
+            % (tag, total_completed)
+        )
+    eq(errors, tag + ".evidence.tests.expected", tests.get("expected"), 5)
+    eq(
+        errors,
+        tag + ".evidence.tests.offline_frontend_completed",
+        tests.get("offline_frontend_completed"),
+        5,
+    )
+    eq(
+        errors,
+        tag + ".evidence.tests.offline_frontend_failed",
+        tests.get("offline_frontend_failed"),
+        0,
+    )
+
+    holdout_count = _check_p3_holdouts(errors, tag + ".holdouts", fe.get("holdouts"))
+    facts["holdouts"]["frontend"] = holdout_count
+    if holdout_count < 12:
+        errors.append("%s.holdouts: expected >= 12, got %d" % (tag, holdout_count))
+
+    eq(errors, tag + ".b_needs_owner", fe.get("b_needs_owner"), 10)
+    eq(errors, tag + ".unapproved_b_claims", fe.get("unapproved_b_claims"), 0)
+    return len(errors) == n0
+
+
+def audit_p3_catalog(errors: list, cat: dict, facts: dict) -> bool:
+    """Validate the P3-02 shape-only catalog ledger independently of sub-gate stdout."""
+    tag = "catalog"
+    if not cat:
+        errors.append("catalog: ledger missing or empty")
+        return False
+    n0 = len(errors)
+    eq(errors, tag + ".phase", cat.get("phase"), "P3")
+    eq(errors, tag + ".card", cat.get("card"), "LXJ-719")
+    eq(errors, tag + ".scope", cat.get("scope"), "p3_offline_catalog")
+    eq(errors, tag + ".verdict", cat.get("verdict"), "pass")
+    eq(errors, tag + ".staging_only", cat.get("staging_only"), True)
+    eq(errors, tag + ".column_identity_proven", cat.get("column_identity_proven"), False)
+    eq(errors, tag + ".formal_import_admitted", cat.get("formal_import_admitted"), False)
+    eq(errors, tag + ".runtime_claims", cat.get("runtime_claims"), 0)
+    eq(errors, tag + ".original_client_executed", cat.get("original_client_executed"), False)
+    eq(errors, tag + ".network_enabled", cat.get("network_enabled"), False)
+    eq(errors, tag + ".evidence_grade", cat.get("evidence_grade"), "offline_shape_only")
+    eq(errors, tag + ".b_needs_owner", cat.get("b_needs_owner"), 10)
+    eq(errors, tag + ".unapproved_b_claims", cat.get("unapproved_b_claims"), 0)
+
+    display = cat.get("display_fields")
+    eq(
+        errors,
+        tag + ".display_fields",
+        sorted(display) if isinstance(display, list) else display,
+        sorted(P3_CATALOG_DISPLAY_FIELDS),
+    )
+    holdout_ids = cat.get("holdout_ids")
+    if isinstance(holdout_ids, list):
+        eq(errors, tag + ".holdout_ids", sorted(holdout_ids), sorted(P3_CATALOG_HOLDOUTS))
+        facts["holdouts"]["catalog"] = len(holdout_ids)
+    else:
+        errors.append(tag + ".holdout_ids: missing or not a list")
+
+    counts = as_dict(cat.get("counts"))
+    for key, expected in P3_CATALOG_COUNTS:
+        eq(errors, tag + ".counts." + key, counts.get(key), expected)
+    source_checks = as_dict(cat.get("source_checks"))
+    for key, expected in (
+        ("tables", 110),
+        ("decoded", 110),
+        ("blocked", 0),
+        ("uniform_width_tables", 86),
+        ("varying_width_tables", 24),
+    ):
+        eq(errors, tag + ".source_checks." + key, source_checks.get(key), expected)
+
+    refs = cat.get("catalog_refs")
+    if not isinstance(refs, list):
+        errors.append(tag + ".catalog_refs: missing or not a list")
+        refs = []
+    eq(errors, tag + ".catalog_refs length", len(refs), 110)
+    valid_refs = 0
+    seen_paths = set()
+    for i, item in enumerate(refs):
+        d = as_dict(item)
+        lp = d.get("logical_path")
+        if not isinstance(lp, str) or not lp:
+            errors.append("%s.catalog_refs[%d]: missing logical_path" % (tag, i))
+            continue
+        if lp in seen_paths:
+            errors.append("%s.catalog_refs[%d]: duplicate logical_path %r" % (tag, i, lp))
+        seen_paths.add(lp)
+        shape = d.get("shape_sha256")
+        if (
+            not isinstance(shape, str)
+            or len(shape) != 64
+            or any(c not in "0123456789abcdef" for c in shape)
+        ):
+            errors.append("%s.catalog_refs[%d] (%s): invalid shape_sha256" % (tag, i, lp))
+            continue
+        valid_refs += 1
+    facts["catalog_refs"] = valid_refs
+
+    visibility = as_dict(cat.get("visibility"))
+    eq(
+        errors,
+        tag + ".visibility.widget_blueprint_asset",
+        visibility.get("widget_blueprint_asset"),
+        "/Game/OriginalClient/P3/ui/WBP_P3Catalog",
+    )
+    eq(errors, tag + ".visibility.visible_in_pie", visibility.get("visible_in_pie"), False)
+
+    build = as_dict(cat.get("build"))
+    eq(errors, tag + ".build.ok", build.get("ok"), True)
+    eq(errors, tag + ".build.verdict", build.get("verdict"), "pass")
+    eq(errors, tag + ".build.entry_rows", build.get("entry_rows"), 110)
+    eq(errors, tag + ".build.marker", build.get("marker"), "P3_CATALOG_BUILD_RUN")
+
+    readback = as_dict(cat.get("readback"))
+    eq(errors, tag + ".readback.ok", readback.get("ok"), True)
+    eq(errors, tag + ".readback.verdict", readback.get("verdict"), "pass")
+    eq(errors, tag + ".readback.read_only", readback.get("read_only"), True)
+    eq(errors, tag + ".readback.save_api_called", readback.get("save_api_called"), False)
+    eq(errors, tag + ".readback.build_api_called", readback.get("build_api_called"), False)
+    eq(errors, tag + ".readback.datatable_assets", readback.get("datatable_assets"), [])
+    eq(errors, tag + ".readback.shown_fields", readback.get("shown_fields"), 7)
+    eq(errors, tag + ".readback.column_semantics", readback.get("column_semantics"), 0)
+    eq(errors, tag + ".readback.entries", readback.get("entries"), 110)
+    eq(errors, tag + ".readback.source_match", readback.get("source_match"), 110)
+    return len(errors) == n0
+
+
+def audit_p3_b(errors: list, bno: dict, facts: dict) -> bool:
+    """Validate Docs/recon/b-needs-owner.json: B01-B10 all stay needs_owner."""
+    tag = "b_needs_owner"
+    if not bno:
+        errors.append("b_needs_owner: ledger missing or empty")
+        return False
+    n0 = len(errors)
+    eq(errors, tag + ".status", bno.get("status"), "needs_owner")
+    eq(errors, tag + ".runtime_permitted", bno.get("runtime_permitted"), False)
+    eq(errors, tag + ".owner_approval_required", bno.get("owner_approval_required"), True)
+    eq(errors, tag + ".observed_runtime_evidence", bno.get("observed_runtime_evidence"), [])
+    entries = bno.get("entries")
+    if not isinstance(entries, list):
+        errors.append(tag + ".entries: missing or not a list")
+        entries = []
+    ids = []
+    needs_owner = 0
+    for i, item in enumerate(entries):
+        d = as_dict(item)
+        bid = d.get("id")
+        if not isinstance(bid, str) or not bid:
+            errors.append("%s.entries[%d]: missing id" % (tag, i))
+            continue
+        ids.append(bid)
+        status = d.get("status")
+        if status != "needs_owner":
+            errors.append("%s.entries[%s]: status must remain needs_owner, got %r" % (tag, bid, status))
+        admitted = d.get("runtime_admitted")
+        if admitted is not False:
+            errors.append("%s.entries[%s]: runtime_admitted must be false, got %r" % (tag, bid, admitted))
+            if admitted is True:
+                facts["unapproved_b_claims"] += 1
+        recorded = d.get("runtime_observation_recorded")
+        if recorded is not False:
+            errors.append(
+                "%s.entries[%s]: runtime_observation_recorded must be false, got %r"
+                % (tag, bid, recorded)
+            )
+        decision = d.get("owner_decision")
+        if decision not in (None, "pending"):
+            errors.append("%s.entries[%s]: owner_decision must stay pending, got %r" % (tag, bid, decision))
+        if status == "needs_owner" and admitted is False:
+            needs_owner += 1
+    eq(errors, tag + ".entries ids", sorted(ids), sorted(P3_B_IDS))
+    eq(errors, tag + ".entries count", len(entries), 10)
+    facts["b_needs_owner"] = needs_owner
+    return len(errors) == n0
+
+
+def _count_ledger_b_claims(errors: list, tag: str, ledger: dict, facts: dict) -> None:
+    claims = ledger.get("b_claims")
+    if claims is None:
+        return
+    if not isinstance(claims, list):
+        errors.append(tag + ".b_claims: not a list")
+        return
+    for i, item in enumerate(claims):
+        d = as_dict(item)
+        status = d.get("status")
+        if d.get("runtime_admitted") is True or status not in ("needs_owner", None):
+            errors.append(
+                "%s.b_claims[%d]: runtime claim without owner approval (status=%r runtime_admitted=%r)"
+                % (tag, i, status, d.get("runtime_admitted"))
+            )
+            facts["unapproved_b_claims"] += 1
+
+
+def audit_p3_ui_source(errors: list, fe: dict, disk: dict) -> bool:
+    """Validate that P3-01 UI bindings trace to the original UI ledger file on disk."""
+    tag = "ui_from_original"
+    src = as_dict(disk).get("ui_source")
+    if not isinstance(src, dict) or src.get("exists") is not True:
+        errors.append("%s: UI source file missing: %s" % (tag, P3_UI_SOURCE_REL))
+        return False
+    disk_sha = src.get("sha256")
+    disk_size = src.get("byte_size")
+    if not isinstance(disk_sha, str) or len(disk_sha) != 64:
+        errors.append(tag + ": UI source sha256 unavailable")
+        return False
+    sources = fe.get("sources")
+    if not isinstance(sources, list):
+        errors.append(tag + ": frontend ledger sources missing or not a list")
+        return False
+    matches = [
+        s for s in sources if isinstance(s, dict) and s.get("path") == P3_UI_SOURCE_REL
+    ]
+    if len(matches) != 1:
+        errors.append(
+            "%s: frontend ledger must reference %s exactly once (got %d)"
+            % (tag, P3_UI_SOURCE_REL, len(matches))
+        )
+        return False
+    entry = matches[0]
+    n0 = len(errors)
+    if entry.get("sha256") != disk_sha:
+        errors.append(
+            "%s: source sha256 mismatch: ledger=%r disk=%r" % (tag, entry.get("sha256"), disk_sha)
+        )
+    if entry.get("byte_size") != disk_size:
+        errors.append(
+            "%s: source byte_size mismatch: ledger=%r disk=%r"
+            % (tag, entry.get("byte_size"), disk_size)
+        )
+    return len(errors) == n0
+
+
+def audit_p3(ledgers: dict, gates: dict, disk: dict, strict: bool = True) -> tuple:
+    """Pure P3 static stage-gate audit. Returns (facts, errors). Fail-closed on any error."""
+    errors = []
+    fe = as_dict(ledgers.get("frontend"))
+    cat = as_dict(ledgers.get("catalog"))
+    bno = as_dict(ledgers.get("b_needs_owner"))
+    facts = {
+        "offline_frontend": 0,
+        "ui_from_original": 0,
+        "catalog_refs": 0,
+        "b_needs_owner": 0,
+        "unapproved_b_claims": 0,
+        "holdouts": {"frontend": 0, "catalog": 0},
+    }
+
+    # ---- 1. executed sub-gate results ----
+    for key in ("frontend", "catalog", "p2"):
+        spec = P3_EXPECTED[key]
+        gate = as_dict(gates.get(key))
+        rc = gate.get("rc")
+        if rc != 0:
+            errors.append("gate[%s]: exit code %r (expected 0)" % (key, rc))
+        lines = [ln.strip() for ln in str(gate.get("stdout") or "").splitlines()]
+        if strict:
+            if spec["line"] not in lines:
+                errors.append("gate[%s]: expected PASS line missing: %s" % (key, spec["line"]))
+        else:
+            if not any(ln.startswith(spec["prefix"]) for ln in lines):
+                errors.append("gate[%s]: PASS line missing (prefix %r)" % (key, spec["prefix"]))
+
+    # ---- 2. independent cross-ledger invariants ----
+    fe_ok = audit_p3_frontend(errors, fe, facts)
+    audit_p3_catalog(errors, cat, facts)
+    audit_p3_b(errors, bno, facts)
+    ui_ok = audit_p3_ui_source(errors, fe, disk)
+
+    for tag, ledger in (("frontend", fe), ("catalog", cat)):
+        unapproved = ledger.get("unapproved_b_claims")
+        if unapproved != 0:
+            errors.append("%s.unapproved_b_claims: expected 0, got %r" % (tag, unapproved))
+            if is_int(unapproved) and unapproved > 0:
+                facts["unapproved_b_claims"] += unapproved
+        _count_ledger_b_claims(errors, tag, ledger, facts)
+        eq(
+            errors,
+            "%s.b_needs_owner vs b ledger" % tag,
+            ledger.get("b_needs_owner"),
+            facts["b_needs_owner"],
+        )
+
+    if fe_ok:
+        facts["offline_frontend"] = 1
+    if fe_ok and ui_ok:
+        facts["ui_from_original"] = 1
+
+    if facts["unapproved_b_claims"] != 0:
+        errors.append(
+            "unapproved_b_claims must be 0, got %d" % facts["unapproved_b_claims"]
+        )
+
+    if strict:
+        if facts["offline_frontend"] != 1:
+            errors.append(
+                "strict: offline_frontend must be 1, got %d" % facts["offline_frontend"]
+            )
+        if facts["ui_from_original"] != 1:
+            errors.append(
+                "strict: ui_from_original must be 1, got %d" % facts["ui_from_original"]
+            )
+        if facts["catalog_refs"] != 110:
+            errors.append("strict: catalog_refs must be 110, got %d" % facts["catalog_refs"])
+        if facts["b_needs_owner"] != 10:
+            errors.append("strict: b_needs_owner must be 10, got %d" % facts["b_needs_owner"])
+        if facts["unapproved_b_claims"] != 0:
+            errors.append(
+                "strict: unapproved_b_claims must be 0, got %d" % facts["unapproved_b_claims"]
+            )
+        if facts["holdouts"]["frontend"] < 12:
+            errors.append(
+                "strict: frontend holdouts must be >= 12, got %d" % facts["holdouts"]["frontend"]
+            )
+    return facts, errors
+
+
+def load_ledgers_p3() -> tuple:
+    ledgers = {}
+    errors = []
+    for key, rel in P3_LEDGER_RELS.items():
+        path = ROOT / rel
+        if not path.is_file():
+            ledgers[key] = None
+            errors.append("ledger[%s]: file missing: %s" % (key, rel))
+            continue
+        data, err = load_json(path)
+        if err is not None:
+            ledgers[key] = None
+            errors.append("ledger[%s]: parse error: %s" % (key, err))
+        else:
+            ledgers[key] = data
+    disk = {"ui_source": file_sha(P3_UI_SOURCE_REL)}
+    return ledgers, disk, errors
+
+
+def run_gates_p3() -> dict:
+    gates = {}
+    for key in ("frontend", "catalog", "p2"):
+        spec = P3_EXPECTED[key]
+        entry = {
+            "command": list(spec["args"]),
+            "rc": None,
+            "stdout": "",
+            "stderr": "",
+        }
+        try:
+            proc = subprocess.run(
+                [sys.executable] + spec["args"],
+                cwd=str(ROOT),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=3600,
+            )
+            entry["rc"] = proc.returncode
+            entry["stdout"] = proc.stdout or ""
+            entry["stderr"] = proc.stderr or ""
+        except subprocess.TimeoutExpired:
+            entry["stderr"] = "timeout after 3600s"
+        except OSError as exc:
+            entry["stderr"] = "%s: %s" % (type(exc).__name__, exc)
+        gates[key] = entry
+    return gates
+
+
+def build_payload_p3(args, facts: dict, errors: list, gates: dict, ledgers: dict, disk: dict) -> dict:
+    subgates = {}
+    for key, gate in gates.items():
+        lines = [ln.strip() for ln in str(gate.get("stdout") or "").splitlines() if ln.strip()]
+        subgates[key] = {
+            "command": gate.get("command"),
+            "rc": gate.get("rc"),
+            "expected_line": P3_EXPECTED[key]["line"],
+            "line_found": P3_EXPECTED[key]["line"] in lines,
+            "stdout_tail": lines[-4:],
+            "stderr_tail": [
+                ln for ln in str(gate.get("stderr") or "").splitlines() if ln.strip()
+            ][-4:],
+        }
+    fe = as_dict(ledgers.get("frontend"))
+    cat = as_dict(ledgers.get("catalog"))
+    holdout_ids = {
+        "frontend": [
+            as_dict(h).get("id")
+            for h in (fe.get("holdouts") or [])
+            if isinstance(h, dict) and h.get("id")
+        ],
+        "catalog": list(cat.get("holdout_ids") or [])
+        if isinstance(cat.get("holdout_ids"), list)
+        else [],
+    }
+    return {
+        "schema_version": 1,
+        "tool": "Tools/audit_original_replica.py",
+        "card": "LXJ-720",
+        "phase": "P3",
+        "gate": "static",
+        "strict": bool(args.strict),
+        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "verdict": "pass" if not errors else "fail",
+        "line": P3_PASS_LINE if not errors else None,
+        "facts": facts,
+        "holdout_ids": holdout_ids,
+        "subgates": subgates,
+        "errors": list(errors),
+        "policy_note": (
+            "PASS covers only the closed static/offline P3 subset of plan section 7.4 "
+            "(LXJ-718 offline frontend + LXJ-719 shape-only catalog). Evidence grades are "
+            "offline_adaptation/offline_shape_only only; this is NOT original-client runtime "
+            "proof. B01-B10 remain needs_owner and holdouts stay holdouts."
+        ),
+        "inputs": {
+            "ledgers": {key: file_sha(rel) for key, rel in P3_LEDGER_RELS.items()},
+            "ui_source": disk.get("ui_source"),
+            "tools": {
+                key: file_sha(spec["args"][0]) for key, spec in P3_EXPECTED.items()
+            },
+        },
+    }
+
+
+def run_p3(args) -> int:
+    ledgers, disk, load_errors = load_ledgers_p3()
+    gates = run_gates_p3()
+    if args.self_test:
+        return run_self_test_p3(ledgers, gates, disk, load_errors)
+
+    facts, errors = audit_p3(ledgers, gates, disk, strict=args.strict)
+    errors = list(load_errors) + errors
+    payload = build_payload_p3(args, facts, errors, gates, ledgers, disk)
+    try:
+        write_evidence(payload, P3_EVIDENCE_REL)
+    except Exception as exc:  # noqa: BLE001 - evidence write failure is a gate failure
+        errors = list(errors) + [
+            "evidence: could not write %s: %s" % (P3_EVIDENCE_REL, exc)
+        ]
+
+    if errors:
+        print("ORIGINAL_REPLICA_P3_STATIC: FAIL (%d issues)" % len(errors))
+        for item in errors[:60]:
+            print("  - " + item)
+        return 1
+    print(P3_PASS_LINE)
+    return 0
+
+
+def run_self_test_p3(ledgers: dict, gates: dict, disk: dict, load_errors: list) -> int:
+    if load_errors:
+        print(
+            "ORIGINAL_REPLICA_P3_STATIC: SELF-TEST FAIL base ledgers could not be loaded: %s"
+            % "; ".join(load_errors[:3])
+        )
+        return 1
+    _, base_errors = audit_p3(
+        copy.deepcopy(ledgers), copy.deepcopy(gates), copy.deepcopy(disk), strict=True
+    )
+    if base_errors:
+        print(
+            "ORIGINAL_REPLICA_P3_STATIC: SELF-TEST FAIL base state is not clean (%d issues): %s"
+            % (len(base_errors), "; ".join(base_errors[:4]))
+        )
+        return 1
+
+    mutations = []
+
+    def mutate(name, fn):
+        mutations.append((name, fn))
+
+    # --- sub-gate execution results ---
+    mutate("frontend gate rc=1", lambda d, g, k: g["frontend"].__setitem__("rc", 1))
+    mutate("catalog gate rc=1", lambda d, g, k: g["catalog"].__setitem__("rc", 1))
+    mutate("p2 gate rc=1", lambda d, g, k: g["p2"].__setitem__("rc", 1))
+    mutate(
+        "frontend PASS line missing",
+        lambda d, g, k: g["frontend"].__setitem__(
+            "stdout",
+            _replace_gate_line(
+                g["frontend"].get("stdout", ""), P3_EXPECTED["frontend"]["line"]
+            ),
+        ),
+    )
+    mutate(
+        "catalog PASS line missing",
+        lambda d, g, k: g["catalog"].__setitem__(
+            "stdout",
+            _replace_gate_line(
+                g["catalog"].get("stdout", ""), P3_EXPECTED["catalog"]["line"]
+            ),
+        ),
+    )
+    mutate(
+        "p2 PASS line missing",
+        lambda d, g, k: g["p2"].__setitem__(
+            "stdout", _replace_gate_line(g["p2"].get("stdout", ""), P3_EXPECTED["p2"]["line"])
+        ),
+    )
+
+    # --- frontend ledger ---
+    mutate("frontend verdict blocked", lambda d, g, k: d["frontend"].__setitem__("verdict", "blocked"))
+    mutate(
+        "frontend network_refs=1",
+        lambda d, g, k: d["frontend"]["counts"].__setitem__("network_refs", 1),
+    )
+    mutate(
+        "frontend offline_adaptations=23",
+        lambda d, g, k: d["frontend"]["counts"].__setitem__("offline_adaptations", 23),
+    )
+    mutate(
+        "frontend policy network_enabled=true",
+        lambda d, g, k: d["frontend"]["policy"].__setitem__("network_enabled", True),
+    )
+    mutate(
+        "frontend policy holdouts_runtime_admitted=true",
+        lambda d, g, k: d["frontend"]["policy"].__setitem__("holdouts_runtime_admitted", True),
+    )
+    mutate(
+        "frontend runtime_claims=1",
+        lambda d, g, k: d["frontend"].__setitem__("runtime_claims", 1),
+    )
+    mutate(
+        "frontend ui binding promoted evidence_grade",
+        lambda d, g, k: d["frontend"]["ui_bindings"][0].__setitem__(
+            "evidence_grade", "original_runtime"
+        ),
+    )
+    mutate(
+        "frontend ui binding verified=false",
+        lambda d, g, k: d["frontend"]["ui_bindings"][0].__setitem__("verified", False),
+    )
+    mutate(
+        "frontend holdout runtime_admitted=true",
+        lambda d, g, k: d["frontend"]["holdouts"][0].__setitem__("runtime_admitted", True),
+    )
+    mutate(
+        "frontend holdout formal status",
+        lambda d, g, k: d["frontend"]["holdouts"][0].__setitem__("status", "verified"),
+    )
+    mutate(
+        "frontend b_needs_owner disagrees with b ledger",
+        lambda d, g, k: d["frontend"].__setitem__("b_needs_owner", 9),
+    )
+    mutate(
+        "frontend unapproved_b_claims=1",
+        lambda d, g, k: d["frontend"].__setitem__("unapproved_b_claims", 1),
+    )
+    mutate(
+        "frontend tests total_failed=1",
+        lambda d, g, k: d["frontend"]["evidence"]["tests"].__setitem__("total_failed", 1),
+    )
+    mutate(
+        "frontend flow_runtime accept log absent",
+        lambda d, g, k: d["frontend"]["flow_runtime"].__setitem__("accept_log_present", False),
+    )
+
+    # --- catalog ledger ---
+    mutate("catalog verdict fail", lambda d, g, k: d["catalog"].__setitem__("verdict", "fail"))
+    mutate(
+        "catalog column_identity_proven=true",
+        lambda d, g, k: d["catalog"].__setitem__("column_identity_proven", True),
+    )
+    mutate(
+        "catalog runtime_claims=1",
+        lambda d, g, k: d["catalog"].__setitem__("runtime_claims", 1),
+    )
+    mutate(
+        "catalog datatable_imports=1",
+        lambda d, g, k: d["catalog"]["counts"].__setitem__("datatable_imports", 1),
+    )
+    mutate(
+        "catalog shown column_semantics=1",
+        lambda d, g, k: d["catalog"]["counts"].__setitem__("column_semantics", 1),
+    )
+    mutate(
+        "catalog visibility visible_in_pie=true",
+        lambda d, g, k: d["catalog"]["visibility"].__setitem__("visible_in_pie", True),
+    )
+    mutate(
+        "catalog readback save_api_called=true",
+        lambda d, g, k: d["catalog"]["readback"].__setitem__("save_api_called", True),
+    )
+    mutate(
+        "catalog ref shape_sha256 malformed",
+        lambda d, g, k: d["catalog"]["catalog_refs"][0].__setitem__("shape_sha256", "bad"),
+    )
+    mutate(
+        "catalog display_fields widened",
+        lambda d, g, k: d["catalog"]["display_fields"].append("columns"),
+    )
+    mutate(
+        "catalog b claim runtime_admitted=true",
+        lambda d, g, k: d["catalog"]["b_claims"][0].__setitem__("runtime_admitted", True),
+    )
+    mutate(
+        "catalog holdout id dropped",
+        lambda d, g, k: d["catalog"]["holdout_ids"].pop(),
+    )
+    mutate(
+        "catalog counts catalog_refs=109",
+        lambda d, g, k: d["catalog"]["counts"].__setitem__("catalog_refs", 109),
+    )
+    mutate(
+        "catalog readback datatable_assets non-empty",
+        lambda d, g, k: d["catalog"]["readback"].__setitem__(
+            "datatable_assets", ["/Game/OriginalClient/DT_X"]
+        ),
+    )
+
+    # --- B ledger ---
+    mutate(
+        "b ledger status not needs_owner",
+        lambda d, g, k: d["b_needs_owner"].__setitem__("status", "owner_approved"),
+    )
+    mutate(
+        "b entry status approved",
+        lambda d, g, k: d["b_needs_owner"]["entries"][0].__setitem__("status", "approved"),
+    )
+    mutate(
+        "b entry runtime_admitted=true",
+        lambda d, g, k: d["b_needs_owner"]["entries"][0].__setitem__("runtime_admitted", True),
+    )
+    mutate(
+        "b entry runtime_observation_recorded=true",
+        lambda d, g, k: d["b_needs_owner"]["entries"][0].__setitem__(
+            "runtime_observation_recorded", True
+        ),
+    )
+    mutate(
+        "b entry owner_decision approved",
+        lambda d, g, k: d["b_needs_owner"]["entries"][0].__setitem__("owner_decision", "approved"),
+    )
+    mutate(
+        "b observed_runtime_evidence non-empty",
+        lambda d, g, k: d["b_needs_owner"].__setitem__(
+            "observed_runtime_evidence", [{"id": "B01", "evidence": "runtime"}]
+        ),
+    )
+    mutate(
+        "b entry removed",
+        lambda d, g, k: d["b_needs_owner"]["entries"].pop(),
+    )
+
+    # --- UI provenance (p2-ui-ledger hash on disk vs frontend ledger) ---
+    mutate(
+        "ui source disk sha mismatch",
+        lambda d, g, k: k["ui_source"].__setitem__("sha256", "0" * 64),
+    )
+    mutate(
+        "frontend ui source sha tampered",
+        lambda d, g, k: next(
+            s for s in d["frontend"]["sources"] if s.get("path") == P3_UI_SOURCE_REL
+        ).__setitem__("sha256", "0" * 64),
+    )
+    mutate(
+        "frontend ui source entry removed",
+        lambda d, g, k: d["frontend"]["sources"].pop(
+            next(
+                i
+                for i, s in enumerate(d["frontend"]["sources"])
+                if s.get("path") == P3_UI_SOURCE_REL
+            )
+        ),
+    )
+    mutate(
+        "ui source file missing",
+        lambda d, g, k: k["ui_source"].__setitem__("exists", False),
+    )
+
+    rejected = 0
+    accepted = []
+    for name, fn in mutations:
+        d = copy.deepcopy(ledgers)
+        g = copy.deepcopy(gates)
+        k = copy.deepcopy(disk)
+        try:
+            fn(d, g, k)
+        except Exception as exc:  # mutation itself could not apply
+            accepted.append("%s (mutation error: %s)" % (name, exc))
+            continue
+        _, errs = audit_p3(d, g, k, strict=True)
+        if errs:
+            rejected += 1
+        else:
+            accepted.append(name)
+
+    if accepted:
+        print(
+            "ORIGINAL_REPLICA_P3_STATIC: SELF-TEST FAIL %d false promotion(s) accepted: %s"
+            % (len(accepted), "; ".join(accepted))
+        )
+        return 1
+    if rejected < 12:
+        print(
+            "ORIGINAL_REPLICA_P3_STATIC: SELF-TEST FAIL only %d negative cases (need >= 12)" % rejected
+        )
+        return 1
+    print("ORIGINAL_REPLICA_P3_STATIC: SELF-TEST %d false promotions rejected" % rejected)
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # main
 # ---------------------------------------------------------------------------
 
@@ -914,7 +1842,12 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("--phase", choices=["P2"], required=True, help="stage phase to audit")
+    parser.add_argument("--phase", choices=["P2", "P3"], required=True, help="stage phase to audit")
+    parser.add_argument(
+        "--gate",
+        choices=["static"],
+        help="P3 gate kind (required with --phase P3; plan section 7.4)",
+    )
     parser.add_argument(
         "--strict",
         action="store_true",
@@ -926,6 +1859,19 @@ def main(argv=None) -> int:
         help="run negative self-tests against in-memory copies (>= 12 mutations must be rejected)",
     )
     args = parser.parse_args(argv)
+
+    if args.phase == "P3":
+        if args.gate != "static":
+            print(
+                "usage: --phase P3 requires --gate static "
+                "(py Tools/audit_original_replica.py --phase P3 --gate static --strict)",
+                file=sys.stderr,
+            )
+            return 2
+        return run_p3(args)
+    if args.gate is not None:
+        print("usage: --gate is only valid with --phase P3", file=sys.stderr)
+        return 2
 
     ledgers, load_errors = load_ledgers()
     gates = run_gates()

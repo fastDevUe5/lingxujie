@@ -1,6 +1,6 @@
 # 任务卡：LXJ-720（p3_stage_gate）
 
-> 状态：`in_progress`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
+> 状态：`done`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
 > scope：`p3_stage_gate`；基线提交：`8488eea7`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。**结果最多 5 行**（提交、验收 PASS 行、偏差与风险）+ 指向 NEXT-SESSION 节号；完整证据写报告文件。
 
@@ -80,4 +80,8 @@ py Tools/original_import/p3_catalog.py --check
 
 ## 结果（≤5 行）
 
-- 待填：提交、验收 PASS 行、偏差与风险、NEXT-SESSION 节号。
+- 提交：见工作提交（`git log` 中 `LXJ-720 P3-03`）；`py Tools/audit_original_replica.py --phase P3 --gate static --strict` 输出 `ORIGINAL_REPLICA_P3_STATIC: PASS offline_frontend=1 ui_from_original=1 catalog_refs=110 b_needs_owner=10 unapproved_b_claims=0`。
+- 验收：`--self-test` 输出 `ORIGINAL_REPLICA_P3_STATIC: SELF-TEST 44 false promotions rejected`（44 条负例全拒）；`--phase P2 --strict` 原 PASS 行不变；`--phase P3` 缺 `--gate` 与 P2 带 `--gate` 均 exit 2；`p3_frontend.py --check`、`p3_catalog.py --check` 原 PASS 行不变；preflight ready、log_scan RESULT: 0、audit_tooling RESULT: clean、skill doc matches FIXED_PAYLOAD_17、harvest_skill up to date；证据 `Saved/OriginalClient/p3-03/audit-output.json`（verdict pass、errors 0）。
+- 偏差与风险：未改 P2 输出路径与任何账本/资产，未运行 UE、未改 C++、未重跑 `RunTests.ps1`；`--gate static` 只覆盖磁盘静态离线子集，不是原版运行时证明；`audit_data.py` 仍 1 条既有研究区输入哈希差异（非本块引入）。
+- 盲区：B01–B10 仍全部 needs_owner、runtime_admitted=false；frontend 12 条 holdout 与 C03-H1..H4 保持未证；不验证 UE UMG 实际渲染/PIE 可见性、列语义、正式导入与任何运行时行为。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 763 节 / `Docs/reports/LXJ-720-p3-stage-gate-report.md`
