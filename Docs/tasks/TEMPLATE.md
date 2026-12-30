@@ -3,6 +3,7 @@
 > owner：`<模型/人>`；执行级别：`L1 稳定执行 | L2 核心`（可选，多模型分工时填写）。
 > 状态：`ready`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对；完成提交时卡可先改 `done`，指针提交随后把 `current.json` 改 `done`）。
 > scope：`<研究区 dispatch scope 名，如 map_rebuild>`；基线提交：`<commit>`。
+> 原资产修改：`否`（必填；若为 `是`，同一行必须附 `owner 批准：<批准出处>`，否则 `preflight` 失败。原版资产 = .mod/.anm/.tga/.chx/.bin/.pak/地图/材质/贴图，只读消费，禁止修改/替换/造假；详见 `AGENTS.md`《原作资产唯一真源与归因约束》）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。**结果最多 5 行**（提交、验收 PASS 行、偏差与风险）+ 指向 NEXT-SESSION 节号；完整证据、日志、台账写 NEXT-SESSION 或报告文件，不往卡里贴。卡正文控制在约 1 页，引用细节用「先读」指向。
 > 交接预算：默认不超过 15 行，完整证据写磁盘并给路径。
 
@@ -12,6 +13,7 @@
 
 ## 先读
 
+- `AGENTS.md`《原作资产唯一真源与归因约束》（2026-12-31 owner）
 - `Docs/workflow/current.json`
 - `Docs/NEXT-SESSION.md` 最新节（先 grep 标题，再按行范围读，不通读历史）
 - `<指定源码／文档>`
@@ -23,6 +25,7 @@
 ## 禁止
 
 - <不得修改的系统、资产、阈值和范围>
+- 原版资产（.mod/.anm/.tga/.chx/.bin/.pak/地图/材质/贴图）只读消费，禁止修改/替换/造替身/用新版资产冒充固定源；不一致先归因导入器/消费端/坐标系/相机/光照/材质绑定/色彩空间/版本差异；固定源没有的几何如实记录，不造替身；共享 master/全地图材质/全局配置默认不改；原版载荷访问遇 `PermissionError` 标 `blocked`，不绕过、不提权、不改原包。
 - 不扩大任务；同一问题两轮没有新证据就停；不擅自关闭编辑器（`AGENTS.md` 硬规则 1/2b）。
 - 批量资产：超过 pilot 规模的全量导入/保存不得在 GUI 编辑器里做（见 `Docs/NEXT-SESSION.md` 504 / L034），走官方 commandlet。
 

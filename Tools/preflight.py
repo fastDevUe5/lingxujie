@@ -36,6 +36,7 @@ CARD_SECTIONS = ("唯一目标", "允许修改", "禁止", "执行步骤", "验�
 PY = os.path.join(PROJECT, "Tools", "bin", "py.exe")
 if not os.path.exists(PY):
     PY = sys.executable
+ORIGINAL_ASSET_LINE = re.compile(r"^>\s*原资产修改[：:]\s*(.+?)\s*$", re.M)
 
 
 def run(script, args=()):
@@ -87,6 +88,19 @@ def check_card(path, expected_status=None):
     acceptance = re.search(r"^##\s*验收命令与期望[^\n]*\n(.*?)(?=^##\s|\Z)", text, re.M | re.S)
     if acceptance and "```" not in acceptance.group(1):
         problems.append("%s acceptance section has no fenced command block" % path)
+    # 2026-12-31 owner: every card must declare whether it modifies original assets;
+    # an honest "是" is only accepted with an explicit owner approval on the same line.
+    asset_line = ORIGINAL_ASSET_LINE.search(text)
+    if asset_line is None:
+        problems.append("%s has no '> 原资产修改：`否`' line (AGENTS.md original-asset rule)" % path)
+    else:
+        value = asset_line.group(1).strip()
+        # strip inline-code / bold decoration so `是` / **是** are read as the answer,
+        # not as a literal backtick that would slip past the owner-approval check.
+        answer = value.strip("`* \t")
+        if answer.startswith("是") and "owner 批准" not in value:
+            problems.append("%s declares original-asset modification without 'owner 批准：...' on the same line"
+                            % path)
     return problems
 
 
