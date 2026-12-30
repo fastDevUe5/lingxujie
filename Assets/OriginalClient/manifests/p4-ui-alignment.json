@@ -1,0 +1,2746 @@
+{
+  "schema": 1,
+  "task": "LXJ-723",
+  "title": "P4-03 original-client login / server list / second password / character select / character creation UI alignment ledger",
+  "generated": "2026-12-30",
+  "gate": "py Tools/original_import/p4_ui_alignment.py --check",
+  "scope": "Every element the fixed sources give a position/size for in the five login-flow panels. Source of truth per panel is pinned below by sha256; compare=='xy' means only (x,y) is compared and the implementation size must be positive. compare=='full' compares the whole rect.",
+  "status_rules": {
+    "matched": "source rect/text reproduced exactly by the implementation (anchors verified by the gate)",
+    "reference_conflict": "two owner-provided references disagree; this row records the owner-authorized 2026 install reference and the note carries the CN2025 fixed-payload value",
+    "screenshot_derived": "the original dialog script is encrypted/blocked; the source rect is a pixel measurement of an owner screenshot",
+    "blocked_source": "source exists but is unreadable; no rect recorded",
+    "omitted_by_original": "element intentionally absent because the original client does not show it here",
+    "deviation_registered": "implementation knowingly differs (geometry, enabled state or behaviour); note + registered_in name the difference and where it is tracked"
+  },
+  "blind_spots": [
+    "Static source-vs-implementation check only: no pixels rendered, no replacement for the PIE runtime readback LXJ-722.",
+    "Anchors whose call has variable arguments (RowY[Row], SlotY[Index], GaugeY[Gauge], Top) are verified by literal presence; the concrete binding is pinned by the array literal listed next to the call and read by a human.",
+    "Text glyph placement inside panels (font file, shadow, colour) is covered only through the LXJ-722 readback/screenshots, not by rect numbers here.",
+    "CN2025 vs 2026 install differences are limited to what the owner-provided layout JSON records; anything else in the install is not covered by this ledger."
+  ],
+  "sources": {
+    "login_dialog": [
+      {
+        "path": "Assets/UI/login_ui/login_ui_layout.json",
+        "sha256": "90afdc36aa1ba4814cc43c9f8b8640a5cb73d6c6398e4a1b41ddd10c7c895727"
+      },
+      {
+        "path": "Source/LingXuJie/LXJLoginWidget.cpp",
+        "sha256": "37fb4f759c032978e9dea133bc2cd8c1829c93f9815458b3d49385a9ad280c0a"
+      }
+    ],
+    "server_list": [
+      {
+        "path": "Assets/UI/login_ui/server_list_layout.json",
+        "sha256": "aef2f019965b358ba69cfe721ffc4ff3e6a036fdafb93b697d75f1193579d6bf"
+      },
+      {
+        "path": "Source/LingXuJie/LXJLoginWidget.cpp",
+        "sha256": "37fb4f759c032978e9dea133bc2cd8c1829c93f9815458b3d49385a9ad280c0a"
+      }
+    ],
+    "second_password": [
+      {
+        "path": "Assets/UI/login_ui/second_password_layout.json",
+        "sha256": "b94de8e9fff82f59d3dbb6d787524c5b17e0c7d858dfe490ff11715e9a160337"
+      },
+      {
+        "path": "Source/LingXuJie/LXJLoginWidget.cpp",
+        "sha256": "37fb4f759c032978e9dea133bc2cd8c1829c93f9815458b3d49385a9ad280c0a"
+      }
+    ],
+    "char_select": [
+      {
+        "path": "Assets/UI/char_select/char_select_layout.json",
+        "sha256": "bb92035cc7851d0c916a32a88ddc9ef4eb1ad2c72230d774408d25de3a9f0c92"
+      },
+      {
+        "path": "Source/LingXuJie/LXJSelectWidget.cpp",
+        "sha256": "e5c70ab86583be39e63cbe6fe8b54b590da622e101820f98ae938ab0e86d9aac"
+      }
+    ],
+    "char_make": [
+      {
+        "path": "Assets/UI/char_make/CharMakeNewDlg.decoded.txt",
+        "sha256": "5bee0b5ecc0d68094e9859e6a0222e631a830db36494487b17b94480dc6ef8ea"
+      },
+      {
+        "path": "Assets/UI/char_make/ui_text_ids.tsv",
+        "sha256": "f6e94a1d228c9dcd27476327ba2a3d25443e2c43f0458356828a6f5d018fb809"
+      },
+      {
+        "path": "Source/LingXuJie/LXJCreationWidget.cpp",
+        "sha256": "85d8eff3f6b09ba4ab0ba630ca96593baee34b958ad15cecfbba9e59b9fa5a1c"
+      }
+    ]
+  },
+  "panels": {
+    "login_dialog": {
+      "status": "deviation_registered",
+      "elements": [
+        {
+          "element": "dialog.size",
+          "fixed": [
+            196,
+            150
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            196,
+            150
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "Box->SetWidthOverride(196.f);",
+              "Box->SetHeightOverride(150.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "reference_conflict",
+          "note": "CN2025 IDDlg.bin width=197,height=150; N3/implementation 196x150. Adopted N3."
+        },
+        {
+          "element": "dialog.offset",
+          "fixed": [
+            0,
+            -30
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            0,
+            -30
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "DialogSlot->SetPosition(FVector2D(0.f, -30.f));"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched"
+        },
+        {
+          "element": "title",
+          "fixed": [
+            15,
+            3,
+            0,
+            0
+          ],
+          "compare": "xy",
+          "text": "连接",
+          "impl_rect": [
+            15,
+            3,
+            180,
+            16
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, Title, 15.f, 3.f, 180.f, 16.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"连接\")",
+          "status": "matched",
+          "note": "login_ui_layout title.point has no size; title is 180x16 in both sources"
+        },
+        {
+          "element": "label.0",
+          "fixed": [
+            20,
+            32,
+            30,
+            18
+          ],
+          "compare": "full",
+          "text": "账号",
+          "impl_rect": [
+            20,
+            32,
+            30,
+            18
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, IdLabel, 20.f, 32.f, 30.f, 18.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"账号\")",
+          "status": "reference_conflict",
+          "note": "CN2025 IDDlg.bin label y=42; N3/implementation y=32 (AUTH)."
+        },
+        {
+          "element": "label.1",
+          "fixed": [
+            20,
+            60,
+            30,
+            18
+          ],
+          "compare": "full",
+          "text": "密码",
+          "impl_rect": [
+            20,
+            60,
+            30,
+            18
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, PasswordLabel, 20.f, 60.f, 30.f, 18.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"密码\")",
+          "status": "reference_conflict",
+          "note": "CN2025 IDDlg.bin label y=74; N3/implementation y=60 (AUTH)."
+        },
+        {
+          "element": "editbox.0",
+          "fixed": [
+            58,
+            31,
+            120,
+            21
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            58,
+            31,
+            120,
+            21
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, IdBox, 58.f, 31.f, 120.f, 21.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "reference_conflict",
+          "note": "CN2025 IDDlg.bin editbox y=41; N3/implementation y=31 (AUTH)."
+        },
+        {
+          "element": "editbox.1",
+          "fixed": [
+            58,
+            59,
+            120,
+            21
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            58,
+            59,
+            120,
+            21
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, PasswordBox, 58.f, 59.f, 120.f, 21.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "reference_conflict",
+          "note": "CN2025 IDDlg.bin editbox y=73; N3/implementation y=59 (AUTH)."
+        },
+        {
+          "element": "button.ok",
+          "fixed": [
+            37,
+            114,
+            56,
+            19
+          ],
+          "compare": "full",
+          "text": "登录",
+          "impl_rect": [
+            37,
+            114,
+            56,
+            19
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, LoginButton, 37.f, 114.f, 56.f, 19.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"登录\")",
+          "status": "matched"
+        },
+        {
+          "element": "button.end",
+          "fixed": [
+            107,
+            114,
+            56,
+            19
+          ],
+          "compare": "full",
+          "text": "取消",
+          "impl_rect": [
+            107,
+            114,
+            56,
+            19
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, Cancel, 107.f, 114.f, 56.f, 19.f);",
+              "Cancel->SetIsEnabled(false);"
+            ]
+          },
+          "impl_text": "TEXT(\"取消\")",
+          "status": "deviation_registered",
+          "note": "geometry matches; original MT_ENDBTN runs MT_ExitBtnFunc and is clickable. Implementation disables Cancel (LXJLoginWidget.cpp around line 618-620) and OnCancelClicked only logs. Pending owner decision (mirror server-list exit QuitGame or keep).",
+          "registered_in": "NEXT-SESSION 766 / LXJ-723"
+        },
+        {
+          "element": "button.site",
+          "fixed": [
+            25,
+            -30,
+            70,
+            21
+          ],
+          "compare": "full",
+          "text": "游戏官网",
+          "impl_rect": [
+            25,
+            -30,
+            70,
+            21
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, SiteButton, 25.f, -30.f, 70.f, 21.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"游戏官网\")",
+          "status": "matched"
+        },
+        {
+          "element": "button.regist",
+          "fixed": [
+            102,
+            -30,
+            70,
+            21
+          ],
+          "compare": "full",
+          "text": "账号注册",
+          "impl_rect": [
+            102,
+            -30,
+            70,
+            21
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, RegisterButton, 102.f, -30.f, 70.f, 21.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"账号注册\")",
+          "status": "matched"
+        },
+        {
+          "element": "checkbox.box",
+          "fixed": [
+            24,
+            86,
+            16,
+            16
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            24,
+            86,
+            16,
+            16
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, SaveAccountCheck, 24.f, 86.f, 16.f, 16.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched"
+        },
+        {
+          "element": "checkbox.text",
+          "fixed": [
+            43,
+            84,
+            0,
+            0
+          ],
+          "compare": "xy",
+          "text": "保存账号",
+          "impl_rect": [
+            43,
+            84,
+            90,
+            18
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, SaveAccountText, 43.f, 84.f, 90.f, 18.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"保存账号\")",
+          "status": "matched"
+        },
+        {
+          "element": "badge.size",
+          "fixed": [
+            94,
+            119
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            94,
+            119
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "BadgeSlot->SetSize(FVector2D(94.f, 119.f));"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched"
+        },
+        {
+          "element": "badge.position",
+          "fixed": [
+            -28,
+            23
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            -28,
+            23
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "BadgeSlot->SetPosition(FVector2D(-28.f, 23.f));"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "source badge.right_margin=28, content_top=23 -> top-right offset (-28,23)"
+        }
+      ]
+    },
+    "server_list": {
+      "status": "screenshot_derived",
+      "elements": [
+        {
+          "element": "dialog.size",
+          "fixed": [
+            251,
+            388
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            251,
+            388
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "Size->SetWidthOverride(251.f);",
+              "Size->SetHeightOverride(388.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "screenshot_derived",
+          "note": "owner screenshot 01 pixel measurement (Docs/reference/login_flow/01_server_list.png); ServerListDlg.bin blocked unknown_aes_key_version_15042016 sha 44707b1e"
+        },
+        {
+          "element": "dialog.offset",
+          "fixed": [
+            0,
+            -27
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            0,
+            -27
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LayerSlot->SetPosition(FVector2D(0.f, -27.f));"
+            ]
+          },
+          "impl_text": null,
+          "status": "screenshot_derived",
+          "note": "owner screenshot 01 pixel measurement (Docs/reference/login_flow/01_server_list.png); ServerListDlg.bin blocked unknown_aes_key_version_15042016 sha 44707b1e"
+        },
+        {
+          "element": "title",
+          "fixed": [
+            14,
+            3,
+            180,
+            26
+          ],
+          "compare": "full",
+          "text": "服务器列表",
+          "impl_rect": [
+            14,
+            3,
+            180,
+            26
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, Title, 14.f, 3.f, 180.f, 26.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"服务器列表\")",
+          "status": "screenshot_derived",
+          "note": "owner screenshot 01 pixel measurement (Docs/reference/login_flow/01_server_list.png); ServerListDlg.bin blocked unknown_aes_key_version_15042016 sha 44707b1e"
+        },
+        {
+          "element": "header",
+          "fixed": [
+            30,
+            30,
+            200,
+            20
+          ],
+          "compare": "full",
+          "text": "服务器名称",
+          "impl_rect": [
+            30,
+            30,
+            200,
+            20
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, HeaderText, 30.f, 30.f, 200.f, 20.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"服务器名称\")",
+          "status": "screenshot_derived",
+          "note": "owner screenshot 01 pixel measurement (Docs/reference/login_flow/01_server_list.png); ServerListDlg.bin blocked unknown_aes_key_version_15042016 sha 44707b1e"
+        },
+        {
+          "element": "row.1.number",
+          "fixed": [
+            24,
+            82,
+            26,
+            22
+          ],
+          "compare": "full",
+          "text": "1",
+          "impl_rect": [
+            24,
+            82,
+            26,
+            22
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, NumberText, 24.f, Top, 26.f, 22.f);",
+              "const TCHAR* Numbers[4] = {TEXT(\"1\"), TEXT(\"2\"), TEXT(\"3\"), TEXT(\"4\")};"
+            ]
+          },
+          "impl_text": "TEXT(\"1\")",
+          "status": "screenshot_derived",
+          "note": "owner screenshot 01 pixel measurement (Docs/reference/login_flow/01_server_list.png); ServerListDlg.bin blocked unknown_aes_key_version_15042016 sha 44707b1e; y = row_first_top 82 + 25*i via variable Top (presence-only anchor)"
+        },
+        {
+          "element": "row.1.name",
+          "fixed": [
+            98,
+            82,
+            0,
+            0
+          ],
+          "compare": "xy",
+          "text": "剑啸苍穹(新服)",
+          "impl_rect": [
+            98,
+            82,
+            148,
+            22
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, NameText, 98.f, Top, 148.f, 22.f);",
+              "const TCHAR* Names[4] = {TEXT(\"剑啸苍穹(新服)\"), TEXT(\"群雄逐鹿\"), TEXT(\"金戈铁马\"), TEXT(\"卧虎藏龙\")};"
+            ]
+          },
+          "impl_text": "TEXT(\"剑啸苍穹(新服)\")",
+          "status": "screenshot_derived",
+          "note": "owner screenshot 01 pixel measurement (Docs/reference/login_flow/01_server_list.png); ServerListDlg.bin blocked unknown_aes_key_version_15042016 sha 44707b1e; source gives x=98 only (no size) -> compare xy; implementation 148x22; y via variable Top"
+        },
+        {
+          "element": "row.2.number",
+          "fixed": [
+            24,
+            107,
+            26,
+            22
+          ],
+          "compare": "full",
+          "text": "2",
+          "impl_rect": [
+            24,
+            107,
+            26,
+            22
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, NumberText, 24.f, Top, 26.f, 22.f);",
+              "const TCHAR* Numbers[4] = {TEXT(\"1\"), TEXT(\"2\"), TEXT(\"3\"), TEXT(\"4\")};"
+            ]
+          },
+          "impl_text": "TEXT(\"2\")",
+          "status": "screenshot_derived",
+          "note": "owner screenshot 01 pixel measurement (Docs/reference/login_flow/01_server_list.png); ServerListDlg.bin blocked unknown_aes_key_version_15042016 sha 44707b1e; y = row_first_top 82 + 25*i via variable Top (presence-only anchor)"
+        },
+        {
+          "element": "row.2.name",
+          "fixed": [
+            98,
+            107,
+            0,
+            0
+          ],
+          "compare": "xy",
+          "text": "群雄逐鹿",
+          "impl_rect": [
+            98,
+            107,
+            148,
+            22
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, NameText, 98.f, Top, 148.f, 22.f);",
+              "const TCHAR* Names[4] = {TEXT(\"剑啸苍穹(新服)\"), TEXT(\"群雄逐鹿\"), TEXT(\"金戈铁马\"), TEXT(\"卧虎藏龙\")};"
+            ]
+          },
+          "impl_text": "TEXT(\"群雄逐鹿\")",
+          "status": "screenshot_derived",
+          "note": "owner screenshot 01 pixel measurement (Docs/reference/login_flow/01_server_list.png); ServerListDlg.bin blocked unknown_aes_key_version_15042016 sha 44707b1e; source gives x=98 only (no size) -> compare xy; implementation 148x22; y via variable Top"
+        },
+        {
+          "element": "row.3.number",
+          "fixed": [
+            24,
+            132,
+            26,
+            22
+          ],
+          "compare": "full",
+          "text": "3",
+          "impl_rect": [
+            24,
+            132,
+            26,
+            22
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, NumberText, 24.f, Top, 26.f, 22.f);",
+              "const TCHAR* Numbers[4] = {TEXT(\"1\"), TEXT(\"2\"), TEXT(\"3\"), TEXT(\"4\")};"
+            ]
+          },
+          "impl_text": "TEXT(\"3\")",
+          "status": "screenshot_derived",
+          "note": "owner screenshot 01 pixel measurement (Docs/reference/login_flow/01_server_list.png); ServerListDlg.bin blocked unknown_aes_key_version_15042016 sha 44707b1e; y = row_first_top 82 + 25*i via variable Top (presence-only anchor)"
+        },
+        {
+          "element": "row.3.name",
+          "fixed": [
+            98,
+            132,
+            0,
+            0
+          ],
+          "compare": "xy",
+          "text": "金戈铁马",
+          "impl_rect": [
+            98,
+            132,
+            148,
+            22
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, NameText, 98.f, Top, 148.f, 22.f);",
+              "const TCHAR* Names[4] = {TEXT(\"剑啸苍穹(新服)\"), TEXT(\"群雄逐鹿\"), TEXT(\"金戈铁马\"), TEXT(\"卧虎藏龙\")};"
+            ]
+          },
+          "impl_text": "TEXT(\"金戈铁马\")",
+          "status": "screenshot_derived",
+          "note": "owner screenshot 01 pixel measurement (Docs/reference/login_flow/01_server_list.png); ServerListDlg.bin blocked unknown_aes_key_version_15042016 sha 44707b1e; source gives x=98 only (no size) -> compare xy; implementation 148x22; y via variable Top"
+        },
+        {
+          "element": "row.4.number",
+          "fixed": [
+            24,
+            157,
+            26,
+            22
+          ],
+          "compare": "full",
+          "text": "4",
+          "impl_rect": [
+            24,
+            157,
+            26,
+            22
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, NumberText, 24.f, Top, 26.f, 22.f);",
+              "const TCHAR* Numbers[4] = {TEXT(\"1\"), TEXT(\"2\"), TEXT(\"3\"), TEXT(\"4\")};"
+            ]
+          },
+          "impl_text": "TEXT(\"4\")",
+          "status": "screenshot_derived",
+          "note": "owner screenshot 01 pixel measurement (Docs/reference/login_flow/01_server_list.png); ServerListDlg.bin blocked unknown_aes_key_version_15042016 sha 44707b1e; y = row_first_top 82 + 25*i via variable Top (presence-only anchor)"
+        },
+        {
+          "element": "row.4.name",
+          "fixed": [
+            98,
+            157,
+            0,
+            0
+          ],
+          "compare": "xy",
+          "text": "卧虎藏龙",
+          "impl_rect": [
+            98,
+            157,
+            148,
+            22
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, NameText, 98.f, Top, 148.f, 22.f);",
+              "const TCHAR* Names[4] = {TEXT(\"剑啸苍穹(新服)\"), TEXT(\"群雄逐鹿\"), TEXT(\"金戈铁马\"), TEXT(\"卧虎藏龙\")};"
+            ]
+          },
+          "impl_text": "TEXT(\"卧虎藏龙\")",
+          "status": "screenshot_derived",
+          "note": "owner screenshot 01 pixel measurement (Docs/reference/login_flow/01_server_list.png); ServerListDlg.bin blocked unknown_aes_key_version_15042016 sha 44707b1e; source gives x=98 only (no size) -> compare xy; implementation 148x22; y via variable Top"
+        },
+        {
+          "element": "button.connect",
+          "fixed": [
+            41,
+            349,
+            74,
+            19
+          ],
+          "compare": "full",
+          "text": "连接",
+          "impl_rect": [
+            41,
+            349,
+            74,
+            19
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, ConnectButton, 41.f, 349.f, 74.f, 19.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"连接\")",
+          "status": "screenshot_derived",
+          "note": "owner screenshot 01 pixel measurement (Docs/reference/login_flow/01_server_list.png); ServerListDlg.bin blocked unknown_aes_key_version_15042016 sha 44707b1e"
+        },
+        {
+          "element": "button.exit",
+          "fixed": [
+            139,
+            349,
+            74,
+            19
+          ],
+          "compare": "full",
+          "text": "退出",
+          "impl_rect": [
+            139,
+            349,
+            74,
+            19
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, ExitButton, 139.f, 349.f, 74.f, 19.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"退出\")",
+          "status": "screenshot_derived",
+          "note": "owner screenshot 01 pixel measurement (Docs/reference/login_flow/01_server_list.png); ServerListDlg.bin blocked unknown_aes_key_version_15042016 sha 44707b1e; exit calls QuitGame (same as original MT_ENDBTN class of behaviour)"
+        }
+      ]
+    },
+    "second_password": {
+      "status": "screenshot_derived",
+      "elements": [
+        {
+          "element": "dialog.size",
+          "fixed": [
+            195,
+            210
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            195,
+            210
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "Size->SetWidthOverride(195.f);",
+              "Size->SetHeightOverride(210.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "screenshot_derived",
+          "note": "owner screenshot 04 pixel measurement (Docs/reference/login_flow/04_second_password.png); NumberPad.bin blocked unknown_aes_key_version_15042016 sha 2c7f0323"
+        },
+        {
+          "element": "dialog.offset",
+          "fixed": [
+            1,
+            -26
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            1,
+            -26
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "Slot->SetPosition(FVector2D(1.f, -26.f));"
+            ]
+          },
+          "impl_text": null,
+          "status": "screenshot_derived",
+          "note": "owner screenshot 04 pixel measurement (Docs/reference/login_flow/04_second_password.png); NumberPad.bin blocked unknown_aes_key_version_15042016 sha 2c7f0323"
+        },
+        {
+          "element": "title",
+          "fixed": [
+            15,
+            2,
+            120,
+            22
+          ],
+          "compare": "full",
+          "text": "二级密码",
+          "impl_rect": [
+            15,
+            2,
+            120,
+            22
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, Title, 15.f, 2.f, 120.f, 22.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"二级密码\")",
+          "status": "screenshot_derived",
+          "note": "owner screenshot 04 pixel measurement (Docs/reference/login_flow/04_second_password.png); NumberPad.bin blocked unknown_aes_key_version_15042016 sha 2c7f0323"
+        },
+        {
+          "element": "close",
+          "fixed": [
+            170,
+            1,
+            22,
+            22
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            170,
+            1,
+            22,
+            22
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, CloseKey, 170.f, 1.f, 22.f, 22.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "screenshot_derived",
+          "note": "owner screenshot 04 pixel measurement (Docs/reference/login_flow/04_second_password.png); NumberPad.bin blocked unknown_aes_key_version_15042016 sha 2c7f0323"
+        },
+        {
+          "element": "input_box",
+          "fixed": [
+            37,
+            33,
+            124,
+            23
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            37,
+            33,
+            124,
+            23
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, LoginWidgetMakeAtlasImage(Tree, Atlas, LoginWidgetEditBoxRect, FName(TEXT(\"SecondPasswordBoxBack\"))), 37.f, 33.f, 124.f, 23.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "screenshot_derived",
+          "note": "owner screenshot 04 pixel measurement (Docs/reference/login_flow/04_second_password.png); NumberPad.bin blocked unknown_aes_key_version_15042016 sha 2c7f0323"
+        },
+        {
+          "element": "key.4",
+          "fixed": [
+            30,
+            64,
+            38,
+            20
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            30,
+            64,
+            38,
+            20
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "const int32 KeyDigits[3][3] = {{4, 2, 3}, {5, 8, 1}, {9, 7, 6}};",
+              "LoginWidgetPlace(Canvas, Key, 30.f + 50.f * Col, 64.f + 25.f * Row, 38.f, 20.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "screenshot_derived",
+          "note": "owner screenshot 04 pixel measurement (Docs/reference/login_flow/04_second_password.png); NumberPad.bin blocked unknown_aes_key_version_15042016 sha 2c7f0323; digit->(row,col) from KeyDigits; rect = col_x 30+50*c, row_y 64+25*r, 38x20 (variable-argument anchor, presence-only)"
+        },
+        {
+          "element": "key.2",
+          "fixed": [
+            80,
+            64,
+            38,
+            20
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            80,
+            64,
+            38,
+            20
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "const int32 KeyDigits[3][3] = {{4, 2, 3}, {5, 8, 1}, {9, 7, 6}};",
+              "LoginWidgetPlace(Canvas, Key, 30.f + 50.f * Col, 64.f + 25.f * Row, 38.f, 20.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "screenshot_derived",
+          "note": "owner screenshot 04 pixel measurement (Docs/reference/login_flow/04_second_password.png); NumberPad.bin blocked unknown_aes_key_version_15042016 sha 2c7f0323; digit->(row,col) from KeyDigits; rect = col_x 30+50*c, row_y 64+25*r, 38x20 (variable-argument anchor, presence-only)"
+        },
+        {
+          "element": "key.3",
+          "fixed": [
+            130,
+            64,
+            38,
+            20
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            130,
+            64,
+            38,
+            20
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "const int32 KeyDigits[3][3] = {{4, 2, 3}, {5, 8, 1}, {9, 7, 6}};",
+              "LoginWidgetPlace(Canvas, Key, 30.f + 50.f * Col, 64.f + 25.f * Row, 38.f, 20.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "screenshot_derived",
+          "note": "owner screenshot 04 pixel measurement (Docs/reference/login_flow/04_second_password.png); NumberPad.bin blocked unknown_aes_key_version_15042016 sha 2c7f0323; digit->(row,col) from KeyDigits; rect = col_x 30+50*c, row_y 64+25*r, 38x20 (variable-argument anchor, presence-only)"
+        },
+        {
+          "element": "key.5",
+          "fixed": [
+            30,
+            89,
+            38,
+            20
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            30,
+            89,
+            38,
+            20
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "const int32 KeyDigits[3][3] = {{4, 2, 3}, {5, 8, 1}, {9, 7, 6}};",
+              "LoginWidgetPlace(Canvas, Key, 30.f + 50.f * Col, 64.f + 25.f * Row, 38.f, 20.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "screenshot_derived",
+          "note": "owner screenshot 04 pixel measurement (Docs/reference/login_flow/04_second_password.png); NumberPad.bin blocked unknown_aes_key_version_15042016 sha 2c7f0323; digit->(row,col) from KeyDigits; rect = col_x 30+50*c, row_y 64+25*r, 38x20 (variable-argument anchor, presence-only)"
+        },
+        {
+          "element": "key.8",
+          "fixed": [
+            80,
+            89,
+            38,
+            20
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            80,
+            89,
+            38,
+            20
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "const int32 KeyDigits[3][3] = {{4, 2, 3}, {5, 8, 1}, {9, 7, 6}};",
+              "LoginWidgetPlace(Canvas, Key, 30.f + 50.f * Col, 64.f + 25.f * Row, 38.f, 20.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "screenshot_derived",
+          "note": "owner screenshot 04 pixel measurement (Docs/reference/login_flow/04_second_password.png); NumberPad.bin blocked unknown_aes_key_version_15042016 sha 2c7f0323; digit->(row,col) from KeyDigits; rect = col_x 30+50*c, row_y 64+25*r, 38x20 (variable-argument anchor, presence-only)"
+        },
+        {
+          "element": "key.1",
+          "fixed": [
+            130,
+            89,
+            38,
+            20
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            130,
+            89,
+            38,
+            20
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "const int32 KeyDigits[3][3] = {{4, 2, 3}, {5, 8, 1}, {9, 7, 6}};",
+              "LoginWidgetPlace(Canvas, Key, 30.f + 50.f * Col, 64.f + 25.f * Row, 38.f, 20.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "screenshot_derived",
+          "note": "owner screenshot 04 pixel measurement (Docs/reference/login_flow/04_second_password.png); NumberPad.bin blocked unknown_aes_key_version_15042016 sha 2c7f0323; digit->(row,col) from KeyDigits; rect = col_x 30+50*c, row_y 64+25*r, 38x20 (variable-argument anchor, presence-only)"
+        },
+        {
+          "element": "key.9",
+          "fixed": [
+            30,
+            114,
+            38,
+            20
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            30,
+            114,
+            38,
+            20
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "const int32 KeyDigits[3][3] = {{4, 2, 3}, {5, 8, 1}, {9, 7, 6}};",
+              "LoginWidgetPlace(Canvas, Key, 30.f + 50.f * Col, 64.f + 25.f * Row, 38.f, 20.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "screenshot_derived",
+          "note": "owner screenshot 04 pixel measurement (Docs/reference/login_flow/04_second_password.png); NumberPad.bin blocked unknown_aes_key_version_15042016 sha 2c7f0323; digit->(row,col) from KeyDigits; rect = col_x 30+50*c, row_y 64+25*r, 38x20 (variable-argument anchor, presence-only)"
+        },
+        {
+          "element": "key.7",
+          "fixed": [
+            80,
+            114,
+            38,
+            20
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            80,
+            114,
+            38,
+            20
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "const int32 KeyDigits[3][3] = {{4, 2, 3}, {5, 8, 1}, {9, 7, 6}};",
+              "LoginWidgetPlace(Canvas, Key, 30.f + 50.f * Col, 64.f + 25.f * Row, 38.f, 20.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "screenshot_derived",
+          "note": "owner screenshot 04 pixel measurement (Docs/reference/login_flow/04_second_password.png); NumberPad.bin blocked unknown_aes_key_version_15042016 sha 2c7f0323; digit->(row,col) from KeyDigits; rect = col_x 30+50*c, row_y 64+25*r, 38x20 (variable-argument anchor, presence-only)"
+        },
+        {
+          "element": "key.6",
+          "fixed": [
+            130,
+            114,
+            38,
+            20
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            130,
+            114,
+            38,
+            20
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "const int32 KeyDigits[3][3] = {{4, 2, 3}, {5, 8, 1}, {9, 7, 6}};",
+              "LoginWidgetPlace(Canvas, Key, 30.f + 50.f * Col, 64.f + 25.f * Row, 38.f, 20.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "screenshot_derived",
+          "note": "owner screenshot 04 pixel measurement (Docs/reference/login_flow/04_second_password.png); NumberPad.bin blocked unknown_aes_key_version_15042016 sha 2c7f0323; digit->(row,col) from KeyDigits; rect = col_x 30+50*c, row_y 64+25*r, 38x20 (variable-argument anchor, presence-only)"
+        },
+        {
+          "element": "key.0",
+          "fixed": [
+            30,
+            139,
+            88,
+            20
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            30,
+            139,
+            88,
+            20
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, ZeroKey, 30.f, 139.f, 88.f, 20.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "screenshot_derived",
+          "note": "owner screenshot 04 pixel measurement (Docs/reference/login_flow/04_second_password.png); NumberPad.bin blocked unknown_aes_key_version_15042016 sha 2c7f0323"
+        },
+        {
+          "element": "key.delete",
+          "fixed": [
+            130,
+            139,
+            38,
+            20
+          ],
+          "compare": "full",
+          "text": "删除",
+          "impl_rect": [
+            130,
+            139,
+            38,
+            20
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, DeleteKey, 130.f, 139.f, 38.f, 20.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"删除\")",
+          "status": "screenshot_derived",
+          "note": "owner screenshot 04 pixel measurement (Docs/reference/login_flow/04_second_password.png); NumberPad.bin blocked unknown_aes_key_version_15042016 sha 2c7f0323"
+        },
+        {
+          "element": "key.confirm",
+          "fixed": [
+            100,
+            172,
+            68,
+            22
+          ],
+          "compare": "full",
+          "text": "确认",
+          "impl_rect": [
+            100,
+            172,
+            68,
+            22
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, ConfirmKey, 100.f, 172.f, 68.f, 22.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"确认\")",
+          "status": "screenshot_derived",
+          "note": "owner screenshot 04 pixel measurement (Docs/reference/login_flow/04_second_password.png); NumberPad.bin blocked unknown_aes_key_version_15042016 sha 2c7f0323"
+        },
+        {
+          "element": "prompt.0",
+          "fixed": [
+            -102.5,
+            222,
+            400,
+            24
+          ],
+          "compare": "full",
+          "text": "请输入二级密码。",
+          "impl_rect": [
+            -102.5,
+            222,
+            400,
+            24
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, Prompt, -102.5f, 222.f, 400.f, 24.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"请输入二级密码。\")",
+          "status": "screenshot_derived",
+          "note": "owner screenshot 04 pixel measurement (Docs/reference/login_flow/04_second_password.png); NumberPad.bin blocked unknown_aes_key_version_15042016 sha 2c7f0323; text is not in CN2025 image_msg, comes from the screenshot; color (1,0.95,0.1), font 15"
+        },
+        {
+          "element": "prompt.1",
+          "fixed": [
+            -102.5,
+            249,
+            400,
+            22
+          ],
+          "compare": "full",
+          "text": "二级密码仅用于游戏内，",
+          "impl_rect": [
+            -102.5,
+            249,
+            400,
+            22
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, Warning1, -102.5f, 249.f, 400.f, 22.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"二级密码仅用于游戏内，\")",
+          "status": "screenshot_derived",
+          "note": "owner screenshot 04 pixel measurement (Docs/reference/login_flow/04_second_password.png); NumberPad.bin blocked unknown_aes_key_version_15042016 sha 2c7f0323; image_msg id 1266"
+        },
+        {
+          "element": "prompt.2",
+          "fixed": [
+            -102.5,
+            276,
+            400,
+            22
+          ],
+          "compare": "full",
+          "text": "官方不会以任何形式要求玩家在“任何网页”中输入二级密码！",
+          "impl_rect": [
+            -102.5,
+            276,
+            400,
+            22
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJLoginWidget.cpp",
+            "literals": [
+              "LoginWidgetPlace(Canvas, Warning2, -102.5f, 276.f, 400.f, 22.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"官方不会以任何形式要求玩家在“任何网页”中输入二级密码！\")",
+          "status": "screenshot_derived",
+          "note": "owner screenshot 04 pixel measurement (Docs/reference/login_flow/04_second_password.png); NumberPad.bin blocked unknown_aes_key_version_15042016 sha 2c7f0323; image_msg id 1267"
+        }
+      ]
+    },
+    "char_select": {
+      "status": "matched",
+      "elements": [
+        {
+          "element": "dialog.size",
+          "fixed": [
+            197,
+            345
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            197,
+            345
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJSelectWidget.cpp",
+            "literals": [
+              "Box->SetWidthOverride(197.f);",
+              "Box->SetHeightOverride(345.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 fixed payload CharSelectDlg.bin (Assets/UI/char_select/char_select_layout.json)"
+        },
+        {
+          "element": "dialog.offset",
+          "fixed": [
+            -15,
+            90
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            -15,
+            90
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJSelectWidget.cpp",
+            "literals": [
+              "DialogSlot->SetPosition(FVector2D(-15.f, 90.f));"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 fixed payload CharSelectDlg.bin (Assets/UI/char_select/char_select_layout.json)"
+        },
+        {
+          "element": "title",
+          "fixed": [
+            15,
+            3,
+            0,
+            0
+          ],
+          "compare": "xy",
+          "text": "选择角色",
+          "impl_rect": [
+            15,
+            3,
+            180,
+            16
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJSelectWidget.cpp",
+            "literals": [
+              "SelectPlace(Canvas, Title, 15.f, 3.f, 180.f, 16.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"选择角色\")",
+          "status": "matched",
+          "note": "CN2025 fixed payload CharSelectDlg.bin (Assets/UI/char_select/char_select_layout.json)"
+        },
+        {
+          "element": "header.label",
+          "fixed": [
+            67,
+            107,
+            61,
+            11
+          ],
+          "compare": "full",
+          "text": "选择角色",
+          "impl_rect": [
+            67,
+            107,
+            61,
+            11
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJSelectWidget.cpp",
+            "literals": [
+              "SelectPlace(Canvas, HeaderLabel, 67.f, 107.f, 61.f, 11.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"选择角色\")",
+          "status": "matched",
+          "note": "CN2025 fixed payload CharSelectDlg.bin (Assets/UI/char_select/char_select_layout.json)"
+        },
+        {
+          "element": "header.left",
+          "fixed": [
+            14,
+            103,
+            46,
+            19
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            14,
+            103,
+            46,
+            19
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJSelectWidget.cpp",
+            "literals": [
+              "SelectPlace(Canvas, SelectMakeAtlasImage(WidgetTree, Atlas, HeaderLeftRect, FName(TEXT(\"SelectHeaderLeft\"))), 14.f, 103.f, 46.f, 19.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 fixed payload CharSelectDlg.bin (Assets/UI/char_select/char_select_layout.json)"
+        },
+        {
+          "element": "header.right",
+          "fixed": [
+            136,
+            103,
+            46,
+            19
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            136,
+            103,
+            46,
+            19
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJSelectWidget.cpp",
+            "literals": [
+              "SelectPlace(Canvas, SelectMakeAtlasImage(WidgetTree, Atlas, HeaderRightRect, FName(TEXT(\"SelectHeaderRight\"))), 136.f, 103.f, 46.f, 19.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 fixed payload CharSelectDlg.bin (Assets/UI/char_select/char_select_layout.json)"
+        },
+        {
+          "element": "button.CS_BtnFuncCreateChar",
+          "fixed": [
+            24,
+            37,
+            146,
+            19
+          ],
+          "compare": "full",
+          "text": "创建角色",
+          "impl_rect": [
+            24,
+            37,
+            146,
+            19
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJSelectWidget.cpp",
+            "literals": [
+              "SelectPlace(Canvas, Create, 24.f, 37.f, 146.f, 19.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"创建角色\")",
+          "status": "matched",
+          "note": "CN2025 fixed payload CharSelectDlg.bin (Assets/UI/char_select/char_select_layout.json)"
+        },
+        {
+          "element": "button.CS_BtnFuncDeleteChar",
+          "fixed": [
+            24,
+            62,
+            146,
+            19
+          ],
+          "compare": "full",
+          "text": "删除角色",
+          "impl_rect": [
+            24,
+            62,
+            146,
+            19
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJSelectWidget.cpp",
+            "literals": [
+              "SelectPlace(Canvas, Delete, 24.f, 62.f, 146.f, 19.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"删除角色\")",
+          "status": "matched",
+          "note": "CN2025 fixed payload CharSelectDlg.bin (Assets/UI/char_select/char_select_layout.json)"
+        },
+        {
+          "element": "button.CS_BtnFuncFirstChar",
+          "fixed": [
+            24,
+            130,
+            146,
+            19
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            24,
+            130,
+            146,
+            19
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJSelectWidget.cpp",
+            "literals": [
+              "const float SlotY[5] = { 130.f, 155.f, 180.f, 205.f, 230.f };",
+              "SelectPlace(Canvas, SlotButton, 24.f, SlotY[Index], 146.f, 19.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 fixed payload CharSelectDlg.bin (Assets/UI/char_select/char_select_layout.json); slots are runtime roster labels (no static text); rect via SlotY[Index] (variable anchor presence-only)"
+        },
+        {
+          "element": "button.CS_BtnFuncSecondChar",
+          "fixed": [
+            24,
+            155,
+            146,
+            19
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            24,
+            155,
+            146,
+            19
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJSelectWidget.cpp",
+            "literals": [
+              "const float SlotY[5] = { 130.f, 155.f, 180.f, 205.f, 230.f };",
+              "SelectPlace(Canvas, SlotButton, 24.f, SlotY[Index], 146.f, 19.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 fixed payload CharSelectDlg.bin (Assets/UI/char_select/char_select_layout.json); slots are runtime roster labels (no static text); rect via SlotY[Index] (variable anchor presence-only)"
+        },
+        {
+          "element": "button.CS_BtnFuncThirdChar",
+          "fixed": [
+            24,
+            180,
+            146,
+            19
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            24,
+            180,
+            146,
+            19
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJSelectWidget.cpp",
+            "literals": [
+              "const float SlotY[5] = { 130.f, 155.f, 180.f, 205.f, 230.f };",
+              "SelectPlace(Canvas, SlotButton, 24.f, SlotY[Index], 146.f, 19.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 fixed payload CharSelectDlg.bin (Assets/UI/char_select/char_select_layout.json); slots are runtime roster labels (no static text); rect via SlotY[Index] (variable anchor presence-only)"
+        },
+        {
+          "element": "button.CS_BtnFuncFourthchar",
+          "fixed": [
+            24,
+            205,
+            146,
+            19
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            24,
+            205,
+            146,
+            19
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJSelectWidget.cpp",
+            "literals": [
+              "const float SlotY[5] = { 130.f, 155.f, 180.f, 205.f, 230.f };",
+              "SelectPlace(Canvas, SlotButton, 24.f, SlotY[Index], 146.f, 19.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 fixed payload CharSelectDlg.bin (Assets/UI/char_select/char_select_layout.json); slots are runtime roster labels (no static text); rect via SlotY[Index] (variable anchor presence-only)"
+        },
+        {
+          "element": "button.CS_BtnFuncFifthchar",
+          "fixed": [
+            24,
+            230,
+            146,
+            19
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            24,
+            230,
+            146,
+            19
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJSelectWidget.cpp",
+            "literals": [
+              "const float SlotY[5] = { 130.f, 155.f, 180.f, 205.f, 230.f };",
+              "SelectPlace(Canvas, SlotButton, 24.f, SlotY[Index], 146.f, 19.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 fixed payload CharSelectDlg.bin (Assets/UI/char_select/char_select_layout.json); slots are runtime roster labels (no static text); rect via SlotY[Index] (variable anchor presence-only)"
+        },
+        {
+          "element": "button.CS_BtnFuncEnter",
+          "fixed": [
+            24,
+            270,
+            146,
+            19
+          ],
+          "compare": "full",
+          "text": "连接",
+          "impl_rect": [
+            24,
+            270,
+            146,
+            19
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJSelectWidget.cpp",
+            "literals": [
+              "SelectPlace(Canvas, Connect, 24.f, 270.f, 146.f, 19.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"连接\")",
+          "status": "matched",
+          "note": "CN2025 fixed payload CharSelectDlg.bin (Assets/UI/char_select/char_select_layout.json)"
+        },
+        {
+          "element": "button.CS_BtnFuncLogOut",
+          "fixed": [
+            24,
+            295,
+            146,
+            19
+          ],
+          "compare": "full",
+          "text": "注销",
+          "impl_rect": [
+            24,
+            295,
+            146,
+            19
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJSelectWidget.cpp",
+            "literals": [
+              "SelectPlace(Canvas, Logout, 24.f, 295.f, 146.f, 19.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"注销\")",
+          "status": "matched",
+          "note": "CN2025 fixed payload CharSelectDlg.bin (Assets/UI/char_select/char_select_layout.json)"
+        }
+      ]
+    },
+    "char_make": {
+      "status": "deviation_registered",
+      "elements": [
+        {
+          "element": "dialog.size",
+          "fixed": [
+            251,
+            389
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            251,
+            389
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Box->SetWidthOverride(251.f);",
+              "Box->SetHeightOverride(389.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        },
+        {
+          "element": "dialog.offset",
+          "fixed": [
+            -15,
+            90
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            -15,
+            90
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "DialogSlot->SetPosition(FVector2D(-15.f, 90.f));"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        },
+        {
+          "element": "block.10",
+          "fixed": [
+            15,
+            3,
+            0,
+            0
+          ],
+          "compare": "xy",
+          "text": "创建角色",
+          "impl_rect": [
+            15,
+            3,
+            220,
+            16
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Title, 15.f, 3.f, 220.f, 16.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"创建角色\")",
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        },
+        {
+          "element": "block.21",
+          "fixed": [
+            21,
+            56,
+            22,
+            11
+          ],
+          "compare": "xy",
+          "text": "名称",
+          "impl_rect": [
+            21,
+            56,
+            40,
+            16
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, MakeText(WidgetTree, TEXT(\"名称\"), PanelInk, 11, FName(TEXT(\"NameLabel\"))), 21.f, 56.f, 40.f, 16.f);"
+            ]
+          },
+          "impl_text": "TEXT(\"名称\")",
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "source STATIC box is glyph-tight 22x11; implementation text block is 40x16 at the same (x,y), left-aligned, font size 11"
+        },
+        {
+          "element": "block.32",
+          "fixed": [
+            21,
+            110,
+            22,
+            11
+          ],
+          "compare": "xy",
+          "text": "性别",
+          "impl_rect": [
+            21,
+            110,
+            40,
+            16
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Label, 21.f, RowY[Row], 40.f, 16.f);",
+              "const TCHAR* RowLabelsText[4] = { TEXT(\"性别\"), TEXT(\"发型\"), TEXT(\"脸型\"), TEXT(\"武器\") };",
+              "const float RowY[4] = { 110.f, 140.f, 170.f, 220.f };"
+            ]
+          },
+          "impl_text": "TEXT(\"性别\")",
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "source STATIC box is glyph-tight 22x11; implementation text block is 40x16 at the same (x,y), left-aligned, font size 11"
+        },
+        {
+          "element": "block.42",
+          "fixed": [
+            91,
+            105,
+            0,
+            0
+          ],
+          "compare": "xy",
+          "text": null,
+          "impl_rect": [
+            91,
+            105,
+            101,
+            21
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "91.f, RowY[Row] - 5.f, 101.f, 21.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        },
+        {
+          "element": "block.47",
+          "fixed": [
+            91,
+            110,
+            100,
+            20
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            91,
+            110,
+            100,
+            20
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Value, 91.f, RowY[Row], 100.f, 20.f);",
+              "const float RowY[4] = { 110.f, 140.f, 170.f, 220.f };"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        },
+        {
+          "element": "block.59",
+          "fixed": [
+            21,
+            140,
+            22,
+            11
+          ],
+          "compare": "xy",
+          "text": "发型",
+          "impl_rect": [
+            21,
+            140,
+            40,
+            16
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Label, 21.f, RowY[Row], 40.f, 16.f);",
+              "const TCHAR* RowLabelsText[4] = { TEXT(\"性别\"), TEXT(\"发型\"), TEXT(\"脸型\"), TEXT(\"武器\") };",
+              "const float RowY[4] = { 110.f, 140.f, 170.f, 220.f };"
+            ]
+          },
+          "impl_text": "TEXT(\"发型\")",
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "source STATIC box is glyph-tight 22x11; implementation text block is 40x16 at the same (x,y), left-aligned, font size 11"
+        },
+        {
+          "element": "block.69",
+          "fixed": [
+            91,
+            135,
+            0,
+            0
+          ],
+          "compare": "xy",
+          "text": null,
+          "impl_rect": [
+            91,
+            135,
+            101,
+            21
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "91.f, RowY[Row] - 5.f, 101.f, 21.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        },
+        {
+          "element": "block.74",
+          "fixed": [
+            91,
+            140,
+            100,
+            20
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            91,
+            140,
+            100,
+            20
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Value, 91.f, RowY[Row], 100.f, 20.f);",
+              "const float RowY[4] = { 110.f, 140.f, 170.f, 220.f };"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        },
+        {
+          "element": "block.86",
+          "fixed": [
+            91,
+            140,
+            100,
+            20
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            91,
+            140,
+            100,
+            20
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Value, 91.f, RowY[Row], 100.f, 20.f);",
+              "const float RowY[4] = { 110.f, 140.f, 170.f, 220.f };"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        },
+        {
+          "element": "block.99",
+          "fixed": [
+            21,
+            170,
+            22,
+            11
+          ],
+          "compare": "xy",
+          "text": "脸型",
+          "impl_rect": [
+            21,
+            170,
+            40,
+            16
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Label, 21.f, RowY[Row], 40.f, 16.f);",
+              "const TCHAR* RowLabelsText[4] = { TEXT(\"性别\"), TEXT(\"发型\"), TEXT(\"脸型\"), TEXT(\"武器\") };",
+              "const float RowY[4] = { 110.f, 140.f, 170.f, 220.f };"
+            ]
+          },
+          "impl_text": "TEXT(\"脸型\")",
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "source STATIC box is glyph-tight 22x11; implementation text block is 40x16 at the same (x,y), left-aligned, font size 11"
+        },
+        {
+          "element": "block.109",
+          "fixed": [
+            91,
+            165,
+            0,
+            0
+          ],
+          "compare": "xy",
+          "text": null,
+          "impl_rect": [
+            91,
+            165,
+            101,
+            21
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "91.f, RowY[Row] - 5.f, 101.f, 21.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        },
+        {
+          "element": "block.114",
+          "fixed": [
+            91,
+            170,
+            100,
+            20
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            91,
+            170,
+            100,
+            20
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Value, 91.f, RowY[Row], 100.f, 20.f);",
+              "const float RowY[4] = { 110.f, 140.f, 170.f, 220.f };"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        },
+        {
+          "element": "block.126",
+          "fixed": [
+            91,
+            170,
+            100,
+            20
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            91,
+            170,
+            100,
+            20
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Value, 91.f, RowY[Row], 100.f, 20.f);",
+              "const float RowY[4] = { 110.f, 140.f, 170.f, 220.f };"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        },
+        {
+          "element": "block.180",
+          "fixed": [
+            21,
+            220,
+            22,
+            11
+          ],
+          "compare": "xy",
+          "text": "武器",
+          "impl_rect": [
+            21,
+            220,
+            40,
+            16
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Label, 21.f, RowY[Row], 40.f, 16.f);",
+              "const TCHAR* RowLabelsText[4] = { TEXT(\"性别\"), TEXT(\"发型\"), TEXT(\"脸型\"), TEXT(\"武器\") };",
+              "const float RowY[4] = { 110.f, 140.f, 170.f, 220.f };"
+            ]
+          },
+          "impl_text": "TEXT(\"武器\")",
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "source STATIC box is glyph-tight 22x11; implementation text block is 40x16 at the same (x,y), left-aligned, font size 11"
+        },
+        {
+          "element": "block.190",
+          "fixed": [
+            91,
+            215,
+            0,
+            0
+          ],
+          "compare": "xy",
+          "text": null,
+          "impl_rect": [
+            91,
+            215,
+            101,
+            21
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "91.f, RowY[Row] - 5.f, 101.f, 21.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        },
+        {
+          "element": "block.195",
+          "fixed": [
+            91,
+            220,
+            100,
+            20
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            91,
+            220,
+            100,
+            20
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Value, 91.f, RowY[Row], 100.f, 20.f);",
+              "const float RowY[4] = { 110.f, 140.f, 170.f, 220.f };"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        },
+        {
+          "element": "block.207",
+          "fixed": [
+            21,
+            275,
+            22,
+            11
+          ],
+          "compare": "xy",
+          "text": "身高",
+          "impl_rect": [
+            21,
+            275,
+            40,
+            16
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Label, 21.f, GaugeY[Gauge], 40.f, 16.f);",
+              "const TCHAR* GaugeLabels[2] = { TEXT(\"身高\"), TEXT(\"体型\") };",
+              "const float GaugeY[2] = { 275.f, 305.f };"
+            ]
+          },
+          "impl_text": "TEXT(\"身高\")",
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "source STATIC box is glyph-tight 22x11; implementation text block is 40x16 at the same (x,y), left-aligned, font size 11"
+        },
+        {
+          "element": "block.217",
+          "fixed": [
+            21,
+            305,
+            22,
+            11
+          ],
+          "compare": "xy",
+          "text": "体型",
+          "impl_rect": [
+            21,
+            305,
+            40,
+            16
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Label, 21.f, GaugeY[Gauge], 40.f, 16.f);",
+              "const TCHAR* GaugeLabels[2] = { TEXT(\"身高\"), TEXT(\"体型\") };",
+              "const float GaugeY[2] = { 275.f, 305.f };"
+            ]
+          },
+          "impl_text": "TEXT(\"体型\")",
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "source STATIC box is glyph-tight 22x11; implementation text block is 40x16 at the same (x,y), left-aligned, font size 11"
+        },
+        {
+          "element": "block.228",
+          "fixed": [
+            60,
+            50,
+            120,
+            21
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            60,
+            50,
+            120,
+            21
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, NameBox, 60.f, 50.f, 120.f, 21.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        },
+        {
+          "element": "block.238",
+          "fixed": [
+            185,
+            52,
+            56,
+            19
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            185,
+            52,
+            56,
+            19
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Overlap, 185.f, 52.f, 56.f, 19.f);",
+              "Overlap->SetIsEnabled(false);"
+            ]
+          },
+          "impl_text": null,
+          "status": "deviation_registered",
+          "note": "geometry matches; original CMID_OverlapCheck is an enabled BTN running CM_OverlapCheckBtnFunc. Implementation disables it because there is no server-side duplicate-name service (LXJCreationWidget.cpp around line 942). Pending owner decision.",
+          "registered_in": "NEXT-SESSION 766 / LXJ-723"
+        },
+        {
+          "element": "block.250",
+          "fixed": [
+            53,
+            350,
+            56,
+            19
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            53,
+            350,
+            56,
+            19
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Create, 53.f, 350.f, 56.f, 19.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        },
+        {
+          "element": "block.262",
+          "fixed": [
+            143,
+            350,
+            56,
+            19
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            143,
+            350,
+            56,
+            19
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Cancel, 143.f, 350.f, 56.f, 19.f);"
+            ]
+          },
+          "impl_text": null,
+          "status": "deviation_registered",
+          "note": "geometry matches; original CMID_CharCancel closes the dialog. Implementation follows the LXJ-549 ruling: stay in character creation and ResetSelection only.",
+          "registered_in": "NEXT-SESSION 765 / LXJ-549"
+        },
+        {
+          "element": "block.273",
+          "fixed": [
+            85,
+            271,
+            107,
+            15
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": null,
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Bar, 95.f, GaugeY[Gauge], 157.f, 12.f);",
+              "const float GaugeY[2] = { 275.f, 305.f };"
+            ]
+          },
+          "impl_text": null,
+          "status": "deviation_registered",
+          "note": "original STATIC track art 85,271 107x15; implementation folds the track into the USlider style placed by GUAGEBAR 95,275 157x12 and never places a separate image at 85,271.",
+          "registered_in": "NEXT-SESSION 766 / LXJ-723"
+        },
+        {
+          "element": "block.278",
+          "fixed": [
+            95,
+            275,
+            157,
+            12
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            95,
+            275,
+            157,
+            12
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Bar, 95.f, GaugeY[Gauge], 157.f, 12.f);",
+              "const float GaugeY[2] = { 275.f, 305.f };"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        },
+        {
+          "element": "block.294",
+          "fixed": [
+            85,
+            301,
+            107,
+            15
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": null,
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Bar, 95.f, GaugeY[Gauge], 157.f, 12.f);",
+              "const float GaugeY[2] = { 275.f, 305.f };"
+            ]
+          },
+          "impl_text": null,
+          "status": "deviation_registered",
+          "note": "original STATIC track art 85,301 107x15; same folding into the slider style as block 273.",
+          "registered_in": "NEXT-SESSION 766 / LXJ-723"
+        },
+        {
+          "element": "block.299",
+          "fixed": [
+            95,
+            305,
+            157,
+            12
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            95,
+            305,
+            157,
+            12
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Bar, 95.f, GaugeY[Gauge], 157.f, 12.f);",
+              "const float GaugeY[2] = { 275.f, 305.f };"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        },
+        {
+          "element": "block.315",
+          "fixed": [
+            60,
+            217,
+            25,
+            15
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            60,
+            217,
+            25,
+            15
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Left, 60.f, ArrowY[Row], 25.f, 15.f);",
+              "const float ArrowY[4] = { 108.f, 138.f, 167.f, 217.f };"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        },
+        {
+          "element": "block.325",
+          "fixed": [
+            200,
+            217,
+            25,
+            15
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            200,
+            217,
+            25,
+            15
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Right, 200.f, ArrowY[Row], 25.f, 15.f);",
+              "const float ArrowY[4] = { 108.f, 138.f, 167.f, 217.f };"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        },
+        {
+          "element": "block.375",
+          "fixed": [
+            60,
+            167,
+            25,
+            15
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            60,
+            167,
+            25,
+            15
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Left, 60.f, ArrowY[Row], 25.f, 15.f);",
+              "const float ArrowY[4] = { 108.f, 138.f, 167.f, 217.f };"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        },
+        {
+          "element": "block.385",
+          "fixed": [
+            200,
+            167,
+            25,
+            15
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            200,
+            167,
+            25,
+            15
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Right, 200.f, ArrowY[Row], 25.f, 15.f);",
+              "const float ArrowY[4] = { 108.f, 138.f, 167.f, 217.f };"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        },
+        {
+          "element": "block.395",
+          "fixed": [
+            60,
+            138,
+            25,
+            15
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            60,
+            138,
+            25,
+            15
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Left, 60.f, ArrowY[Row], 25.f, 15.f);",
+              "const float ArrowY[4] = { 108.f, 138.f, 167.f, 217.f };"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        },
+        {
+          "element": "block.405",
+          "fixed": [
+            200,
+            138,
+            25,
+            15
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            200,
+            138,
+            25,
+            15
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Right, 200.f, ArrowY[Row], 25.f, 15.f);",
+              "const float ArrowY[4] = { 108.f, 138.f, 167.f, 217.f };"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        },
+        {
+          "element": "block.415",
+          "fixed": [
+            60,
+            108,
+            25,
+            15
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            60,
+            108,
+            25,
+            15
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Left, 60.f, ArrowY[Row], 25.f, 15.f);",
+              "const float ArrowY[4] = { 108.f, 138.f, 167.f, 217.f };"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        },
+        {
+          "element": "block.425",
+          "fixed": [
+            200,
+            108,
+            25,
+            15
+          ],
+          "compare": "full",
+          "text": null,
+          "impl_rect": [
+            200,
+            108,
+            25,
+            15
+          ],
+          "anchor": {
+            "file": "Source/LingXuJie/LXJCreationWidget.cpp",
+            "literals": [
+              "Place(Canvas, Right, 200.f, ArrowY[Row], 25.f, 15.f);",
+              "const float ArrowY[4] = { 108.f, 138.f, 167.f, 217.f };"
+            ]
+          },
+          "impl_text": null,
+          "status": "matched",
+          "note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)",
+          "size_note": "CN2025 decoded original dialog CharMakeNewDlg.decoded.txt + ui_text_ids.tsv (not a rebuilt payload)"
+        }
+      ]
+    }
+  },
+  "summary": {
+    "panels": 5,
+    "elements": 100,
+    "by_status": {
+      "matched": 56,
+      "reference_conflict": 5,
+      "screenshot_derived": 34,
+      "blocked_source": 0,
+      "omitted_by_original": 0,
+      "deviation_registered": 5
+    }
+  }
+}
