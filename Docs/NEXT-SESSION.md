@@ -22719,3 +22719,36 @@ RESULT: clean
 
 **下一步（立即执行，不等逐卡放行）**
 按 `Docs/tasks/LXJ-700-p0-geometry-skinning-contracts.md` 执行 P0-04：从 `a02/a03/c-c04` 冻结几何/蒙皮/零权重/plane 排除契约，包含 BLK-002 字段、零权重不归一化/不 clamp/不跳过、A03 零样本排除不伪造、C04 raw bbox 仅诊断且 camera 运行时 blocked；写 schema/JSON/只读审计/报告，跑验收后提交、更新 timeline、交接，再继续 P0-05。
+
+## 745. LXJ-700 完成：P0-04 几何/蒙皮契约（2026-12-30）
+
+## 做到哪
+
+- 完成 P0-04（LXJ-700）：把 A02（physique 零权重/蒙皮）、A03（plane 分支零样本排除）、C04（raw mesh-local bbox 仅诊断）冻结为封闭机器契约。
+- 新增：`Docs/recon/geometry-skinning-contracts.json`、`.schema.json`、`Tools/audit_geometry_skinning_contracts.py`、`Docs/reports/LXJ-700-p0-geometry-skinning-contracts.md`。
+- A02 保持不归一化/不 clamp/不跳过零权重，BLK-002 原始 `[0.0, 0.0]` 与 model-space `(0,0,0)` 塌缩结果保留；A03 `corpus_plane_samples=0` 且不伪造；C04 raw bbox 数值保留，运行时相机/身高/比例仍 blocked。
+- `Docs/tasks/LXJ-700-...md` 状态改为 `done`；新建 `Docs/tasks/LXJ-701-p0-animation-time-contracts.md`（P0-05，状态 `in_progress`）。
+- 工作提交：`fe0e44cc`（P0-04 契约/审计/报告/卡 + 701 卡）。
+
+## 怎么验证的
+
+```text
+py Tools/audit_geometry_skinning_contracts.py --gap A02   -> GEOMETRY_SKINNING_CONTRACT: PASS A02 (static_only; ...; BLK-002 fields kept)
+py Tools/audit_geometry_skinning_contracts.py --gap A03   -> GEOMETRY_SKINNING_CONTRACT: PASS A03 (static_only; zero_plane_samples_excluded; ...)
+py Tools/audit_geometry_skinning_contracts.py --gap C04   -> GEOMETRY_SKINNING_CONTRACT: PASS C04 (diagnostic_only; raw_local_bbox_recorded; runtime_camera_height_scale_blocked)
+py Tools/audit_geometry_skinning_contracts.py --all       -> SELF-TEST 14 false promotions rejected; PASS (3 contracts; ...)
+py Tools/audit_recon_evidence.py                          -> RESULT: OK (16 files; A verified=10 hypothesis_only=2; C partial=4)
+py Tools/audit_material_texture_contracts.py --all        -> MATERIAL_TEXTURE_CONTRACT: PASS (3 contracts; false-promotion negatives rejected)
+py Tools/audit_original_client_plan.py                    -> ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11
+py Tools/preflight.py                                     -> PREFLIGHT: ready
+git diff --check                                          -> 无输出
+```
+
+## 下一步
+
+- 按 `Docs/tasks/LXJ-701-p0-animation-time-contracts.md` 连续执行 P0-05：读取 `Docs/recon/a04.json`、`Docs/recon/a05.json`，产出 `Docs/recon/animation-time-contracts.json`、`.schema.json`、`Tools/audit_animation_time_contracts.py` 与报告。
+- A04：三个采样器（pos `FUN_63013a80`、rot `FUN_630140d0`、scale `FUN_63013ba0`）按 key 数组 endpoint 做无符号钳制、BST 重复键 tie-left、pos/scale 线性、rot slerp；无 FPS/ticks/key_step 数值换算，FPS/time→frame 仍 hypothesis_only。
+- A05：`p_tigerbaby_07.anm` header `first=0xFFFFFFFF` 为惰性字段，已定位消费者忽略它，key 端点 `[0,74]`、header `last=74` 上界，超界 hold last；禁止 sentinel 特判/循环/错误分支。未定位 reader、重复键动态结果保持 holdout。
+- 连续执行要求：每卡完成报告/任务卡/current.json/NEXT-SESSION.md 后不停，只有阶段验收通过或真正 blocked 才停；不联网、不运行原客户端、不绕过反作弊、不删/不迁移方块验证资产。
+
+交接命令：`py Tools/handoff.py --spec Saved/scratch/handoff.json`（本次交接即由该命令生成指针提交）；后续新节用同命令或手写并提交。

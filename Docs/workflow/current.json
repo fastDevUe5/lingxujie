@@ -3,20 +3,20 @@
   "project": "LingXuJie",
   "updated": "2026-12-30",
   "status": "in_progress",
-  "phase": "P0 original-client consumer semantics: P0-01..P0-03 complete; continuing P0-04 geometry/skinning static contracts",
+  "phase": "P0 消费端语义补全",
   "last_completed": {
-    "id": "LXJ-699",
-    "file": "Docs/tasks/LXJ-699-p0-material-texture-contracts.md",
-    "commit": "8de9e837",
-    "summary": "P0-03: froze A01/A07/A08 into closed machine contracts + schema and a read-only fail-closed audit; recorded slot/flags/stages, TGA/TIF/DDS alpha/sampling state, and Renderer->FileStorage two-stage lookup with explicit holdouts; 8 false-promotion negatives rejected. Opened P0-04 card LXJ-700.",
-    "verified": "MATERIAL_TEXTURE_CONTRACT PASS A01/A07/A08 and --all (8 false promotions rejected); audit_recon_evidence RESULT: OK (16 files; A verified=10 hypothesis_only=2; C partial=4); ORIGINAL_CLIENT_PLAN PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11; PREFLIGHT ready; log_scan RESULT: 0; audit_tooling RESULT: clean; work commit 8de9e837."
-  },
-  "next_task": {
     "id": "LXJ-700",
     "file": "Docs/tasks/LXJ-700-p0-geometry-skinning-contracts.md",
-    "objective": "P0-04: extract A02/A03/C04 static evidence into geometry-skinning contracts + schema + fail-closed audit; include BLK-002 fields, zero-weight no-normalization/no-clamp/no-skip boundary, A03 zero plane corpus samples excluded without fabrication, C04 raw mesh-local bbox diagnostic only with camera/height/scale runtime blocked; continue immediately."
+    "commit": "fe0e44cc",
+    "summary": "P0-04（LXJ-700）A02/A03/C04 几何/蒙皮/零权重/plane 排除契约完成：封闭 JSON 契约、schema 与只读审计入库；已写报告并更新卡为 done，创建工作提交并打开下一卡 P0-05（LXJ-701）。",
+    "verified": "audit_geometry_skinning_contracts.py --gap A02/A03/C04 全 PASS；--all PASS 且拒绝 14 个错误提升负例；audit_recon_evidence.py RESULT: OK；audit_material_texture_contracts --all PASS；audit_original_client_plan.py PASS；preflight.py ready；git diff --check 干净。"
+  },
+  "next_task": {
+    "id": "LXJ-701",
+    "file": "Docs/tasks/LXJ-701-p0-animation-time-contracts.md",
+    "objective": "按 P0-05 任务卡冻结 A04/A05 动画采样/首帧/上界契约、固定测试向量与只读审计，标注未证 timing holdout；写报告并交接后继续 P0-06。"
   },
   "next_candidates": [],
   "blocked": null,
-  "owner_instruction": "Owner m00001: continue executing the staged replica plan autonomously (max 150 rounds); after each card report/task card/current.json/NEXT-SESSION.md do not stop, continue to the next card; stop only when a phase acceptance passes or truly blocked. Constraints: no network, no running original client, no anti-cheat bypass, no replacing original assets, no deleting or migrating the square engineering-verification assets."
+  "owner_instruction": "连续执行阶段 goal（上限 150 轮）：每卡写报告/任务卡/current.json/NEXT-SESSION.md 后不要停，继续下一卡；只有阶段验收通过或真正 blocked 才停。不联网、不运行原客户端、不绕过反作弊；原版 .mod/.anm/.tga/.chx/.bin 是唯一资产真源，不自产资产替换，不删/不迁移方块工程验证资产。"
 }
