@@ -23346,3 +23346,19 @@ py Tools/harvest_skill.py --check
 1. `p2_stage_gate`：P2 阶段总门（建议建 `Docs/tasks/LXJ-717-p2-stage-gate.md`）——接 `Tools/audit_original_replica.py --phase P2 --strict`（预期行 `ORIGINAL_REPLICA_P2: PASS character=1 animations>=3 scene=1 ui=1 placeholder_delivery_refs=0 unproven_formal=0`，尚待建），汇总 P2-01/P2-02/P2-03 已闭合子集与未闭合 holdout，绝不能把 staging 子集说成完整 P2 通过；按计划 §6.5，A09/A11 仍 holdout、B01–B10 needs_owner。
 2. `owner_b01_b10_decisions`：B01–B10 全部 needs_owner，非阻塞；需 owner 批准最小运行时观察申请后才可能有运行时证据，不进入 P2 验收声明。
 3. `residual_semantics_holdouts`：A09 HFL、A11 UI、C02/C03 staging、A12/C04 等仍显式 holdout/blocked；残余语义继续 fail-closed，不把未证项升级为 verified。
+
+## 760. LXJ-717 P2-04 完成：P2 阶段总门 audit_original_replica.py PASS + 36 负例自测（2026-12-30）
+
+## P2-04/LXJ-717 P2 阶段总门完成
+
+- 唯一目标：交付计划 §6.4 的命令 `Tools/audit_original_replica.py --phase P2 --strict`；本块新增该工具，只读重跑 P1 门 + P2-01/02/03 三个子门，并独立加载三份 P2 账本核对策略/计数/隔离根/占位/holdout 不变式。
+- 实测验收（2026-12-30）：
+  - `py Tools/audit_original_replica.py --phase P2 --strict` → `ORIGINAL_REPLICA_P2: PASS character=1 animations>=3 scene=1 ui=1 placeholder_delivery_refs=0 unproven_formal=0`（exit 0）。
+  - `py Tools/audit_original_replica.py --phase P2 --strict --self-test` → `ORIGINAL_REPLICA_P2: SELF-TEST 36 false promotions rejected`（exit 0）。
+  - 子门重跑：`p2_character.py --check` → `ORIGINAL_REPLICA_P2_CHARACTER: PASS animations=4 skeleton_bones=66 slots=41 animation_readback=4/4 runtime_claims=0 placeholder_refs=0`；`p2_scene.py --check` → `ORIGINAL_REPLICA_P2_SCENE: PASS meshes=8 placements=36 scene_readback=8/8 runtime_claims=0 placeholder_refs=0`；`p2_ui.py --check` → `ORIGINAL_REPLICA_P2_UI: PASS panels=1 source_decode=220/220 semantic_claims=0 placeholder_refs=0`；`audit_original_import.py --phase P1 --strict` → `ORIGINAL_IMPORT_P1: PASS sources=21 imported=7 deterministic=2/2 unproven_formal_assets=0 placeholder_refs=0`（另有 `ORIGINAL_IMPORT_P1: SELF-TEST 33 false promotions rejected`）。
+  - 收尾：`py Tools/preflight.py` → `PREFLIGHT: ready`；`C:\Program Files\Git\bin\bash.exe Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`C:\Program Files\Git\bin\bash.exe Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`（另有 1 条历史输入哈希差异非本块）；`py Tools/harvest_skill.py --check` → `class register is up to date`。
+- 证据：`Saved/OriginalClient/p2-04/audit-output.json`（verdict=pass、strict=true、facts character=1 animations=4 scene=1 ui=1 placeholder_delivery_refs=0 unproven_formal=0 holdouts character=7 scene=8 ui=6、errors=[]，四个子门 rc=0 line_found=true，账本与工具 sha256 入档）；报告 `Docs/reports/LXJ-717-p2-stage-gate-report.md`；卡 `Docs/tasks/LXJ-717-p2-stage-gate.md` 已标 done。
+- 覆盖与盲区：总门只读，不重新执行 UE 转换/导入/读回/建图；PASS 仅代表 §6.4 的已闭合 P2 子集（P2-01 7 条、P2-02 8 条、P2-03 6 条共 21 条 holdout 全部保持未证；A09 HFL/建筑 UV、A11 布局/字体/事件等仍 hypothesis_only；`staging_only=true`、`formal_import_admitted=false` 不变）；`Tools/RunTests.ps1` 未在本卡重跑（未改 C++ 测试），如需要全量回归须另行执行并记录；未修改 P1/P2-01/P2-02/P2-03 的资产、账本、schema、地图与证据。
+- 偏差：实现时发现场景账本 `map.placeholder_refs` 是空列表而非数字，总门审计按「必须是空列表」处理（非空列表判失败）；已在自测中加一条对应负例。未改任何子门阈值/白名单。
+- 下一步：P2 四张卡（LXJ-714/715/716/717）已全部完成；剩余为不阻塞的 `owner_b01_b10_decisions`（B01–B10 全部 needs_owner，需 owner 批准最小运行时观察申请）与 `residual_semantics_holdouts`（A09/A11/C02/C03/A12/C04 等显式 holdout/blocked）。`current.json` 置 `status=done`、`next_task=null`、`next_candidates=[owner_b01_b10_decisions, residual_semantics_holdouts]`。
+- 环境注记：PowerShell 直接敲 `bash` 在本会话不可用（找不到 bash），需用完整路径 `C:\Program Files\Git\bin\bash.exe Tools/xxx.sh`；`py Tools/audit_data.py` 的 `PROBLEM: 1 input file hashes differ from the ledger` 是研究区重建历史遗留、非本块引入，skill doc 行仍 matches。

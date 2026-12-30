@@ -5,18 +5,14 @@
   "status": "done",
   "phase": "P2",
   "last_completed": {
-    "id": "LXJ-716",
-    "file": "Docs/tasks/LXJ-716-p2-ui-panel-sample.md",
-    "commit": "fe79a58e",
-    "summary": "P2-03/LXJ-716 完成：只读重跑原生解码器 220/220 个 InterfaceScript .bin（payload 1,365,117 B，aes-256-ecb 207/simple 13，cp949 191/utf-8 29）并冻结 220 文件源契约；按规则选出唯一面板 gmopentalk.bin（GMOT_OPENTALKDLG 根 + STATIC GMOT_STC_TITLE + TEXTAREA GMOT_TA_CONTEXT）；官方 headless UnrealEditor-Cmd 用 DataTableFactory/FillDataTableFromJSONString 建 DT_P2UIPanel（行结构 FLXJOriginalPanelRow，3 行）与 WidgetBlueprintFactory（parent_class=LXJOriginalPanelWidget）建 WBP_P2UIPanel 2 包；只读读回 DataTable 行/结构/deep JSON + get_blueprint_parent_class + LXJOriginalPanelLibrary.read_panel_static_tree（官方 UUserWidget::Initialize/RebuildWidget 路径）得 root CanvasPanel GMOT_OPENTALKDLG + TextBlock + MultiLineEditableText 3 widget，与 plan 预期一致；账本 p2-ui-ledger.json + schema + 47 条负例自测全拒；P1 7 包、P2-01 7 包+地图、P2-02 8 包+地图 sha 不变。staging_only=true、formal_import_admitted=false、semantic_claims=0、runtime_claims=0、placeholder_refs=0；6 条 holdout 保持未证（布局/锚点/颜色/字体/九宫格、渲染、事件、DisplayText 是 token、控件类映射为展示映射、其余 219 文件不转换），不声称完整 P2 通过。新增 Tools/original_import/{p2_ui,ue_p2_ui_build,ue_p2_ui_readback}.py、Source/LingXuJie/LXJOriginalPanelWidget.{h,cpp}（owner 选择 A 批准改卡放行；Build.cs 加 UMG，UBT build_all.sh --skip-level 编译通过）、Assets/OriginalClient/converted/p2/ui/{gmopentalk.dec,source_contract.json}、Assets/OriginalClient/manifests/p2-ui-{plan,ledger}.json 与 .schema.json、Docs/reports/LXJ-716-p2-ui-panel-sample-report.md；卡已标 done。工作提交 fe79a58e。",
-    "verified": "py Tools/original_import/p2_ui.py --check => ORIGINAL_REPLICA_P2_UI: PASS panels=1 source_decode=220/220 semantic_claims=0 placeholder_refs=0；--self-test => ORIGINAL_REPLICA_P2_UI: SELF-TEST 47 false promotions rejected；py Tools/original_import/p2_character.py --check => ORIGINAL_REPLICA_P2_CHARACTER: PASS animations=4 skeleton_bones=66 slots=41 animation_readback=4/4 runtime_claims=0 placeholder_refs=0；py Tools/original_import/p2_scene.py --check => ORIGINAL_REPLICA_P2_SCENE: PASS meshes=8 placements=36 scene_readback=8/8 runtime_claims=0 placeholder_refs=0；py Tools/audit_original_import.py --phase P1 --strict => ORIGINAL_IMPORT_P1: PASS sources=21 imported=7 deterministic=2/2 unproven_formal_assets=0 placeholder_refs=0（SELF-TEST 33）；py Tools/preflight.py => PREFLIGHT: ready；bash Tools/log_scan.sh => RESULT: 0 problem(s) worth reading；bash Tools/audit_tooling.sh => RESULT: clean；py Tools/audit_data.py => skill doc matches FIXED_PAYLOAD_17（另有 1 条历史输入哈希差异非本块）；py Tools/harvest_skill.py --check => class register is up to date；端到端中间步骤 CONVERT OK decoded=220 candidates=1 tokens=3 payload_bytes=590、UI BUILD OK packages=2 rows=3 generated_class=WBP_P2UIPanel_C、UI READBACK OK rows=3 widgets=3 root=GMOT_OPENTALKDLG class=CanvasPanel exported_rows_match=True。"
+    "id": "LXJ-717",
+    "file": "Docs/tasks/LXJ-717-p2-stage-gate.md",
+    "commit": "08eafa7f",
+    "summary": "P2-04/LXJ-717 完成：新增只读阶段总门 Tools/audit_original_replica.py（--phase P2 --strict / --self-test），以子进程重跑 P1 门与 P2-01/02/03 三个 --check 子门并校验退出码与期望 PASS 行，独立加载三份 P2 账本核对策略/计数/隔离根/占位/holdout 未证不变式，fail-closed 输出 FAIL 并 exit 1，写证据 Saved/OriginalClient/p2-04/audit-output.json 与报告 Docs/reports/LXJ-717-p2-stage-gate-report.md；36 条负例自测全拒。P2-01/02/03 的已闭合子集通过，21 条 holdout（P2-01 7、P2-02 8、P2-03 6）保持未证，A09/A11 等仍 hypothesis_only，staging_only=true/formal_import_admitted=false 不变；不声称完整 P2 通过。未修改 P1/P2 子门资产、账本、schema、地图、证据与阈值。",
+    "verified": "py Tools/audit_original_replica.py --phase P2 --strict => ORIGINAL_REPLICA_P2: PASS character=1 animations>=3 scene=1 ui=1 placeholder_delivery_refs=0 unproven_formal=0；--self-test => ORIGINAL_REPLICA_P2: SELF-TEST 36 false promotions rejected；p2_character --check => ORIGINAL_REPLICA_P2_CHARACTER: PASS animations=4 skeleton_bones=66 slots=41 animation_readback=4/4 runtime_claims=0 placeholder_refs=0；p2_scene --check => ORIGINAL_REPLICA_P2_SCENE: PASS meshes=8 placements=36 scene_readback=8/8 runtime_claims=0 placeholder_refs=0；p2_ui --check => ORIGINAL_REPLICA_P2_UI: PASS panels=1 source_decode=220/220 semantic_claims=0 placeholder_refs=0；audit_original_import --phase P1 --strict => ORIGINAL_IMPORT_P1: PASS sources=21 imported=7 deterministic=2/2 unproven_formal_assets=0 placeholder_refs=0（SELF-TEST 33）；py Tools/preflight.py => PREFLIGHT: ready；Git bash Tools/log_scan.sh => RESULT: 0 (hard 0, new errors 0, new warnings 0)；Git bash Tools/audit_tooling.sh => RESULT: clean；py Tools/audit_data.py => skill doc matches FIXED_PAYLOAD_17（1 条历史哈希差异非本块）；harvest_skill --check => class register is up to date。"
   },
   "next_task": null,
   "next_candidates": [
-    {
-      "scope": "p2_stage_gate",
-      "reason": "P2 阶段总门：先建 LXJ-717 卡，接 Tools/audit_original_replica.py --phase P2 --strict（预期行 ORIGINAL_REPLICA_P2: PASS character=1 animations>=3 scene=1 ui=1 placeholder_delivery_refs=0 unproven_formal=0），汇总 P2-01/P2-02/P2-03 已闭合子集与未闭合 holdout，不得把 staging 子集说成完整 P2 通过。"
-    },
     {
       "scope": "owner_b01_b10_decisions",
       "reason": "B01–B10 全部 needs_owner，非阻塞；需 owner 批准最小运行时观察申请后才可能有运行时证据，不进入 P2 验收声明。"
@@ -27,5 +23,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 对 LXJ-716 的 UMG 实现路径选择 A：改卡放行新增最小 C++ UUserWidget 子类与数据资产，走官方 UMG 构建/读回并验证；已按此完成 LXJ-716。此前 owner 对 P1 收口回复「继续」（m00001）：按 next_candidates 顺序进入 P2，依次完成 LXJ-714、LXJ-715、LXJ-716；下一候选为 p2_stage_gate（先建 LXJ-717 卡）。"
+  "owner_instruction": "owner 对 LXJ-716 的 UMG 实现路径选择 A（改卡放行最小 C++ UUserWidget 子类与数据资产）；P2 四张卡 LXJ-714/715/716/717 已全部按计划 §6 完成。后续仅剩不阻塞的 owner 决策与残余语义 holdout，均不进入正式导入验收；若 owner 要继续推进 B01–B10 或残余语义，再建新卡。"
 }
