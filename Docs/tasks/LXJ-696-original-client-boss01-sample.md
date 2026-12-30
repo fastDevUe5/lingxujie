@@ -1,7 +1,7 @@
 # 任务卡：LXJ-696（原版角色 clean 样张导入）
 
 > owner：lead；执行级别：L2 核心。
-> 状态：`in_progress`（与 `current.json.status` 一致）。
+> 状态：`done`（与 `current.json.status` 一致；指针提交由 `Tools/handoff.py` 写入）。
 > scope：`original_asset_vertical_slice_import`；基线提交：`787e21d8`。
 > 本卡是合同：只做第一条原版角色样张链路，不扩成全地图、不改运行时代码。
 
@@ -46,22 +46,31 @@
 
 ```bash
 py Tools/lxj696_convert.py
-# LXJ696_CONVERT: PASS bones=66 meshes=16 animation=boss01_stand channels=52
+# LXJ696_CONVERT: PASS bones=66 mesh_blocks=16 primitives=41 verts=4205 tris=1710 materials=41 animation=boss01_stand channels=52 targets=45 duration=2.000s deterministic=True png=512x512
 ```
 
 ```bash
-bash Tools/uepy.sh Tools/lxj696_import.py
-# LXJ696_IMPORT: PASS skel=SK_Boss01_Skeleton bones=66 anim=Anim_Boss01_Stand material=boss_mob01
-# LXJ696_LEVEL: PASS actor=OriginBoss01 clip=boss01_stand
+"/c/Program Files/Epic Games/UE_5.8/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" \
+  "C:/Users/tk/Desktop/lingxujie/LingXuJie.uproject" \
+  -run=pythonscript -script="C:/Users/tk/Desktop/lingxujie/Tools/lxj696_import.py" \
+  -unattended -nop4 -nosplash -nullrhi -NoSound -stdout -FullStdOutLogOutput \
+  > Saved/LXJ696/import-commandlet.log 2>&1
+# LXJ696_IMPORT: PASS skel=Boss01_Skeleton bones=66 anim=Boss01_Anim material=M_Boss01 level=/Game/Maps/L_OriginalClientBoss01
 ```
 
 ```bash
-bash Tools/uepy.sh Tools/lxj696_verify.py
-# LXJ696_VERIFY: PASS bones=66 meshes=16 anims=1 textures>=1 materials>=1
+"/c/Program Files/Epic Games/UE_5.8/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" \
+  "C:/Users/tk/Desktop/lingxujie/LingXuJie.uproject" \
+  -run=pythonscript -script="C:/Users/tk/Desktop/lingxujie/Tools/lxj696_verify.py" \
+  -unattended -nop4 -nosplash -nullrhi -NoSound -stdout -FullStdOutLogOutput \
+  > Saved/LXJ696/verify-commandlet.log 2>&1
+# LXJ696_VERIFY: PASS bones=66 slots=41 anims=1 textures=1 materials=1 actor=OriginBoss01
 bash Tools/log_scan.sh
-# RESULT: 0 problem(s)
+# RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
 py Tools/preflight.py
 # PREFLIGHT: ready
+bash Tools/audit_tooling.sh
+# RESULT: clean
 ```
 
 ## 覆盖范围与盲区
@@ -81,5 +90,7 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：待填；验收：待跑；偏差与风险：范围由无效的 m_donew 角色前提改为 clean 闭包 boss01（66 骨）。
-- 完整证据：`Docs/NEXT-SESSION.md` 第待定节 / `Docs/reports/LXJ-696-original-client-boss01-sample.md`
+- 工作提交见 `Docs/NEXT-SESSION.md` 新节；验收：convert/import/verify 均 PASS（66 骨、41 槽、2.000s 动画、1 贴图），`log_scan` 0、`preflight` ready、`audit_tooling` clean。
+- 偏差与风险：范围由无效的 m_donew 角色前提改为 clean 闭包 boss01；材质是单贴图样张（41 槽复用 M_Boss01），尚未还原 BLK-002 全参数；未运行原客户端，不能宣称画面/手感一致。
+- 朝向修正：按 `build_character.py` 既有约定 roll 90/yaw 180，读回 `actor_location=(0,0,817.1829)`；编辑器已回 `L_Character` 默认视角。
+- 完整证据：`Docs/NEXT-SESSION.md` 新节 / `Docs/reports/LXJ-696-original-client-boss01-sample.md`；截图 `Saved/LXJ696/boss01_sample.png`。
