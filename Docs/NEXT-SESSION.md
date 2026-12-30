@@ -22866,3 +22866,15 @@ py Tools/preflight.py
 ## 边界提醒
 
 不联网、不运行原客户端、不绕反作弊；原版 `.mod/.anm/.tga/.chx/.bin` 为唯一真源，不自产替换；方块场景只作工程验证，不删/不迁移其资产；每卡写报告/卡/current/NEXT-SESSION 后继续下一卡。
+
+## 749. LXJ-704 完成：HFL/MTL/STM 残余闭合（A09/A08）（2026-12-30）
+
+## P0-08 完成：HFL/MTL/STM 消费点静态闭合（2026-12-30）
+
+- **做完什么**：按 P0-08 卡对 A09（HFL 地面/UV/混合/层数/朝向）与 A08 残余（HFL/MTL/STM 调用点、缺失贴图终局）做只读静态闭合；新建 `Docs/recon/hfl-material-consumer-contracts.json`、`hfl-material-consumer-contracts.schema.json`、`Tools/audit_hfl_material_consumer_contracts.py`、`Docs/reports/LXJ-704-p0-hfl-material-consumer.md`，任务卡改 `done`，创建 `Docs/tasks/LXJ-705-p0-ui-tree-boundaries.md`。
+- **闭合项**：A08-C6 升格 verified：Geometry `FUN_6300c1f0` vtable+0x1c → Renderer `FUN_64007b00` → `FUN_64013aa0` → `FUN_64013670`，HFL tile palette 名字直接进 Renderer 加载链；A08-C7 已到达路径的缺失终局用 `64013670` NULL、`64013aa0` 返回 0、`64005ff0` 安全 no-op、`64011f80` slot1→`64013270`/slot6→`64013340` 证据闭合。A08-C8 MTL/STM 仅查到 `"STM"` 类工厂/缓存查找（`63008cb0`/`63009080`），不含贴图加载链，继续 blocked。
+- **未闭合/风险**：A09-C6（UV）hypothesis_only、A09-C7（混合/层数/朝向）blocked；A09-C5 通用 palette draw helper 是否 HFL ground 未证；A08-C8 未闭合。5 个 holdout：H09-UV、H09-BLEND、H09-ORIENT、H08-MTL-STM、H08-DRAW，全部 `runtime_admitted=false`，不得进入 P1/P2 正式导入。本轮未运行原客户端/GPU，不证明运行时/UMG/导入结果；本卡 done 不等于 P0 阶段门通过。
+- **验证**：`py Tools/audit_hfl_material_consumer_contracts.py --all` → `SELF-TEST 9 false promotions rejected` + `PASS (A09+A08 residual; closed_or_explicit_holdout; runtime_admitted_false)`；`audit_material_texture_contracts.py --all` PASS（3 contracts）；`audit_bin_staging_audio_contracts.py --all` PASS（2 contracts）；`audit_recon_evidence.py` → `RESULT: OK (16 files; A verified=10 hypothesis_only=2; C partial=4)`；`audit_original_client_plan.py` PASS；`preflight.py` → `PREFLIGHT: ready`。工作提交 `0d1486eb`。
+- **偏差**：实际 9 个假通过负例（卡要求 ≥6），专用封闭 schema 审计未复用 P0-05 大 schema 验证器；证据写入保存在 `Saved/AgentScratch/a-material/`，不入库。
+- **下一步**：P0-09 `LXJ-705`——只读静态/既有解码语料复核 A11（UI 树/锚点/层级/Z 序/裁剪/九宫格/字体/事件）与 C02 残余（UI 控件/文本 ID/锚点、pet、地图放置边界）；新建 `ui-tree-contracts.json`、schema、审计与报告；无直接证据保持 holdout，不得宣称 UMG/原版 UI 完成。卡文件：`Docs/tasks/LXJ-705-p0-ui-tree-boundaries.md`。
+- **硬边界**：不联网、不运行原客户端、不绕过反作弊；原版 `.mod/.anm/.tga/.chx/.bin` 是唯一资产真源；不自产资产替换原版；不改 UE Content/C++/Python、不删/迁移方块工程验证资产；每卡写报告/卡/current.json/NEXT-SESSION.md 后继续下一卡，只有阶段验收通过或真正 blocked 才停。
