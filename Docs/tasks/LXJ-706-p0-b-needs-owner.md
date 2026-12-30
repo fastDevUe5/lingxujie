@@ -1,7 +1,7 @@
 # 任务卡：LXJ-706（P0-10 B01–B10 needs_owner 申请/观察表）
 
 > owner：agent；执行级别：`L2 核心`
-> 状态：`in_progress`
+> 状态：`done`
 > scope：`original_client_consumer_contracts`；基线提交：P0-09 工作提交（`Docs/tasks/LXJ-705-p0-ui-tree-boundaries.md`）
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。结果是 ≤5 行并指向报告。
 
@@ -73,4 +73,7 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 待本卡完成后填写：10 项 needs_owner 台账、审计负例与门禁输出、未运行/未获批声明、偏差与 P0-11 交接路径。
+- `Docs/recon/b-needs-owner.json` + `b-runtime-observations.md` + `Tools/audit_b_needs_owner.py` + 报告 `Docs/reports/LXJ-706-p0-b-needs-owner.md` 完成。
+- 审计实跑：`B_NEEDS_OWNER: SELF-TEST 12 false claims rejected`；`PASS (B01-B10 needs_owner; no runtime observation; non_blocking)`；计划审计 needs_owner=10，recon RESULT OK，preflight ready。
+- 10 项全部 `status=needs_owner`、`owner_decision=pending`、`runtime_observation_recorded=false`、`runtime_admitted=false`、`runtime_permitted=false`；无运行时证据，未运行原客户端/未联网/未获批。
+- 偏差：负例 8→12，未新增 schema（在审计内闭集校验）；卡未改 B 输入原件/计划/UE 资产。P0-11 交接路径：`Docs/reports/LXJ-706-p0-b-needs-owner.md` §6。
