@@ -2,24 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-30",
-  "status": "in_progress",
+  "status": "done",
   "phase": "P4",
   "last_completed": {
-    "id": "LXJ-728",
-    "file": "Docs/tasks/LXJ-728-login-layout-generator-fields.md",
-    "commit": "43c843f8",
-    "summary": "LXJ-728 完成：登录布局生成器回写 LXJ-727 字段。Tools/prepare_login_ui.py 新增 FONT_PX {0:11,2:14} / RENDER_DPI 96 / font_fields / three_state_color，按 #FONTIDX（缺省 0）与 #BTNTEXT 9 数写出 font/font_px/font_pt/text_color_three_state；Tools/prepare_login_ui_n3.py 新增 button_three_state 从 $BTN #BTNTEXT 解析三态，断言顶部按钮三态=[[225,225,225],[255,255,255],[255,255,50]]、底部按钮 N3 原始冲突值=[[225,225,225],[255,255,150],[255,255,0]] 存在而写出按 owner 裁决 LXJ-724 的 CN2025 值 [[225,225,225],[255,255,255],[255,255,255]]，并按磁盘 JSON 键序补 title/labels/editboxes/bottom_buttons/top_buttons/checkbox 的 font 字段（checkbox 用 text_font*）。两份布局 JSON/解码文本/PNG 字节不变，重跑生成器不再冲掉手改。工作提交 43c843f8（4 文件 +150/-23）。",
-    "verified": "py Tools/prepare_login_ui.py --check => CHAR_LOGIN_UI_PREPARE: PASS (IDDlg 197x150, 2 editboxes, 2 buttons, texts 170/23/24/25/224)；py Tools/prepare_login_ui_n3.py --check => LOGIN_UI_N3_PREPARE: PASS (IDDlg_N3 196x150 ... T_AgeBadge 94x119)；不带 --check 重跑两生成器后 git status --porcelain 只剩 M Tools/prepare_login_ui.py 与 M Tools/prepare_login_ui_n3.py；py Tools/original_import/p4_ui_alignment.py --check => ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 reference_conflict=0 screenshot_derived=0 blocked_source=0 omitted_by_original=0 deviation_registered=3；bash Tools/audit_tooling.sh => RESULT: clean；bash Tools/log_scan.sh => RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；py Tools/preflight.py => PREFLIGHT: ready。"
-  },
-  "next_task": {
     "id": "LXJ-729",
     "file": "Docs/tasks/LXJ-729-login-text-draw-attributes.md",
-    "objective": "登录对话框文字绘制属性（#TEXTXY/#FGCOLOR/#SHADOW*/#TEXTALIGN）写进两份布局 JSON，并让 C++ 只有 #SHADOW 1 的标题（IDDlg 与 ServerListDlg）带阴影（10/255、(1,1)），其余文字按缺省 FALSE 去阴影。"
+    "commit": "ef3277ce",
+    "summary": "LXJ-729 完成：登录对话框与 N3 顶部按钮/复选框的文字绘制属性（#TEXTXY/#TEXTALIGN/#FGCOLOR/#TEXTCOLOR/#SHADOW*）已由 Tools/prepare_login_ui.py 与 Tools/prepare_login_ui_n3.py 从固定源脚本写出并字节钉住（两份布局 JSON + Assets/OriginalClient/manifests/p4-ui-alignment.json 重钉两 JSON 与 LXJLoginWidget.cpp 3 处 sha256）；Source/LingXuJie/LXJLoginWidget.cpp 不再默认给所有文字加阴影，新增 LoginWidgetApplyScriptShadow(UTextBlock*)（L200），只在登录标题「连接」（L625）与服务器列表标题「服务器列表」（L792）调用（10/255、(1,1)），与 cScriptManager.cpp:2648/3711-3715/3754-3759 一致。报告 Docs/reports/LXJ-729-login-text-draw-attributes.md，任务卡状态 done。",
+    "verified": "py Tools/prepare_login_ui.py --check => CHAR_LOGIN_UI_PREPARE: PASS (IDDlg 197x150, 2 editboxes, 2 buttons, texts 170/23/24/25/224)；py Tools/prepare_login_ui_n3.py --check => LOGIN_UI_N3_PREPARE: PASS (IDDlg_N3 196x150 ... T_AgeBadge 94x119)；重跑两生成器后 git status 仅 6 个已改文件；py Tools/original_import/p4_ui_alignment.py --check => ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 deviation_registered=3；Tools/live_compile.ps1 => 19:30:33 Live coding succeeded（PID 5652 不变）；PIE 19:31:25 LOGIN_PANEL: PASS failures=0；截图 Saved/Screenshots/LXJ729_pie_server_list.png、LXJ729_pie_login_dialog.png（2x Saved/AgentScratch/lxj729_login_panel_2x.png、lxj729_serverlist_panel_2x.png）目视标题有 1px 深色阴影、其余文字无阴影；StopPIE -> LXJ726 LOAD_DEFAULT True 回 L_ReplicaMap17 -> reset_view 默认视角；Status.ps1 editor 5652 / camera default yes / windows none；audit_tooling.sh RESULT: clean；log_scan.sh RESULT: 0；preflight.py PREFLIGHT: ready；harvest_skill.py --check up to date；audit_data.py outputs 115/115 + skill doc matches FIXED_PAYLOAD_17（既有 BLK-001 输入 hash 漂移仍在）。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "original_client_alignment",
-      "reason": "继续登录 UI 固定源元素对齐：查明 #TEXTXY 文字偏移与 #SHADOW 绘制语义、2002_EYA.ttf 字族替代方案；补真实鼠标悬停/按下三态渲染截图验证（LXJ-727 只断言 FButtonStyle 字段值）；LXJ-725 遗留 NumberPad 运行时键序 7-8-9 vs 2026 截图 4-2-3 机制未查明。"
+      "reason": "继续登录 UI 固定源补齐：查明 #TEXTXY 绘制语义（cStatic/cButton Render 不在反编译集内，研究区需继续反编译或运行时观察）；2002_EYA.ttf 字族替代/获取；真实鼠标悬停/按下三态渲染截图验证；把 ServerListDlg.bin / NumberPad.bin 的 #SHADOW/#TEXTXY 数据化写进 ServerList 生成器；LXJ-725 遗留 NumberPad 运行时键序 7-8-9 vs 2026 截图 4-2-3 机制未查明。"
     },
     {
       "scope": "p4_ship_verify",
@@ -31,5 +27,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "2026-12-30 owner 裁决（LXJ-724）：版本来源统一以研究区固定源 CN2025 为准，2026 已装版仅作参考；LXJ-727/LXJ-728 已按此落地并用生成器钉住。待 owner 知悉/裁决：① NumberPad 键序冲突（固定源 7-8-9 vs 2026 截图 4-2-3，机制未查明）；② 是否允许关闭编辑器走 UBT 构建并重跑 RunTests；③ 下一步优先项：继续登录 UI 固定源元素（#TEXTXY/#SHADOW/字族/三态渲染），还是先重烤 Shipping 并启动器读回。"
+  "owner_instruction": "2026-12-30 owner 裁决（LXJ-724）：版本来源统一以研究区固定源 CN2025 为准，2026 已装版仅作参考；LXJ-727/LXJ-728/LXJ-729 已按此落地并用生成器钉住。待 owner 知悉/裁决：① #TEXTXY 绘制语义需继续反编译原客户端 cStatic/cButton/cEditBox Render（研究区反编译集未含）或批准运行时观察；② NumberPad 键序冲突（固定源 7-8-9 vs 2026 截图 4-2-3，机制未查明）；③ 是否允许关闭编辑器走 UBT 构建并重跑 RunTests；④ 下一步优先项：继续登录 UI 固定源元素（#TEXTXY 语义/字族/三态渲染/ServerListDlg 属性），还是先重烤 Shipping 并启动器读回。"
 }
