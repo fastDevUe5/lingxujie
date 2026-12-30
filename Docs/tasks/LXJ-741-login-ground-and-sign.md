@@ -74,4 +74,5 @@ py Tools/harvest_skill.py --check
 - B 地面偏橙已修（verified，f552e467）：103 本地地面材质 `/Game/Moxiang/M_LZ_103_GroundTile` 改 UNLIT（颜色→Emissive，新客户端侧局部映射，不改固定源/map17 共享 master/全局灯光）；`GROUND_BUILD: PASS`、三场景 check PASS、材质读回 MSM_UNLIT；PIE 地面 (184,174,156)≈参考 (176,154,145)，真 Shipping (153,138,112)（旧 Lit 包 (191,148,100)）。
 - B 未修完：前景连续浅灰石路缘/台阶在固定 103 载荷（stm 20 组/103.map 36 对象/hfl 全 0/index 无路缘槽）里不存在、live `Map.pak` 被 `MHClient-Connect` 锁定 → blocked（需 owner 关闭占用或给只读副本）；Shipping 比 PIE 暗 15–25 未查明；酒旗偏 40/30px、门板宽 282 vs 270 未查明。
 - Shipping：UAT 重烤（`-NoEditorBuild`）→ `PACKAGE FRESH`，真启动器 PrintWindow 截图复验。
-- 完整证据：`Docs/NEXT-SESSION.md` §790/§791 / `Docs/reports/LXJ-741-ground-sign-2026-12-31-round6.md`；门禁见 §791。
+- 收口（owner 2026-12-31 00:43 指令）：前景连续灰石路缘记为「固定源 CN2025 103 无此几何」（不造替身、不跨版本移植）；`Map.pak` 被 `MHClient-Connect` (pid 19040) 独占锁 → blocked（owner 已关闭/将提供只读副本，解阻后再只读验 2026 版 103 是否有版本差异，不再尝试读取）；Shipping vs PIE 色差、整体偏暗饱和、酒旗偏移/门板宽 282 vs 270 拆为独立候选、不在本卡继续。
+- 完整证据：`Docs/NEXT-SESSION.md` §790/§791/§792 / `Docs/reports/LXJ-741-ground-sign-2026-12-31-round6.md` / `Docs/reports/LXJ-741-closeout-2026-12-31-round7.md`；门禁见 §791/§792。
