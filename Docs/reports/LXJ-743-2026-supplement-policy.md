@@ -62,3 +62,16 @@ py Tools\read_2026_pak.py --pak "C:\MoyoI\新墨香\Map.pak" --match "103.*" --o
 | 2026 版也没有 | 如实记录 **“2026 也无此几何”**，不猜替身、不用占位资产 |
 
 00:53 复测：`MHClient-Connect.exe` pid 19040 仍在运行；2026 `Map.pak` 只读打开仍 `PermissionError [Errno 13]`（exit 3），故 2026 版是否有该几何仍**未查明 / blocked / needs_owner**。
+
+## 7. 更正（2026-12-31 01:00，owner m00353，DECISIONS D40）：103 灰石路缘是固定源几何，不是缺失项
+
+- **触发**：owner 00:53 贴出编辑器截图（粉色龙纹石板 + 两条纵向浅色路缘石条带 + 段端石墩），原文“我在编辑器都看到了有固定源，你这不打胡乱说吗？”。
+- **现场只读核查（原版事实）**：
+  - 打开编辑器里当前关卡（`/Game/Maps/L_CharSelect`，62 个 actor）列清单：`MX_LZ_58_EVENT_WALL01` 存在，mesh `/Game/Moxiang/SM_LZ_103C_58_EVENT_WALL01`，material `M_LZ_103C_58_EVENT_WALL01`，loc=(18980,-1530,1)。
+  - 解析固定源 `103.stm`：`58_event_wall01` 由 `Object4441`(128 顶点) 与 `Object4440`(128 顶点) 两半组成。
+  - 对 `58_event_wall01` glTF 逐连通块：256 顶点 / 64 个 4 顶点四边形 = **两根纵向路缘石条带**（x∈[187.37,187.71]、[191.90,192.25]，宽 0.34–0.39m，y∈[-0.09,0.07] 高约 0.16m，三段各约 10m：z∈[-31.24,-20.98]、[-20.43,-10.18]、[-9.62,0.63]）+ **段端石墩**（加宽 x∈[187.32,187.76]、[191.85,192.29]，y∈[-0.10,0.11]，长约 0.93m，位于每段两端）。两条路缘相距约 4.53m，与 owner 截图完全一致。
+  - 纹理方向：`Tools/prepare_creation_scene103_arch.py` 记录 58 为 raw UV（`RAW_UV_SLUGS` 含 `58_event_wall01`），`raw -> light wall rows`（浅色）。
+- **归属**：原版事实（固定源 `103.stm` = `58_event_wall01`，早已导入并摆在 `L_CharSelect`）；导入器推断（此前把它读作“远处地平线细长条带 / event wall”，未识别为 103 路缘石）。
+- **更正内容**：§4 的“固定源 CN2025 103 无灰石路缘几何”与 §6 D39 ① 的“记为 2025 无此几何”**撤销**；“103.stm 20 组 / 103.map 36 对象不含路缘”是误判（20 组里第 20 组就是它）。D38 的补缺机制保留，但 **103 路缘这一首例撤回**：固定源已有，禁止用 2026 版载荷替换/补“缺失”。2026 `Map.pak` 只读比对仍 blocked/needs_owner，仅作**版本差异核对**，不再是路缘存在性的前提。
+- **用户可见文件**：`MX_LZ_58_EVENT_WALL01` 一直在关卡里可见——此前用 2026 参考截图对比时未认出它是固定源资产，是归因错误，不是资产缺失。
+- 复现命令（编辑器内，只读）：`Saved/AgentScratch/lxj743_level_actors.py` → `MX_LZ_58_EVENT_WALL01` 行；`py Saved/AgentScratch/lxj743_one_components.py 58_event_wall01` → 64 块、路缘/石墩包围盒；`py Saved/AgentScratch/lxj743_mtl58.py` → `103.stm` 中 `Object4441`/`Object4440` 属于 `58_event_wall01`。

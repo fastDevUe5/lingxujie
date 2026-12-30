@@ -2,6 +2,7 @@
 
 > 状态：`done`；scope：`original_client_alignment`；基线提交：`88b9bbc4`。
 > 原资产修改：`否`（只从研究区固定源 TIF 只读生成工程侧 RGBA PNG 并导入新客户端 Texture2D/材质；未修改原版载荷、未造替身；受改的地面/材质均为新客户端侧资产）。
+> **更正（2026-12-31 01:00，DECISIONS D40）**：B 项“固定源 103 没有石路缘/台阶”是误判——固定源 `103.stm` 的 `58_event_wall01` 就是两条路缘石+石墩，早已导入并显示为 `MX_LZ_58_EVENT_WALL01`；见 `Docs/reports/LXJ-743-2026-supplement-policy.md` §7。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。**结果最多 5 行** + 指向 NEXT-SESSION 节号与报告文件；完整证据写报告 `Docs/reports/LXJ-741-login-ground-and-sign.md`。
 
 ## 唯一目标

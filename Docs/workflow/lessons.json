@@ -2532,5 +2532,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L182",
+    "date": "2026-12-31",
+    "area": "map",
+    "title": "下『固定源无此几何』前必须查遍全部导入组（58_event_wall01 就是 103 路缘）并做隐藏对比",
+    "evidence": "编辑器 L_CharSelect actor 清单含 MX_LZ_58_EVENT_WALL01；58_event_wall01 glTF 256 顶点/64 块 = 两根路缘条带 x∈[187.37,187.71] 与 [191.90,192.25] + 段端石墩；103.stm Object4441/Object4440；owner m00353 截图与几何一致",
+    "rule": "断言固定源缺失前先做全量清单（含非 103_ 前缀组如 58_*）并与参考截图结构对齐；能做隐藏对比截图就做",
+    "check": "py Saved/AgentScratch/lxj743_one_components.py 58_event_wall01 -> 64 块路缘/石墩包围盒",
+    "repro": "编辑器内跑 Saved/AgentScratch/lxj743_level_actors.py -> 出现 MX_LZ_58_EVENT_WALL01 行",
+    "second_check": "py Saved/AgentScratch/lxj743_mtl58.py -> 103.stm 中 Object4441/Object4440 归属 58_event_wall01",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

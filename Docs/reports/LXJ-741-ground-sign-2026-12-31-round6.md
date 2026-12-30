@@ -1,5 +1,7 @@
 # LXJ-741 登录场景地面差异 · 第六轮（2026-12-31 凌晨）：103 地面材质改 UNLIT（新客户端侧局部映射）+ 真 Shipping 复验
 
+> **更正（2026-12-31 01:00，DECISIONS D40）**：本文件“固定源没有石路缘几何”的结论有误——固定源 `103.stm` 的 `58_event_wall01`（Object4440/4441）即两条路缘石+石墩，已导入为 `MX_LZ_58_EVENT_WALL01` 显示在 `L_CharSelect`；见 `Docs/reports/LXJ-743-2026-supplement-policy.md` §7。
+
 状态：**A 酒旗黑框已修并真 Shipping 复验（verified）；B 地面偏橙已修并真 Shipping 复验（verified，残差列在下）；前景浅灰石路缘仍 blocked（固定源无此几何 + live Map.pak 被占用）**。工作提交 `f552e467`。
 
 ## 归属（按 AGENTS 2026-12-31 原资产约束）
