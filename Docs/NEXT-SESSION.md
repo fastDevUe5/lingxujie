@@ -23941,3 +23941,24 @@ cat Saved/AgentScratch/lxj802_pitch_eval_out.txt
 
 - 脚本：`lxj786_pie_unlit.png`、`lxj787_bandc.py`、`lxj790_findbright.py`、`lxj791_diffshot.py`、`lxj792_landmark.py`、`lxj793_camprobe.py`、`lxj795_redblobs.py`、`lxj797_align.py`、`lxj799_revert_unlit.py`、`lxj800_pitch_set.py`、`lxj801_pitch_pie.py`、`lxj802_pitch_eval.py`、`lxj803_stoppie_args.json`（全在 `Saved/AgentScratch/`）。
 - 报告：`Docs/reports/LXJ-741-login-ground-and-sign.md`（追加节）。
+
+## 787. LXJ-741 续查第二轮：更正 Unlit 判据（地面带 MAD 9.86）但仍暗于参考已回滚；参考地面似灰条石+花瓣粒子（未验，blocked）（2026-12-31）
+
+## 本轮（2026-12-31 第二轮）：更正「地面 Unlit 无效」判据；Unlit 后地面带仍暗于参考并被回滚；看板结论指向参考地面是灰条石+花瓣粒子（未验，blocked）
+
+**做到哪**
+
+- 更正上一轮判据：上一轮「Unlit 试验无效（整图 mean abs diff 1.509）」是用整图 10px 抽样 + window 坐标错位得到的，结论不成立。本轮按**正确内容坐标**（PIE 截图 1442×932 从 y=31 起为 1440×900 内容；ref 同裁）重测：LIT vs UNLIT 在**地面带（content y788–823）MAD = 9.86**；Unlit 后地面带行均值 (87..103, 48..80, 12..56)，仍远暗于参考 (171..197, 152..160, 134..156)；单像素 (700,808) LIT (212,150,108) → UNLIT (173,129,114) vs ref (184,157,150)。→ **Unlit 不能解释主差异**，临时改动已还原：`lxj819_verify_mat.py` 读回 `shading_model=MSM_DEFAULT_LIT`、`saved=True`。
+- 读 `Tools/replica_map_materials.py:1212-1441` `make_ground_material(plan)`：UV=WorldPos.xy*(1/51200,-1/51200)、index R=slot/G=direction、detail `TMVM_DERIVATIVE`、fade=clamp((depth-6000)*7.14e-05)、colour=lerp(detail,macro,fade)*shade、roughness 0.9、无 emissive —— 消费逻辑与离线 sim 一致，未发现采样/参数错误。
+- 数据链复核仍正确：机位前 HFL=slot1 `Tile_103_floor01`、shade 白、macro (184,155,149)≈参考地面均值 (180,155,145)。
+- 视觉对照 (`Saved/AgentScratch/lxj818_band_2x_ref_top_unlit_bottom.png` 等)：**参考地面 = 浅灰淡紫 (~180,155,148) 平整大石板 + 大量亮粉 (~250,185,192) 花瓣状形状 + 前缘连续浅灰石路缘/台沿**；**我方 = 粉色 Cobble 的 floor01 纹理、地面带窄（≈25 vs 36px）、大部分被草/推车/石块/门板遮盖、无花瓣粒子层、无连续路缘**。
+- 离线 sim（按当前相机模型）与观测（`lxj817_simcmp.py`）：band 内 1372 个 slot1 且 shade≥250 采样点，sim detail R 与观测 R 相关系数 UNLIT 0.031 / LIT 0.021；sim 预测地面均值 R 178.6 vs 观测 UNLIT 100.2 / LIT 105.2 → 我方 band 大部分像素是遮挡物或取样不同，整体统计不能证明 pattern 对齐；但偏暗偏暖事实仍在。
+
+**怎么验证的**：证据文件（均 `Saved/AgentScratch/`）：`lxj815_rows.py/.txt`、`lxj816_cmp.py/.txt`、`lxj816_pie_unlit.png`、`lxj817_simcmp.py/.txt`、`lxj818_bandview.py/.txt`、`lxj818_band_2x_ref_top_unlit_bottom.png`、`lxj819_verify_mat.py/.txt`、`lxj799_revert_unlit.py/.txt`；报告追加 `Docs/reports/LXJ-741-ground-sign-2026-12-31-round2.md`。
+
+**下一步（blocked / 待 owner 或新卡）**
+
+1. 只读核对已装原客户端 103 地图实际使用的 HFL/纹理映射版本（或覆盖层），解释为何参考显示灰条石而非 HFL slot1 粉色 floor01（AGENTS 2026-12-31 新规：原资产只读、禁改、禁替身）。
+2. 查参考花瓣粒子/落花层定义（若固定源有）与我方缺失原因。
+3. 若需改共享地面材质（M_LZ_103_GroundTile / M_Map17_Ground），须先征得 owner 批准并记录影响面。
+4. 未修 ground、未重烤 Shipping（本轮无最终资产变更）。
