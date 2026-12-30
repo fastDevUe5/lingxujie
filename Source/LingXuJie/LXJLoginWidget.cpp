@@ -11,8 +11,11 @@
 #include "Components/Image.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Framework/Application/SlateUser.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
+#include "Input/Events.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "LXJCreationWidget.h"
 #include "LXJDialogDrag.h"
@@ -25,6 +28,8 @@
 #include "Sound/SlateSound.h"
 #include "Sound/SoundBase.h"
 #include "UObject/UnrealType.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/SWindow.h"
 
 namespace
 {
@@ -1808,10 +1813,156 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	Check((bServerListVisible ? 1 : 0) + (bDialogVisible ? 1 : 0) + (bSecondPasswordVisible ? 1 : 0) == 1,
 		TEXT("exactly one of server list / connection dialog / second password should be visible"));
 
+	// LXJ-732: live three-state readback of the visible panel buttons. The static checks above prove
+	// the configured FButtonStyle (Normal/Hovered/Pressed image + foreground). This block proves the
+	// Slate button really switches to the Hovered/Pressed/Normal brush while the pointer enters / goes
+	// down / leaves, and that a press released off the button does not fire OnClicked.
+	FSlateApplication& SlateApp = FSlateApplication::Get();
+	const FVector2D SavedCursorPos = SlateApp.GetCursorPos();
+	int32 LiveButtonCount = 0;
+	TArray<UButton*> LiveButtons;
+	TArray<FString> LiveButtonNames;
+	auto AddLiveButton = [&Find, &LiveButtons, &LiveButtonNames](const TCHAR* ButtonName)
+	{
+		if (UButton* Button = Cast<UButton>(Find(ButtonName)))
+		{
+			if (Button->GetIsEnabled())
+			{
+				LiveButtons.Add(Button);
+				LiveButtonNames.Add(FString(ButtonName));
+			}
+		}
+	};
+	if (bServerListVisible)
+	{
+		// The top buttons 游戏官网/账号注册 live on the connect-dialog canvas (LoginDialogCanvas inside
+		// LoginDialogSize, L604-733), which is collapsed in the server-list state; only the two list
+		// buttons are arranged here.
+		AddLiveButton(TEXT("Button_ServerConnect"));
+		AddLiveButton(TEXT("Button_ServerExit"));
+	}
+	else if (bDialogVisible)
+	{
+		AddLiveButton(TEXT("Button_Site"));
+		AddLiveButton(TEXT("Button_Register"));
+		AddLiveButton(TEXT("Button_Login"));
+	}
+	else if (bSecondPasswordVisible)
+	{
+		for (int32 Digit = 0; Digit <= 9; ++Digit)
+		{
+			AddLiveButton(*FString::Printf(TEXT("SecondPasswordKey%d"), Digit));
+		}
+		AddLiveButton(TEXT("SecondPasswordKeyDelete"));
+		AddLiveButton(TEXT("SecondPasswordKeyConfirm"));
+		AddLiveButton(TEXT("SecondPasswordKeyClose"));
+	}
+	const int32 SavedSecondPasswordLen = SecondPasswordCode().Len();
+	Check(LiveButtons.Num() > 0, TEXT("live-state: no enabled button in the current panel state"));
+	const TSet<FKey> NoButtons;
+	const TSet<FKey> LeftButtonDown = {EKeys::LeftMouseButton};
+	const FModifierKeysState NoModifiers;
+	for (int32 ButtonIndex = 0; ButtonIndex < LiveButtons.Num(); ++ButtonIndex)
+	{
+		UButton* Button = LiveButtons[ButtonIndex];
+		const FString& ButtonName = LiveButtonNames[ButtonIndex];
+		TSharedPtr<SButton> SlateButton = StaticCastSharedPtr<SButton>(Button->GetCachedWidget());
+		Check(SlateButton.IsValid(),
+			FString::Printf(TEXT("live-state %s: Slate SButton not built"), *ButtonName));
+		if (!SlateButton.IsValid())
+		{
+			continue;
+		}
+		const FButtonStyle& Style = Button->GetStyle();
+		const FGeometry& Geometry = SlateButton->GetTickSpaceGeometry();
+		const FVector2D LocalSize = Geometry.GetLocalSize();
+		TSharedPtr<SWindow> Window = SlateApp.FindWidgetWindow(SlateButton.ToSharedRef());
+		Check(Window.IsValid() && LocalSize.X >= 1.f && LocalSize.Y >= 1.f,
+			FString::Printf(TEXT("live-state %s: not arranged or no window (%.1fx%.1f)"), *ButtonName, LocalSize.X, LocalSize.Y));
+		if (!Window.IsValid() || LocalSize.X < 1.f || LocalSize.Y < 1.f)
+		{
+			continue;
+		}
+		const FVector2D Center = Geometry.GetAbsolutePositionAtCoordinates(FVector2D(0.5f, 0.5f));
+		const FVector2D WindowPos = Window->GetPositionInScreen();
+		const FVector2D Away = WindowPos + FVector2D(6.0, 6.0);
+		auto MovePointerTo = [&SlateApp, &NoButtons, &NoModifiers](const FVector2D& Pos)
+		{
+			SlateApp.SetCursorPos(Pos);
+			SlateApp.ProcessMouseMoveEvent(FPointerEvent(0, Pos, Pos, NoButtons, EKeys::Invalid, 0.0f, NoModifiers));
+		};
+		auto DescribeButtonState = [&SlateApp](const SButton& SlateButtonRef, const FButtonStyle& StyleRef) -> FString
+		{
+			FString BorderName = TEXT("other");
+			if (SlateButtonRef.GetBorderImage() == &StyleRef.Normal)
+			{
+				BorderName = TEXT("Normal");
+			}
+			else if (SlateButtonRef.GetBorderImage() == &StyleRef.Hovered)
+			{
+				BorderName = TEXT("Hovered");
+			}
+			else if (SlateButtonRef.GetBorderImage() == &StyleRef.Pressed)
+			{
+				BorderName = TEXT("Pressed");
+			}
+			else if (SlateButtonRef.GetBorderImage() == &StyleRef.Disabled)
+			{
+				BorderName = TEXT("Disabled");
+			}
+			else if (SlateButtonRef.GetBorderImage() == nullptr)
+			{
+				BorderName = TEXT("null");
+			}
+			const TSharedPtr<FSlateUser> CursorUser = SlateApp.GetCursorUser();
+			const int32 CaptorPathCount = CursorUser.IsValid() ? CursorUser->GetCaptorPaths().Num() : -1;
+			bool bInLastPath = false;
+			if (CursorUser.IsValid())
+			{
+				const FWeakWidgetPath LastPath = CursorUser->GetWidgetsUnderPointerLastEventByIndex().FindRef(0);
+				bInLastPath = LastPath.IsValid() && LastPath.ContainsWidget(&SlateButtonRef);
+			}
+			const FVector2D CursorNow = SlateApp.GetCursorPos();
+			return FString::Printf(TEXT("hovered=%d pressed=%d border=%s direct=%d captor=%d anycaptor=%d inlast=%d cursor=(%.0f,%.0f)"),
+				SlateButtonRef.IsHovered() ? 1 : 0, SlateButtonRef.IsPressed() ? 1 : 0, *BorderName,
+				(CursorUser.IsValid() && CursorUser->IsWidgetDirectlyUnderPointer(SlateButtonRef.AsShared(), 0)) ? 1 : 0,
+				CaptorPathCount, SlateApp.HasAnyMouseCaptor() ? 1 : 0, bInLastPath ? 1 : 0, CursorNow.X, CursorNow.Y);
+		};
+		const FString BeforeMoveState = DescribeButtonState(*SlateButton, Style);
+		MovePointerTo(Away);
+		Check(!SlateButton->IsHovered() && !SlateButton->IsPressed() && SlateButton->GetBorderImage() == &Style.Normal,
+			FString::Printf(TEXT("live-state %s: normal state not shown before hover (%s; before-move %s; center=(%.0f,%.0f) away=(%.0f,%.0f))"),
+				*ButtonName, *DescribeButtonState(*SlateButton, Style), *BeforeMoveState, Center.X, Center.Y, Away.X, Away.Y));
+		MovePointerTo(Center);
+		Check(SlateButton->IsHovered() && !SlateButton->IsPressed() && SlateButton->GetBorderImage() == &Style.Hovered,
+			FString::Printf(TEXT("live-state %s: hover state not shown on pointer enter"), *ButtonName));
+		SlateApp.SetCursorPos(Center);
+		SlateApp.ProcessMouseButtonDownEvent(Window->GetNativeWindow(),
+			FPointerEvent(0, Center, Center, LeftButtonDown, EKeys::LeftMouseButton, 0.0f, NoModifiers));
+		Check(SlateButton->IsPressed() && SlateButton->GetBorderImage() == &Style.Pressed,
+			FString::Printf(TEXT("live-state %s: pressed state not shown on mouse down"), *ButtonName));
+		MovePointerTo(Away);
+		SlateApp.ProcessMouseButtonUpEvent(FPointerEvent(0, Away, Away, NoButtons, EKeys::LeftMouseButton, 0.0f, NoModifiers));
+		Check(!SlateButton->IsPressed() && !SlateButton->IsHovered() && SlateButton->GetBorderImage() == &Style.Normal,
+			FString::Printf(TEXT("live-state %s: normal state not restored after release off the button (%s; center=(%.0f,%.0f) away=(%.0f,%.0f))"),
+				*ButtonName, *DescribeButtonState(*SlateButton, Style), Center.X, Center.Y, Away.X, Away.Y));
+		++LiveButtonCount;
+	}
+	SlateApp.SetCursorPos(SavedCursorPos);
+	SlateApp.ProcessMouseMoveEvent(FPointerEvent(0, SavedCursorPos, SavedCursorPos, NoButtons, EKeys::Invalid, 0.0f, NoModifiers));
+	Check(SecondPasswordCode().Len() == SavedSecondPasswordLen,
+		TEXT("live-state: hover/press readback changed the second password code"));
+	const bool bServerListAfter = ServerListSize && ServerListSize->GetVisibility() != ESlateVisibility::Collapsed;
+	const bool bDialogAfter = Box && Box->GetVisibility() != ESlateVisibility::Collapsed;
+	const bool bSecondPasswordAfter = SecondSize && SecondSize->GetVisibility() != ESlateVisibility::Collapsed;
+	Check(bServerListAfter == bServerListVisible && bDialogAfter == bDialogVisible && bSecondPasswordAfter == bSecondPasswordVisible,
+		TEXT("live-state: hover/press readback changed the visible panel state"));
+
 	if (Failures == 0)
 	{
 		const TCHAR* StateName = bServerListVisible ? TEXT("server-list")
 			: (bDialogVisible ? TEXT("connect-dialog") : (bSecondPasswordVisible ? TEXT("second-password") : TEXT("none")));
+		OutReport += FString::Printf(TEXT("INFO live-state buttons=%d state=%s\n"), LiveButtonCount, StateName);
 		OutReport += FString::Printf(TEXT("INFO state %s; dialog 197x150 anchor (0.5,0.5) pos (0,-30); title 连接; labels 账号/密码 @y42/74; "),
 			StateName);
 		const TCHAR* SaveCheckboxState = (SaveCheck && SaveCheck->IsChecked())

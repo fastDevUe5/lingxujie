@@ -625,8 +625,14 @@
   },
   {
    "pattern": "Toolset 'SlateInspectorToolset' not found",
-   "reason": "2026-12-18 LXJ-529 first SlateInspector MCP probe passed the unregistered short toolset name 'SlateInspectorToolset'; the registered name is 'SlateInspectorToolset.SlateInspectorToolset' (mcp.py --top list_toolsets). LogToolsetRegistry logged the lookup error and the probe was retried with the full name; client-side probe misuse, not a project error.",
-   "recorded": "2026-12-18",
+   "reason": "2026-12-18 LXJ-529 first SlateInspector MCP probe passed the unregistered short toolset name 'SlateInspectorToolset'; the registered name is 'SlateInspectorToolset.SlateInspectorToolset' (mcp.py --top list_toolsets). LogToolsetRegistry logged the lookup error and the probe was retried with the full name; client-side probe misuse, not a project error. 2026-12-30 LXJ-732 repeated the same short-name probe once while enumerating toolsets; the full name worked immediately afterwards. Count is the two recorded client misuses.",
+   "recorded": "2026-12-30",
+   "count": 2
+  },
+  {
+   "pattern": "SlateInspectorToolset: Could not resolve ref 'b208'",
+   "reason": "2026-12-30 LXJ-732: ref b208 came from a SlateInspector Snapshot taken before Live Coding compiled RunPanelCheck; the Live Coding success invalidated the widgets (LogSlate: InvalidateAllWidgets) and PIE was restarted, so the old ref no longer resolved. Ref ids belong to one live snapshot/widget lifetime; correct usage is a fresh Snapshot after Live Coding or a PIE restart. One recorded tool-misuse line, not a product defect.",
+   "recorded": "2026-12-30",
    "count": 1
   },
   {

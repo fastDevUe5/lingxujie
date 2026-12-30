@@ -1,6 +1,6 @@
 # 任务卡：LXJ-732（original_client_alignment）
 
-> 状态：`in_progress`；scope：`original_client_alignment`；基线提交：`69f2e152`。
+> 状态：`done`；scope：`original_client_alignment`；基线提交：`69f2e152`。
 
 > 本卡是合同不是报告。卡末结果最多 5 行，并指向 `Docs/NEXT-SESSION.md` 节号；完整证据写 NEXT-SESSION／报告文件。
 
@@ -82,4 +82,7 @@ py Tools/audit_data.py
 
 ## 结果
 
-- 进行中。
+- `done`：`RunPanelCheck` live-state 段已并入 `Source/LingXuJie/LXJLoginWidget.cpp` L1816-1960；PIE 三态读回全 PASS（buttons=2/3/13，`LOGIN_PANEL: PASS failures=0`）。
+- 验收与证据：`Docs/reports/LXJ-732-login-button-live-state.md` 第 4 节；交接：`Docs/NEXT-SESSION.md` 第 775 节。
+- 偏差：另重钉 `Assets/OriginalClient/manifests/p4-ui-alignment.json` 的 `LXJLoginWidget.cpp` sha256（3 处 → `1df9c857…`）与 `Assets/Map/log_allowlist.json`（短工具集名 count 1→2、新增 `Could not resolve ref 'b208'` count 1），否则 p4/log_scan 门禁不绿。
+- 盲区：`GetForegroundColor()` 返回 `UseForeground()` 读不到实时色，状态切换用 `GetBorderImage()` 实际画笔比对；仅 `FSlateApplication::ProcessMouse*Event` 合成事件；只截了 server-list 的「连接」按钮普通/悬停。
