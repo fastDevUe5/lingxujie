@@ -120,3 +120,17 @@ owner 发来的参考底带（`lxj742_ref_content_1440x900.png` 内容底部 y�
 - **原版事实**：固定源 `Map.pak` 另有一套 login 场景资源：[1928] `login.hfl` 1100636 B sha256 `5ca405c3…`、[1930] `login.map` 247 B、[1931] `login.stm` 842142 B sha256 `d78dac82…`、[1932] `login.vch`、[1933] `login.vcl`、[1934] `login_bg.dds`、[1936] `login_ch.tif`、[1937]–[1945] `login_flower00..03`（mod/chr/anm）、[1945]–[1954] `login_light00`、`login_mang`、`login_tree00`（清单 `Saved/AgentScratch/d40e_map_loginflower.json`）。`login_bg.dds` 解码（`d40h_login_bg_dds.png`）是天空云彩图（1024×1024，上下黑边），不是牌坊；`login.stm` 842 KB 的几何内容本会话**未逐对象解析**。
 - **导入器推断（未验证）**：我方登录画面当前跑在 103 场景（`L_CharSelect`，62 actor，含 `MX_LZ_58_EVENT_WALL01`、`MX_LZ_103_TERRAIN`、`LOGIN_FLOWER03` 等），而 `Tools/build_login_scene94.py`（L_Login）只建 `login_bgall.mod` 的天空平面 + `login_mang` + 相机，**没有消费 `login.stm` 的场景几何**。参考里那条横贯整幅的灰石台沿很可能是 login 场景自身的几何/贴图，而不是 103 地图的 58_event_wall01（后者在固定源世界坐标里是沿 Y 的两条纵栏：OBJ 包围盒 X 18731.99..19228.94、Y -137.16..3198.09、Z -9.52..10.91，与 UE actor 一致（Y 取反）——属原版事实的摆放，不是本次导入转错）。
 - 以上仅为只读核查与 hide-test，未改任何材质/关卡/资产。下一步建议（需 owner 确认方向）：解析 `login.stm` 对象清单，确认登录画面应消费的固定源 login 场景几何；另建独立花瓣材质（消费端新建而非改母材质）验证黑底透明方案。
+
+## 追加（2026-12-31 01:18，owner m01149 纠正：粉色是花瓣不是地面颜色；花瓣底层逻辑只读取证）
+
+**owner m01149**：“那个粉色是花瓣并不是地面颜色，请不要误解，如果你弄清楚底层逻辑实际上是不会不正确的” —— 收下纠正：**此前把“地面粉红龙纹”当作地面贴图偏色/选错 tile 的判断方向作废**，粉色是原作花瓣设计的一部分；未查明底层逻辑前不得改地面材质/贴图。
+
+- **原版事实（固定源 tile 贴图）**：`103.hfl` 的 4 张图源 `tile_58_00.dds`（灰石板）、`tile_103_floor01/02/03.dds` 两张/三张内容都是灰石板 + 粉色花瓣图案（`Saved/AgentScratch/d40c_tile_*_x8.png`）；`tile_103_floor00.dds` 不在 hfl 表内（孤儿）。即地面上的粉色花纹本身来自原版贴图里的花瓣绘制，不是我方渲染偏色（`d40c_tiles.py`）。
+- **原版事实（花瓣 3D 道具）**：25 个 `MX_LZ_103_PROP_LOGIN_FLOWER03_24..48`（静态网格 `SM_LZ_103_PROP_LOGIN_FLOWER03`）在 `L_CharSelect`，z=0 yaw=180；hide-test 隐藏它们只少了极小暗点（`d40f_top_*` / `d40g_low_*` 对比图）。
+- **原版事实 + 导入器推断（本次新查，未验证修复）**：
+  1. MOD 材质头 1444 B：`dwTextureNum, dwDiffuse, dwAmbient, dwSpecular, fTransparency, fShine, fShineStrength, szTexmapFileName[10][128], szMtlName[128], dwIndex, dwFlag`；`Tools/export_mod_gltf.py:58-81 parse_materials` 只读 name/diffuse(slot1)/opacity(slot6)/index，**未读 `dwFlag`**。
+  2. 实测 `flower00/01/02/03` 料格：`name=flower00.TGA, diffuse=flower00.TGA, opacity=''（空）, flag=1(=0x1), fTransparency=0.0`；`login_tree00` `flag=257`、`20_horse_01` `flag=257`、`login_light00` `flag=257`（`Saved/AgentScratch/d40k_matfields.py` / `d40l_allflags.py`）。
+  3. 参考引擎（研究区 `.scratch/lunaref_utf8/4DyuchiGRX_common_typedef.h.txt:324-332`）：`MATERIAL_TRANSP_TYPE = { TRANSP_TYPE_FILTER=1, TRANSP_TYPE_SUBTRACTIVE=2, TRANSP_TYPE_ADDITIVE=4 }`；`4DYUCHIGX_RENDER__MaterialManager.cpp.txt:249-285`：`dwAlpha=255; if(dwFlag & TRANSP_TYPE_FILTER){ dwAlpha = TEX_FLAG_ALPHA_TRANSP_FILTER | (BYTE)((1.0f - fTransparency)*255.0f); if((dwAlpha&0xff)==255) dwAlpha=255; }`。→ 原版花瓣材质是 **filter 透明类型**（`dwFlag&1`），我方导入器一律建成 OPAQUE 母材质 `M_Moxiang_Building`（`M_LZ_103_PROP_FLOWER00` 父材质 `blend_mode=BLEND_OPAQUE(0)`）。
+  4. **注意**：按参考源码 fTransparency=0 会算出 alpha=255 退化不透明，与参考截图花瓣透出矛盾 —— 参考源码可能是 Luna 改版，fTransparency 语义/纹理 alpha 标志仍**未查明**；不能直接照抄公式。
+  5. `Tools/dds_to_png.py` 解码 `flower00.dds`（128×128 DXT1，sha256 `6ce55100…` 前缀，Map.pak [1635] 11048 B）：**alpha 全 255**（`d40m_alpha.py`），黑底是不透明黑不是透明通道；故原版花瓣透明不是靠这张 DDS 的 alpha，可能靠颜色键/纹理标志/光照混合，**未查明**。`flower_down.dds` 另存在于研究区 extracted。
+- **状态**：只读核查完成；未改任何资产/材质/关卡。**下一步**：把“花瓣=filter 透明 + 原版如何混合（颜色键/亮度/alpha 标志）”查清并给出导入器侧修复方案（新建独立材质，不动共享母材质/原资产），确认后在编辑器和 Shipping 截图验证；2026 `Map.pak` 仍被 `MHClient-Connect.exe` pid 19040 锁定，只读比对 blocked。
