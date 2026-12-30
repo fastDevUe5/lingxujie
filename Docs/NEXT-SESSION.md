@@ -24078,3 +24078,8 @@ owner 2026-12-31 00:46 指令（m00001）：目标改为复刻本机已装 2026 
 1. owner 关闭原客户端（含 `MHClient-Connect.exe`）或提供 `Map.pak` 只读副本并告知路径。
 2. `py Saved\AgentScratch\check_lock.py` 期望 OPEN OK。
 3. `py Tools\read_2026_pak.py --pak "C:\MoyoI\新墨香\Map.pak" --match "103.*" --out Saved\AgentScratch\lxj743_probe_2026_map.json` → exit 0，`VERSION: CNMX26122301 15090101`，列出 `103.*` 条目；有路缘几何再做与固定源逐项差异比对，报告单列“2026 补充项”，是否导入等 owner 确认。
+
+### 追加：owner m00309（2026-12-31 00:52）地面问题处理口径 —— D39
+
+- 固定源 103 无灰石路缘记为 **“2025 无此几何”**；**2026 版若有，作为“2026 补充几何”只读提取并导入**，报告明确版本来源（PAK/条目/大小/SHA-256/版本 `CNMX26122301 15090101`，列“2026 补充项”）；**若 2026 也没有，如实记录“2026 也无此几何”，不再猜替身**。
+- 已落 `DECISIONS.md` D39、`AGENTS.md` 第 3 条、报告 `LXJ-743-2026-supplement-policy.md` 第 6 节、任务卡 `LXJ-743.md`、`current.json.owner_instruction`；00:53 复测锁仍在，blocked 不变。
