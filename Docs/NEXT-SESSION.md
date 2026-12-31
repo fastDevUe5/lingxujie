@@ -24320,3 +24320,37 @@ Select-String -Path Docs\reports\LXJ-743-2026-supplement-policy.md -Pattern '^##
 3. **LXJ-750 m0_frontend_verify**：给 M0 的 implemented 单元补 verify+expect，重跑需编辑器的检查并更新矩阵日期。
 4. **LXJ-751 login_shipping_repack_verify**：Shipping 重烤 + 真启动启动器截 UMG 登录画面（当前 PACKAGE STALE）。
 5. **owner 审阅** `Docs/plans/runtime-observation-checklist.md`，批准批次 A（前端运行时观察）。
+
+## 804. LXJ-748 完成：2026 已装版 vs CN2025 全 7 包只读逐条基线差异台账（共享 17,752 全等；仅 2026 543 条；2026-12-31；原资产修改：否）
+
+### 做到哪
+
+- LXJ-748 完成：`Tools/baseline_diff_2026.py`（`--write / --check / --verify`）+ 台账 `Assets/OriginalClient/manifests/baseline-diff-2026.json`（109 KB）——2026 已装版 `C:\MoyoI\新墨香` 7 pak vs CN2025 固定源 `...\moxiang-study\client` 7 pak 只读逐条重算。
+- 结果：共享 17,752 条载荷 SHA-256 全一致（`shared_diff=0`）；仅 2025 = 0；仅 2026 = 543（Map 117 `xmas*`、Character 386 `costume_wing_*` 等、monster 23 `m000..` 等、Pet 17 `p034..` 等；扩展名 anm 25 / chx 16 / map 2 / mod 311 / tga 176 / tif 13）；entries_2026 = 18,295。版本：2026 `CNMX26122301 15090101`、2025 `CNMX24102402 15090101`。包级哈希：NPC/Titan 整文件同；Effect 文件哈希不同但 1,729 条载荷全同（原因未查明）；其余因新增条目不同。
+- 覆盖矩阵：`X.BASELINE.DIFF` → `readback_verified`（verify `py Tools/baseline_diff_2026.py --check`）；探针 9/9、4/4、4/4、1/1 通过的 4 单元（M0.CHARMAKE.PREVIEW / M1.MAP17.PLAYER / M1.MAP17.ANIM / X.PIPELINE.P1）`pending_diff → identical`；修正 M0.SELECT.SCENE 为「103 客栈室内场景（97 退役）」（LXJ-540 起实际如此）；M0.LOGIN.SCENE / M1.MAP17.SCENE / M1.MAP19.SCENE 补探针证据（103.* / 17.* / 19.* 共享一致）。矩阵合计：readback_verified 8→9、extracted 4→3（33 单元不变）。
+- `Docs/REPLICA-COVERAGE.md` 重新生成；`Docs/plans/replica-global-plan.md` §1/§7/§10 同步（LXJ-748 标完成、台账入索引）；`Tools/replica_coverage.py` 渲染加 `diff_ledger` 行。
+- 报告 `Docs/reports/LXJ-748-baseline-diff-2026.md`、任务卡 `Docs/tasks/LXJ-748.md`。
+
+### 怎么验证的
+
+- `py Tools/baseline_diff_2026.py --write` → `WROTE ...` + `BASELINE_DIFF_2026: PASS paks=7 shared=17752 shared_equal=17752 shared_diff=0 only_2025=0 only_2026=543 entries_2026=18295`
+- `py Tools/baseline_diff_2026.py --check` → 同一 PASS 行；`--verify` → `BASELINE_DIFF_2026: VERIFY PASS paks=7 shared=17752 shared_equal=17752 shared_diff=0 only_2025=0 only_2026=543 entries_2026=18295 (re-read paks match the ledger)`（两侧 7 包重读复算一致，约 6 s）
+- `py Tools/replica_coverage.py --write && --check` → `REPLICA_COVERAGE: PASS units=33 m0=8 m1=10 m2=2 m3=7 x=6 unverified_claims=0`（`STATUS: not_started=5 extracted=3 implemented=14 readback_verified=9 original_verified=0 blocked=2`）
+- `py Tools/audit_original_client_plan.py` → `ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading`；`py Tools/retro.py check` → `RESULT: OK`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/audit_data.py` → 末行 `skill doc : matches FIXED_PAYLOAD_17`（既有 BLK-001 研究区输入 hash 漂移仍在，非本卡引入）。
+- 探针：`Saved/AgentScratch/lxj748_probe.py`（临时脚本，不入库）→ `ledger_only_2026=543 scratch_only_2026=543 agree=True`；各单元探针见报告 §3。
+
+### 盲区
+
+- 散文件（`Resource/`、`Ini/`、`Data/`、`ServerSet/`、根目录 exe/dll）未做 2025/2026 diff → UI 数据表/配置类单元保持 `pending_diff`。
+- 543 条 2026 差异条目只列清单（名/大小/哈希），用途未鉴定。
+- `Effect.pak` 文件哈希差异原因未查明（条目载荷全同，不影响逐条等价）。
+- 未运行原客户端/未联网；owner 说「同意，继续」后按候选顺序先做只读的 LXJ-748（已完成）；运行时观察清单 A 批次需 owner 自己启动已装客户端按 A1–A6 录屏/截图，本轮未执行。
+
+### 下一步（候选）
+
+1. **LXJ-749 coverage_repin_stale_gates**：处理漂移旧静态门 p3_frontend / p3_catalog / p4_save（重钉或迁为矩阵验收命令）。
+2. **LXJ-750 m0_frontend_verify**：M0 implemented 单元补 verify+expect，重跑需编辑器的检查并更新矩阵日期。
+3. **LXJ-751 login_shipping_repack_verify**：Shipping 重烤 + 真启动启动器截 UMG 登录画面（当前 PACKAGE STALE）。
+4. **loose_files_diff_2026**：`Resource/Ini/Data/ServerSet` 等散文件 2025 vs 2026 只读 diff（收口 UI/数据表 pending_diff）。
+5. **diff_entries_2026_triage**：543 条 2026 差异条目用途鉴定（xmas 活动 / costume_wing / m000.. / p034..）。
+6. **runtime_observation_owner_review**：owner 按 `Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图。
