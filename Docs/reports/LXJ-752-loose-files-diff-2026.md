@@ -31,13 +31,13 @@
 
 **83 个「共享但内容不同」文件**（完整名/大小/双侧 SHA-256 在台账 `shared_diff`）：
 - **数据表 22 张（属 C03 110 表）**：`ItemList.bin`（2,972,878→3,282,638 B）、`ItemMixList.bin`、`ItemRandomboxCeiling.bin`、`SkillList.bin`、`MonsterList.bin`、`AvatarEquip.bin`、`AutoHuntingInfo.bin`、`Dealitem.bin`、`DealCashItem_N.bin`、`FilterWord.bin`、`SpecialFeatureItem.bin`、`StaticNpc.bin`、`PetList.bin`、`PetMergeList.bin`、`QuestScript/QuestString.bin`、`Client/ModList_M.bin`、`Client/ModList_W.bin`、`Client/MonsterSpeechList.bin`、`Client/PhysiqueHairList.bin`、`Client/TCImgList.bin`、`Client/Tooltipinfo.bin`、`Client/WearedHatListIncludeHair.bin`。
-- 其他：`Sound/SoundList.bin`（63,870→67,518 B）、`Ini/ServerList.bin`（174→222 B）、`Image/*.bin`（chat_msg、image_*_path、image_msg、Npc_Msg、Npc_HyperText、ui_tooltip 等）、`Image/InterfaceScript/` 14 个（`11_N`、`19`、`24`、`56`、`BigMap`、`GuildNickName`、`GuildRank`、`Npc_Script`、`PetDetail`、`PetInven`、`PetMerge`、`QuestTotal`、`RunePage`、`SaveMove`）、`Image/2D/` 21 个 tif（标题/商城/物品图）、`Resource/EffectScript/List_M.befl`、`Resource/Map/Map1|Map17|Map202.bmhm`、3 个 `SS3D*.dll`（Executive/Geometry/Renderer）、`MHClient-Connect.exe`、`MHAutoPatch.exe`、`MHCN.ini`、`GameGuard/MHCN.ini`、`GameGuard.des`、`MHVerInfo.ver`、`AutopatchOption.opt`。
+- 其他：`Sound/SoundList.bin`（63,870→67,518 B）、`Ini/ServerList.bin`（174→222 B）、`Image/*.bin`（chat_msg、image_*_path、image_msg、Npc_Msg、Npc_HyperText、ui_tooltip 等）、`Image/InterfaceScript/` 14 个（`11_N`、`19`、`24`、`56`、`BigMap`、`GuildNickName`、`GuildRank`、`Npc_Script`、`PetDetail`、`PetInven`、`PetMerge`、`QuestTotal`、`RunePage`、`SaveMove`）、`Image/2D/` 18 个 tif（标题/商城/物品图）、`Resource/EffectScript/List_M.befl`、`Resource/Map/Map1|Map17|Map202.bmhm`、3 个 `SS3D*.dll`（Executive/Geometry/Renderer）、`MHClient-Connect.exe`、`MHAutoPatch.exe`、`MHCN.ini`、`GameGuard/MHCN.ini`、`GameGuard.des`、`MHVerInfo.ver`、`AutopatchOption.opt`。
 
 **235 个「仅 2026」文件**：`Image` 107（含 `Image/2D/*.tga` atlas 如 `firefly_soft_atlas`/`flower_soft_atlas`/`leaf_soft_atlas`/`snow_soft_atlas`、`Title10..12`/`title_my_14..19` 等）、`Resource` 76（`MonsterScript/Monster_*.bin` 多数、`EffectScript` 4 个 `.beff` + `List_M_N.befl`、`Client/BigMapCategoryList.bin` 等）、`GameGuard` 32、`ServerSet` 12（`ServerSet/<n>/EventReward|MainEvent|DealCashItem_N.bin`）、`Data` 4（`Data/89024/89024.GNV|UII|UIQ|UIS`）、`Ini` 3（`account.opt`、`g53653.opt`、`h53653.opt`）、`Sound` 1（`Sound/bgm/Christmas_Town.mp3`）。按扩展名：bin 125、tga 47、tif 17、erl 15、des 13、beff 4、opt 3，其余 11 项各 1。
 **仅 2025 = 4**：`$PLUGINSDIR/` 的 4 个 NSIS 安装器残留（`InstallOptions.dll` 等）——非游戏内容。
 
 **对已有工作的含义（重要）**：
-- **前端 5 面板用到的布局 bin（`ServerListDlg.bin`、`IDDlg*.bin`、`NumberPad.bin`、`CharMakeNewDlg.bin`、`CharSelectDlg.bin`）不在 83 个 diff 清单**（共享一致段）。
+- **前端面板布局 bin（LXJ-753 更正）**：`ServerListDlg.bin`、`IDDlg.bin`、`IDDlg_N.bin`、`NumberPad.bin`、`CharMakeNewDlg.bin`、`CharSelectDlg.bin` 为**共享一致**；**`IDDlg_N2.bin`、`IDDlg_N3.bin` 是 2026 独有文件（only_in_2026），不在共享一致段**（LXJ-739 登录框已按 2026 基线使用 `IDDlg_N3`）。原句「前端 5 面板布局 bin 不在 diff 清单（共享一致段）」对 IDDlg_N2/N3 有误，已更正。
 - 但 **22/110 张 C03 数据表、`SoundList.bin`、`Ini/ServerList.bin`、14 个 InterfaceScript、若干图片 atlas** 在 2026 与 2025 不同 → 凡是**以 CN2025 散文件为依据**的单元，必须按 2026 重取/核对，**不得当 2026 一致**。
 
 ## 3. 覆盖矩阵更新

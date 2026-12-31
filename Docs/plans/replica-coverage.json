@@ -9,7 +9,8 @@
     "decision": "D41",
     "equivalent_evidence_source": "CN2025 固定源（C:\\Users\\tk\\Desktop\\mx\\MXCN_241028.exe，SHA-256 e4435753c20b1254298311b520b776c4a0448b19b808615a74240772e1ad335b）：与 2026 已装包逐字节相同的条目沿用其解码/提取证据（D41）",
     "diff_ledger": "Assets/OriginalClient/manifests/baseline-diff-2026.json",
-    "loose_diff_ledger": "Assets/OriginalClient/manifests/baseline-diff-2026-loose.json"
+    "loose_diff_ledger": "Assets/OriginalClient/manifests/baseline-diff-2026-loose.json",
+    "triage": "Assets/OriginalClient/manifests/diff-triage-2026.json"
   },
   "statuses": {
     "not_started": "未开始",
@@ -78,7 +79,7 @@
       "verify": "py Tools/original_import/p4_ui_alignment.py --check",
       "expect": "ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 reference_conflict=0 screenshot_derived=0 blocked_source=0 omitted_by_original=0 deviation_registered=3 strict=not-requested",
       "evidence": "LXJ-725..738（2026-12-30）；本卡 2026-12-31 复跑 PASS（matched=97，char_make=deviation_registered 3 项）",
-      "notes": "2002_EYA.ttf 缺，替代字体 hypothesis_only（LXJ-736，owner 豁免）；UI 数据源与 2026 已装 Resource 目录逐项 diff 未比对"
+      "notes": "2002_EYA.ttf 缺，替代字体 hypothesis_only（LXJ-736，owner 豁免）；LXJ-752/753：面板布局 bin 中 ServerListDlg/IDDlg/IDDlg_N/NumberPad/CharMakeNewDlg/CharSelectDlg 共享一致，IDDlg_N2/IDDlg_N3 仅 2026（登录框按 LXJ-739 用 2026 IDDlg_N3）；atlas/文字表等其余散文件未逐项核对 → 保持 pending_diff"
     },
     {
       "id": "M0.SELECT.SCENE",
@@ -442,7 +443,7 @@
       "verify": "py Tools/baseline_diff_2026.py --check",
       "expect": "BASELINE_DIFF_2026: PASS paks=7 shared=17752 shared_equal=17752 shared_diff=0 only_2025=0 only_2026=543 entries_2026=18295",
       "evidence": "LXJ-748（2026-12-31）：两侧 7 包只读逐条重算——共享 17,752 全等 / 仅 2025 = 0 / 仅 2026 = 543（Map 117 xmas*、Character 386、monster 23、Pet 17）；--verify 复算一致",
-      "notes": "2026 版本 CNMX26122301 15090101、2025 版本 CNMX24102402 15090101；543 条 2026 差异条目用途未鉴定；散文件见 X.BASELINE.LOOSE（LXJ-752）"
+      "notes": "2026 版本 CNMX26122301 15090101、2025 版本 CNMX24102402 15090101；543 条 2026 差异条目用途未鉴定；散文件见 X.BASELINE.LOOSE（LXJ-752）；差异用途见 X.DIFF.TRIAGE（LXJ-753）"
     },
     {
       "id": "X.BASELINE.LOOSE",
@@ -456,7 +457,21 @@
       "verify": "py Tools/baseline_diff_2026_loose.py --check",
       "expect": "BASELINE_DIFF_2026_LOOSE: PASS files_2025=5024 files_2026=5255 shared=5020 shared_equal=4937 shared_diff=83 only_2025=4 only_2026=235",
       "evidence": "LXJ-752（2026-12-31）：两侧散文件逐字节重算——共享 5,020（一致 4,937 / 不同 83）/ 仅 2025 = 4（$PLUGINSDIR 安装器残留）/ 仅 2026 = 235（Data 4、GameGuard 32、Image 107、Ini 3、Resource 76、ServerSet 12、Sound 1）；--verify 复算一致",
-      "notes": "83 个不同文件含 22/110 张 C03 表（ItemList/SkillList/MonsterList/ModList_M/W/AvatarEquip/Dealitem/…）、Sound/SoundList.bin、Ini/ServerList.bin、Image/*.bin 与 InterfaceScript 若干、3 个 SS3D*.dll、exe、MHCN.ini 等 → 依赖 CN2025 散文件的单元需按 2026 重取/核对；前端 5 面板用到的布局 bin（ServerListDlg/IDDlg*/NumberPad/CharMakeNewDlg/CharSelectDlg.bin）不在 83 diff 清单"
+      "notes": "83 个不同文件含 22/110 张 C03 表（ItemList/SkillList/MonsterList/ModList_M/W/AvatarEquip/Dealitem/…）、Sound/SoundList.bin、Ini/ServerList.bin、Image/*.bin 与 InterfaceScript 若干、3 个 SS3D*.dll、exe、MHCN.ini 等 → 依赖 CN2025 散文件的单元需按 2026 重取/核对；前端面板布局 bin 中 ServerListDlg/IDDlg/IDDlg_N/NumberPad/CharMakeNewDlg/CharSelectDlg.bin 共享一致，IDDlg_N2.bin / IDDlg_N3.bin 为 2026 独有（only_in_2026；LXJ-753 更正）；差异用途见 X.DIFF.TRIAGE（LXJ-753）"
+    },
+    {
+      "id": "X.DIFF.TRIAGE",
+      "milestone": "X",
+      "name": "2026 差异条目用途鉴定（861 条：pak 543 + 散文件仅 2026 235 + 散文件不同 83）",
+      "status": "readback_verified",
+      "evidence_level": "static_extract",
+      "baseline_2026": "n/a",
+      "source": "baseline-diff-2026.json + baseline-diff-2026-loose.json + c03-shape-catalog.json",
+      "implementation": "Tools/triage_diff_2026.py → Assets/OriginalClient/manifests/diff-triage-2026.json",
+      "verify": "py Tools/triage_diff_2026.py --check",
+      "expect": "DIFF_TRIAGE_2026: PASS entries=861 pak_only=543 loose_only=235 loose_diff=83 uncategorized=0",
+      "evidence": "LXJ-753（2026-12-31）：861 条差异 100% 归类 30 类（名称/目录/结构证据；未运行客户端、未解析内容语义）——pak：Map 117 xmas 活动、Character 317 costume_parts + 35 wings + 12 set_equip + 15 slime + 7 bluesnake、monster 23、Pet 17；仅 2026 散文件：InterfaceScript 42、MonsterScript 65、GameGuard 32、ServerSet 12、Image/MunpaMark 31、UnionMark 12、Image 2D 22（含 4 张 *soft_atlas）、Resource 数据表 6、EffectScript 5、Data 4、Ini 3、圣诞 BGM 1；不同共享散文件：C03 表 22、Image 2D 18、InterfaceScript 14、Image/*.bin 13、root 二进制 9、Resource 其他 4、SoundList、ServerList.bin、GameGuard.ini",
+      "notes": "用途是名称/路径/结构推断，不代表已验证的运行时行为；IDDlg_N2/N3 为 2026 独有（更正 LXJ-752 原句）；差异对现有实现的具体影响待 per_unit_baseline_reconcile 逐单元核对"
     },
     {
       "id": "X.IMPORT.TEXTURES",
