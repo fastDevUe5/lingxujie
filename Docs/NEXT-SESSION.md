@@ -24491,3 +24491,37 @@ Select-String -Path Docs\reports\LXJ-743-2026-supplement-policy.md -Pattern '^##
 3. **runtime_observation_owner_review**：owner 按 `Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图。
 4. **map19_rebuild**：M1.MAP19.SCENE not_started；LXJ-748 探针 19.* 共享一致 → 用 17 图流程开始 19 图（玉门关）。
 5. **research_unblock_supply**：研究区 dispatch blocked 的 effect_content / ui_layout_events / data_tables / network_protocol 排解阻计划。
+
+## 809. LXJ-753 完成：2026 差异条目用途鉴定（861 条→30 类，uncategorized=0）+ 更正 IDDlg_N2/N3 为 2026 独有（2026-12-31；原资产修改：否）
+
+### 做到哪
+
+- LXJ-753 完成（owner「ok, 继续」；next_candidates[0] diff_entries_2026_triage）：新增 `Tools/triage_diff_2026.py`（`--write/--check`）+ 台账 `Assets/OriginalClient/manifests/diff-triage-2026.json`（48 KB）——对 LXJ-748 pak 台账 + LXJ-752 散文件台账里的**全部 861 条差异**按声明规则归类（30 类，100% 覆盖，`uncategorized=0`）。
+- 归类结果（`evidence_level: name_path_structure_only` —— 名称/目录/结构推断，未运行客户端/未解析内容语义）：
+  - pak 543：Map 117 `xmas` 活动；Character 317 `costume_parts` + 35 `costume_wings` + 12 `set_equip` + 15 `slime` + 7 `bluesnake`；monster 23（m000–m003 + z001–003.tga）；Pet 17（p034–p037）。
+  - 散文件仅 2026 235：InterfaceScript 42、MonsterScript 65、GameGuard 32、MunpaMark 31、Image/2D 22（含 4 张 `*_soft_atlas.tga`：firefly/flower/leaf/snow）、UnionMark 12、ServerSet 12、Resource 数据表 6、EffectScript 5、Data 4、Ini 3、圣诞 BGM 1。
+  - 散文件不同 83：C03 表 22、Image/2D 18、InterfaceScript 14、Image/*.bin 13、root 二进制 9、Resource 其他 4、SoundList、ServerList.bin、GameGuard.ini。
+- **更正 LXJ-752 两处**：① `IDDlg_N2.bin`/`IDDlg_N3.bin` 是 **2026 独有**（only_in_2026），不是共享一致段；共享一致的是 ServerListDlg/IDDlg/IDDlg_N/NumberPad/CharMakeNewDlg/CharSelectDlg.bin（LXJ-739 登录框用 2026 IDDlg_N3 与此一致）；② Image/2D 不同 tif 数为 **18** 不是 21。已改：计划 §1、矩阵 `X.BASELINE.LOOSE`/`M0.FRONT.PANELS` notes、LXJ-752 报告与任务卡、NEXT-SESSION §808 原句。
+- 覆盖矩阵：`baseline.triage` + `Tools/replica_coverage.py` 渲染行；新增单元 `X.DIFF.TRIAGE`（readback_verified，verify `py Tools/triage_diff_2026.py --check`）→ `REPLICA_COVERAGE: PASS units=35 m0=8 m1=10 m2=2 m3=7 x=8 unverified_claims=0` / `STATUS: not_started=5 extracted=3 implemented=8 readback_verified=17 original_verified=0 blocked=2`。计划 §1/§7 同步。报告 `Docs/reports/LXJ-753-diff-triage-2026.md`、卡 `Docs/tasks/LXJ-753.md`。
+
+### 怎么验证的
+
+- `py Tools/triage_diff_2026.py --write` → `DIFF_TRIAGE_2026: WROTE ...` + `DIFF_TRIAGE_2026: PASS entries=861 pak_only=543 loose_only=235 loose_diff=83 uncategorized=0`；`--check` → 同一 PASS 行（内存重建比对一致）。
+- `py Tools/replica_coverage.py --write && --check` → `REPLICA_COVERAGE: PASS units=35 m0=8 m1=10 m2=2 m3=7 x=8 unverified_claims=0`（`STATUS: not_started=5 extracted=3 implemented=8 readback_verified=17 original_verified=0 blocked=2`）。
+- `py Tools/baseline_diff_2026.py --check` → `BASELINE_DIFF_2026: PASS paks=7 shared=17752 shared_equal=17752 shared_diff=0 only_2025=0 only_2026=543 entries_2026=18295`；`py Tools/baseline_diff_2026_loose.py --check` → `BASELINE_DIFF_2026_LOOSE: PASS files_2025=5024 files_2026=5255 shared=5020 shared_equal=4937 shared_diff=83 only_2025=4 only_2026=235`。
+- `py Tools/audit_original_client_plan.py` → `ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading`；`py Tools/retro.py check` → `RESULT: OK`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/audit_data.py` → 末行 `skill doc : matches FIXED_PAYLOAD_17`（既有 BLK-001 仍在，非本卡引入）。
+
+### 盲区
+
+- 分类只依据名称/目录/扩展名（`name_path_structure_only`），未解析内容、未运行客户端；`purpose` 是推断不是 verified。
+- 未鉴定 2026 独有内容是玩家可见新内容还是服务器活动开关；未做 22 张不同表的字段级差异；差异对具体单元实现的影响留给 per_unit_baseline_reconcile。
+- 4 张 `*_soft_atlas.tga` 与登录花瓣参考的关联未验证。
+- 本轮未动编辑器（仍 running pid 6088，`L_Character` 默认视角 `default view: yes`）。
+
+### 下一步（候选）
+
+1. **per_unit_baseline_reconcile**：逐单元核对 `pending_diff` 单元用到的散文件（前端面板 atlas/文字表、战斗/怪物/掉落用到的 `SkillList`/`MonsterList`/`ItemList` 2026 版等）→ 标 `differs`/`identical`；按 2026 重取。
+2. **c03_tables_2026_reextract**：22 张 2026 不同的 C03 表做 2026 版本重取/字段级差异（列表、行数、大小变化），决定哪些下游单元按 2026 重接。
+3. **runtime_observation_owner_review**：owner 按 `Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图。
+4. **map19_rebuild**：M1.MAP19.SCENE not_started；LXJ-748 探针 19.* 共享一致 → 用 17 图流程开始 19 图（玉门关）。
+5. **research_unblock_supply**：研究区 dispatch blocked 的 effect_content / ui_layout_events / data_tables / network_protocol 排解阻计划。
