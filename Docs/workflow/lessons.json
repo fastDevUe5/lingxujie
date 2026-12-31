@@ -2546,5 +2546,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L183",
+    "date": "2026-12-31",
+    "area": "workflow",
+    "title": "两图对比前先核对两张图的拍摄时间与其间的内容变更，禁止跨状态对比",
+    "evidence": "LXJ-745 实测：round6 报告 PIE (184,174,156) vs Shipping (153,138,112) 差 15-25；实际 PIE 图 lxj781_pie_ground_unlit.png mtime 00:13:41 拍在回退 Lit(00:15)、M_LZ_103_GroundTile.uasset 重存(00:17:57)、tile PNG 重做(00:32:54)、f552e467 UNLIT 定稿(00:33:58) 之前，Shipping 截图 00:35:06 在其后。同状态重拍后地面带差 (0.0,-0.1,0.0)。",
+    "rule": "任何两图对比（PIE vs Shipping、改前 vs 改后、参考 vs 成品）先核对两张图的拍摄/修改时间与其间的内容提交；时间线不覆盖同一内容状态时不得得出色差结论。",
+    "check": "git log -8 + 两张图与相关资产 mtime -> 截图时间落在内容提交之后且无中间资产修改，否则重拍再比",
+    "repro": "py Saved/AgentScratch/lxj745_fresh_cmp.py -> ground_band_c diff (0.0,-0.1,0.0)",
+    "second_check": "read_image 并排审 LXJ745_pie_login_1440.png 与 LXJ797_packaged_login.png + Tools/Status.ps1 状态（报告 §3-4）",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]
