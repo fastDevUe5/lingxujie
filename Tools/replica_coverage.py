@@ -30,7 +30,7 @@ STATUS_ORDER = ["not_started", "extracted", "implemented", "readback_verified",
                 "original_verified", "blocked"]
 VERIFIED = {"readback_verified", "original_verified"}
 EVIDENCE_LEVELS = {"static_extract", "derived", "runtime_observed", "none"}
-BASELINE_VALUES = {"identical", "pending_diff", "2026_only", "n/a"}
+BASELINE_VALUES = {"identical", "pending_diff", "differs", "2026_only", "n/a"}
 MILESTONE_IDS = ["M0", "M1", "M2", "M3", "X"]
 REQUIRED_UNIT_KEYS = ("id", "milestone", "name", "status", "evidence_level",
                       "baseline_2026", "evidence")
@@ -146,10 +146,13 @@ def render(data: dict) -> str:
                     baseline.get("version"), baseline.get("decision")))
     lines.append("- 等价解码证据源：%s" % baseline.get("equivalent_evidence_source"))
     if baseline.get("diff_ledger"):
-        lines.append("- 基准差异台账：`%s`（`py Tools/baseline_diff_2026.py --check`）" % baseline.get("diff_ledger"))
+        lines.append("- 基准差异台账（pak）：`%s`（`py Tools/baseline_diff_2026.py --check`）" % baseline.get("diff_ledger"))
+    if baseline.get("loose_diff_ledger"):
+        lines.append("- 基准差异台账（散文件）：`%s`（`py Tools/baseline_diff_2026_loose.py --check`）" % baseline.get("loose_diff_ledger"))
     lines.append("- 更新：%s" % data.get("updated"))
     lines.append("- `baseline_2026` 含义：`identical` = 该单元所用原版条目已证与 2026 已装包逐字节相同；"
-                 "`pending_diff` = 2026 包尚未逐条比对（不得写成 2026 一致）；"
+                 "`pending_diff` = 该单元所用具体文件的 2026 差异尚未核对（不得写成 2026 一致）；"
+                 "`differs` = 该单元所用原版文件已证 2026 与 2025 不同（需按 2026 重取/核对）；"
                  "`2026_only` = 2026 独有差异条目；`n/a` = 不适用（工程/流程单元）。")
     lines.append("")
     lines.append("## 状态定义")

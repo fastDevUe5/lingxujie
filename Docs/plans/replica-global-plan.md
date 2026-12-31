@@ -17,9 +17,13 @@
 - **等价解码证据源**：研究区固定源 CN2025（`C:\Users\tk\Desktop\mx\MXCN_241028.exe`，SHA-256 `e4435753…335b`）。已证与 2026 逐字节相同的条目，直接沿用研究区已落盘的解码/提取证据；逐字节不同的条目不得沿用 2025 载荷冒充 2026。
 - **已证差异（LXJ-748 台账 `Assets/OriginalClient/manifests/baseline-diff-2026.json`，`py Tools/baseline_diff_2026.py --check`）**：两侧 7 包逐条重算——共享 17,752 条载荷 SHA-256 **全部一致**（`shared_diff=0`）、仅 2025 = 0、仅 2026 = 543 条（Map 117 `xmas*`、Character 386 `costume_wing_*` 等、monster 23 `m000..` 等、Pet 17 `p034..` 等；按扩展名 anm 25 / chx 16 / map 2 / mod 311 / tga 176 / tif 13）。版本：2026 `CNMX26122301 15090101`、2025 `CNMX24102402 15090101`。
   - 包级文件哈希：`NPC.pak`、`Titan.pak` 两侧完全相同；`Map/Character/monster/Pet` 因新增条目而不同；`Effect.pak` 文件哈希不同但 1,729 条载荷逐条一致（原因未查明）。
-  - 543 条 2026 差异条目**用途未逐条鉴定**（见 `only_in_2026` 清单）；散文件（`Resource/`、`Ini/`、`Data/`、`ServerSet/`）**未 diff**。
+  - 543 条 2026 差异条目**用途未逐条鉴定**（见 `only_in_2026` 清单）。
+- **已证散文件差异（LXJ-752 台账 `Assets/OriginalClient/manifests/baseline-diff-2026-loose.json`，`py Tools/baseline_diff_2026_loose.py --check`；排除 `*.pak`）**：2025 5,024 文件 / 2026 5,255 文件；共享 5,020（**一致 4,937 / 不同 83**）；仅 2025 = 4（`$PLUGINSDIR` 安装器残留）；仅 2026 = 235（`Data` 4、`GameGuard` 32、`Image` 107、`Ini` 3、`Resource` 76、`ServerSet` 12、`Sound` 1）。
+  - 83 个不同共享文件含：**22/110 张 C03 数据表**（`ItemList`/`SkillList`/`MonsterList`/`ModList_M/W`/`AvatarEquip`/`Dealitem`/…）、`Sound/SoundList.bin`、`Ini/ServerList.bin`、`Image/*.bin` 与 `InterfaceScript` 若干、3 个 `SS3D*.dll`、exe、`MHCN.ini` 等。
+  - 前端 5 面板用到的布局 bin（`ServerListDlg`/`IDDlg*`/`NumberPad`/`CharMakeNewDlg`/`CharSelectDlg.bin`）**不在** 83 个 diff 清单（属一致段）。
+  - 后果：凡以 CN2025 散文件（数据表/UI 脚本/贴图）为依据的单元，`baseline_2026` 记 `differs`（已证不同）或 `pending_diff`（未逐项核对），**不得当 2026 一致**；需按 2026 重取/核对后再升级。
 - **证据使用规则**：
-  - 覆盖矩阵的 `baseline_2026` 只有已证逐字节相同的条目才能写 `identical`；其余写 `pending_diff`，不得写成「2026 一致」。
+  - 覆盖矩阵的 `baseline_2026` 只有已证逐字节相同的条目才能写 `identical`；已证不同的写 `differs`（需按 2026 重取/核对）；未逐项核对的写 `pending_diff`；不得写成「2026 一致」。
   - 2026 独有条目单独登记为「**2026 差异条目**」，只读从已装 2026 包提取并记录 来源 PAK / 条目 / 大小 / SHA-256 / 版本，不得写成固定源 verified。
   - 原版资产只读；不改原版、不造替身、不绕过锁、不跨版本移植原包；**运行原客户端 / 联网 / 绕过保护 → 停下等 owner 批准**（D41 未放松这一条）。
   - 静态提取依据优先（owner 2026-12-31 m00580：「严格按逆向提取依据来复刻，不要依赖参考图」）；提取数据不足时写推导公式并标「新客户端推导」，不拟合参考图像素。
@@ -129,8 +133,9 @@ evidence（卡号 + 日期） / notes（缺口/盲区）
 2. ~~**LXJ-749 `coverage_repin_stale_gates`**~~ ✅ 2026-12-31 完成：`p3_frontend` / `p3_catalog` / `p4_save` 先 `run_tests.sh` 刷新 `Saved/Logs/tests.log`（completed=185 failed=0），三个工具自带 `--assemble` 从当前源码重钉 ledger（`p3_catalog` 再走 headless `--build`/`--readback`）；三个 `--check` + `--self-test` 全 PASS；覆盖矩阵三单元 → `readback_verified`。源钉仍钉源码 sha256：以后改这些源码后需按同一流程重钉。
 3. ~~**LXJ-750 `m0_frontend_verify`**~~ ✅ 2026-12-31 完成：编辑器复跑 `login_scene_check` / `select_scene_check` / `charmake_scene_check` 全 PASS，`creation_weapons_check`（14 武器 / 7 材质）、`creation_textures_check`（faces=15 hair=16 skipped=1）、`creation_motions_check` PASS；`M0.CHARMAKE.PREVIEW`（verify `py Tools/creation_motions_check.py`）与 `M0.FLOW.ENTER_WORLD`（verify `bash Tools/run_tests.sh` → `ALL TESTS PASSED`，OfflineFrontend 测试）升 `readback_verified`。M0 8/8 `readback_verified`。
 4. ~~**LXJ-751 `login_shipping_repack_verify`**~~ ✅ 2026-12-31 完成：`Package.ps1 -Config Shipping` 重烤（编辑器保持运行，`Skipping Editor build`）→ `PACKAGE FRESH`；真启动 Shipping exe 用 `-LXJAutoShot` 截 `Saved/Screenshots/LXJ751_packaged_login.png`（1440×900，含 UMG 服务器列表）；与 LXJ746 PIE 场景区 meanAbs 3.6/255（旧包 LXJ797 对 94）→ 新 `L_Login` 已进包；`X.PACKAGING.SHIPPING` → `readback_verified`。
-5. **owner 批次**：审阅 `Docs/plans/runtime-observation-checklist.md` 批次 A（登录/前端运行时观察），批准后按表记录。
-6. 之后按矩阵推进 M0 剩余 → M1（19 图准备、原型单元升级）。
+5. ~~**LXJ-752 `loose_files_diff_2026`**~~ ✅ 2026-12-31 完成：`Tools/baseline_diff_2026_loose.py` + `Assets/OriginalClient/manifests/baseline-diff-2026-loose.json`；两侧散文件（除 `*.pak`）逐字节：共享 5,020（一致 4,937 / 不同 83）、仅 2025 = 4、仅 2026 = 235；覆盖矩阵新增 `X.BASELINE.LOOSE`（readback_verified）与 `differs` 取值（`M2.CATALOG.TABLES` 22/110 表不同、`M3.AUDIO.EVENTS` SoundList.bin 不同）。
+6. **owner 批次**：审阅 `Docs/plans/runtime-observation-checklist.md` 批次 A（登录/前端运行时观察），批准后按表记录。
+7. 之后按矩阵推进 M1（19 图准备、原型单元升级）与 2026 散文件重取（`differs` 单元）。
 
 ---
 

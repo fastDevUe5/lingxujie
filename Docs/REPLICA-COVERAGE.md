@@ -8,9 +8,10 @@
 
 - 验收基准：`installed-2026`（C:\MoyoI\新墨香，`CNMX26122301 15090101`），决策 `D41`
 - 等价解码证据源：CN2025 固定源（C:\Users\tk\Desktop\mx\MXCN_241028.exe，SHA-256 e4435753c20b1254298311b520b776c4a0448b19b808615a74240772e1ad335b）：与 2026 已装包逐字节相同的条目沿用其解码/提取证据（D41）
-- 基准差异台账：`Assets/OriginalClient/manifests/baseline-diff-2026.json`（`py Tools/baseline_diff_2026.py --check`）
+- 基准差异台账（pak）：`Assets/OriginalClient/manifests/baseline-diff-2026.json`（`py Tools/baseline_diff_2026.py --check`）
+- 基准差异台账（散文件）：`Assets/OriginalClient/manifests/baseline-diff-2026-loose.json`（`py Tools/baseline_diff_2026_loose.py --check`）
 - 更新：2026-12-31
-- `baseline_2026` 含义：`identical` = 该单元所用原版条目已证与 2026 已装包逐字节相同；`pending_diff` = 2026 包尚未逐条比对（不得写成 2026 一致）；`2026_only` = 2026 独有差异条目；`n/a` = 不适用（工程/流程单元）。
+- `baseline_2026` 含义：`identical` = 该单元所用原版条目已证与 2026 已装包逐字节相同；`pending_diff` = 该单元所用具体文件的 2026 差异尚未核对（不得写成 2026 一致）；`differs` = 该单元所用原版文件已证 2026 与 2025 不同（需按 2026 重取/核对）；`2026_only` = 2026 独有差异条目；`n/a` = 不适用（工程/流程单元）。
 
 ## 状态定义
 
@@ -31,8 +32,8 @@
 | M1 17/19 图可玩闭环 | 10 | 1 | 0 | 8 | 1 | 0 | 0 |
 | M2 主流程界面 UI | 2 | 1 | 0 | 0 | 1 | 0 | 0 |
 | M3 全量内容 | 7 | 3 | 2 | 0 | 0 | 0 | 2 |
-| X 横向底座 | 6 | 0 | 1 | 0 | 5 | 0 | 0 |
-| **合计** | **33** | **5** | **3** | **8** | **15** | **0** | **2** |
+| X 横向底座 | 7 | 0 | 1 | 0 | 6 | 0 | 0 |
+| **合计** | **34** | **5** | **3** | **8** | **16** | **0** | **2** |
 
 ## M0 启动链路与前端
 
@@ -76,7 +77,7 @@
 | 单元 | 名称 | 状态 | 级别 | 2026基线 | 验收命令 → 期望 | 证据与备注 |
 | --- | --- | --- | --- | --- | --- | --- |
 | M2.UI.WINDOWS | 原作主流程窗口系统（D23 记 253 窗口：背包 / 装备 / 技能 / 角色 / 地图 / 聊天 / 设置 / 退出 …） | `not_started` | none | pending_diff | — | 未开始：除前端 5 面板外未建；P3-02 只有 shape-only 目录浏览（见 M2.CATALOG.TABLES） |
-| M2.CATALOG.TABLES | 原版目录 / 数据表 shape-only 浏览（110 表） | `readback_verified` | static_extract | pending_diff | `py Tools/original_import/p3_catalog.py --check` → `ORIGINAL_REPLICA_P3_CATALOG: PASS tables=110 catalog_refs=110 shown_fields=7 column_semantics=0 datatable_imports=0 b_needs_owner=10 unapproved_b_claims=0` | LXJ-719（2026-12-30）原 PASS；LXJ-749（2026-12-31）：--assemble → headless UE --build（entries=110）→ --readback（source_match=110）→ PASS + self-test 20 false promotions rejected；LXJ-749 重钉完成；shape-only 不是原版窗口 UI |
+| M2.CATALOG.TABLES | 原版目录 / 数据表 shape-only 浏览（110 表） | `readback_verified` | static_extract | differs | `py Tools/original_import/p3_catalog.py --check` → `ORIGINAL_REPLICA_P3_CATALOG: PASS tables=110 catalog_refs=110 shown_fields=7 column_semantics=0 datatable_imports=0 b_needs_owner=10 unapproved_b_claims=0` | LXJ-719（2026-12-30）原 PASS；LXJ-749（2026-12-31）：--assemble → headless UE --build（entries=110）→ --readback（source_match=110）→ PASS + self-test 20 false promotions rejected；LXJ-749 重钉完成；shape-only 不是原版窗口 UI；LXJ-752：110 表中 22 张 2026 与 2025 不同（ItemList/SkillList/MonsterList/ModList_M/W/AvatarEquip/Dealitem/…，清单见 baseline-diff-2026-loose.json），88 张一致 → 依赖这些表的目录需按 2026 重取 |
 
 ## M3 全量内容
 
@@ -89,7 +90,7 @@
 | M3.NPC.SHOPS | NPC 对话 / 商店 / 任务 | `not_started` | none | pending_diff | — | 未开始；B09 needs_owner；LXJ-748：NPC.pak 422/422 共享条目逐字节一致；数据表（Resource 等散文件）未 diff → 保持 pending_diff |
 | M3.PET.TITAN | 宠物 / 泰坦 | `not_started` | none | pending_diff | — | 未开始；B08 needs_owner；LXJ-748 清单见 baseline-diff-2026.json（Pet +17：p034.. 等） |
 | M3.EFFECTS | 特效（BEFF / BEFL / BSAD） | `blocked` | none | identical | — | 研究区 dispatch effect_content blocked（effect_semantics, runtime_binding）；Effect.pak 文件级哈希两侧不同但全部条目载荷一致（原因未查明，不影响逐条等价） |
-| M3.AUDIO.EVENTS | 音频事件（SoundList → 事件播放） | `extracted` | static_extract | pending_diff | — | LXJ-563（研究区 audio_event_mapping done）；事件消费 / 循环 / 音量 / 空间规则未定，未接玩法 |
+| M3.AUDIO.EVENTS | 音频事件（SoundList → 事件播放） | `extracted` | static_extract | differs | — | LXJ-563（研究区 audio_event_mapping done）；事件消费 / 循环 / 音量 / 空间规则未定，未接玩法；LXJ-752：Sound/SoundList.bin 在 2026 与 2025 不同（63,870→67,518 B）→ 需按 2026 重取/核对 |
 | M3.VIDEO.INTRO | 开场视频 Intro（AVI / MPEG-1 PS） | `blocked` | none | pending_diff | — | LXJ-463 探针完成，owner 2026-12-15 搁置 |
 | M3.CHARACTERS.ALL | 全角色 / 武器模型动画库（7,102 MOD / 4,053 ANM 全量） | `extracted` | static_extract | pending_diff | — | LXJ-464（2026-12-15）；全量导入未开始；LXJ-748：2026 独有 386 条清单见 baseline-diff-2026.json（待鉴定） |
 
@@ -100,7 +101,8 @@
 
 | 单元 | 名称 | 状态 | 级别 | 2026基线 | 验收命令 → 期望 | 证据与备注 |
 | --- | --- | --- | --- | --- | --- | --- |
-| X.BASELINE.DIFF | 2026 已装版 vs CN2025 基准差异台账 | `readback_verified` | static_extract | n/a | `py Tools/baseline_diff_2026.py --check` → `BASELINE_DIFF_2026: PASS paks=7 shared=17752 shared_equal=17752 shared_diff=0 only_2025=0 only_2026=543 entries_2026=18295` | LXJ-748（2026-12-31）：两侧 7 包只读逐条重算——共享 17,752 全等 / 仅 2025 = 0 / 仅 2026 = 543（Map 117 xmas*、Character 386、monster 23、Pet 17）；--verify 复算一致；2026 版本 CNMX26122301 15090101、2025 版本 CNMX24102402 15090101；543 条 2026 差异条目用途未鉴定；散文件（Resource/Ini/Data/ServerSet）未 diff |
+| X.BASELINE.DIFF | 2026 已装版 vs CN2025 基准差异台账 | `readback_verified` | static_extract | n/a | `py Tools/baseline_diff_2026.py --check` → `BASELINE_DIFF_2026: PASS paks=7 shared=17752 shared_equal=17752 shared_diff=0 only_2025=0 only_2026=543 entries_2026=18295` | LXJ-748（2026-12-31）：两侧 7 包只读逐条重算——共享 17,752 全等 / 仅 2025 = 0 / 仅 2026 = 543（Map 117 xmas*、Character 386、monster 23、Pet 17）；--verify 复算一致；2026 版本 CNMX26122301 15090101、2025 版本 CNMX24102402 15090101；543 条 2026 差异条目用途未鉴定；散文件见 X.BASELINE.LOOSE（LXJ-752） |
+| X.BASELINE.LOOSE | 2026 已装版 vs CN2025 散文件差异台账（*.pak 之外） | `readback_verified` | static_extract | n/a | `py Tools/baseline_diff_2026_loose.py --check` → `BASELINE_DIFF_2026_LOOSE: PASS files_2025=5024 files_2026=5255 shared=5020 shared_equal=4937 shared_diff=83 only_2025=4 only_2026=235` | LXJ-752（2026-12-31）：两侧散文件逐字节重算——共享 5,020（一致 4,937 / 不同 83）/ 仅 2025 = 4（$PLUGINSDIR 安装器残留）/ 仅 2026 = 235（Data 4、GameGuard 32、Image 107、Ini 3、Resource 76、ServerSet 12、Sound 1）；--verify 复算一致；83 个不同文件含 22/110 张 C03 表（ItemList/SkillList/MonsterList/ModList_M/W/AvatarEquip/Dealitem/…）、Sound/SoundList.bin、Ini/ServerList.bin、Image/*.bin 与 InterfaceScript 若干、3 个 SS3D*.dll、exe、MHCN.ini 等 → 依赖 CN2025 散文件的单元需按 2026 重取/核对；前端 5 面板用到的布局 bin（ServerListDlg/IDDlg*/NumberPad/CharMakeNewDlg/CharSelectDlg.bin）不在 83 diff 清单 |
 | X.IMPORT.TEXTURES | 复刻贴图导入（7,135 张 → /Game/Replica/Textures） | `readback_verified` | static_extract | pending_diff | `bash Tools/uepy.sh Tools/replica_assets_audit.py` → `REPLICA_ASSETS: PASS（TEXTURES: 7135 REGISTRY: 7135 MISSING: 0 EXTRA: 0 WRONG_CLASS: 0 DUPLICATE_NAMES: 0）` | LXJ-454（§475）、LXJ-457 加载冒烟（§478）；LXJ-748：pak 内共享条目已证与 2026 逐字节一致；散文件（Resource 等）未 diff → 保持 pending_diff |
 | X.IMPORT.AUDIO | 复刻音频资产导入（467 WAV + 12 MP3 → /Game/Replica/Audio） | `readback_verified` | static_extract | pending_diff | `bash Tools/uepy.sh Tools/replica_assets_audit.py` → `REPLICA_ASSETS: PASS（AUDIO: 467 REGISTRY: 467 MISSING: 0 EXTRA: 0 WRONG_CLASS: 0 DUPLICATE_NAMES: 0）` | LXJ-455（§476）、LXJ-462（2026-12-12）；LXJ-748：pak 内共享条目已证与 2026 逐字节一致；散文件（Resource 等）未 diff → 保持 pending_diff |
 | X.PIPELINE.P1 | 原版资产确定性导入管线 pilot（7 包 / 21 源） | `readback_verified` | static_extract | identical | `py Tools/audit_original_import.py --phase P1` → `ORIGINAL_IMPORT_P1: PASS sources=21 imported=7 deterministic=2/2 unproven_formal_assets=0 placeholder_refs=0` | LXJ-713（2026-12-30）；本卡 2026-12-31 复跑 PASS；样张级管线，未扩为批量供给；LXJ-748 探针 boss01.chx@monster.pak 共享条目逐字节一致 |
