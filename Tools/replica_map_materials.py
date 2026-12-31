@@ -1,12 +1,16 @@
-"""LXJ-467: bind materials/textures to the 17 replica map (105 STM buckets + terrain).
+"""LXJ-467/LXJ-759: bind materials/textures to the replica map (17: 105 STM + terrain; 19: 28 STM + terrain).
+
+Map 17 (Lanzhou, LXJ-467..486) is the default; map 19 (Yumen, LXJ-759) is selected with
+`--map 19` / env LXJ_REPLICA_MAP=19 / `select_map("19")` (the editor wrapper
+Tools/replica_map19_materials.py does the same inside run_python).
 
 Plain Python (no editor) modes:
-    py Tools/replica_map_materials.py --verify-inputs   freeze inputs, build the plan
-    py Tools/replica_map_materials.py --plan            rebuild + print the plan summary
-    py Tools/replica_map_materials.py --bake            bake the 4 ground PNGs + ledger
-    py Tools/replica_map_materials.py --verify          data-side determinism / accounting
+    py Tools/replica_map_materials.py --verify-inputs [--map 19]   freeze inputs, build the plan
+    py Tools/replica_map_materials.py --plan [--map 19]            rebuild + print the plan summary
+    py Tools/replica_map_materials.py --bake [--map 19]            bake the 4 ground PNGs + ledger
+    py Tools/replica_map_materials.py --verify [--map 19]          data-side determinism / accounting
 
-Editor / commandlet modes (Saved/ReplicaMapMaterials/17/command.json selects the mode):
+Editor / commandlet modes (Saved/ReplicaMapMaterials/<map>/command.json selects the mode):
     {"mode":"pilot"}     <=12 saved assets in the running GUI editor (pilot)
     {"mode":"build"}     official pythonscript commandlet: rest of the assets + slot binding
     {"mode":"verify"}    read back every slot / instance / texture / terrain material
@@ -66,43 +70,60 @@ import replica_texture_png as RTP  # noqa: E402
 
 RESEARCH_ROOT = os.environ.get("LXJ_RESEARCH_ROOT") or os.path.join(
     os.path.expanduser("~"), "Desktop", "moxiang-study")
-MAP_ID = "17"
-DATA_ROOT = os.path.join(PROJECT, "Saved", "ReplicaMap", MAP_ID)
-LOCAL_ROOT = os.path.join(PROJECT, "Saved", "ReplicaMapMaterials", MAP_ID)
-GROUND_DIR = os.path.join(LOCAL_ROOT, "ground")
-PLAN = os.path.join(LOCAL_ROOT, "materials_plan.json")
-GROUND_PLAN = os.path.join(LOCAL_ROOT, "ground_plan.json")
-COMMAND = os.path.join(LOCAL_ROOT, "command.json")
-PILOT_LEDGER = os.path.join(LOCAL_ROOT, "pilot.json")
-BUILD_LEDGER = os.path.join(LOCAL_ROOT, "build.json")
-VERIFY_LEDGER = os.path.join(LOCAL_ROOT, "verify.json")
+DEFAULT_MAP = "17"
+# Per-map material/texture contract frozen from Saved/ReplicaMap/<map>/.
+#   "17" = LXJ-467..486 (Lanzhou): 105 STM buckets (96 stems, 95 resolved, 1 missing test4.TIF),
+#          70 HFL slots (55 used, 22 used slots missing), pilot slots 0/35.
+#   "19" = LXJ-759 (Yumen): 28 STM buckets (21 stems, all resolved, 0 missing; 7 TIF stems ->
+#          masked), 39 HFL slots (36 used, 0 missing), pilot slots 0 (n_tree_002.tif masked) and
+#          9 (19_gate.tga opaque).  All 19 textures are Map.pak shared entries (2026 identical).
+MAP_CONFIGS = {
+    "17": {
+        "expected_materials": 105,
+        "expected_material_missing": 1,
+        "expected_stm_stems": 96,
+        "expected_hfl_slots": 70,
+        "expected_hfl_used": 55,
+        "expected_hfl_missing_used": 22,
+        "expected_atlas_tiles": 55,
+        "pilot_stm_slots": (0, 35),  # slot 0 jp_roof02 (opaque), slot 35 n_grass_002 (masked)
+        "frozen_project": {
+            "Saved/ReplicaMap/17/materials.json": "571fefc7ace50a0dd52e862ad6e4bc2098255c5cbf64d56eec5c5420b84f40cd",
+            "Saved/ReplicaMap/17/hfl.json": "7f2ff851a8f407ed73dcc7ba2ba35e43d83f18cf79e202d384f38a1baf9cd71e",
+            "Saved/ReplicaMap/17/vch.bin": "5c07a8b386b75aa44891183157dbb55e467a9b583ccfdbf94fcb02e52eb9172c",
+            "Saved/ReplicaTexture/assets.jsonl": "d5db9fa13ecb0442af369e57ec6b1f7bc611430f4195695afeb65219df7aaabd",
+        },
+        "frozen_research": {
+            "Reports/image-census-records.jsonl": "97dbb9a76479bfbf258d4ca8fe6cb6dcd8424d0b8cd8ef99b819a7f9e82fbf0e",
+        },
+    },
+    "19": {
+        "expected_materials": 28,
+        "expected_material_missing": 0,
+        "expected_stm_stems": 21,
+        "expected_hfl_slots": 39,
+        "expected_hfl_used": 36,
+        "expected_hfl_missing_used": 0,
+        "expected_atlas_tiles": 36,
+        "pilot_stm_slots": (0, 9),  # slot 0 n_tree_002.tif (masked), slot 9 19_gate.tga (opaque)
+        "frozen_project": {
+            "Saved/ReplicaMap/19/materials.json": "3e955d0e84a6724ff6d6e19e793e6557eac08fce608faaf14c2dbd1f5be645ea",
+            "Saved/ReplicaMap/19/hfl.json": "5d9e61ca762d2b4cc5c36fa5758fa26e7c0effd698a2a28de6b022964596b32d",
+            "Saved/ReplicaMap/19/vch.bin": "5073234ec007fb387cc839505c2f0fb54361df1fa9af60b9173b1ec0c30a7d9d",
+            "Saved/ReplicaTexture/assets.jsonl": "d5db9fa13ecb0442af369e57ec6b1f7bc611430f4195695afeb65219df7aaabd",
+        },
+        "frozen_research": {
+            "Reports/image-census-records.jsonl": "97dbb9a76479bfbf258d4ca8fe6cb6dcd8424d0b8cd8ef99b819a7f9e82fbf0e",
+        },
+    },
+}
 TEXTURE_LEDGER = os.path.join(PROJECT, "Saved", "ReplicaTexture", "assets.jsonl")
 CENSUS_RECORDS = os.path.join(RESEARCH_ROOT, "Reports", "image-census-records.jsonl")
-
-ASSET_ROOT = "/Game/Replica/Map/17"
-TERRAIN_MESH_ASSET = ASSET_ROOT + "/terrain"
-MATERIAL_ROOT = "/Game/Replica/Map/17_Materials"
-GROUND_TEX_DIR = MATERIAL_ROOT + "/Ground"
-MIC_DIR = MATERIAL_ROOT + "/Instances"
-MASTER_BASE = MATERIAL_ROOT + "/M_Map17_Base"
-MASTER_MASKED = MATERIAL_ROOT + "/M_Map17_Masked"
-MASTER_FLAT = MATERIAL_ROOT + "/M_Map17_Flat"
-MASTER_GROUND = MATERIAL_ROOT + "/M_Map17_Ground"
-MI_UNRESOLVED = MIC_DIR + "/MI_unresolved"
 TEXTURE_PREFIX = "/Game/Replica/Textures/Map/"
 TEXTURE_PREFERENCE = ("dds", "tif", "tga")
-
-EXPECTED_MATERIALS = 105
-EXPECTED_MATERIAL_MISSING = 1
-EXPECTED_STM_STEMS = 96
-EXPECTED_HFL_SLOTS = 70
-EXPECTED_HFL_USED = 55
-EXPECTED_HFL_MISSING_USED = 22
-EXPECTED_ATLAS_TILES = 55
 ATLAS_COLUMNS = 8
 TILE_SIZE = 64
 GROUND_EXTENT = 51200.0
-PILOT_STM_SLOTS = (0, 35)  # slot 0 jp_roof02 (opaque), slot 35 n_grass_002 (masked)
 
 BASE_TEX_PARAM = "BaseTex"
 FLAT_COLOR = (0.18, 0.17, 0.15)
@@ -110,29 +131,82 @@ FLAT_ROUGHNESS = 0.9
 BASE_ROUGHNESS = 0.8
 MASK_CLIP = 200.0 / 255.0
 
-FROZEN_PROJECT = {
-    "Saved/ReplicaMap/17/materials.json": "571fefc7ace50a0dd52e862ad6e4bc2098255c5cbf64d56eec5c5420b84f40cd",
-    "Saved/ReplicaMap/17/hfl.json": "7f2ff851a8f407ed73dcc7ba2ba35e43d83f18cf79e202d384f38a1baf9cd71e",
-    "Saved/ReplicaMap/17/vch.bin": "5c07a8b386b75aa44891183157dbb55e467a9b583ccfdbf94fcb02e52eb9172c",
-    "Saved/ReplicaTexture/assets.jsonl": "d5db9fa13ecb0442af369e57ec6b1f7bc611430f4195695afeb65219df7aaabd",
-}
-FROZEN_RESEARCH = {
-    "Reports/image-census-records.jsonl": "97dbb9a76479bfbf258d4ca8fe6cb6dcd8424d0b8cd8ef99b819a7f9e82fbf0e",
-}
-
 GROUND_TEXTURE_KEYS = ("index", "atlas", "macro", "shade")
-GROUND_TEXTURE_NAMES = {
-    "index": "T_Map17_GroundIndex",
-    "atlas": "T_Map17_GroundAtlas",
-    "macro": "T_Map17_GroundMacro",
-    "shade": "T_Map17_GroundShade",
-}
 GROUND_TEXTURE_OPTIONS = {
     "index": {"srgb": False, "nearest": True, "hdr": True, "no_mips": True, "mips": False},
     "atlas": {"srgb": True, "nearest": False, "hdr": False, "no_mips": False, "mips": True},
     "macro": {"srgb": True, "nearest": False, "hdr": False, "no_mips": False, "mips": True},
     "shade": {"srgb": False, "nearest": False, "hdr": True, "no_mips": True, "mips": False},
 }
+
+
+def select_map(map_id):
+    """Select the map configuration; the default map 17 keeps the LXJ-467..486 contract."""
+    global MAP_ID, DATA_ROOT, LOCAL_ROOT, GROUND_DIR, PLAN, GROUND_PLAN, COMMAND
+    global PILOT_LEDGER, BUILD_LEDGER, VERIFY_LEDGER, ASSET_ROOT, TERRAIN_MESH_ASSET
+    global MATERIAL_ROOT, GROUND_TEX_DIR, MIC_DIR, MASTER_BASE, MASTER_MASKED, MASTER_FLAT
+    global MASTER_GROUND, MI_UNRESOLVED, EXPECTED_MATERIALS, EXPECTED_MATERIAL_MISSING
+    global EXPECTED_STM_STEMS, EXPECTED_HFL_SLOTS, EXPECTED_HFL_USED
+    global EXPECTED_HFL_MISSING_USED, EXPECTED_ATLAS_TILES, PILOT_STM_SLOTS
+    global FROZEN_PROJECT, FROZEN_RESEARCH, GROUND_TEXTURE_NAMES
+    if map_id not in MAP_CONFIGS:
+        raise ValueError("unsupported map id %r (supported: %s)"
+                         % (map_id, ", ".join(sorted(MAP_CONFIGS))))
+    cfg = MAP_CONFIGS[map_id]
+    MAP_ID = map_id
+    DATA_ROOT = os.path.join(PROJECT, "Saved", "ReplicaMap", MAP_ID)
+    LOCAL_ROOT = os.path.join(PROJECT, "Saved", "ReplicaMapMaterials", MAP_ID)
+    GROUND_DIR = os.path.join(LOCAL_ROOT, "ground")
+    PLAN = os.path.join(LOCAL_ROOT, "materials_plan.json")
+    GROUND_PLAN = os.path.join(LOCAL_ROOT, "ground_plan.json")
+    COMMAND = os.path.join(LOCAL_ROOT, "command.json")
+    PILOT_LEDGER = os.path.join(LOCAL_ROOT, "pilot.json")
+    BUILD_LEDGER = os.path.join(LOCAL_ROOT, "build.json")
+    VERIFY_LEDGER = os.path.join(LOCAL_ROOT, "verify.json")
+    ASSET_ROOT = "/Game/Replica/Map/%s" % MAP_ID
+    TERRAIN_MESH_ASSET = ASSET_ROOT + "/terrain"
+    MATERIAL_ROOT = "/Game/Replica/Map/%s_Materials" % MAP_ID
+    GROUND_TEX_DIR = MATERIAL_ROOT + "/Ground"
+    MIC_DIR = MATERIAL_ROOT + "/Instances"
+    MASTER_BASE = MATERIAL_ROOT + "/M_Map%s_Base" % MAP_ID
+    MASTER_MASKED = MATERIAL_ROOT + "/M_Map%s_Masked" % MAP_ID
+    MASTER_FLAT = MATERIAL_ROOT + "/M_Map%s_Flat" % MAP_ID
+    MASTER_GROUND = MATERIAL_ROOT + "/M_Map%s_Ground" % MAP_ID
+    MI_UNRESOLVED = MIC_DIR + "/MI_unresolved"
+    EXPECTED_MATERIALS = cfg["expected_materials"]
+    EXPECTED_MATERIAL_MISSING = cfg["expected_material_missing"]
+    EXPECTED_STM_STEMS = cfg["expected_stm_stems"]
+    EXPECTED_HFL_SLOTS = cfg["expected_hfl_slots"]
+    EXPECTED_HFL_USED = cfg["expected_hfl_used"]
+    EXPECTED_HFL_MISSING_USED = cfg["expected_hfl_missing_used"]
+    EXPECTED_ATLAS_TILES = cfg["expected_atlas_tiles"]
+    PILOT_STM_SLOTS = tuple(cfg["pilot_stm_slots"])
+    FROZEN_PROJECT = dict(cfg["frozen_project"])
+    FROZEN_RESEARCH = dict(cfg["frozen_research"])
+    GROUND_TEXTURE_NAMES = {
+        "index": "T_Map%s_GroundIndex" % MAP_ID,
+        "atlas": "T_Map%s_GroundAtlas" % MAP_ID,
+        "macro": "T_Map%s_GroundMacro" % MAP_ID,
+        "shade": "T_Map%s_GroundShade" % MAP_ID,
+    }
+
+
+def requested_map(argv=None):
+    """Map id from `--map <id>` / `--map=<id>` (plain-Python argv) or env LXJ_REPLICA_MAP."""
+    if argv is None:
+        try:
+            argv = sys.argv[1:] if sys.argv and str(sys.argv[0]).lower().endswith(".py") else []
+        except Exception:  # noqa: BLE001 - run_python may not expose sys.argv
+            argv = []
+    for index, token in enumerate(argv):
+        if token == "--map" and index + 1 < len(argv):
+            return argv[index + 1]
+        if token.startswith("--map="):
+            return token.split("=", 1)[1]
+    return os.environ.get("LXJ_REPLICA_MAP") or MAP_ID
+
+
+select_map(DEFAULT_MAP)
 
 
 def log(message):
@@ -477,10 +551,9 @@ def build_plan():
     # ---- ground files/options summary (written by --bake; hashes added there)
     ground = {
         "files": {
-            "index": "Saved/ReplicaMapMaterials/17/ground/ground_17_index.png",
-            "atlas": "Saved/ReplicaMapMaterials/17/ground/ground_17_atlas.png",
-            "macro": "Saved/ReplicaMapMaterials/17/ground/ground_17_macro.png",
-            "shade": "Saved/ReplicaMapMaterials/17/ground/ground_17_shade.png",
+            key: "Saved/ReplicaMapMaterials/%s/ground/ground_%s_%s.png"
+                 % (MAP_ID, MAP_ID, key)
+            for key in GROUND_TEXTURE_KEYS
         },
         "textures": {key: GROUND_TEX_DIR + "/" + GROUND_TEXTURE_NAMES[key]
                      for key in GROUND_TEXTURE_KEYS},
@@ -519,8 +592,9 @@ def build_plan():
                       "Masked master matches the test threshold only; blend is not replicated",
             "hfl_missing_tiles": "fall back to the most common used slot (%d: %s)"
                                  % (fallback_slot, fallback_name),
-            "ground_coordinates": "uv = (WorldPosition.x, -WorldPosition.y) / 51200; "
-                                  "cell = floor(uv * %d); R=atlas slot, G=direction" % hfl["header"]["tile_num_x"],
+            "ground_coordinates": "uv = (WorldPosition.x, -WorldPosition.y) / %d; "
+                                  "cell = floor(uv * %d); R=atlas slot, G=direction"
+                                  % (hfl["header"]["width"], hfl["header"]["tile_num_x"]),
         },
         "frozen": {
             "project": FROZEN_PROJECT, "research": FROZEN_RESEARCH,
@@ -876,8 +950,16 @@ def cli():
         argv = []
     mode = None
     yes = False
+    skip_next = False
     for token in argv:
-        if token == "--yes":
+        if skip_next:
+            skip_next = False
+            continue
+        if token == "--map":
+            skip_next = True
+        elif token.startswith("--map="):
+            continue
+        elif token == "--yes":
             yes = True
         elif token.startswith("--"):
             mode = token[2:]
@@ -1987,6 +2069,11 @@ def mode_status():
 
 def main():
     try:
+        try:
+            select_map(requested_map())
+        except ValueError as error:
+            log("MAP: %s" % error)
+            return 1
         mode, yes = cli()
         if mode == "verify-inputs":
             return mode_verify_inputs()
