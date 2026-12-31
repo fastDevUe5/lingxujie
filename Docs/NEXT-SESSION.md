@@ -24666,3 +24666,50 @@ Select-String -Path Docs\reports\LXJ-743-2026-supplement-policy.md -Pattern '^##
 3. **research_unblock_supply**：研究区 dispatch blocked 的 effect_content / ui_layout_events / data_tables / network_protocol 排解阻计划。
 4. **ui_atlas_2026_reextract_apply**：决定并执行 1.tif/6.tif/text 是否按 2026 重取（涉及 T_CharMakeAtlas、T_LoginCheckbox、image_msg）。
 5. **c03_tables_2026_downstream**：22 张 2026 表接入下游目录/玩法（按 2026 重接，待 B/观察）。
+
+## 814. LXJ-758 完成：19 号图 UE 几何导入 / 读回 / 验证关卡（29 StaticMesh + L_ReplicaMap19 29 mesh + 3 脚手架；MAP_IMPORT_VERIFY PASS、LEVEL_REOPEN PASS；M1.MAP19.SCENE → readback_verified）（2026-12-31；原资产修改：否）
+
+### 做到哪
+
+- LXJ-758 完成（owner「继续」；next_candidates[0] map19_ue_import）：**19 号图（玉门关）UE 几何导入 / 读回 / 验证关卡**，参照 LXJ-466（工作提交 `ed7b35ea`）。
+- 参数化：
+  - `Tools/replica_map_verify.py`：`MAP_CONFIGS`（`"17"` = 原 17 常量原样；`"19"` = ledger `3b7e04d4…`、28 桶 + terrain = 29 资产、bucket verts 76278 / tris 58567、terrain 263169 / 524288、inputs 11 / outputs 38、`pilot_slots (0,1,2,8,9,12,14,17,25,26,27)`、`asset_root /Game/Replica/Map/19`、`level_path /Game/Maps/L_ReplicaMap19`、19 `expected_counts`、关卡契约 = 3 脚手架〔DirectionalLight/SkyLight/SkyAtmosphere 各 1；prop/fx/scatter/playerstart 0〕）+ `select_map(map_id)`；`--map` / 环境变量 `LXJ_REPLICA_MAP`；`check_data_side` 的 counts 改按图 `EXPECTED_COUNTS`。默认 17 不变。
+  - `Tools/replica_map_import.py`：`IMPORTS/IMPORT_FAILURES/PILOT/OVERRIDE` 改 `_local(name)` 动态取 `V.LOCAL_ROOT`；`main()` 先 `V.select_map(_requested_map())`；`cli()` 跳过 `--map`。
+  - 新增 `Tools/replica_map19_verify.py`（编辑器包装；实施中补登进卡）：`bash Tools/uepy.sh Tools/replica_map19_verify.py` 按 `Saved/ReplicaMapImport/19/command.json` 的 `mode`（`verify` 默认 / `level`）调用 `select_map("19")` 对应模式，结束恢复 17。
+- 结果：
+  - `py Tools/replica_map_verify.py --verify-inputs --map 19` → `INPUT_HASH_MISMATCH: 0 / OUTPUT_HASH_MISMATCH: 0`、`LEDGER_SHA256: 3b7e04d49d756866f3afb2f5cc4b947bd499398b478b39c3a41121e1f2ba8ce3`、`PLAN_ASSETS: 29 (STM_BUCKETS=28 TERRAIN=1)`、`PLAN_VERTICES: 339447 / PLAN_TRIANGLES: 582855`、`INPUTS: PASS`（`replica_map_import.py --verify-inputs --map 19` 同）。
+  - pilot（运行中编辑器 pid 6088，`Saved/scratch/lxj758_pilot19.py`）：`PILOT_ASSETS: 12 (STM=11 TERRAIN=1)`、`PILOT_STM: 11/11 passed`、`PILOT_TERRAIN: PASS`、`PILOT: 12/12 passed, 0 failed`、`PILOT: PASS`（槽 0/1/2/8/9/12/14/17/25/26/27 + terrain；19 VCL 非全白 139 色 → `has_vertex_colors=True` 期望通过）。
+  - **owner 批准关闭 GUI 编辑器**（`py Tools/editor_restart.py --action close --owner-approved --reason "LXJ-758 map19 full import commandlet needs the GUI editor closed (owner approved 2026-12-31)"`）→ 官方 commandlet（`LXJ_REPLICA_MAP=19`）：import 第 1 次 `RUN_IMPORTED: 17 / SKIPPED_EXISTING: 12 / IMPORTED: 29/29 / IMPORT_FAILED: 0 / MATERIAL_ASSETS_CREATED: 0 / IMPORT: PASS / IMPORT_SECONDS: 3.9`；第 2 次 `RUN_IMPORTED: 0 / SKIPPED_EXISTING: 29 / IMPORTED: 29/29 / … / IMPORT: PASS`；level 第 1 次 `LEVEL_NEW: True / LEVEL_MESH_ACTORS: 29 / LEVEL_SCAFFOLD_ACTORS: 3 / LEVEL_MESH_MISMATCH: 0 / LEVEL_EXTRA_MESH_ACTORS: 0 / LEVEL_RERUN_CHANGED: N/A (first build) / LEVEL_MANIFEST_SHA256: 017aa317e55ce71e6474d3d93583b77c6a1dca1869cc7f2d844f8d7ae9ff3525 / LEVEL: PASS`；第 2 次 `LEVEL_CLEARED_ACTORS: 32 / … / LEVEL_RERUN_CHANGED: 0 / LEVEL: PASS`。
+  - 产物：`Content/Replica/Map/19/` 29 个 `.uasset`（`stm_material_000..027` + `terrain`，无材质/贴图资产）；`Content/Maps/L_ReplicaMap19.umap`（56,954 B）；`Saved/ReplicaMapImport/19/` 台账（`import_plan.json / imports.jsonl 29 行 / pilot.json / override.json / verify.json / level.json / command.json`）。
+  - 重启编辑器（`EditorGuard -Action restart` → pid 19556；`Tools/SetupLayout.ps1`）→ `bash Tools/uepy.sh Tools/replica_map19_verify.py`（mode=verify）两次：`ASSETS: STATICMESH=29`、`MISSING: 0 EXTRA: 0 MATERIAL_ASSETS_CREATED: 0`、`CLASS/TRIANGLE/VERTEX/BOUNDS/UV/WINDING/SLOT/COLOR_PRESENT/TERRAIN_UV/API` 全 0、第 1 次 `RERUN_CHANGED: N/A (first verify)`、第 2 次 `RERUN_CHANGED: 0`（`LEDGER_SHA256: 7b8b066be680b7ccdd9d75e1d8456fb9f46425a3f461d06564463d4e4eaa85a3`，15.1 s）、`MAP_IMPORT_VERIFY: PASS`。
+  - level reopen（mode=level）：`LEVEL_ACTORS: 29 LEVEL_PROPS: 0 LEVEL_FX: 0 LEVEL_SCATTER: 0 LEVEL_SCAFFOLD_ACTORS: 3 LEVEL_MESH_MISMATCH: 0`、`LEVEL_PLAYERSTART: 0`、`LEVEL_EXTRA_ACTORS: 0`、`LEVEL_MANIFEST_SHA256: 017aa317…`、`RESTORED_LEVEL: /Game/Maps/L_Character CAMERA_RESTORED: yes`、`LEVEL_REOPEN: PASS`。
+  - 截图 `Saved/Screenshots/ReplicaMap19_geometry.png`（MCP CaptureViewport；未绑定材质的灰色几何：地形 + 岩石/建筑/植被桶）；截后恢复 `L_Character` + `Tools/reset_view.py`；`Status.ps1`：`level L_Character / camera 8950,-6200,3900 yaw 0 pitch -2 / default view: yes / windows: none / guard healthy`，编辑器 running pid 19556。
+- 17 回归：默认 `--verify-inputs`（`replica_map_verify.py` / `replica_map_import.py`）输出与改动前逐行一致（`INPUT_HASH_MISMATCH: 1`、`LEDGER_SHA256: 1b03013c…`、`PLAN_ASSETS: 106`、`INPUTS: FAIL`，仅既有 BLK-001 manifest 漂移）；`audit_data.py` → `outputs 115/115 hashes match`、末行 `skill doc : matches FIXED_PAYLOAD_17`（既有 BLK-001）；17 资产/关卡/台账未动。
+- 覆盖矩阵：`M1.MAP19.SCENE` `extracted → readback_verified`（verify `bash Tools/uepy.sh Tools/replica_map19_verify.py`，expect `MAP_IMPORT_VERIFY: PASS`）→ `REPLICA_COVERAGE: PASS units=38 m0=8 m1=10 m2=2 m3=7 x=11 unverified_claims=0` / `STATUS: not_started=4 extracted=3 implemented=8 readback_verified=21 original_verified=0 blocked=2`。计划 §1/§3/§7 同步。报告 `Docs/reports/LXJ-758-map19-ue-import.md`、卡 `Docs/tasks/LXJ-758.md`。
+
+### 怎么验证的
+
+- `py Tools/replica_map_verify.py --verify-inputs --map 19` → `INPUT_HASH_MISMATCH: 0 / OUTPUT_HASH_MISMATCH: 0` / `LEDGER_SHA256: 3b7e04d4…` / `PLAN_ASSETS: 29 (STM_BUCKETS=28 TERRAIN=1)` / `PLAN_VERTICES: 339447 / PLAN_TRIANGLES: 582855` / `INPUTS: PASS`；`replica_map_import.py --verify-inputs --map 19` 同。
+- `bash Tools/uepy.sh Saved/scratch/lxj758_pilot19.py` → `PILOT: 12/12 passed, 0 failed / PILOT: PASS`。
+- commandlet（`LXJ_REPLICA_MAP=19`，`Saved/scratch/lxj758_import19_{1,2}.log` / `lxj758_level19_{1,2}.log`）：import 29/29 PASS（重跑 0）；level 29+3 PASS（重跑 RERUN_CHANGED 0）。
+- `bash Tools/uepy.sh Tools/replica_map19_verify.py`（mode=verify 两次 / mode=level 一次）：`MAP_IMPORT_VERIFY: PASS`（RERUN_CHANGED 0、LEDGER 7b8b066b…）与 `LEVEL_REOPEN: PASS`（`RESTORED_LEVEL: /Game/Maps/L_Character CAMERA_RESTORED: yes`）。
+- `py Tools/replica_map_verify.py --verify-inputs`（默认 17 回归）→ 与改动前一致（`INPUT_HASH_MISMATCH: 1`、`LEDGER_SHA256: 1b03013c…`、`PLAN_ASSETS: 106`、`INPUTS: FAIL`，既有 BLK-001）。
+- `py Tools/replica_coverage.py --write && --check` → `REPLICA_COVERAGE: PASS units=38 m0=8 m1=10 m2=2 m3=7 x=11 unverified_claims=0`（`STATUS: not_started=4 extracted=3 implemented=8 readback_verified=21 original_verified=0 blocked=2`）。
+- `py Tools/audit_original_client_plan.py` → `ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading`；`py Tools/audit_data.py` → `outputs 115/115 hashes match`、末行 `skill doc : matches FIXED_PAYLOAD_17`（既有 BLK-001 仍在，17 账未动）；`py Tools/retro.py check` → `RESULT: OK`；`py Tools/harvest_skill.py --check` → `class register is up to date`。
+
+### 盲区
+
+- 19 图只做**几何导入 + 读回 + 验证关卡**：无材质/贴图绑定（截图为未绑定材质灰色几何；UV 只与 glTF 源比对）；无 19 灯光/雾/后处理/PlayerStart/碰撞/可走性/PIE/玩法（19.map `GX_LIGHT 0`、无 `GX_ZONE`）。
+- `GX_OBJECT` 20 个 `.chr`（`hwalo01.chr`×4、`19_water.chr`×3、`b_grass_01.chr`×1、`bandi.chr`×12）与「9 只怪」未转换/未导入。
+- 法线不逐值读回；顶点色只验通道存在（`has_vertex_colors=True`）不逐值对账。
+- `Saved/ReplicaMapImport/19/command.json` 现为 `{"mode":"verify"}`（矩阵 verify 命令按此运行）；`Saved/scratch/lxj758_*.py` 为临时包装（已提交的 `Tools/replica_map19_verify.py` 是正式入口）。
+- 过程：按 owner 批准关闭 GUI 编辑器一次（记录在 `Saved/editor_restarts.json`），重启后 pid 19556、`L_Character` 默认视角、windows none。
+
+### 下一步（候选）
+
+1. **map19_materials**：参照 LXJ-467/481/482/483 给 19 的 28 个材质桶（11 个 `.tif/.TIF` 槽）绑定 2026 基准贴图/材质（19 VCL 非全白、HFL 39 纹理槽为地形混合候选，需按原版证据）。
+2. **map19_objects**：19 `GX_OBJECT` 20 个 `.chr` 与「9 只怪」的转换/导入/摆放（参照 LXJ-470/471/472 与 Map 域 MOD/CHR 管线）。
+3. **runtime_observation_owner_review**：owner 按 `Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图。
+4. **research_unblock_supply**：研究区 dispatch blocked 的 effect_content / ui_layout_events / data_tables / network_protocol 排解阻计划。
+5. **ui_atlas_2026_reextract_apply**：决定并执行 1.tif/6.tif/text 是否按 2026 重取。
+6. **c03_tables_2026_downstream**：22 张 2026 表接入下游目录/玩法。
