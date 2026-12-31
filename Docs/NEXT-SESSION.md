@@ -24458,3 +24458,36 @@ Select-String -Path Docs\reports\LXJ-743-2026-supplement-policy.md -Pattern '^##
 3. **runtime_observation_owner_review**：owner 按 `Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图。
 4. **map19_rebuild**：M1.MAP19.SCENE not_started；LXJ-748 探针 19.* 共享一致 → 用 17 图流程开始 19 图（玉门关）。
 5. **research_unblock_supply**：研究区 dispatch blocked 的 effect_content / ui_layout_events / data_tables / network_protocol 排解阻计划。
+
+## 808. LXJ-752 完成：2026 已装版 vs CN2025 散文件（*.pak 之外）只读逐字节差异台账——共享 5,020（一致 4,937 / 不同 83；22/110 C03 表不同）（2026-12-31；原资产修改：否）
+
+### 做到哪
+
+- LXJ-752 完成（owner「ok，按你建议继续」；next_candidates[0] loose_files_diff_2026）：新增 `Tools/baseline_diff_2026_loose.py`（`--write/--check/--verify`）+ 台账 `Assets/OriginalClient/manifests/baseline-diff-2026-loose.json`（66 KB）——两侧散文件（排除 `*.pak`；pak 见 LXJ-748）只读逐字节 diff。
+- 结果：2025 5,024 文件 / 2026 5,255 文件；共享 5,020（**一致 4,937 / 不同 83**）；仅 2025 = 4（`$PLUGINSDIR` 安装器残留）；仅 2026 = 235（Image 107、Resource 76、GameGuard 32、ServerSet 12、Data 4、Ini 3、Sound 1；扩展名 bin 125 / tga 47 / tif 17 / erl 15 / des 13 / beff 4 / opt 3 / 其余 11 项各 1）。
+- 83 个不同共享文件含：**22/110 张 C03 数据表**（ItemList/SkillList/MonsterList/ModList_M/W/AvatarEquip/Dealitem/…）、`Sound/SoundList.bin`（63,870→67,518）、`Ini/ServerList.bin`（174→222）、`Image/*.bin` 与 `InterfaceScript` 14 个、`Image/2D` 21 个 tif、`Resource/EffectScript/List_M.befl`、`Map1/17/202.bmhm`、3 个 `SS3D*.dll`、`MHClient-Connect.exe`/`MHAutoPatch.exe`/`MHCN.ini` 等。**前端 5 面板用到的布局 bin（ServerListDlg.bin / IDDlg*.bin / NumberPad.bin / CharMakeNewDlg.bin / CharSelectDlg.bin）不在 83 diff 清单（一致段）**。
+- 覆盖矩阵：`Tools/replica_coverage.py` 新增 `baseline_2026` 取值 `differs` + 渲染散文件台账行；新增单元 `X.BASELINE.LOOSE`（readback_verified）；`M2.CATALOG.TABLES`、`M3.AUDIO.EVENTS` → `differs`（附证据）；`X.BASELINE.DIFF` notes 更新。`REPLICA-COVERAGE.md` 重生成：`REPLICA_COVERAGE: PASS units=34 m0=8 m1=10 m2=2 m3=7 x=7 unverified_claims=0` / `STATUS: not_started=5 extracted=3 implemented=8 readback_verified=16 original_verified=0 blocked=2`。
+- 计划 §1/§7 同步（散文件差异 + 后果：以 CN2025 散文件为依据的单元需按 2026 重取/核对）。报告 `Docs/reports/LXJ-752-loose-files-diff-2026.md`、卡 `Docs/tasks/LXJ-752.md`。
+
+### 怎么验证的
+
+- `py Tools/baseline_diff_2026_loose.py --write` → `WROTE ...` + `BASELINE_DIFF_2026_LOOSE: PASS files_2025=5024 files_2026=5255 shared=5020 shared_equal=4937 shared_diff=83 only_2025=4 only_2026=235`
+- `--check` → 同一 PASS 行；`--verify` → `BASELINE_DIFF_2026_LOOSE: VERIFY PASS ... (re-read trees match the ledger)`
+- `py Tools/baseline_diff_2026.py --check` → `BASELINE_DIFF_2026: PASS paks=7 shared=17752 shared_equal=17752 shared_diff=0 only_2025=0 only_2026=543 entries_2026=18295`
+- `py Tools/replica_coverage.py --write && --check` → `REPLICA_COVERAGE: PASS units=34 m0=8 m1=10 m2=2 m3=7 x=7 unverified_claims=0`（`STATUS: not_started=5 extracted=3 implemented=8 readback_verified=16 original_verified=0 blocked=2`）
+- `py Tools/audit_original_client_plan.py` → `ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading`；`py Tools/retro.py check` → `RESULT: OK`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/audit_data.py` → 末行 `skill doc : matches FIXED_PAYLOAD_17`（既有 BLK-001 仍在，非本卡引入）。
+
+### 盲区
+
+- 只比字节，**不解释差异语义**（差异是新内容/活动/修复？未逐条鉴定）；不覆盖 `*.pak`（LXJ-748）；不覆盖运行期生成文件。
+- `baseline_2026` 的 `differs` 只标了有直接文件证据的两个单元（M2.CATALOG.TABLES / M3.AUDIO.EVENTS）；其余 `pending_diff` 单元（前端面板/状态机/UI 窗口/原型玩法等）未逐项核对其所用散文件。
+- 差异对现有实现的具体影响（22 张表哪些字段变了、`ServerList.bin` 差异是否影响服务器列表显示等）未展开。
+- 本轮未动编辑器（仍 running pid 6088，`L_Character` 默认视角 `default view: yes`）。
+
+### 下一步（候选）
+
+1. **diff_entries_2026_triage**：543 条 2026 pak 独有条目 + 235 条仅 2026 散文件 + 83 个不同散文件的用途鉴定（可合为一卡）。
+2. **per_unit_baseline_reconcile**：逐单元核对 `pending_diff` 单元用到的散文件（前端面板 atlas、UI 窗口表、战斗/怪物/掉落用到的 2026 版 `SkillList`/`MonsterList`/`ItemList` 等）→ 更新 `baseline_2026` / 按 2026 重取。
+3. **runtime_observation_owner_review**：owner 按 `Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图。
+4. **map19_rebuild**：M1.MAP19.SCENE not_started；LXJ-748 探针 19.* 共享一致 → 用 17 图流程开始 19 图（玉门关）。
+5. **research_unblock_supply**：研究区 dispatch blocked 的 effect_content / ui_layout_events / data_tables / network_protocol 排解阻计划。
