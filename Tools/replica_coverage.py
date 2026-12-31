@@ -151,6 +151,8 @@ def render(data: dict) -> str:
         lines.append("- 基准差异台账（散文件）：`%s`（`py Tools/baseline_diff_2026_loose.py --check`）" % baseline.get("loose_diff_ledger"))
     if baseline.get("triage"):
         lines.append("- 差异用途鉴定：`%s`（`py Tools/triage_diff_2026.py --check`）" % baseline.get("triage"))
+    if baseline.get("unit_baseline"):
+        lines.append("- 逐单元基线核对：`%s`（`py Tools/unit_baseline_reconcile.py --check`）" % baseline.get("unit_baseline"))
     lines.append("- 更新：%s" % data.get("updated"))
     lines.append("- `baseline_2026` 含义：`identical` = 该单元所用原版条目已证与 2026 已装包逐字节相同；"
                  "`pending_diff` = 该单元所用具体文件的 2026 差异尚未核对（不得写成 2026 一致）；"

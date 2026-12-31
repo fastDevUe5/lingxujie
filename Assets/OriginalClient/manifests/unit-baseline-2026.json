@@ -1,0 +1,446 @@
+{
+  "schema_version": 1,
+  "tool": "Tools/unit_baseline_reconcile.py",
+  "scope": "per-unit probe of the loose-file source inputs of pending_diff units against baseline-diff-2026-loose.json (LXJ-752); read-only stat of both client trees, no original file modified",
+  "evidence_level": "static_extract",
+  "sources": {
+    "loose_ledger": "Assets/OriginalClient/manifests/baseline-diff-2026-loose.json"
+  },
+  "totals": {
+    "units": 9,
+    "identical": 2,
+    "differs": 7,
+    "unverified": 0
+  },
+  "units": [
+    {
+      "unit": "M0.FRONT.PANELS",
+      "verdict": "differs",
+      "counts": {
+        "equal": 8,
+        "differs": 3,
+        "only_2026": 1,
+        "only_2025": 0,
+        "not_found": 0
+      },
+      "probes": [
+        {
+          "path": "Image/InterfaceScript/ServerListDlg.bin",
+          "verdict": "equal"
+        },
+        {
+          "path": "Image/InterfaceScript/IDDlg.bin",
+          "verdict": "equal"
+        },
+        {
+          "path": "Image/InterfaceScript/IDDlg_N.bin",
+          "verdict": "equal"
+        },
+        {
+          "path": "Image/InterfaceScript/IDDlg_N3.bin",
+          "verdict": "only_2026"
+        },
+        {
+          "path": "Image/InterfaceScript/NumberPad.bin",
+          "verdict": "equal"
+        },
+        {
+          "path": "Image/InterfaceScript/CharMakeNewDlg.bin",
+          "verdict": "equal"
+        },
+        {
+          "path": "Image/InterfaceScript/CharSelectDlg.bin",
+          "verdict": "equal"
+        },
+        {
+          "path": "Image/image_msg.bin",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/image_path.bin",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/2D/6.tif",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/2D/login_bar_tm_1024.tif",
+          "verdict": "equal"
+        },
+        {
+          "path": "Image/2D/login_bar_bm_1024.tif",
+          "verdict": "equal"
+        }
+      ]
+    },
+    {
+      "unit": "M0.FLOW.STATE_MACHINE",
+      "verdict": "differs",
+      "counts": {
+        "equal": 6,
+        "differs": 0,
+        "only_2026": 1,
+        "only_2025": 0,
+        "not_found": 0
+      },
+      "probes": [
+        {
+          "path": "Image/InterfaceScript/ServerListDlg.bin",
+          "verdict": "equal"
+        },
+        {
+          "path": "Image/InterfaceScript/IDDlg.bin",
+          "verdict": "equal"
+        },
+        {
+          "path": "Image/InterfaceScript/IDDlg_N.bin",
+          "verdict": "equal"
+        },
+        {
+          "path": "Image/InterfaceScript/IDDlg_N3.bin",
+          "verdict": "only_2026"
+        },
+        {
+          "path": "Image/InterfaceScript/NumberPad.bin",
+          "verdict": "equal"
+        },
+        {
+          "path": "Image/InterfaceScript/CharMakeNewDlg.bin",
+          "verdict": "equal"
+        },
+        {
+          "path": "Image/InterfaceScript/CharSelectDlg.bin",
+          "verdict": "equal"
+        }
+      ]
+    },
+    {
+      "unit": "M2.UI.WINDOWS",
+      "verdict": "differs",
+      "counts": {
+        "equal": 0,
+        "differs": 6,
+        "only_2026": 2,
+        "only_2025": 0,
+        "not_found": 0
+      },
+      "probes": [
+        {
+          "path": "Image/InterfaceScript/11_N.bin",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/InterfaceScript/19.bin",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/InterfaceScript/24.bin",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/InterfaceScript/56.bin",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/InterfaceScript/BigMap.bin",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/InterfaceScript/QuestTotal.bin",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/InterfaceScript/MainEvent.bin",
+          "verdict": "only_2026"
+        },
+        {
+          "path": "Image/InterfaceScript/AutoHunting_N.bin",
+          "verdict": "only_2026"
+        }
+      ]
+    },
+    {
+      "unit": "M3.NPC.SHOPS",
+      "verdict": "differs",
+      "counts": {
+        "equal": 0,
+        "differs": 4,
+        "only_2026": 1,
+        "only_2025": 0,
+        "not_found": 0
+      },
+      "probes": [
+        {
+          "path": "Image/InterfaceScript/Npc_Script.bin",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/Npc_Msg.bin",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/Npc_HyperText.bin",
+          "verdict": "differs"
+        },
+        {
+          "path": "Resource/StaticNpc.bin",
+          "verdict": "differs"
+        },
+        {
+          "path": "Resource/Npc_Script.bin",
+          "verdict": "only_2026"
+        }
+      ]
+    },
+    {
+      "unit": "M3.PET.TITAN",
+      "verdict": "differs",
+      "counts": {
+        "equal": 0,
+        "differs": 5,
+        "only_2026": 0,
+        "only_2025": 0,
+        "not_found": 0
+      },
+      "probes": [
+        {
+          "path": "Resource/PetList.bin",
+          "verdict": "differs"
+        },
+        {
+          "path": "Resource/PetMergeList.bin",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/InterfaceScript/PetDetail.bin",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/InterfaceScript/PetInven.bin",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/InterfaceScript/PetMerge.bin",
+          "verdict": "differs"
+        }
+      ]
+    },
+    {
+      "unit": "M3.VIDEO.INTRO",
+      "verdict": "identical",
+      "counts": {
+        "equal": 1,
+        "differs": 0,
+        "only_2026": 0,
+        "only_2025": 0,
+        "not_found": 0
+      },
+      "probes": [
+        {
+          "path": "Image/Movie/Intro.avi",
+          "verdict": "equal"
+        }
+      ]
+    },
+    {
+      "unit": "M3.CHARACTERS.ALL",
+      "verdict": "differs",
+      "counts": {
+        "equal": 0,
+        "differs": 6,
+        "only_2026": 0,
+        "only_2025": 0,
+        "not_found": 0
+      },
+      "probes": [
+        {
+          "path": "Resource/Client/ModList_M.bin",
+          "verdict": "differs"
+        },
+        {
+          "path": "Resource/Client/ModList_W.bin",
+          "verdict": "differs"
+        },
+        {
+          "path": "Resource/AvatarEquip.bin",
+          "verdict": "differs"
+        },
+        {
+          "path": "Resource/Client/WearedHatListIncludeHair.bin",
+          "verdict": "differs"
+        },
+        {
+          "path": "Resource/Client/PhysiqueHairList.bin",
+          "verdict": "differs"
+        },
+        {
+          "path": "Resource/Client/Tooltipinfo.bin",
+          "verdict": "differs"
+        }
+      ]
+    },
+    {
+      "unit": "X.IMPORT.TEXTURES",
+      "verdict": "differs",
+      "counts": {
+        "equal": 0,
+        "differs": 18,
+        "only_2026": 0,
+        "only_2025": 0,
+        "not_found": 0
+      },
+      "probes": [
+        {
+          "path": "Image/2D/1.tif",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/2D/2.TIF",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/2D/6.tif",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/2D/8.tif",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/2D/ch_item_mall.tif",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/2D/Item_15.tif",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/2D/Item_16.tif",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/2D/item_21.tif",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/2D/Item_event.tif",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/2D/item_mall_01m.tif",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/2D/item_mall_01s.tif",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/2D/item_mall_02m.tif",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/2D/item_mall_03m.tif",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/2D/Item_Title_01.tif",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/2D/item_title_my_01.tif",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/2D/Title07.tif",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/2D/Title09.tif",
+          "verdict": "differs"
+        },
+        {
+          "path": "Image/2D/title_my_02.tif",
+          "verdict": "differs"
+        }
+      ]
+    },
+    {
+      "unit": "X.IMPORT.AUDIO",
+      "verdict": "identical",
+      "counts": {
+        "equal": 16,
+        "differs": 0,
+        "only_2026": 0,
+        "only_2025": 0,
+        "not_found": 0
+      },
+      "probes": [
+        {
+          "path": "Sound/bgm/BG_Battle.mp3",
+          "verdict": "equal"
+        },
+        {
+          "path": "Sound/bgm/BG_Dungeon1.mp3",
+          "verdict": "equal"
+        },
+        {
+          "path": "Sound/bgm/BG_Titan01.mp3",
+          "verdict": "equal"
+        },
+        {
+          "path": "Sound/bgm/BG_TitanIntro.mp3",
+          "verdict": "equal"
+        },
+        {
+          "path": "Sound/bgm/BG_Town1.mp3",
+          "verdict": "equal"
+        },
+        {
+          "path": "Sound/bgm/BG_Town2.mp3",
+          "verdict": "equal"
+        },
+        {
+          "path": "Sound/bgm/BG_Town3.mp3",
+          "verdict": "equal"
+        },
+        {
+          "path": "Sound/bgm/bg_field.mp3",
+          "verdict": "equal"
+        },
+        {
+          "path": "Sound/bgm/bg_geabong.mp3",
+          "verdict": "equal"
+        },
+        {
+          "path": "Sound/bgm/bg_jinshi.mp3",
+          "verdict": "equal"
+        },
+        {
+          "path": "Sound/bgm/bg_login.mp3",
+          "verdict": "equal"
+        },
+        {
+          "path": "Sound/bgm/jangan.mp3",
+          "verdict": "equal"
+        },
+        {
+          "path": "Sound/character/Ch_Fly.wav",
+          "verdict": "equal"
+        },
+        {
+          "path": "Sound/character/IN_window_close.wav",
+          "verdict": "equal"
+        },
+        {
+          "path": "Sound/weapon/wp_amgi_fire1.wav",
+          "verdict": "equal"
+        },
+        {
+          "path": "Sound/weapon/wp_amgi_fire2.wav",
+          "verdict": "equal"
+        }
+      ]
+    }
+  ]
+}

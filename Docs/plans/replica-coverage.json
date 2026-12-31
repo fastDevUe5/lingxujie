@@ -10,7 +10,8 @@
     "equivalent_evidence_source": "CN2025 固定源（C:\\Users\\tk\\Desktop\\mx\\MXCN_241028.exe，SHA-256 e4435753c20b1254298311b520b776c4a0448b19b808615a74240772e1ad335b）：与 2026 已装包逐字节相同的条目沿用其解码/提取证据（D41）",
     "diff_ledger": "Assets/OriginalClient/manifests/baseline-diff-2026.json",
     "loose_diff_ledger": "Assets/OriginalClient/manifests/baseline-diff-2026-loose.json",
-    "triage": "Assets/OriginalClient/manifests/diff-triage-2026.json"
+    "triage": "Assets/OriginalClient/manifests/diff-triage-2026.json",
+    "unit_baseline": "Assets/OriginalClient/manifests/unit-baseline-2026.json"
   },
   "statuses": {
     "not_started": "未开始",
@@ -73,13 +74,13 @@
       "name": "前端 5 块 UMG 面板（登录对话框 / 服务器列表 / 二级密码 / 选角 / 建角）",
       "status": "readback_verified",
       "evidence_level": "static_extract",
-      "baseline_2026": "pending_diff",
+      "baseline_2026": "differs",
       "source": "原作 UI 数据（界面 bin / atlas / 布局，固定源 Resource 提取）",
       "implementation": "Source/LingXuJie/LXJLoginWidget.cpp、LXJSelectWidget、LXJCreationWidget",
       "verify": "py Tools/original_import/p4_ui_alignment.py --check",
       "expect": "ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 reference_conflict=0 screenshot_derived=0 blocked_source=0 omitted_by_original=0 deviation_registered=3 strict=not-requested",
       "evidence": "LXJ-725..738（2026-12-30）；本卡 2026-12-31 复跑 PASS（matched=97，char_make=deviation_registered 3 项）",
-      "notes": "2002_EYA.ttf 缺，替代字体 hypothesis_only（LXJ-736，owner 豁免）；LXJ-752/753：面板布局 bin 中 ServerListDlg/IDDlg/IDDlg_N/NumberPad/CharMakeNewDlg/CharSelectDlg 共享一致，IDDlg_N2/IDDlg_N3 仅 2026（登录框按 LXJ-739 用 2026 IDDlg_N3）；atlas/文字表等其余散文件未逐项核对 → 保持 pending_diff"
+      "notes": "2002_EYA.ttf 缺，替代字体 hypothesis_only（LXJ-736，owner 豁免）；LXJ-752/753：面板布局 bin 中 ServerListDlg/IDDlg/IDDlg_N/NumberPad/CharMakeNewDlg/CharSelectDlg 共享一致，IDDlg_N2/IDDlg_N3 仅 2026（登录框按 LXJ-739 用 2026 IDDlg_N3）；atlas/文字表等其余散文件未逐项核对 → 保持 pending_diff；LXJ-754 探针（12 条：8 一致；3 不同 image_msg.bin / image_path.bin / 2D/6.tif；IDDlg_N3 仅 2026）→ differs（需按 2026 重取/核对）"
     },
     {
       "id": "M0.SELECT.SCENE",
@@ -129,13 +130,13 @@
       "name": "离线前端状态机（服务器列表→连接→登录→二级密码→选角/建角）",
       "status": "readback_verified",
       "evidence_level": "static_extract",
-      "baseline_2026": "pending_diff",
+      "baseline_2026": "differs",
       "source": "原作界面流程（固定源 UI bin / 窗口事件）",
       "implementation": "ULXJFlowSubsystem、LXJLoginWidget / LXJSelectWidget / LXJFrontEndModes",
       "verify": "py Tools/original_import/p3_frontend.py --check",
       "expect": "ORIGINAL_REPLICA_P3_FRONTEND: PASS states=7 events=17 transitions=24 guards=5 ui_bindings=24 offline_adaptations=24 network_refs=0 b_needs_owner=10 unapproved_b_claims=0",
       "evidence": "LXJ-718（2026-12-30）原 PASS；LXJ-749（2026-12-31）重钉后 PASS + self-test 20 false promotions rejected",
-      "notes": "LXJ-749：--assemble 从当前源码重钉（LXJ-725..739 改 LXJLoginWidget/LXJFlowSubsystem 后源钉过期）；24 个绑定源码标记仍在；真实转移流程 B07 needs_owner"
+      "notes": "LXJ-749：--assemble 从当前源码重钉（LXJ-725..739 改 LXJLoginWidget/LXJFlowSubsystem 后源钉过期）；24 个绑定源码标记仍在；真实转移流程 B07 needs_owner；LXJ-754 探针：7 布局 bin 中 6 一致 + IDDlg_N3 仅 2026 → differs"
     },
     {
       "id": "M0.FLOW.ENTER_WORLD",
@@ -143,13 +144,13 @@
       "name": "进入世界 / 世界→登录切换（离线入口）",
       "status": "readback_verified",
       "evidence_level": "derived",
-      "baseline_2026": "pending_diff",
+      "baseline_2026": "n/a",
       "source": "新客户端离线适配（原版转移流程 B07 needs_owner）",
       "implementation": "LXJFlowSubsystem::WorldMap()、Config/DefaultEngine.ini、/Game/Maps/L_ReplicaMap17",
       "verify": "bash Tools/run_tests.sh",
       "expect": "ALL TESTS PASSED",
       "evidence": "LXJ-749（2026-12-31）run_tests.sh completed=185 failed=0：LingXuJie.OfflineFrontend.FirstRunPath（WorldEnterRequested→World、WorldSceneReady stays）与 ReturnWithCharacterPath（LogoutRequested→ServerList）Success；LXJ-586/587（2026-12-27）Shipping 真启动进 17 图",
-      "notes": "状态机路径有测试；实际地图切换的实机验证未做（B07 needs_owner）；世界→登录 / 返回路径的实机切换未验证"
+      "notes": "状态机路径有测试；实际地图切换的实机验证未做（B07 needs_owner）；世界→登录 / 返回路径的实机切换未验证；LXJ-754：离线适配（新客户端自定义）无原版散文件探针 → baseline_2026 n/a"
     },
     {
       "id": "M0.SAVE.OFFLINE",
@@ -233,7 +234,7 @@
       "verify": "",
       "expect": "",
       "evidence": "旧原型 C++（Docs 代码地图）",
-      "notes": "原型数值，不是原版公式"
+      "notes": "原型数值，不是原版公式；LXJ-754：未取原版表；原版 SkillList.bin / ItemList.bin 2026 与 2025 不同（LXJ-752/753）→ 将来按 2026 重取"
     },
     {
       "id": "M1.MAP17.MONSTERS",
@@ -247,7 +248,7 @@
       "verify": "",
       "expect": "",
       "evidence": "旧原型 C++（Docs 代码地图）；17 图 0 怪（D24）",
-      "notes": "原型 AI，非原版"
+      "notes": "原型 AI，非原版；LXJ-754：MonsterList.bin 2026 不同 + MonsterScript 65 个仅 2026 + monster.pak 23 条仅 2026"
     },
     {
       "id": "M1.MAP17.LOOT_INVENTORY",
@@ -261,7 +262,7 @@
       "verify": "",
       "expect": "",
       "evidence": "旧原型 C++（Docs 代码地图）",
-      "notes": "原版掉落 / 经济 B05 needs_owner"
+      "notes": "原版掉落 / 经济 B05 needs_owner；LXJ-754：ItemList / ItemMixList / ItemRandomboxCeiling / Dealitem 2026 不同"
     },
     {
       "id": "M1.MAP17.PROGRESSION",
@@ -275,7 +276,7 @@
       "verify": "",
       "expect": "",
       "evidence": "旧原型 C++（Docs 代码地图）",
-      "notes": "原版公式 B05 needs_owner"
+      "notes": "原版公式 B05 needs_owner；LXJ-754：SkillList / ItemList 等 2026 不同（未取原版表）"
     },
     {
       "id": "M1.MAP17.HUD",
@@ -289,7 +290,7 @@
       "verify": "",
       "expect": "",
       "evidence": "旧原型",
-      "notes": "Canvas HUD 是旧实现，不是原版界面；M2 按原版窗口重做"
+      "notes": "Canvas HUD 是旧实现，不是原版界面；M2 按原版窗口重做；LXJ-754：InterfaceScript 14 个不同 + 42 个仅 2026、Image/*.bin 13 不同"
     },
     {
       "id": "M1.MAP19.SCENE",
@@ -311,13 +312,13 @@
       "name": "原作主流程窗口系统（D23 记 253 窗口：背包 / 装备 / 技能 / 角色 / 地图 / 聊天 / 设置 / 退出 …）",
       "status": "not_started",
       "evidence_level": "none",
-      "baseline_2026": "pending_diff",
+      "baseline_2026": "differs",
       "source": "原作 UI 数据（窗口表 / bin / atlas）",
       "implementation": "",
       "verify": "",
       "expect": "",
       "evidence": "未开始：除前端 5 面板外未建",
-      "notes": "P3-02 只有 shape-only 目录浏览（见 M2.CATALOG.TABLES）"
+      "notes": "P3-02 只有 shape-only 目录浏览（见 M2.CATALOG.TABLES）；LXJ-754 探针：InterfaceScript 6 个不同（11_N/19/24/56/BigMap/QuestTotal）+ 2 个仅 2026（MainEvent/AutoHunting_N）→ differs"
     },
     {
       "id": "M2.CATALOG.TABLES",
@@ -353,13 +354,13 @@
       "name": "NPC 对话 / 商店 / 任务",
       "status": "not_started",
       "evidence_level": "none",
-      "baseline_2026": "pending_diff",
+      "baseline_2026": "differs",
       "source": "NPC.pak（2026 与 2025 逐条零差异：LXJ-748）/ 数据表待比对",
       "implementation": "",
       "verify": "",
       "expect": "",
       "evidence": "未开始",
-      "notes": "B09 needs_owner；LXJ-748：NPC.pak 422/422 共享条目逐字节一致；数据表（Resource 等散文件）未 diff → 保持 pending_diff"
+      "notes": "B09 needs_owner；LXJ-748：NPC.pak 422/422 共享条目逐字节一致；LXJ-754 探针：Npc_Script.bin（InterfaceScript）/ Npc_Msg.bin / Npc_HyperText.bin / StaticNpc.bin 2026 不同，Resource/Npc_Script.bin 仅 2026 → differs"
     },
     {
       "id": "M3.PET.TITAN",
@@ -367,13 +368,13 @@
       "name": "宠物 / 泰坦",
       "status": "not_started",
       "evidence_level": "none",
-      "baseline_2026": "pending_diff",
+      "baseline_2026": "differs",
       "source": "Pet.pak（619 共享一致 + 2026 独有 17 条待鉴定）/ Titan.pak（264 全一致）",
       "implementation": "",
       "verify": "",
       "expect": "",
       "evidence": "未开始",
-      "notes": "B08 needs_owner；LXJ-748 清单见 baseline-diff-2026.json（Pet +17：p034.. 等）"
+      "notes": "B08 needs_owner；LXJ-748 清单见 baseline-diff-2026.json（Pet +17：p034.. 等）；LXJ-754 探针：PetList.bin / PetMergeList.bin / PetDetail.bin / PetInven.bin / PetMerge.bin 2026 不同 → differs"
     },
     {
       "id": "M3.EFFECTS",
@@ -409,13 +410,13 @@
       "name": "开场视频 Intro（AVI / MPEG-1 PS）",
       "status": "blocked",
       "evidence_level": "none",
-      "baseline_2026": "pending_diff",
+      "baseline_2026": "identical",
       "source": "Intro.avi（研究区 video-pcm 已解码）",
       "implementation": "",
       "verify": "",
       "expect": "",
       "evidence": "LXJ-463 探针完成，owner 2026-12-15 搁置",
-      "notes": ""
+      "notes": "LXJ-754 探针：Image/Movie/Intro.avi 两侧逐字节一致（不在 loose diff 清单，sha256 两侧相同）"
     },
     {
       "id": "M3.CHARACTERS.ALL",
@@ -423,13 +424,13 @@
       "name": "全角色 / 武器模型动画库（7,102 MOD / 4,053 ANM 全量）",
       "status": "extracted",
       "evidence_level": "static_extract",
-      "baseline_2026": "pending_diff",
+      "baseline_2026": "differs",
       "source": "Character.pak（共享 7,102 逐字节一致 + 2026 独有 386 条：costume_wing_* 等）",
       "implementation": "样张级：LXJ-464 character_model_animation",
       "verify": "",
       "expect": "",
       "evidence": "LXJ-464（2026-12-15）",
-      "notes": "全量导入未开始；LXJ-748：2026 独有 386 条清单见 baseline-diff-2026.json（待鉴定）"
+      "notes": "全量导入未开始；LXJ-748：2026 独有 386 条清单见 baseline-diff-2026.json（待鉴定）；LXJ-754 探针：ModList_M/W、AvatarEquip、WearedHatListIncludeHair、PhysiqueHairList、Tooltipinfo 2026 不同（+ Character.pak 386 条仅 2026）→ differs"
     },
     {
       "id": "X.BASELINE.DIFF",
@@ -474,18 +475,32 @@
       "notes": "用途是名称/路径/结构推断，不代表已验证的运行时行为；IDDlg_N2/N3 为 2026 独有（更正 LXJ-752 原句）；差异对现有实现的具体影响待 per_unit_baseline_reconcile 逐单元核对"
     },
     {
+      "id": "X.BASELINE.RECONCILE",
+      "milestone": "X",
+      "name": "逐单元 baseline_2026 核对（9 个 pending_diff 单元的散文件探针）",
+      "status": "readback_verified",
+      "evidence_level": "static_extract",
+      "baseline_2026": "n/a",
+      "source": "baseline-diff-2026-loose.json（LXJ-752）+ 两侧散文件 stat（只读）",
+      "implementation": "Tools/unit_baseline_reconcile.py → Assets/OriginalClient/manifests/unit-baseline-2026.json",
+      "verify": "py Tools/unit_baseline_reconcile.py --check",
+      "expect": "UNIT_BASELINE_2026: PASS units=9 identical=2 differs=7 unverified=0",
+      "evidence": "LXJ-754（2026-12-31）：9 单元探针——identical 2（M3.VIDEO.INTRO：Image/Movie/Intro.avi 两侧一致；X.IMPORT.AUDIO：12 MP3 + 4 WAV 探针一致）；differs 7（FRONT.PANELS：image_msg.bin / image_path.bin / 2D/6.tif 不同 + IDDlg_N3 仅 2026；STATE_MACHINE：IDDlg_N3 仅 2026；UI.WINDOWS、NPC.SHOPS、PET.TITAN、CHARACTERS.ALL、IMPORT.TEXTURES 18 tif 不同）；M0.FLOW.ENTER_WORLD → n/a（离线适配）",
+      "notes": "探针是工具实据引用的代表集，非穷尽全部依赖；differs 只说明原版文件 2026 与 2025 不同，不表示已按 2026 重取；5 个 M1 原型单元（COMBAT/MONSTERS/LOOT_INVENTORY/PROGRESSION/HUD）仍 pending_diff 并补注了 2026 对应表差异"
+    },
+    {
       "id": "X.IMPORT.TEXTURES",
       "milestone": "X",
       "name": "复刻贴图导入（7,135 张 → /Game/Replica/Textures）",
       "status": "readback_verified",
       "evidence_level": "static_extract",
-      "baseline_2026": "pending_diff",
+      "baseline_2026": "differs",
       "source": "7,135 DDS/TGA/TIF base surface（研究区 image census）",
       "implementation": "/Game/Replica/Textures（LXJ-454）",
       "verify": "bash Tools/uepy.sh Tools/replica_assets_audit.py",
       "expect": "REPLICA_ASSETS: PASS（TEXTURES: 7135 REGISTRY: 7135 MISSING: 0 EXTRA: 0 WRONG_CLASS: 0 DUPLICATE_NAMES: 0）",
       "evidence": "LXJ-454（§475）、LXJ-457 加载冒烟（§478）",
-      "notes": "LXJ-748：pak 内共享条目已证与 2026 逐字节一致；散文件（Resource 等）未 diff → 保持 pending_diff"
+      "notes": "LXJ-748：pak 内共享条目已证与 2026 逐字节一致；LXJ-754 探针：image census 含散图（Image/2D 18/18 探针 2026 不同：Title07/Item_15/6.tif 等）→ differs（按 2026 重取）"
     },
     {
       "id": "X.IMPORT.AUDIO",
@@ -493,13 +508,13 @@
       "name": "复刻音频资产导入（467 WAV + 12 MP3 → /Game/Replica/Audio）",
       "status": "readback_verified",
       "evidence_level": "static_extract",
-      "baseline_2026": "pending_diff",
+      "baseline_2026": "identical",
       "source": "467 WAV PCM + 12 MP3 PCM（研究区 decoded）",
       "implementation": "/Game/Replica/Audio（LXJ-455、LXJ-462）",
       "verify": "bash Tools/uepy.sh Tools/replica_assets_audit.py",
       "expect": "REPLICA_ASSETS: PASS（AUDIO: 467 REGISTRY: 467 MISSING: 0 EXTRA: 0 WRONG_CLASS: 0 DUPLICATE_NAMES: 0）",
       "evidence": "LXJ-455（§476）、LXJ-462（2026-12-12）",
-      "notes": "LXJ-748：pak 内共享条目已证与 2026 逐字节一致；散文件（Resource 等）未 diff → 保持 pending_diff"
+      "notes": "LXJ-748：pak 内共享条目已证一致；LXJ-754 探针：12 MP3 + 4 WAV 探针均一致（Sound 491/492 共享一致，唯一不同 SoundList.bin 非音频）→ identical；2026 另有 1 首新增 Sound/bgm/Christmas_Town.mp3（仅 2026，未导入）"
     },
     {
       "id": "X.PIPELINE.P1",

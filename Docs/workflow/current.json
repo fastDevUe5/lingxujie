@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-31",
-  "status": "done",
-  "phase": "2026 差异条目用途鉴定完成（LXJ-753）：861 条→30 类 100% 归类；更正 IDDlg_N2/N3 为 2026 独有；覆盖矩阵 readback_verified 17（units 35）；下一候选 per_unit_baseline_reconcile / c03_tables_2026_reextract / map19_rebuild",
+  "status": "in_progress",
+  "phase": "LXJ-754：逐单元核对 pending_diff 单元用到的散文件（探针 → identical/differs），更新覆盖矩阵 baseline_2026",
   "last_completed": {
     "id": "LXJ-753",
     "file": "Docs/tasks/LXJ-753.md",
@@ -11,7 +11,11 @@
     "summary": "按 owner「ok, 继续」完成 LXJ-753（diff_entries_2026_triage，next_candidates[0]）：新增 Tools/triage_diff_2026.py（--write/--check）与台账 Assets/OriginalClient/manifests/diff-triage-2026.json（48 KB）——读 LXJ-748 pak 台账 + LXJ-752 散文件台账 + C03 staging，按声明规则把全部 861 条差异（pak 543 + 散文件仅 2026 235 + 散文件不同 83）归入 30 类，100% 覆盖 uncategorized=0（evidence_level=name_path_structure_only：名称/目录/结构推断，未运行客户端、未解析内容语义）。主要类别：pak Map 117 xmas 活动、Character 317 costume_parts+35 wings+12 set_equip+15 slime+7 bluesnake、monster 23（m000–m003+z001–003.tga）、Pet 17（p034–p037）；散文件仅 2026：InterfaceScript 42、MonsterScript 65、GameGuard 32、MunpaMark 31、Image/2D 22（含 4 张 *_soft_atlas.tga）、UnionMark 12、ServerSet 12、Resource 数据表 6、EffectScript 5、Data 4、Ini 3、圣诞 BGM 1；散文件不同：C03 表 22、Image/2D 18、InterfaceScript 14、Image/*.bin 13、root 二进制 9、Resource 其他 4、SoundList、ServerList.bin、GameGuard.ini。更正 LXJ-752 两处：IDDlg_N2.bin/IDDlg_N3.bin 是 2026 独有（only_in_2026）不是共享一致（共享一致的是 ServerListDlg/IDDlg/IDDlg_N/NumberPad/CharMakeNewDlg/CharSelectDlg.bin，LXJ-739 登录框用 2026 IDDlg_N3 与此一致）；Image/2D 不同 tif 数 18 非 21——已改计划 §1、矩阵 notes、LXJ-752 报告与卡、NEXT-SESSION §808 原句。覆盖矩阵：baseline.triage + replica_coverage.py 渲染行；新增单元 X.DIFF.TRIAGE（readback_verified，verify py Tools/triage_diff_2026.py --check）→ units=35 m0=8 m1=10 m2=2 m3=7 x=8，STATUS not_started=5 extracted=3 implemented=8 readback_verified=17 original_verified=0 blocked=2；计划 §1/§7 同步；报告 Docs/reports/LXJ-753-diff-triage-2026.md 与任务卡。",
     "verified": "py Tools/triage_diff_2026.py --write -> WROTE Assets/OriginalClient/manifests/diff-triage-2026.json + DIFF_TRIAGE_2026: PASS entries=861 pak_only=543 loose_only=235 loose_diff=83 uncategorized=0; --check -> same PASS line; py Tools/replica_coverage.py --write && --check -> REPLICA_COVERAGE: PASS units=35 m0=8 m1=10 m2=2 m3=7 x=8 unverified_claims=0 (STATUS: not_started=5 extracted=3 implemented=8 readback_verified=17 original_verified=0 blocked=2); py Tools/baseline_diff_2026.py --check -> BASELINE_DIFF_2026: PASS paks=7 shared=17752 shared_equal=17752 shared_diff=0 only_2025=0 only_2026=543 entries_2026=18295; py Tools/baseline_diff_2026_loose.py --check -> BASELINE_DIFF_2026_LOOSE: PASS files_2025=5024 files_2026=5255 shared=5020 shared_equal=4937 shared_diff=83 only_2025=4 only_2026=235; py Tools/audit_original_client_plan.py -> ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11; py Tools/preflight.py -> PREFLIGHT: ready; bash Tools/audit_tooling.sh -> RESULT: clean; bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading; py Tools/retro.py check -> RESULT: OK; py Tools/harvest_skill.py --check -> class register is up to date; py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17（既有 BLK-001 仍在，非本卡引入）。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-754",
+    "file": "Docs/tasks/LXJ-754.md",
+    "objective": "逐单元核对 pending_diff 单元用到的散文件：Tools/unit_baseline_reconcile.py + unit-baseline-2026.json（9 单元探针 verdict）→ 覆盖矩阵 10 单元更新（differs/identical/n/a）+ 5 原型单元补注 + 新增 X.BASELINE.RECONCILE"
+  },
   "next_candidates": [
     {
       "scope": "per_unit_baseline_reconcile",
