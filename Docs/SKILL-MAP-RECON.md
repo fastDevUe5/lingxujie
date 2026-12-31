@@ -272,18 +272,25 @@ py Tools\replica_map_scatter.py --verify           # RERUN_CHANGED: 0 / SCATTER_
 （`.tif`→`__tif`+masked：`n_grass_001/002`；`.tga`→dds+base）；`skull_flame01` 绑 `M_Map19_Fire`（17 `M_Map17_Fire` 配方 +
 LXJ-530 的 `(uv−min)/span` 原 UV 子区重映射，因 MOD 卡的 UV 只覆盖 4×2 图集一格）。10 资产（4 mesh + 5 MIC + 1 材质）≤12 在运行中编辑器建；
 `M1.MAP19.SCENE` 关卡 29 mesh + 3 scaffold + 20 props = **52 actor**（`replica_map_verify.py` `MAP_CONFIGS["19"]["expected_level_prop_actors"]=20`）。
-ANM（hwalo01 UV 16 帧 / b_grass_01 UV 80 帧 / 19_water 顶点 100 帧 / bandi 位置 450 帧）只在 plan `anim_research` 记录，**未复刻**。
+**ANM 动画（LXJ-761，part 1/2）**：`bake_anim()`（`prepare()` 调）写 `Saved/ReplicaMapObjects/19/anim_plan.json` + `anim/*.png`：
+`T_Map19_WaterWave` 36×100（`R=(dz+32)/64×255`，dz=ANM.y−MOD.y cm）、`T_Map19_BandiPathA/B` 2×450（16-bit：A R,G=dx hi/lo、B,A=dz hi/lo；B R,G=dy hi/lo；delta=pos key−帧 0）；
+`--convert` 打印 `ANIM_MATCH: PASS (flame_uv_order 16/16, water_vertices 36x100, bandi_keys 2x450)`。glTF 加 `TEXCOORD_1`（19_water 顶点索引 / bandi quad 0/1 / b_grass_01 `quad*64+{0 左,63 右}`、v=1 顶 0 底），
+`mesh_imports.json` 记 glTF sha，变了才原地重导（`replace_existing=True`）。材质：`sheet_uv` 行序 `row=(rows−1−row_fmod)/rows`
+（ANM `pf00` 帧 0..3 = v 高半、4..7 低半、8..15 重复；`fire_row_order_ok` 图遍历检查）；`M_Map19_WaterWave`（Base 同款 + WPO z=`R*64−32`）、
+`M_Map19_BandiPath`（+ 16-bit 解码 → 局部 `(−dx, dz, dy)` → `MaterialExpressionTransform` Local→World → WPO）；`MI_19_water` / `MI_ban` 父改它们，其余 3 MIC 不变；
+`verify` 增 `ANIM_TEXTURES 3/3 / ANIM_MASTERS 2/2 / UV1 PASS (b_grass_01 28 pairs / 19_water 36 verts / bandi 2 quads / hwalo01 channels=1) / REGISTRY expected=15`。
+草 UV 摆动（UV1 已预置，材质未读）**未做**（下一卡 LXJ-762）。
 
 ```powershell
 py Tools\replica_map19_objects.py --verify-inputs   # INPUTS: PASS / OBJECT_ROWS: 20 / MODELS: 4 / TEXTURES: 6 (MIC=5 MATERIAL=1) / APPLY_HFIELD_ROWS: 5
-py Tools\replica_map19_objects.py --convert         # CONVERT: PASS / EXPORTER_EQUIVALENCE: PASS
-py Tools\replica_map19_objects.py --verify          # OBJECTS_PLAN_VERIFY: PASS（RERUN_CHANGED: 0）
+py Tools\replica_map19_objects.py --convert         # CONVERT: PASS / EXPORTER_EQUIVALENCE: PASS / UV1: 3 / ANIM_MATCH: PASS
+py Tools\replica_map19_objects.py --verify          # OBJECTS_PLAN_VERIFY: PASS（RERUN_CHANGED: 0 / ANIM_ON_DISK: 3/3）
 '{"mode":"build-assets"}' | Set-Content Saved\ReplicaMapObjects\19\command.json -Encoding ASCII
-& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map19_objects.py   # ASSETS_BUILD: PASS（10 资产）
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map19_objects.py   # ASSETS_BUILD: PASS（15 资产；LXJ-761 3 贴图 + 2 母材质 + 2 MIC 改父 + 火焰重建 + 4 网格重导）
 '{"mode":"build"}' | Set-Content Saved\ReplicaMapObjects\19\command.json -Encoding ASCII
 & 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map19_objects.py   # OBJECTS_BUILD: PASS / LEVEL_TOTAL_ACTORS: 52
 '{"mode":"verify"}' | Set-Content Saved\ReplicaMapObjects\19\command.json -Encoding ASCII
-& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map19_objects.py   # OBJECTS_VERIFY: PASS
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map19_objects.py   # OBJECTS_VERIFY: PASS（ANIM_TEXTURES 3/3 / ANIM_MASTERS 2/2 / UV1 PASS / REGISTRY 15/15）
 ```
 
 **重跑 `replica_map_import.py` 的 `mode_level` 会清空关卡 actor**（只剩 106 mesh + 3 scaffold），之后必须再跑

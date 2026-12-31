@@ -10,7 +10,25 @@ All 20 GX_OBJECT rows of 19.map are .chr:
     b_grass_01.chr x1-> b_grass_01.mod + b_grass_01.anm (7 grass quads)
     bandi.chr x12    -> bandi-light02.mod + bandi-light02.anm (2 firefly quads)
 The card converts the 4 MODs to glTF and places the 20 actors at their static bind pose; the
-ANM animation tracks are decoded and recorded in the plan (anim_research) but NOT played here.
+ANM animation tracks are decoded and recorded in the plan (anim_research).
+
+LXJ-761 (map19_object_anim part 1/2) plays the ANM tracks through the official material path:
+  * hwalo01 pf00 UV flipbook: the ANM frames 0..3 are the v HIGH half, 4..7 the v low half, 8..15
+    repeat (30 fps) -> sheet_uv now uses row = (rows - 1 - row_fmod) / rows (was reversed).
+  * 19_water (100 frames x 36 vertices, ANM.y - MOD.y in [-22.31, +19.21] cm, x/z == MOD) ->
+    T_Map19_WaterWave 36x100 (R = (dz+32)/64*255, TC_HDR/no-mips/nearest) + master
+    M_Map19_WaterWave (BaseTex/roughness/two-sided as M_Map19_Base + WPO z = R*64-32; the
+    vertex index comes from TexCoord1.x, the frame from fmod(floor(Time*30), 100)).
+  * bandi (2 quad blocks x 450 position keys, delta from frame 0 in [-462, +745] cm) ->
+    T_Map19_BandiPathA 2x450 (R,G = dx 16-bit hi/lo; B,A = dz 16-bit hi/lo) + T_Map19_BandiPathB
+    2x450 (R,G = dy hi/lo), v16 = (delta+1024)/2048*65535 -> master M_Map19_BandiPath (Base part
+    as above + WPO: quad = TexCoord1.x, frame = fmod(floor(Time*30), 450), local delta
+    (-dx, dz, dy) cm -> MaterialExpressionTransform Local->World).
+  * MI_19_water -> M_Map19_WaterWave, MI_ban -> M_Map19_BandiPath (the other 3 MICs unchanged).
+  * glTF TEXCOORD_1: b_grass_01 (u = quad*64 + {0 left, 63 right}, v = 1 top / 0 bottom; laid
+    down for the grass UV sway of the next card), 19_water (vertex index), bandi (quad index);
+    hwalo01 has none.  Meshes are re-imported when the glTF sha changes (mesh_imports.json).
+  * The grass UV sway itself is NOT played here (next card LXJ-762).
 
 Placement rule (fixed client, GXObject.cpp SetPosition/ResetPosition):
   * APPLY_HFIELD (flags & 0x4) -> z = HFL(x, z); otherwise the row y is kept (GXOBJECT_CREATE_TYPE
@@ -44,7 +62,8 @@ Pure Python (no editor):
     py Tools/replica_map19_objects.py --verify
 
 Inside the editor (Saved/ReplicaMapObjects/19/command.json selects the mode):
-    {"mode":"build-assets"}  5 MICs + M_Map19_Fire + 4 mesh imports + slot binding (10 assets <=12)
+    {"mode":"build-assets"}  5 MICs + M_Map19_Fire + 4 mesh imports + slot binding (10 assets <=12);
+                             LXJ-761 adds 3 anim textures + 2 WPO masters + mesh re-import
     {"mode":"build"}         place the 20 MX_OBJ_* StaticMeshActors in L_ReplicaMap19
     {"mode":"verify"}        read assets + placements back, restore the previous level/camera
     {"mode":"rollback","yes":true}  remove the MX_OBJ_* actors (assets stay)
@@ -81,19 +100,51 @@ BUILD_LEDGER = os.path.join(LOCAL_ROOT, "build.json")
 VERIFY_LEDGER = os.path.join(LOCAL_ROOT, "verify.json")
 ASSETS_LEDGER = os.path.join(LOCAL_ROOT, "assets_build.json")
 COMMAND = os.path.join(LOCAL_ROOT, "command.json")
+ANIM_PLAN = os.path.join(LOCAL_ROOT, "anim_plan.json")
+ANIM_LOCAL_DIR = os.path.join(LOCAL_ROOT, "anim")
+MESH_LEDGER = os.path.join(LOCAL_ROOT, "mesh_imports.json")
 LEVEL_PATH = "/Game/Maps/L_ReplicaMap19"
 ASSET_ROOT = "/Game/Replica/Map/19_Objects"
 MESH_DIR = ASSET_ROOT + "/Meshes"
 MATERIAL_DIR = ASSET_ROOT + "/Materials"
+ANIM_DIR = ASSET_ROOT + "/Anim"
 MASTER_BASE = "/Game/Replica/Map/19_Materials/M_Map19_Base"
 MASTER_MASKED = "/Game/Replica/Map/19_Materials/M_Map19_Masked"
 FIRE_MATERIAL = MATERIAL_DIR + "/M_Map19_Fire"
+MASTER_WATER_WAVE = MATERIAL_DIR + "/M_Map19_WaterWave"
+MASTER_BANDI_PATH = MATERIAL_DIR + "/M_Map19_BandiPath"
 TEXTURE_ROOT = "/Game/Replica/Textures/Map"
 BASE_TEX_PARAM = "BaseTex"
 PROP_LABEL_PREFIX = "MX_OBJ_"
 LEVEL_TOTAL_ACTORS = 52          # 29 map meshes + 3 scaffold + 20 MX_OBJ_* actors
 FLAME_TEXTURE_STEM = "skull_flame01"
 FLAME_SHEET = {"cols": 4, "rows": 2, "fps": 30.0, "emissive": 1.6, "bottom_fade": 0.06}
+
+# LXJ-761 animation (ANM -> data textures -> WPO masters; UV sway of grass is LXJ-762)
+ANIM_FPS = 30.0
+WATER_MODEL = "19_water"
+WATER_FRAMES = 100
+WATER_VERTICES = 36
+WATER_TEXTURE = ANIM_DIR + "/T_Map19_WaterWave"
+WATER_DZ_MIN = -32.0
+WATER_DZ_SPAN = 64.0
+BANDI_MODEL = "bandi"
+BANDI_QUADS = 2
+BANDI_FRAMES = 450
+BANDI_PATH_A = ANIM_DIR + "/T_Map19_BandiPathA"
+BANDI_PATH_B = ANIM_DIR + "/T_Map19_BandiPathB"
+BANDI_DELTA_MIN = -1024.0
+BANDI_DELTA_SPAN = 2048.0
+GRASS_MODEL = "b_grass_01"
+GRASS_QUADS = 7
+GRASS_FRAMES = 80
+GRASS_UV1_STRIDE = 64
+ANIM_BASE_ROUGHNESS = 0.8
+ANIM_TEXTURE_OPTIONS = {"srgb": False, "nearest": True, "hdr": True, "no_mips": True}
+ANIM_TEXTURE_KEYS = ("water_wave", "bandi_path_a", "bandi_path_b")
+ANIM_MASTERS = (("water", MASTER_WATER_WAVE), ("bandi", MASTER_BANDI_PATH))
+# material stem (from the MOD material table) -> animated master
+ANIM_TEXTURE_MASTER = {"19_water": MASTER_WATER_WAVE, "ban": MASTER_BANDI_PATH}
 
 MODELS = ("hwalo01", "19_water", "b_grass_01", "bandi")
 MODEL_MOD = {
@@ -414,6 +465,52 @@ def parse_anm(path):
     }
 
 
+def parse_anm_full(path):
+    """ANM with the full key payloads (mesh keys: verts + uvs; pos keys: frame + xyz)."""
+    data = open(path, "rb").read()
+    (version, ticks, first_frame, last_frame, frame_speed, object_num,
+     key_step, _pointer) = struct.unpack_from("<8I", data, 0)
+    cursor = 160
+    blocks = []
+    for _ in range(object_num):
+        marker, size = struct.unpack_from("<2I", data, cursor)
+        cursor += 8
+        if marker != 0x0000F000:
+            raise ValueError("%s: ANM block marker %#x" % (os.path.basename(path), marker))
+        start = cursor
+        index, rot_n, pos_n, scale_n, anim_n = struct.unpack_from("<5I", data, cursor)
+        cursor += 20
+        name = anm_name(data, cursor)
+        cursor += 128
+        cursor += 4  # motion flag
+        pos_keys = []
+        for _i in range(pos_n):
+            _t, frame, x, y, z = struct.unpack_from("<II3f", data, cursor)
+            cursor += 20
+            pos_keys.append((frame, (x, y, z)))
+        cursor += rot_n * 24 + scale_n * 36
+        mesh_keys = []
+        for _key in range(anim_n):
+            _t, frame, vn, tn = struct.unpack_from("<4I", data, cursor)
+            cursor += 24
+            verts = [struct.unpack_from("<3f", data, cursor + i * 12) for i in range(vn)]
+            cursor += vn * 12
+            uvs = [struct.unpack_from("<2f", data, cursor + i * 8) for i in range(tn)]
+            cursor += tn * 8
+            mesh_keys.append({"frame": frame, "verts": verts, "uvs": uvs})
+        if cursor - start != size:
+            raise ValueError("%s: ANM block %s payload %d != size %d"
+                             % (os.path.basename(path), name, cursor - start, size))
+        blocks.append({"name": name, "index": index, "pos_keys": pos_keys,
+                       "mesh_keys": mesh_keys})
+    if cursor != len(data):
+        raise ValueError("%s: ANM trailing bytes %d != %d"
+                         % (os.path.basename(path), cursor, len(data)))
+    return {"version": version, "ticks_per_frame": ticks, "first_frame": first_frame,
+            "last_frame": last_frame, "frame_speed": frame_speed, "object_num": object_num,
+            "key_frame_step": key_step, "blocks": blocks}
+
+
 def parse_model_objects(mod_path):
     """replica_model_gltf.parse_mod -> export_mod_gltf-shaped mesh objects (no NODE_TM)."""
     import replica_model_gltf as M  # noqa: E402 - verified MOD layout (billboard aware)
@@ -512,6 +609,297 @@ def flame_uv_rect(mod_path, mesh_objects, materials, flame_position):
             "max": [round(max(us), 6), round(max(vs), 6)]}
 
 
+# ------------------------------------------------------------------------ LXJ-761 animation data
+
+def encode_u8(value, low, span):
+    return max(0, min(255, int(round((value - low) / span * 255.0))))
+
+
+def decode_u8(byte, low, span):
+    return byte / 255.0 * span + low
+
+
+def encode_u16(value, low, span):
+    return max(0, min(65535, int(round((value - low) / span * 65535.0))))
+
+
+def decode_u16(high, low_byte, low, span):
+    return ((high << 8) | low_byte) / 65535.0 * span + low
+
+
+def _rel_project(path):
+    return os.path.relpath(path, PROJECT).replace("\\", "/")
+
+
+def flame_sheet_cell(frame, cols, rows):
+    """LXJ-761 row order: ANM pf00 frames 0..3 = v high half, 4..7 = v low half (30 fps)."""
+    col = frame % cols
+    row_from_top = (frame // cols) % rows
+    return col, rows - 1 - row_from_top
+
+
+def flame_uv_order(anm_path):
+    """The material SubUV formula (sheet_uv with the reversed row) against the ANM pf00 UV keys."""
+    full = parse_anm_full(anm_path)
+    cols = int(FLAME_SHEET["cols"])
+    rows = int(FLAME_SHEET["rows"])
+    block = None
+    for candidate in full["blocks"]:
+        if candidate["mesh_keys"] and all(
+                len(key["uvs"]) == 4 and not key["verts"] for key in candidate["mesh_keys"]):
+            block = candidate
+            break
+    if block is None:
+        raise ValueError("%s: no UV-only mesh keys" % anm_path)
+    keys = block["mesh_keys"]
+    frames = [key["frame"] for key in keys]
+    if frames != list(range(len(keys))):
+        raise ValueError("%s: flame UV frames not sequential: %r" % (anm_path, frames))
+    if full["frame_speed"] != int(FLAME_SHEET["fps"]):
+        raise ValueError("%s: frame speed %s != %s" % (anm_path, full["frame_speed"], FLAME_SHEET["fps"]))
+    matches = 0
+    details = []
+    for key in keys:
+        rect = _uv_rect(key["uvs"])
+        u_c = (rect[0] + rect[1]) * 0.5
+        v_c = (rect[2] + rect[3]) * 0.5
+        anm_col = int(math.floor(u_c * cols))
+        anm_row = int(math.floor(v_c * rows))
+        want_col, want_row = flame_sheet_cell(key["frame"], cols, rows)
+        ok = anm_col == want_col and anm_row == want_row
+        matches += 1 if ok else 0
+        details.append({"frame": key["frame"], "anm_col": anm_col, "anm_row": anm_row,
+                        "material_col": want_col, "material_row": want_row, "ok": ok,
+                        "u": [rect[0], rect[1]], "v": [rect[2], rect[3]]})
+    rects = [_uv_rect(key["uvs"]) for key in keys]
+    period = len(rects) // 2
+    repeat = bool(period) and len(rects) % 2 == 0 and rects[:period] == rects[period:2 * period]
+    return {"block": block["name"], "frames": len(keys), "matches": matches,
+            "cols": cols, "rows": rows, "fps": int(FLAME_SHEET["fps"]),
+            "row_order": "row = (rows - 1 - row_fmod) / rows (frame 0 = v high half)",
+            "repeat_from": period if repeat else None, "details": details}
+
+
+def bake_water():
+    import replica_texture_png as RTP  # noqa: E402 - same PNG encoder as the map materials
+    anm = parse_anm_full(INPUTS["19_water.anm"][0])
+    _parsed, objects = parse_model_objects(INPUTS["19_water.mod"][0])
+    if len(objects) != 1 or objects[0]["vertex_num"] != WATER_VERTICES:
+        raise ValueError("19_water.mod: expected 1 mesh object with %d vertices" % WATER_VERTICES)
+    mod_positions = objects[0]["positions"]
+    blocks = anm["blocks"]
+    if len(blocks) != 1:
+        raise ValueError("19_water.anm: expected 1 block, got %d" % len(blocks))
+    keys = blocks[0]["mesh_keys"]
+    frames = [key["frame"] for key in keys]
+    if len(keys) != WATER_FRAMES or frames != list(range(WATER_FRAMES)):
+        raise ValueError("19_water.anm: mesh keys not sequential 0..%d" % (WATER_FRAMES - 1))
+    if anm["frame_speed"] != int(ANIM_FPS):
+        raise ValueError("19_water.anm: frame speed %s != %s" % (anm["frame_speed"], ANIM_FPS))
+    pixels = bytearray(WATER_VERTICES * WATER_FRAMES * 4)
+    xz_mismatch = 0
+    dmin = float("inf")
+    dmax = float("-inf")
+    max_err = 0.0
+    for f, key in enumerate(keys):
+        verts = key["verts"]
+        if len(verts) != WATER_VERTICES:
+            raise ValueError("19_water.anm frame %d: %d vertices" % (f, len(verts)))
+        for i, (x, y, z) in enumerate(verts):
+            mx, my, mz = mod_positions[i]
+            if abs(x - mx) > 1e-3 or abs(z - mz) > 1e-3:
+                xz_mismatch += 1
+            dz = y - my
+            dmin = min(dmin, dz)
+            dmax = max(dmax, dz)
+            byte = encode_u8(dz, WATER_DZ_MIN, WATER_DZ_SPAN)
+            max_err = max(max_err, abs(decode_u8(byte, WATER_DZ_MIN, WATER_DZ_SPAN) - dz))
+            offset = (f * WATER_VERTICES + i) * 4
+            pixels[offset] = byte
+            pixels[offset + 1] = 0
+            pixels[offset + 2] = 0
+            pixels[offset + 3] = 255
+    loop_mismatch = 0
+    for i in range(WATER_VERTICES):
+        first = keys[0]["verts"][i]
+        last = keys[WATER_FRAMES - 1]["verts"][i]
+        if max(abs(first[k] - last[k]) for k in range(3)) > 1e-3:
+            loop_mismatch += 1
+    os.makedirs(ANIM_LOCAL_DIR, exist_ok=True)
+    path = os.path.join(ANIM_LOCAL_DIR, "T_Map19_WaterWave.png")
+    png = RTP.png_encode(bytes(pixels), WATER_VERTICES, WATER_FRAMES)
+    with open(path, "wb") as handle:
+        handle.write(png)
+    return {
+        "block": blocks[0]["name"],
+        "frames": WATER_FRAMES, "vertices": WATER_VERTICES,
+        "x_z_mismatch": xz_mismatch,
+        "loop_mismatch": loop_mismatch,
+        "dz_min_cm": round(dmin, 4), "dz_max_cm": round(dmax, 4),
+        "encode": {"channel": "R", "low": WATER_DZ_MIN, "span": WATER_DZ_SPAN,
+                   "rule": "R = (dz - low) / span * 255; dz = ANM.y - MOD.y (cm); WPO z = R*64 - 32"},
+        "roundtrip_max_err_cm": round(max_err, 4),
+        "texture": {
+            "asset": WATER_TEXTURE, "name": "T_Map19_WaterWave",
+            "file": _rel_project(path), "width": WATER_VERTICES, "height": WATER_FRAMES,
+            "options": dict(ANIM_TEXTURE_OPTIONS), "sha256": sha256_bytes(png),
+        },
+    }
+
+
+def bake_bandi():
+    import replica_texture_png as RTP  # noqa: E402
+    anm = parse_anm_full(INPUTS["bandi-light02.anm"][0])
+    _parsed, objects = parse_model_objects(INPUTS["bandi-light02.mod"][0])
+    if len(objects) != BANDI_QUADS:
+        raise ValueError("bandi-light02.mod: expected %d mesh objects, got %d"
+                         % (BANDI_QUADS, len(objects)))
+    blocks = anm["blocks"]
+    if len(blocks) != BANDI_QUADS:
+        raise ValueError("bandi-light02.anm: expected %d blocks, got %d" % (BANDI_QUADS, len(blocks)))
+    if anm["frame_speed"] != int(ANIM_FPS):
+        raise ValueError("bandi-light02.anm: frame speed %s != %s" % (anm["frame_speed"], ANIM_FPS))
+    pixels_a = bytearray(BANDI_QUADS * BANDI_FRAMES * 4)
+    pixels_b = bytearray(BANDI_QUADS * BANDI_FRAMES * 4)
+    quads = []
+    for q in range(BANDI_QUADS):
+        block = blocks[q]
+        if block["name"] != objects[q]["name"]:
+            raise ValueError("bandi block %r != MOD object %r"
+                             % (block["name"], objects[q]["name"]))
+        keys = block["pos_keys"]
+        frames = [frame for frame, _pos in keys]
+        if len(keys) != BANDI_FRAMES or frames != list(range(BANDI_FRAMES)):
+            raise ValueError("bandi-light02.anm block %s: pos keys not sequential 0..%d"
+                             % (block["name"], BANDI_FRAMES - 1))
+        base = keys[0][1]
+        mins = [float("inf")] * 3
+        maxs = [float("-inf")] * 3
+        max_err = 0.0
+        for f, (_frame, (x, y, z)) in enumerate(keys):
+            delta = (x - base[0], y - base[1], z - base[2])
+            for k in range(3):
+                mins[k] = min(mins[k], delta[k])
+                maxs[k] = max(maxs[k], delta[k])
+            ix = encode_u16(delta[0], BANDI_DELTA_MIN, BANDI_DELTA_SPAN)
+            iy = encode_u16(delta[1], BANDI_DELTA_MIN, BANDI_DELTA_SPAN)
+            iz = encode_u16(delta[2], BANDI_DELTA_MIN, BANDI_DELTA_SPAN)
+            max_err = max(
+                max_err,
+                abs(decode_u16(ix >> 8, ix & 255, BANDI_DELTA_MIN, BANDI_DELTA_SPAN) - delta[0]),
+                abs(decode_u16(iy >> 8, iy & 255, BANDI_DELTA_MIN, BANDI_DELTA_SPAN) - delta[1]),
+                abs(decode_u16(iz >> 8, iz & 255, BANDI_DELTA_MIN, BANDI_DELTA_SPAN) - delta[2]))
+            offset = (f * BANDI_QUADS + q) * 4
+            pixels_a[offset] = ix >> 8
+            pixels_a[offset + 1] = ix & 255
+            pixels_a[offset + 2] = iz >> 8
+            pixels_a[offset + 3] = iz & 255
+            pixels_b[offset] = iy >> 8
+            pixels_b[offset + 1] = iy & 255
+            pixels_b[offset + 2] = 0
+            pixels_b[offset + 3] = 255
+        last = keys[-1][1]
+        loop = max(abs(last[k] - base[k]) for k in range(3))
+        quads.append({
+            "block": block["name"], "keys": len(keys),
+            "base_cm": [round(value, 4) for value in base],
+            "delta_min_cm": [round(value, 4) for value in mins],
+            "delta_max_cm": [round(value, 4) for value in maxs],
+            "loop_closure_cm": round(loop, 4),
+            "roundtrip_max_err_cm": round(max_err, 4),
+        })
+    os.makedirs(ANIM_LOCAL_DIR, exist_ok=True)
+    path_a = os.path.join(ANIM_LOCAL_DIR, "T_Map19_BandiPathA.png")
+    path_b = os.path.join(ANIM_LOCAL_DIR, "T_Map19_BandiPathB.png")
+    png_a = RTP.png_encode(bytes(pixels_a), BANDI_QUADS, BANDI_FRAMES)
+    png_b = RTP.png_encode(bytes(pixels_b), BANDI_QUADS, BANDI_FRAMES)
+    with open(path_a, "wb") as handle:
+        handle.write(png_a)
+    with open(path_b, "wb") as handle:
+        handle.write(png_b)
+    return {
+        "quads": quads,
+        "encode": {"low": BANDI_DELTA_MIN, "span": BANDI_DELTA_SPAN,
+                   "rule": "v16 = (delta - low) / span * 65535; PathA R,G = dx hi/lo; B,A = dz "
+                           "hi/lo; PathB R,G = dy hi/lo; delta = pos key - frame 0 (cm); UE "
+                           "local delta = (-dx, dz, dy)"},
+        "textures": {
+            "bandi_path_a": {"asset": BANDI_PATH_A, "name": "T_Map19_BandiPathA",
+                             "file": _rel_project(path_a), "width": BANDI_QUADS,
+                             "height": BANDI_FRAMES, "options": dict(ANIM_TEXTURE_OPTIONS),
+                             "sha256": sha256_bytes(png_a)},
+            "bandi_path_b": {"asset": BANDI_PATH_B, "name": "T_Map19_BandiPathB",
+                             "file": _rel_project(path_b), "width": BANDI_QUADS,
+                             "height": BANDI_FRAMES, "options": dict(ANIM_TEXTURE_OPTIONS),
+                             "sha256": sha256_bytes(png_b)},
+        },
+    }
+
+
+def bake_anim():
+    os.makedirs(ANIM_LOCAL_DIR, exist_ok=True)
+    flame = flame_uv_order(INPUTS["hwalo01.anm"][0])
+    water = bake_water()
+    bandi = bake_bandi()
+    textures = {"water_wave": water.pop("texture")}
+    textures.update(bandi.pop("textures"))
+    flame_ok = flame["matches"] == flame["frames"] == 16 and flame["repeat_from"] == 8
+    water_ok = (water["x_z_mismatch"] == 0 and water["loop_mismatch"] == 0
+                and water["frames"] == WATER_FRAMES and water["vertices"] == WATER_VERTICES)
+    bandi_ok = len(bandi["quads"]) == BANDI_QUADS and all(
+        quad["keys"] == BANDI_FRAMES and quad["loop_closure_cm"] <= 0.5
+        for quad in bandi["quads"])
+    ledger = {
+        "schema_version": 1, "map": MAP_ID, "fps": ANIM_FPS,
+        "frame_rule": "frame = fmod(floor(Time * fps), frames); TexCoord1.x = vertex/quad index",
+        "textures": textures,
+        "masters": {"water": MASTER_WATER_WAVE, "bandi": MASTER_BANDI_PATH},
+        "flame": flame,
+        "water": water,
+        "bandi": bandi,
+        "matches": {"flame_uv_order": flame["matches"], "flame_frames": flame["frames"],
+                    "water_vertices": water["vertices"], "water_frames": water["frames"],
+                    "bandi_keys": "%dx%d" % (len(bandi["quads"]), BANDI_FRAMES)},
+        "ok": {"flame_uv_order": flame_ok, "water": water_ok, "bandi": bandi_ok},
+    }
+    write_json(ANIM_PLAN, ledger)
+    return ledger
+
+
+def anim_contract():
+    """Playback contract recorded in the plan (constants only; keys are in anim_plan.json)."""
+    return {
+        "fps": ANIM_FPS,
+        "frame_rule": "frame = fmod(floor(Time * fps), frames)",
+        "row_order_rule": "sheet_uv row = (rows - 1 - row_fmod) / rows "
+                          "(ANM pf00 frames 0..3 = v high half, 4..7 = v low half)",
+        "textures": {
+            "water_wave": {"asset": WATER_TEXTURE, "width": WATER_VERTICES,
+                           "height": WATER_FRAMES,
+                           "encoding": "R = (dz + 32) / 64 * 255; dz = ANM.y - MOD.y (cm) -> WPO z "
+                                       "= R * 64 - 32; TexCoord1.x = vertex index"},
+            "bandi_path_a": {"asset": BANDI_PATH_A, "width": BANDI_QUADS, "height": BANDI_FRAMES,
+                             "encoding": "R,G = dx 16-bit hi/lo; B,A = dz 16-bit hi/lo; "
+                                         "v16 = (delta + 1024) / 2048 * 65535 (delta = key - f0 cm)"},
+            "bandi_path_b": {"asset": BANDI_PATH_B, "width": BANDI_QUADS, "height": BANDI_FRAMES,
+                             "encoding": "R,G = dy 16-bit hi/lo; TexCoord1.x = quad index"},
+        },
+        "masters": {"water": MASTER_WATER_WAVE, "bandi": MASTER_BANDI_PATH},
+        "mic_master": dict(ANIM_TEXTURE_MASTER),
+        "wpo": {
+            "water": "vertex = TexCoord1.x; frame = fmod(floor(Time*30), 100); sample "
+                     "T_Map19_WaterWave((v+0.5)/36, (f+0.5)/100) -> WPO = (0, 0, R*64 - 32)",
+            "bandi": "quad = TexCoord1.x; frame = fmod(floor(Time*30), 450); sample PathA/B "
+                     "((q+0.5)/2, (f+0.5)/450) -> local delta (-dx, dz, dy) cm -> Transform "
+                     "Local->World -> WPO",
+        },
+        "grass_uv1": {"model": GRASS_MODEL,
+                      "rule": "u = quad*64 + (63 right / 0 left), v = 1 top / 0 bottom",
+                      "note": "UV1 is laid down for the grass UV sway (next card LXJ-762); "
+                              "the LXJ-761 materials do not read it"},
+    }
+
+
 def build_plan():
     hashes, mismatches = check_inputs()
     if mismatches:
@@ -551,13 +939,19 @@ def build_plan():
                     "uv_rect": flame_uv_rect(mod_path, mesh_objects, materials, position),
                 }
                 continue
+            master = MASTER_MASKED if material["masked"] else MASTER_BASE
+            if material["texture_stem"] in ANIM_TEXTURE_MASTER:
+                if material["masked"]:
+                    raise ValueError("animated texture %s is masked; no masked anim master"
+                                     % material["texture_stem"])
+                master = ANIM_TEXTURE_MASTER[material["texture_stem"]]
             entry = {
                 "stem": material["texture_stem"],
                 "asset": material["material_asset"],
                 "name": material["material_asset"].rsplit("/", 1)[-1],
                 "texture_asset": material["texture_asset"],
                 "masked": material["masked"],
-                "master": MASTER_MASKED if material["masked"] else MASTER_BASE,
+                "master": master,
             }
             old = material_assets.get(material["texture_stem"])
             if old is not None and old["masked"] != entry["masked"]:
@@ -713,9 +1107,11 @@ def build_plan():
                 for row in placed if not row["apply_hfield"]],
         },
         "anim_research": {
-            "note": "decoded ANM structure only; animation playback is not implemented (next card)",
+            "note": "ANM structure summary; playback contract = plan.anim + anim_plan.json "
+                    "(LXJ-761: flame row order + water/bandi WPO; grass UV sway = LXJ-762)",
             "models": {model["name"]: model["anim"] for model in models},
         },
+        "anim": anim_contract(),
         "counts": counts,
     }
     return plan
@@ -735,7 +1131,39 @@ def convert_normal(normal):
     return (-normal[0], normal[1], normal[2])
 
 
-def build_gltf(model_objects, source_name, records):
+def uv1_sets_for(stem, objects):
+    """LXJ-761 TEXCOORD_1 per model (None = no UV1, e.g. hwalo01)."""
+    if stem == GRASS_MODEL:
+        if len(objects) != GRASS_QUADS:
+            raise ValueError("b_grass_01.mod: expected %d mesh objects, got %d"
+                             % (GRASS_QUADS, len(objects)))
+        sets = []
+        for quad, obj in enumerate(objects):
+            xs = [point[0] for point in obj["positions"]]
+            ys = [point[1] for point in obj["positions"]]
+            mid_x = (min(xs) + max(xs)) * 0.5
+            mid_y = (min(ys) + max(ys)) * 0.5
+            rows = []
+            for point in obj["positions"]:
+                right = point[0] > mid_x
+                top = point[1] > mid_y
+                u = float(quad * GRASS_UV1_STRIDE + (GRASS_UV1_STRIDE - 1 if right else 0))
+                rows.append((u, 1.0 if top else 0.0))
+            sets.append(rows)
+        return sets
+    if stem == WATER_MODEL:
+        if len(objects) != 1 or objects[0]["vertex_num"] != WATER_VERTICES:
+            raise ValueError("19_water.mod: expected 1 mesh object with %d vertices" % WATER_VERTICES)
+        return [[(float(index), 0.0) for index in range(WATER_VERTICES)]]
+    if stem == BANDI_MODEL:
+        if len(objects) != BANDI_QUADS:
+            raise ValueError("bandi-light02.mod: expected %d mesh objects, got %d"
+                             % (BANDI_QUADS, len(objects)))
+        return [[(float(quad), 0.0)] * obj["vertex_num"] for quad, obj in enumerate(objects)]
+    return None
+
+
+def build_gltf(model_objects, source_name, records, uv1_sets=None):
     """Same conventions as export_mod_gltf.build_gltf (no NODE_TM, no base bake)."""
     import export_mod_gltf as E  # noqa: E402
     materials = []
@@ -788,7 +1216,7 @@ def build_gltf(model_objects, source_name, records):
         return len(accessors) - 1
 
     primitives = []
-    for mesh in model_objects:
+    for mesh_index, mesh in enumerate(model_objects):
         vertex_num = mesh["vertex_num"]
         converted = [convert_position(point) for point in mesh["positions"]]
         raw_positions = b"".join(struct.pack("<3f", *point) for point in converted)
@@ -818,6 +1246,14 @@ def build_gltf(model_objects, source_name, records):
             uv_accessors[use_flip] = uv_accessor(use_flip)
         attributes = {"POSITION": pos_acc, "NORMAL": norm_acc,
                       "TEXCOORD_0": uv_accessors[needed[0]]}
+        if uv1_sets is not None and uv1_sets[mesh_index] is not None:
+            uv1_rows = uv1_sets[mesh_index]
+            if len(uv1_rows) != vertex_num:
+                raise ValueError("%s mesh %d: %d UV1 rows != %d vertices"
+                                 % (source_name, mesh_index, len(uv1_rows), vertex_num))
+            raw_uv1 = b"".join(struct.pack("<2f", float(u), float(v)) for u, v in uv1_rows)
+            uv1_view = add_view(raw_uv1, 34962)
+            attributes["TEXCOORD_1"] = add_accessor(uv1_view, 5126, vertex_num, "VEC2")
         for group_mtl, group_start, group_faces in groups:
             flat = []
             for tri in triangles[group_start:group_start + group_faces]:
@@ -835,7 +1271,7 @@ def build_gltf(model_objects, source_name, records):
         raise ValueError("%s has no triangles" % source_name)
     gltf = {
         "asset": {"version": "2.0",
-                  "generator": "LingXuJie replica map19 objects exporter (LXJ-760)"},
+                  "generator": "LingXuJie replica map19 objects exporter (LXJ-761)"},
         "scene": 0,
         "scenes": [{"nodes": [0]}],
         "nodes": [{"name": model_objects[0]["name"] or "mesh", "mesh": 0}],
@@ -848,7 +1284,7 @@ def build_gltf(model_objects, source_name, records):
     return gltf, bytes(binary)
 
 
-def model_stats(stem, gltf, encoded):
+def model_stats(stem, gltf, encoded, uv1_sets=None):
     primitives = gltf["meshes"][0]["primitives"]
     position_accessors = sorted({item["attributes"]["POSITION"] for item in primitives})
     # Interchange duplicates a shared POSITION accessor once per primitive section (L040).
@@ -863,6 +1299,9 @@ def model_stats(stem, gltf, encoded):
             for axis in range(3)]
     highs = [max(gltf["accessors"][index]["max"][axis] for index in position_accessors)
              for axis in range(3)]
+    uv1_expected = None
+    if uv1_sets is not None:
+        uv1_expected = [[float(u), float(v)] for rows in uv1_sets for u, v in rows]
     return {
         "gltf": "gltf/%s.gltf" % stem,
         "gltf_sha256": sha256_bytes(encoded),
@@ -874,6 +1313,10 @@ def model_stats(stem, gltf, encoded):
         "used_slot_names": [sanitize_interchange_name(name) for name in used_names],
         "bounds_min": [round(value, 6) for value in lows],
         "bounds_max": [round(value, 6) for value in highs],
+        "uv1": uv1_expected is not None,
+        "uv1_expected": uv1_expected,
+        "uv1_primitives": None if uv1_sets is None else
+            [item["attributes"].get("TEXCOORD_1") is not None for item in primitives],
     }
 
 
@@ -882,12 +1325,13 @@ def convert_model(stem):
     parsed_mod, objects = parse_model_objects(mod_path)
     import export_mod_gltf as E  # noqa: E402
     records = E.parse_materials(mod_path)
-    gltf, blob = build_gltf(objects, stem, records)
+    uv1_sets = uv1_sets_for(stem, objects)
+    gltf, blob = build_gltf(objects, stem, records, uv1_sets=uv1_sets)
     gltf["buffers"][0]["uri"] = "data:application/octet-stream;base64," \
         + base64.b64encode(blob).decode("ascii")
     encoded = json.dumps(gltf, ensure_ascii=False, sort_keys=True,
                          separators=(",", ":")).encode("utf-8")
-    return stem, encoded, model_stats(stem, gltf, encoded), gltf, objects, records
+    return stem, encoded, model_stats(stem, gltf, encoded, uv1_sets), gltf, objects, records
 
 
 def exporter_equivalence(stem):
@@ -948,6 +1392,7 @@ def prepare():
         _stem, _encoded, stats_row, _gltf, _objects, _records = convert_model(stem)
         stats[stem] = stats_row
     ledger = write_conversion(plan, stats)
+    bake_anim()
     return plan, ledger
 
 
@@ -990,18 +1435,32 @@ def mode_convert():
     log("GLTF_PRIMITIVES: %d" % ledger["totals"]["primitives"])
     log("GLTF_VERTICES: %d" % ledger["totals"]["vertices"])
     log("GLTF_TRIANGLES: %d" % ledger["totals"]["triangles"])
+    uv1_models = [stem for stem in MODELS if ledger["models"][stem].get("uv1")]
+    log("UV1: %d (%s)" % (len(uv1_models), ", ".join(uv1_models)))
     equivalence = ledger["exporter_equivalence"]
     ok_equiv = all(equivalence.values())
     log("EXPORTER_EQUIVALENCE: %s (%s)"
         % ("PASS" if ok_equiv else "FAIL", ", ".join(sorted(equivalence))))
+    anim = read_json(ANIM_PLAN)
+    texture_specs = [anim["textures"][key] for key in ANIM_TEXTURE_KEYS]
+    log("ANIM_TEXTURES: %d (%s)" % (
+        len(texture_specs),
+        ", ".join("%s %dx%d" % (spec["name"], spec["width"], spec["height"])
+                  for spec in texture_specs)))
+    anim_ok = all(anim["ok"].values())
+    matches = anim["matches"]
+    log("ANIM_MATCH: %s (flame_uv_order %d/%d, water_vertices %dx%d, bandi_keys %s)" % (
+        "PASS" if anim_ok else "FAIL", matches["flame_uv_order"], matches["flame_frames"],
+        matches["water_vertices"], matches["water_frames"], matches["bandi_keys"]))
     log("PLAN_SHA256: %s" % plan_sha(plan))
-    log("CONVERT: %s" % ("PASS" if ok_equiv else "FAIL"))
-    return 0 if ok_equiv else 1
+    log("CONVERT: %s" % ("PASS" if ok_equiv and anim_ok else "FAIL"))
+    return 0 if ok_equiv and anim_ok else 1
 
 
 def mode_verify_data():
     previous_plan = None
     previous_ledger = None
+    previous_anim = None
     if os.path.exists(PLAN):
         try:
             previous_plan = plan_sha(read_json(PLAN))
@@ -1012,11 +1471,19 @@ def mode_verify_data():
             previous_ledger = read_json(CONVERSION)
         except ValueError:
             previous_ledger = None
+    if os.path.exists(ANIM_PLAN):
+        try:
+            previous_anim = read_json(ANIM_PLAN)
+        except ValueError:
+            previous_anim = None
     plan, ledger = prepare()
     changed = 0
     if previous_plan != plan_sha(plan):
         changed += 1
     if previous_ledger != ledger:
+        changed += 1
+    anim = read_json(ANIM_PLAN)
+    if previous_anim != anim:
         changed += 1
     on_disk = 0
     for stem in MODELS:
@@ -1025,9 +1492,18 @@ def mode_verify_data():
             on_disk += 1
     if on_disk != len(MODELS):
         changed += 1
+    anim_on_disk = 0
+    for key in ANIM_TEXTURE_KEYS:
+        spec = anim["textures"][key]
+        path = os.path.join(PROJECT, *spec["file"].split("/"))
+        if os.path.exists(path) and sha256_file(path) == spec["sha256"]:
+            anim_on_disk += 1
+    if anim_on_disk != len(ANIM_TEXTURE_KEYS):
+        changed += 1
     log("RERUN_CHANGED: %d" % changed)
     log("PLAN_SHA256: %s" % plan_sha(plan))
     log("GLTF_ON_DISK: %d/%d" % (on_disk, len(MODELS)))
+    log("ANIM_ON_DISK: %d/%d" % (anim_on_disk, len(ANIM_TEXTURE_KEYS)))
     log("OBJECTS_PLAN_VERIFY: %s" % ("PASS" if changed == 0 else "FAIL"))
     return 0 if changed == 0 else 1
 
@@ -1040,6 +1516,23 @@ def asset_exists(path):
 
 def asset_path(asset):
     return normalize_object_path(asset.get_path_name()) if asset is not None else None
+
+
+def asset_registry_under(root):
+    registry = unreal.AssetRegistryHelpers.get_asset_registry()
+    try:
+        registry.scan_paths_synchronous([root], True, False)
+    except Exception:  # noqa: BLE001 - refresh only, never a hard gate
+        pass
+    found = {}
+    try:
+        entries = registry.get_assets_by_path(root, recursive=True)
+    except Exception as error:  # noqa: BLE001 - report the real API problem
+        log("  REGISTRY_ERROR: %s: %s" % (type(error).__name__, error))
+        entries = []
+    for entry in entries:
+        found[normalize_object_path(entry.package_name)] = str(entry.asset_class_path.asset_name)
+    return found
 
 
 def current_level():
@@ -1127,6 +1620,11 @@ def sheet_uv(mel, material, cols, rows, fps, uv_node, top=0):
     rows_rule.set_editor_property("r", float(rows))
     row_fmod = mel.create_material_expression(material, unreal.MaterialExpressionFmod,
                                               -750, top + 220)
+    rows_minus_one = mel.create_material_expression(material, unreal.MaterialExpressionConstant,
+                                                    -900, top + 340)
+    rows_minus_one.set_editor_property("r", float(rows - 1))
+    row_inv = mel.create_material_expression(material, unreal.MaterialExpressionSubtract,
+                                             -750, top + 100)
     row = mel.create_material_expression(material, unreal.MaterialExpressionDivide,
                                          -600, top + 220)
     connect(mel, time, "", ticks, "A")
@@ -1141,7 +1639,10 @@ def sheet_uv(mel, material, cols, rows, fps, uv_node, top=0):
     connect(mel, row_frames, "", row_floor, "")
     connect(mel, row_floor, "", row_fmod, "A")
     connect(mel, rows_rule, "", row_fmod, "B")
-    connect(mel, row_fmod, "", row, "A")
+    # LXJ-761 row order: ANM pf00 frames 0..3 are the v HIGH half -> row = (rows-1-row_fmod)/rows
+    connect(mel, rows_minus_one, "", row_inv, "A")
+    connect(mel, row_fmod, "", row_inv, "B")
+    connect(mel, row_inv, "", row, "A")
     connect(mel, rows_rule, "", row, "B")
     scale = mel.create_material_expression(material, unreal.MaterialExpressionConstant2Vector,
                                            -1400, top + 640)
@@ -1166,6 +1667,65 @@ def sheet_uv(mel, material, cols, rows, fps, uv_node, top=0):
 
 def fire_material_texture():
     return TEXTURE_ROOT + "/" + FLAME_TEXTURE_STEM + "__dds"
+
+
+def _expression_key(expression):
+    return expression.get_path_name() if expression is not None else None
+
+
+def _is_const(expression, value, tol=1e-4):
+    if expression is None or expression.get_class().get_name() != "MaterialExpressionConstant":
+        return False
+    return abs(float(expression.get_editor_property("r")) - float(value)) < tol
+
+
+def fire_row_order_ok(material, rows):
+    """LXJ-761: row = (rows - 1 - row_fmod) / rows, i.e. ANM frame 0 samples the v high half.
+
+    Graph walk (official MaterialEditingLibrary.get_inputs_for_material_expression):
+    Subtract(A = Constant(rows - 1), B = Fmod(A, B = Constant(rows))) -> Divide(A, B =
+    Constant(rows)) -> AppendVector(B) (the row half of the SubUV cell).
+    """
+    library = unreal.MaterialEditingLibrary
+    try:
+        expressions = library.get_material_expressions(material)
+    except Exception as error:  # noqa: BLE001
+        return False, "expressions:%s" % error
+
+    def inputs(expression):
+        try:
+            return list(library.get_inputs_for_material_expression(material, expression))
+        except Exception:  # noqa: BLE001
+            return []
+
+    for subtract in expressions:
+        if subtract.get_class().get_name() != "MaterialExpressionSubtract":
+            continue
+        sub_in = inputs(subtract)
+        if len(sub_in) < 2 or not _is_const(sub_in[0], rows - 1):
+            continue
+        fmod = sub_in[1]
+        if fmod is None or fmod.get_class().get_name() != "MaterialExpressionFmod":
+            continue
+        fmod_in = inputs(fmod)
+        if len(fmod_in) < 2 or not _is_const(fmod_in[1], rows):
+            continue
+        sub_key = _expression_key(subtract)
+        for divide in expressions:
+            if divide.get_class().get_name() != "MaterialExpressionDivide":
+                continue
+            div_in = inputs(divide)
+            if (len(div_in) < 2 or _expression_key(div_in[0]) != sub_key
+                    or not _is_const(div_in[1], rows)):
+                continue
+            div_key = _expression_key(divide)
+            for cell in expressions:
+                if cell.get_class().get_name() != "MaterialExpressionAppendVector":
+                    continue
+                cell_in = inputs(cell)
+                if len(cell_in) >= 2 and _expression_key(cell_in[1]) == div_key:
+                    return True, None
+    return False, "row_order"
 
 
 def fire_material_ok(material, uv_rect):
@@ -1199,6 +1759,9 @@ def fire_material_ok(material, uv_rect):
         return False, "uv_min_constant"
     if not any(abs(a - span_u) < 1e-3 and abs(b - span_v) < 1e-3 for a, b in vectors):
         return False, "uv_span_constant"
+    ok, why = fire_row_order_ok(material, int(FLAME_SHEET["rows"]))
+    if not ok:
+        return False, why
     return True, None
 
 
@@ -1300,6 +1863,382 @@ def ensure_fire_material(uv_rect):
     return created, None
 
 
+def _texture_factory(options):
+    factory = unreal.TextureFactory()
+    factory.set_editor_property("create_material", False)
+    factory.set_editor_property(
+        "compression_settings",
+        unreal.TextureCompressionSettings.TC_HDR if options.get("hdr")
+        else unreal.TextureCompressionSettings.TC_DEFAULT)
+    factory.set_editor_property(
+        "mip_gen_settings",
+        unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS if options.get("no_mips")
+        else unreal.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE)
+    return factory
+
+
+def _apply_texture_options(texture, options):
+    texture.set_editor_property("srgb", bool(options.get("srgb", True)))
+    texture.set_editor_property("filter", unreal.TextureFilter.TF_NEAREST if options.get("nearest")
+                                else unreal.TextureFilter.TF_DEFAULT)
+    texture.set_editor_property(
+        "compression_settings",
+        unreal.TextureCompressionSettings.TC_HDR if options.get("hdr")
+        else unreal.TextureCompressionSettings.TC_DEFAULT)
+    texture.set_editor_property(
+        "mip_gen_settings",
+        unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS if options.get("no_mips")
+        else unreal.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE)
+
+
+def texture_ok(texture, options):
+    if texture is None:
+        return False, "load"
+    if not isinstance(texture, unreal.Texture2D):
+        return False, "class:%s" % texture.get_class().get_name()
+    if bool(texture.get_editor_property("srgb")) != bool(options.get("srgb", True)):
+        return False, "srgb"
+    wanted_filter = (unreal.TextureFilter.TF_NEAREST if options.get("nearest")
+                     else unreal.TextureFilter.TF_DEFAULT)
+    if texture.get_editor_property("filter") != wanted_filter:
+        return False, "filter"
+    wanted_compression = (unreal.TextureCompressionSettings.TC_HDR if options.get("hdr")
+                          else unreal.TextureCompressionSettings.TC_DEFAULT)
+    if texture.get_editor_property("compression_settings") != wanted_compression:
+        return False, "compression"
+    wanted_mip = (unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS if options.get("no_mips")
+                  else unreal.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE)
+    if texture.get_editor_property("mip_gen_settings") != wanted_mip:
+        return False, "mip_gen"
+    return True, None
+
+
+def ensure_anim_texture(spec):
+    asset = spec["asset"]
+    name = spec["name"]
+    options = spec["options"]
+    if asset_exists(asset):
+        texture = unreal.load_asset(asset)
+        ok, why = texture_ok(texture, options)
+        if ok:
+            return 0, None
+        log("  FIX_ANIM_TEXTURE %s (%s) -> delete + reimport" % (name, why))
+        if not unreal.EditorAssetLibrary.delete_asset(asset):
+            return 0, "delete_asset failed for %s" % asset
+    png_path = os.path.join(PROJECT, *spec["file"].split("/"))
+    if not os.path.exists(png_path):
+        return 0, "anim PNG missing: %s (run --convert first)" % png_path
+    task = unreal.AssetImportTask()
+    task.filename = png_path
+    task.destination_path = ANIM_DIR
+    task.destination_name = name
+    task.automated = True
+    task.save = True
+    task.replace_existing = False
+    task.replace_existing_settings = False
+    task.factory = _texture_factory(options)
+    try:
+        unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    except Exception as error:  # noqa: BLE001
+        return 0, "anim texture import %s: %s: %s" % (name, type(error).__name__, error)
+    if not asset_exists(asset):
+        return 0, "anim texture import produced nothing: %s" % name
+    texture = unreal.load_asset(asset)
+    _apply_texture_options(texture, options)
+    unreal.EditorAssetLibrary.save_loaded_asset(texture)
+    texture = unreal.load_asset(asset)
+    ok, why = texture_ok(texture, options)
+    if not ok:
+        return 0, "anim texture options wrong after import: %s (%s)" % (name, why)
+    log("  CREATED_ANIM_TEXTURE %s" % name)
+    return 1, None
+
+
+def _anim_master_refs(kind):
+    if kind == "water":
+        return {normalize_object_path(WATER_TEXTURE)}
+    return {normalize_object_path(BANDI_PATH_A), normalize_object_path(BANDI_PATH_B)}
+
+
+def _texture_refs_without_base_param(material):
+    """material_texture_references minus the BaseTex parameter node's default texture.
+
+    A TextureSampleParameter2D carries the engine DefaultTexture as its `texture` property until
+    a default is set; that is the parameter's default, not a graph reference (the MIC sets the
+    real BaseTex).  The data-texture samples are plain TextureSample nodes.
+    """
+    refs = set(material_texture_references(material))
+    library = unreal.MaterialEditingLibrary
+    try:
+        base_node = library.get_material_property_input_node(
+            material, unreal.MaterialProperty.MP_BASE_COLOR)
+        if base_node is not None and base_node.get_class().get_name() == \
+                "MaterialExpressionTextureSampleParameter2D":
+            texture = base_node.get_editor_property("texture")
+            if texture is not None:
+                refs.discard(asset_path(texture))
+    except Exception:  # noqa: BLE001
+        pass
+    return refs
+
+
+def anim_master_ok(material, kind):
+    if material is None:
+        return False, "load"
+    if not isinstance(material, unreal.Material):
+        return False, "class"
+    if material.get_editor_property("blend_mode") != unreal.BlendMode.BLEND_OPAQUE:
+        return False, "blend_mode"
+    if not bool(material.get_editor_property("two_sided")):
+        return False, "two_sided"
+    library = unreal.MaterialEditingLibrary
+    base_node = library.get_material_property_input_node(
+        material, unreal.MaterialProperty.MP_BASE_COLOR)
+    if (base_node is None
+            or base_node.get_class().get_name() != "MaterialExpressionTextureSampleParameter2D"):
+        return False, "base_color_node"
+    if str(base_node.get_editor_property("parameter_name")) != BASE_TEX_PARAM:
+        return False, "base_color_param"
+    rough_node = library.get_material_property_input_node(
+        material, unreal.MaterialProperty.MP_ROUGHNESS)
+    if rough_node is None or rough_node.get_class().get_name() != "MaterialExpressionConstant":
+        return False, "roughness_node"
+    if abs(float(rough_node.get_editor_property("r")) - ANIM_BASE_ROUGHNESS) > 1e-4:
+        return False, "roughness_value"
+    wpo_node = library.get_material_property_input_node(
+        material, unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    if wpo_node is None:
+        return False, "wpo_input"
+    if kind == "water":
+        if wpo_node.get_class().get_name() != "MaterialExpressionAppendVector":
+            return False, "wpo_node"
+        wanted = (ANIM_FPS, float(WATER_FRAMES), WATER_DZ_SPAN, -WATER_DZ_MIN)
+    else:
+        if wpo_node.get_class().get_name() != "MaterialExpressionTransform":
+            return False, "wpo_node"
+        try:
+            source = wpo_node.get_editor_property("transform_source_type")
+            target = wpo_node.get_editor_property("transform_type")
+        except Exception as error:  # noqa: BLE001
+            return False, "transform_props:%s" % error
+        if source != unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL:
+            return False, "transform_source"
+        if target != unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD:
+            return False, "transform_target"
+        wanted = (ANIM_FPS, float(BANDI_FRAMES), BANDI_DELTA_SPAN, -BANDI_DELTA_MIN)
+    used = _texture_refs_without_base_param(material)
+    if used != _anim_master_refs(kind):
+        return False, "textures:%s" % sorted(str(item) for item in used)
+    try:
+        expressions = library.get_material_expressions(material)
+    except Exception as error:  # noqa: BLE001
+        return False, "expressions:%s" % error
+    constants = [float(expression.get_editor_property("r")) for expression in expressions
+                 if expression.get_class().get_name() == "MaterialExpressionConstant"]
+    for value, label in zip(wanted, ("fps", "frames", "span", "low")):
+        if not any(abs(item - value) < 1e-3 for item in constants):
+            return False, "constant_%s" % label
+    uv_nodes = [expression for expression in expressions
+                if expression.get_class().get_name() == "MaterialExpressionTextureCoordinate"]
+    if not any(int(expression.get_editor_property("coordinate_index")) == 1
+               for expression in uv_nodes):
+        return False, "texcoord1"
+    return True, None
+
+
+def _decode16(mel, material, hi_node, hi_out, lo_node, lo_out, x, y):
+    """v16 = round(R*255)*256 + round(G*255); delta = v16 / 65535 * 2048 - 1024 (cm)."""
+    k255 = mel.create_material_expression(material, unreal.MaterialExpressionConstant, x, y + 200)
+    k255.set_editor_property("r", 255.0)
+    k256 = mel.create_material_expression(material, unreal.MaterialExpressionConstant, x + 150, y + 200)
+    k256.set_editor_property("r", 256.0)
+    hi_scaled = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, x, y)
+    connect(mel, hi_node, hi_out, hi_scaled, "A")
+    connect(mel, k255, "", hi_scaled, "B")
+    hi_round = mel.create_material_expression(material, unreal.MaterialExpressionRound, x + 150, y)
+    connect(mel, hi_scaled, "", hi_round, "")
+    hi_val = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, x + 300, y)
+    connect(mel, hi_round, "", hi_val, "A")
+    connect(mel, k256, "", hi_val, "B")
+    lo_scaled = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, x, y + 320)
+    connect(mel, lo_node, lo_out, lo_scaled, "A")
+    connect(mel, k255, "", lo_scaled, "B")
+    lo_round = mel.create_material_expression(material, unreal.MaterialExpressionRound, x + 150, y + 320)
+    connect(mel, lo_scaled, "", lo_round, "")
+    v16 = mel.create_material_expression(material, unreal.MaterialExpressionAdd, x + 450, y)
+    connect(mel, hi_val, "", v16, "A")
+    connect(mel, lo_round, "", v16, "B")
+    k65535 = mel.create_material_expression(material, unreal.MaterialExpressionConstant, x + 450, y + 200)
+    k65535.set_editor_property("r", 65535.0)
+    scaled = mel.create_material_expression(material, unreal.MaterialExpressionDivide, x + 600, y)
+    connect(mel, v16, "", scaled, "A")
+    connect(mel, k65535, "", scaled, "B")
+    kspan = mel.create_material_expression(material, unreal.MaterialExpressionConstant, x + 600, y + 200)
+    kspan.set_editor_property("r", BANDI_DELTA_SPAN)
+    span = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, x + 750, y)
+    connect(mel, scaled, "", span, "A")
+    connect(mel, kspan, "", span, "B")
+    klow = mel.create_material_expression(material, unreal.MaterialExpressionConstant, x + 750, y + 200)
+    klow.set_editor_property("r", -BANDI_DELTA_MIN)
+    delta = mel.create_material_expression(material, unreal.MaterialExpressionSubtract, x + 900, y)
+    connect(mel, span, "", delta, "A")
+    connect(mel, klow, "", delta, "B")
+    return delta
+
+
+def _create_anim_master(asset_path, kind):
+    """Base part as M_Map19_Base (BaseTex param + roughness 0.8 + two-sided) + the ANM WPO."""
+    name = asset_path.rsplit("/", 1)[-1]
+    tools = unreal.AssetToolsHelpers.get_asset_tools()
+    material = tools.create_asset(name, MATERIAL_DIR, unreal.Material,
+                                  unreal.MaterialFactoryNew())
+    if material is None:
+        raise RuntimeError("create_asset failed for %s" % name)
+    mel = unreal.MaterialEditingLibrary
+    material.set_editor_property("two_sided", True)
+    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+    sample = mel.create_material_expression(material, unreal.MaterialExpressionTextureSampleParameter2D,
+                                            -520, 0)
+    sample.set_editor_property("parameter_name", BASE_TEX_PARAM)
+    if not mel.connect_material_property(sample, "RGB", unreal.MaterialProperty.MP_BASE_COLOR):
+        raise RuntimeError("connect base color failed for %s" % name)
+    rough = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -520, 240)
+    rough.set_editor_property("r", float(ANIM_BASE_ROUGHNESS))
+    mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    # ---- WPO: frame = fmod(floor(Time * fps), frames); uv = ((index + 0.5) / width, (frame + 0.5) / frames)
+    time = mel.create_material_expression(material, unreal.MaterialExpressionTime, -2400, 400)
+    rate = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -2400, 520)
+    rate.set_editor_property("r", float(ANIM_FPS))
+    ticks = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, -2200, 400)
+    connect(mel, time, "", ticks, "A")
+    connect(mel, rate, "", ticks, "B")
+    counter = mel.create_material_expression(material, unreal.MaterialExpressionFloor, -2050, 400)
+    connect(mel, ticks, "", counter, "")
+    frames = BANDI_FRAMES if kind == "bandi" else WATER_FRAMES
+    width = BANDI_QUADS if kind == "bandi" else WATER_VERTICES
+    frames_c = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -2050, 520)
+    frames_c.set_editor_property("r", float(frames))
+    frame = mel.create_material_expression(material, unreal.MaterialExpressionFmod, -1900, 400)
+    connect(mel, counter, "", frame, "A")
+    connect(mel, frames_c, "", frame, "B")
+    uv1 = mel.create_material_expression(material, unreal.MaterialExpressionTextureCoordinate,
+                                         -2400, 680)
+    uv1.set_editor_property("coordinate_index", 1)
+    index_mask = mel.create_material_expression(material, unreal.MaterialExpressionComponentMask,
+                                                -2200, 680)
+    index_mask.set_editor_property("r", True)
+    index_mask.set_editor_property("g", False)
+    index_mask.set_editor_property("b", False)
+    index_mask.set_editor_property("a", False)
+    connect(mel, uv1, "", index_mask, "")
+    half = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -2050, 800)
+    half.set_editor_property("r", 0.5)
+    idx_half = mel.create_material_expression(material, unreal.MaterialExpressionAdd, -1900, 680)
+    connect(mel, index_mask, "", idx_half, "A")
+    connect(mel, half, "", idx_half, "B")
+    width_c = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -1900, 800)
+    width_c.set_editor_property("r", float(width))
+    u = mel.create_material_expression(material, unreal.MaterialExpressionDivide, -1750, 680)
+    connect(mel, idx_half, "", u, "A")
+    connect(mel, width_c, "", u, "B")
+    frame_half = mel.create_material_expression(material, unreal.MaterialExpressionAdd, -1750, 400)
+    connect(mel, frame, "", frame_half, "A")
+    connect(mel, half, "", frame_half, "B")
+    v = mel.create_material_expression(material, unreal.MaterialExpressionDivide, -1600, 400)
+    connect(mel, frame_half, "", v, "A")
+    connect(mel, frames_c, "", v, "B")
+    uvtex = mel.create_material_expression(material, unreal.MaterialExpressionAppendVector, -1450, 520)
+    connect(mel, u, "", uvtex, "A")
+    connect(mel, v, "", uvtex, "B")
+    texture_a_path = WATER_TEXTURE if kind == "water" else BANDI_PATH_A
+    texture_a = unreal.load_asset(texture_a_path)
+    if texture_a is None:
+        raise RuntimeError("anim texture missing: %s" % texture_a_path)
+    sample_data = mel.create_material_expression(material, unreal.MaterialExpressionTextureSample,
+                                                 -1250, 520)
+    sample_data.set_editor_property("texture", texture_a)
+    connect(mel, uvtex, "", sample_data, "UVs")
+    if kind == "water":
+        kspan = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -1000, 400)
+        kspan.set_editor_property("r", WATER_DZ_SPAN)
+        dz_scaled = mel.create_material_expression(material, unreal.MaterialExpressionMultiply,
+                                                   -850, 400)
+        connect(mel, sample_data, "R", dz_scaled, "A")
+        connect(mel, kspan, "", dz_scaled, "B")
+        klow = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -850, 520)
+        klow.set_editor_property("r", -WATER_DZ_MIN)
+        dz = mel.create_material_expression(material, unreal.MaterialExpressionSubtract, -700, 400)
+        connect(mel, dz_scaled, "", dz, "A")
+        connect(mel, klow, "", dz, "B")
+        zero = mel.create_material_expression(material, unreal.MaterialExpressionConstant2Vector,
+                                              -700, 520)
+        zero.set_editor_property("r", 0.0)
+        zero.set_editor_property("g", 0.0)
+        wpo = mel.create_material_expression(material, unreal.MaterialExpressionAppendVector,
+                                             -400, 400)
+        connect(mel, zero, "", wpo, "A")
+        connect(mel, dz, "", wpo, "B")
+        if not mel.connect_material_property(
+                wpo, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET):
+            raise RuntimeError("connect WPO failed for %s" % name)
+    else:
+        texture_b = unreal.load_asset(BANDI_PATH_B)
+        if texture_b is None:
+            raise RuntimeError("anim texture missing: %s" % BANDI_PATH_B)
+        sample_b = mel.create_material_expression(material, unreal.MaterialExpressionTextureSample,
+                                                  -1250, 1100)
+        sample_b.set_editor_property("texture", texture_b)
+        connect(mel, uvtex, "", sample_b, "UVs")
+        dx = _decode16(mel, material, sample_data, "R", sample_data, "G", -1000, 400)
+        dz = _decode16(mel, material, sample_data, "B", sample_data, "A", -1000, 800)
+        dy = _decode16(mel, material, sample_b, "R", sample_b, "G", -1000, 1200)
+        neg_one = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -100, 520)
+        neg_one.set_editor_property("r", -1.0)
+        neg_dx = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, 60, 400)
+        connect(mel, dx, "", neg_dx, "A")
+        connect(mel, neg_one, "", neg_dx, "B")
+        xy = mel.create_material_expression(material, unreal.MaterialExpressionAppendVector, 220, 400)
+        connect(mel, neg_dx, "", xy, "A")
+        connect(mel, dz, "", xy, "B")
+        local = mel.create_material_expression(material, unreal.MaterialExpressionAppendVector, 380, 400)
+        connect(mel, xy, "", local, "A")
+        connect(mel, dy, "", local, "B")
+        transform = mel.create_material_expression(material, unreal.MaterialExpressionTransform, 540, 400)
+        transform.set_editor_property(
+            "transform_source_type", unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL)
+        transform.set_editor_property(
+            "transform_type", unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+        connect(mel, local, "", transform, "")
+        if not mel.connect_material_property(
+                transform, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET):
+            raise RuntimeError("connect WPO failed for %s" % name)
+    mel.layout_material_expressions(material)
+    mel.recompile_material(material)
+    unreal.EditorAssetLibrary.save_loaded_asset(material)
+    return material
+
+
+def ensure_anim_master(asset_path, kind):
+    name = asset_path.rsplit("/", 1)[-1]
+    if asset_exists(asset_path):
+        material = unreal.load_asset(asset_path)
+        ok, why = anim_master_ok(material, kind)
+        if ok:
+            return 0, None
+        log("  FIX_ANIM_MASTER %s (%s) -> delete + recreate" % (name, why))
+        if not unreal.EditorAssetLibrary.delete_asset(asset_path):
+            return 0, "delete_asset failed for %s" % asset_path
+    try:
+        _create_anim_master(asset_path, kind)
+    except Exception as error:  # noqa: BLE001
+        return 0, "create anim master %s: %s: %s" % (name, type(error).__name__, error)
+    ok, why = anim_master_ok(unreal.load_asset(asset_path), kind)
+    if not ok:
+        return 0, "anim master still wrong after create: %s (%s)" % (asset_path, why)
+    log("  CREATED_ANIM_MASTER %s kind=%s" % (name, kind))
+    return 1, None
+
+
 def mic_ok(mic, master_path, texture_path):
     if mic is None or not isinstance(mic, unreal.MaterialInstanceConstant):
         return False, "class"
@@ -1350,30 +2289,54 @@ def ensure_mic(entry):
     return 1, None
 
 
+def load_mesh_ledger():
+    if os.path.exists(MESH_LEDGER):
+        try:
+            data = read_json(MESH_LEDGER)
+            if isinstance(data, dict):
+                return data
+        except ValueError:
+            pass
+    return {}
+
+
 def import_mesh(stem):
+    """Import the glTF unless the asset exists and was imported from the same glTF bytes.
+
+    Returns (made, problem, reimported): made=1 whenever the mesh was (re)imported.
+    The sha ledger (mesh_imports.json) is how LXJ-761 re-imports the UV1 meshes in place
+    (replace_existing=True, same convention as replica_map_fx.ensure_meshes).
+    """
     asset = MESH_DIR + "/" + stem
-    if asset_exists(asset):
+    gltf_path = os.path.join(GLTF_DIR, stem + ".gltf")
+    if not os.path.exists(gltf_path):
+        return 0, "gltf missing: %s (run --convert first)" % gltf_path, False
+    gltf_sha = sha256_file(gltf_path)
+    ledger = load_mesh_ledger()
+    exists = asset_exists(asset)
+    if exists and ledger.get(stem) == gltf_sha:
         mesh = unreal.load_asset(asset)
         if mesh is not None and isinstance(mesh, unreal.StaticMesh):
-            return 0, None
-        return 0, "existing asset is not a StaticMesh: %s" % asset
+            return 0, None, False
     task = unreal.AssetImportTask()
-    task.filename = os.path.join(GLTF_DIR, stem + ".gltf")
+    task.filename = gltf_path
     task.destination_path = MESH_DIR
     task.destination_name = stem
     task.automated = True
     task.save = True
-    task.replace_existing = False
+    task.replace_existing = bool(exists)
     task.replace_existing_settings = False
     task.set_editor_property("options", make_override())
     try:
         unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
     except Exception as error:  # noqa: BLE001
-        return 0, "import_asset_tasks: %s: %s" % (type(error).__name__, error)
+        return 0, "import_asset_tasks: %s: %s" % (type(error).__name__, error), False
     mesh = unreal.load_asset(asset)
     if mesh is None or not isinstance(mesh, unreal.StaticMesh):
-        return 0, "import failed: %s" % asset
-    return 1, None
+        return 0, "import failed: %s" % asset, False
+    ledger[stem] = gltf_sha
+    write_json(MESH_LEDGER, ledger)
+    return 1, None, exists
 
 
 def mesh_slots(mesh):
@@ -1426,6 +2389,36 @@ def verify_assets(plan, subset=None, check_geometry=True):
     mesh_present = 0
     mic_present = 0
     flame_ok = True
+    anim_textures_ok = 0
+    anim_texture_total = len(ANIM_TEXTURE_KEYS)
+    anim_masters_ok = 0
+    anim_ledger = None
+    if os.path.exists(ANIM_PLAN):
+        try:
+            anim_ledger = read_json(ANIM_PLAN)
+        except ValueError:
+            anim_ledger = None
+    if anim_ledger is None:
+        problems.append("anim plan missing: %s (run --convert first)" % ANIM_PLAN)
+    else:
+        for key in ANIM_TEXTURE_KEYS:
+            spec = anim_ledger["textures"].get(key)
+            if spec is None:
+                problems.append("anim texture %s missing from anim plan" % key)
+                continue
+            texture = unreal.load_asset(spec["asset"]) if asset_exists(spec["asset"]) else None
+            ok, why = texture_ok(texture, spec["options"])
+            if ok:
+                anim_textures_ok += 1
+            else:
+                problems.append("anim texture %s: %s" % (spec["asset"], why))
+    for kind, master_path in ANIM_MASTERS:
+        material = unreal.load_asset(master_path) if asset_exists(master_path) else None
+        ok, why = anim_master_ok(material, kind)
+        if ok:
+            anim_masters_ok += 1
+        else:
+            problems.append("anim master %s: %s" % (master_path, why))
     model_names = [model["name"] for model in plan["models"]
                    if subset is None or model["name"] in subset]
     conversion = read_json(CONVERSION)["models"] if os.path.exists(CONVERSION) else {}
@@ -1443,6 +2436,8 @@ def verify_assets(plan, subset=None, check_geometry=True):
         if not ok:
             flame_ok = False
             problems.append("fire material %s: %s" % (flame["asset"], why))
+    uv_detail = {}
+    uv_problem = 0
     for model in plan["models"]:
         if model["name"] not in model_names:
             continue
@@ -1499,8 +2494,78 @@ def verify_assets(plan, subset=None, check_geometry=True):
                                        [round(v, 2) for v in exp_max]))
             except Exception as error:  # noqa: BLE001
                 problems.append("%s geometry API: %s: %s" % (stem, type(error).__name__, error))
+            # LXJ-761 UV channels: 2 for the animated meshes (UV1 values), 1 for hwalo01
+            try:
+                editor_mesh = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+                if editor_mesh is None:
+                    raise RuntimeError("StaticMeshEditorSubsystem is not available")
+                channels = int(editor_mesh.get_num_uv_channels(mesh, 0))
+                expected_uv1 = conversion[stem].get("uv1_expected")
+                want_channels = 2 if expected_uv1 else 1
+                if channels != want_channels:
+                    uv_problem += 1
+                    problems.append("%s UV channels %d != %d" % (stem, channels, want_channels))
+                pairs = set()
+                bad = 0
+                if expected_uv1:
+                    desc_uv = mesh.get_static_mesh_description(0)
+                    for triangle_id in range(desc_uv.get_triangle_count()):
+                        instances = desc_uv.get_triangle_vertex_instances(
+                            unreal.TriangleID(triangle_id))
+                        for instance in instances:
+                            vertex_id = desc_uv.get_vertex_instance_vertex(instance).id_value
+                            uv = desc_uv.get_vertex_instance_uv(instance, 1)
+                            pairs.add((round(uv.x, 3), round(uv.y, 3)))
+                            if (vertex_id < 0 or vertex_id >= len(expected_uv1)
+                                    or abs(uv.x - expected_uv1[vertex_id][0]) > 1e-3
+                                    or abs(uv.y - expected_uv1[vertex_id][1]) > 1e-3):
+                                bad += 1
+                    if bad:
+                        uv_problem += 1
+                        problems.append("%s UV1 mismatched corners: %d" % (stem, bad))
+                uv_detail[stem] = {"channels": channels, "pairs": len(pairs), "bad": bad}
+            except Exception as error:  # noqa: BLE001
+                uv_problem += 1
+                problems.append("%s UV check API: %s: %s" % (stem, type(error).__name__, error))
+    expected_assets = {model["mesh_asset"] for model in plan["models"]}
+    expected_assets.update(entry["asset"] for entry in plan["material_assets"])
+    if plan.get("flame_material"):
+        expected_assets.add(plan["flame_material"]["asset"])
+    expected_assets.update(master_path for _kind, master_path in ANIM_MASTERS)
+    if anim_ledger:
+        expected_assets.update(spec["asset"] for spec in anim_ledger["textures"].values())
+    registry = asset_registry_under(ASSET_ROOT) if unreal is not None else {}
+    expected_norm = {normalize_object_path(item) for item in expected_assets}
+    registry_norm = {normalize_object_path(item) for item in registry}
+    missing = sorted(expected_norm - registry_norm)
+    extra = sorted(registry_norm - expected_norm)
+    for item in missing:
+        problems.append("registry missing %s" % item)
+    for item in extra:
+        problems.append("registry extra %s" % item)
+    uv_summary = "skipped"
+    if uv_detail:
+        units = {GRASS_MODEL: "pairs", WATER_MODEL: "verts", BANDI_MODEL: "quads"}
+        order = [GRASS_MODEL, WATER_MODEL, BANDI_MODEL]
+        order += [stem for stem in sorted(uv_detail) if stem not in order]
+        parts = []
+        for stem in order:
+            if stem not in uv_detail:
+                continue
+            info = uv_detail[stem]
+            if info["channels"] == 1 and stem not in units:
+                parts.append("%s channels=%d" % (stem, info["channels"]))
+            else:
+                parts.append("%s %d %s" % (stem, info["pairs"], units.get(stem, "pairs")))
+        uv_summary = " / ".join(parts)
     return {"models": len(model_names), "mesh_present": mesh_present,
-            "mic_present": mic_present, "flame_ok": flame_ok, "problems": problems}
+            "mic_present": mic_present, "flame_ok": flame_ok,
+            "anim_textures_ok": anim_textures_ok, "anim_texture_total": anim_texture_total,
+            "anim_masters_ok": anim_masters_ok, "anim_master_total": len(ANIM_MASTERS),
+            "registry": {"expected": len(expected_norm), "found": len(registry_norm),
+                         "missing": len(missing), "extra": len(extra)},
+            "uv": uv_detail, "uv_summary": uv_summary, "uv_problem": uv_problem,
+            "problems": problems}
 
 
 def mode_build_assets():
@@ -1512,10 +2577,44 @@ def mode_build_assets():
     except Exception as error:  # noqa: BLE001
         log("ASSETS_BUILD: FAIL (data side: %s: %s)" % (type(error).__name__, error))
         return 1
+    failures = []
+    anim_textures_created = 0
+    anim_masters_created = 0
+    anim_ledger = None
+    if os.path.exists(ANIM_PLAN):
+        try:
+            anim_ledger = read_json(ANIM_PLAN)
+        except ValueError:
+            anim_ledger = None
+    if anim_ledger is None:
+        failures.append("anim plan missing: %s" % ANIM_PLAN)
+    else:
+        for key in ANIM_TEXTURE_KEYS:
+            spec = anim_ledger["textures"].get(key)
+            if spec is None:
+                failures.append("anim texture %s missing from anim plan" % key)
+                continue
+            try:
+                made, problem = ensure_anim_texture(spec)
+                anim_textures_created += made
+                if problem:
+                    failures.append(problem)
+            except Exception as error:  # noqa: BLE001
+                failures.append("anim texture %s: %s: %s"
+                                % (spec["asset"], type(error).__name__, error))
+    for kind, master_path in ANIM_MASTERS:
+        try:
+            made, problem = ensure_anim_master(master_path, kind)
+            anim_masters_created += made
+            if problem:
+                failures.append(problem)
+        except Exception as error:  # noqa: BLE001
+            failures.append("anim master %s: %s: %s"
+                            % (master_path, type(error).__name__, error))
     mics_created = 0
     mesh_imported = 0
+    mesh_reimported = 0
     slots_changed = 0
-    failures = []
     for entry in plan["material_assets"]:
         try:
             made, problem = ensure_mic(entry)
@@ -1534,8 +2633,10 @@ def mode_build_assets():
             failures.append("fire material: %s: %s" % (type(error).__name__, error))
     for model in plan["models"]:
         try:
-            made, problem = import_mesh(model["name"])
+            made, problem, reimported = import_mesh(model["name"])
             mesh_imported += made
+            if reimported:
+                mesh_reimported += 1
             if problem:
                 failures.append(problem)
         except Exception as error:  # noqa: BLE001
@@ -1547,14 +2648,18 @@ def mode_build_assets():
             failures.extend(problems)
         except Exception as error:  # noqa: BLE001
             failures.append("slots %s: %s: %s" % (model["name"], type(error).__name__, error))
-    result = verify_assets(plan, check_geometry=False)
+    result = verify_assets(plan, check_geometry=True)
     manifest = {
         "schema_version": 1, "map": MAP_ID,
         "meshes": sorted({model["mesh_asset"] for model in plan["models"]}),
         "mics": sorted({entry["asset"] for entry in plan["material_assets"]}),
         "flame_material": plan["flame_material"]["asset"] if plan.get("flame_material") else None,
+        "anim_textures": sorted(spec["asset"] for spec in anim_ledger["textures"].values())
+        if anim_ledger else [],
+        "anim_masters": sorted(master_path for _kind, master_path in ANIM_MASTERS),
         "plan_sha256": plan_sha(plan),
         "conversion_sha256": sha256_file(CONVERSION) if os.path.exists(CONVERSION) else None,
+        "anim_plan_sha256": sha256_file(ANIM_PLAN) if os.path.exists(ANIM_PLAN) else None,
     }
     manifest_sha = sha256_bytes(canonical(manifest).encode("utf-8"))
     previous = None
@@ -1566,24 +2671,42 @@ def mode_build_assets():
     rerun_changed = "N/A (first build)" if previous is None else (
         0 if previous == manifest_sha else 1)
     log("MESHES_IMPORTED: %d" % mesh_imported)
+    log("MESHES_REIMPORTED: %d" % mesh_reimported)
     log("MICS_CREATED: %d" % mics_created)
     log("FIRE_MATERIAL_CREATED: %d" % fire_created)
+    log("ANIM_TEXTURES_CREATED: %d" % anim_textures_created)
+    log("ANIM_MASTERS_CREATED: %d" % anim_masters_created)
     log("SLOTS_CHANGED: %d" % slots_changed)
     log("MESH_ASSETS: %d/%d" % (result["mesh_present"], len(plan["models"])))
     log("MIC_ASSETS: %d/%d" % (result["mic_present"], len(plan["material_assets"])))
     log("FIRE_MATERIAL: %s" % ("PASS" if result["flame_ok"] else "FAIL"))
+    log("ANIM_TEXTURES: %d/%d" % (result["anim_textures_ok"], result["anim_texture_total"]))
+    log("ANIM_MASTERS: %d/%d" % (result["anim_masters_ok"], result["anim_master_total"]))
+    if result["uv"]:
+        log("UV1: %s (%s)" % ("PASS" if result["uv_problem"] == 0 else "FAIL",
+                              result["uv_summary"]))
+    log("REGISTRY: expected=%d registry=%d missing=%d extra=%d" % (
+        result["registry"]["expected"], result["registry"]["found"],
+        result["registry"]["missing"], result["registry"]["extra"]))
     for item in (failures + result["problems"])[:20]:
         log("  ASSETS_PROBLEM: %s" % item)
     log("ASSETS_RERUN_CHANGED: %s   ASSETS_LEDGER_SHA256: %s" % (rerun_changed, manifest_sha))
     write_json(ASSETS_LEDGER, {
         "schema_version": 1, "map": MAP_ID, "manifest_sha256": manifest_sha,
-        "meshes_imported": mesh_imported, "mics_created": mics_created,
-        "fire_material_created": fire_created, "slots_changed": slots_changed,
-        "problems": failures + result["problems"], "manifest": manifest,
+        "meshes_imported": mesh_imported, "meshes_reimported": mesh_reimported,
+        "mics_created": mics_created, "fire_material_created": fire_created,
+        "anim_textures_created": anim_textures_created,
+        "anim_masters_created": anim_masters_created,
+        "slots_changed": slots_changed, "uv_summary": result["uv_summary"],
+        "registry": result["registry"], "problems": failures + result["problems"],
+        "manifest": manifest,
     })
     ok = (not failures and not result["problems"] and result["flame_ok"]
           and result["mesh_present"] == len(plan["models"])
           and result["mic_present"] == len(plan["material_assets"])
+          and result["anim_textures_ok"] == result["anim_texture_total"]
+          and result["anim_masters_ok"] == result["anim_master_total"]
+          and result["registry"]["missing"] == 0 and result["registry"]["extra"] == 0
           and rerun_changed in (0, "N/A (first build)"))
     log("ASSETS_BUILD: %s" % ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
@@ -1779,7 +2902,11 @@ def mode_verify_ue():
         except ValueError:
             previous_sha = None
     manifest = {"assets": {"meshes": assets["mesh_present"], "mics": assets["mic_present"],
-                           "flame": assets["flame_ok"]},
+                           "flame": assets["flame_ok"],
+                           "anim_textures": assets["anim_textures_ok"],
+                           "anim_masters": assets["anim_masters_ok"],
+                           "uv1": assets["uv_summary"],
+                           "registry": assets["registry"]},
                 "placements": placement["manifest"], "class_counts": class_counts,
                 "plan_sha256": plan_sha(plan)}
     manifest_sha = sha256_bytes(canonical(manifest).encode("utf-8"))
@@ -1788,6 +2915,13 @@ def mode_verify_ue():
     log("MESH_ASSETS: %d/%d" % (assets["mesh_present"], len(plan["models"])))
     log("MIC_ASSETS: %d/%d" % (assets["mic_present"], len(plan["material_assets"])))
     log("FIRE_MATERIAL: %s" % ("PASS" if assets["flame_ok"] else "FAIL"))
+    log("ANIM_TEXTURES: %d/%d" % (assets["anim_textures_ok"], assets["anim_texture_total"]))
+    log("ANIM_MASTERS: %d/%d" % (assets["anim_masters_ok"], assets["anim_master_total"]))
+    log("UV1: %s (%s)" % ("PASS" if assets["uv_problem"] == 0 else "FAIL",
+                          assets["uv_summary"]))
+    log("REGISTRY: expected=%d registry=%d missing=%d extra=%d" % (
+        assets["registry"]["expected"], assets["registry"]["found"],
+        assets["registry"]["missing"], assets["registry"]["extra"]))
     log("PROP_ACTORS: %d" % placement["prop_actors"])
     log("OBJECT_MISMATCH: %d" % len(placement["problems"]))
     log("SHADOW_MISMATCH: %d" % placement["shadow_mismatch"])
@@ -1801,6 +2935,9 @@ def mode_verify_ue():
         "schema_version": 1, "map": MAP_ID, "level": LEVEL_PATH,
         "manifest_sha256": manifest_sha, "mesh_assets": assets["mesh_present"],
         "mic_assets": assets["mic_present"], "flame_material_ok": assets["flame_ok"],
+        "anim_textures_ok": assets["anim_textures_ok"],
+        "anim_masters_ok": assets["anim_masters_ok"], "uv": assets["uv"],
+        "registry": assets["registry"],
         "prop_actors": placement["prop_actors"], "class_counts": class_counts,
         "problems": problems, "assets": manifest["assets"],
         "placements": placement["manifest"],
@@ -1827,6 +2964,10 @@ def mode_verify_ue():
           and assets["mesh_present"] == len(plan["models"])
           and assets["mic_present"] == len(plan["material_assets"])
           and assets["flame_ok"]
+          and assets["anim_textures_ok"] == assets["anim_texture_total"]
+          and assets["anim_masters_ok"] == assets["anim_master_total"]
+          and assets["uv_problem"] == 0
+          and assets["registry"]["missing"] == 0 and assets["registry"]["extra"] == 0
           and placement["prop_actors"] == len(plan["placements"])
           and placement["level_actors"] == LEVEL_TOTAL_ACTORS
           and class_mismatch == 0
