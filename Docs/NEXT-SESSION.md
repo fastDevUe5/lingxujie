@@ -24159,3 +24159,37 @@ owner 2026-12-31 00:46 指令（m00001）：目标改为复刻本机已装 2026 
 - **归因**：2025 二进制、DDS 头、stm 与 UV 采样证据均为 measured；Unlit 呈现是**新客户端自定义**（基于固定源不透明贴图 + UV 不采黑底的事实），没有写成“原版 Unlit/原版有 alpha”。
 - **盲区**：2026 登录参考图里的大量亮粉飘落花瓣在尺寸/数量/动态上明显多于固定源 103 的稀疏 flower 道具；Unlit 只解决“亮粉变黑紫”，**不能补出参考里的飘落粒子**。这更像 2026 登录专用场景/特效或 `login.stm` 数据差异，而不是 `flower00.dds` alpha 问题；2026 `Map.pak` 仍被 `MHClient-Connect.exe` 占用 blocked，不绕过、不改包。固定源 `login.stm`/`login.hfl` 是否才是登录画面真源尚未实证，仅列为后续候选调查，不在本轮改场景。
 - **下一步**：owner 解阻 `2026 Map.pak` 后只读比对 2026 `103.*`/登录资源差异；或用固定源 `login.stm`/`login.hfl` 与 103 对照，确认登录场景是否应换数据源（需先查清、不猜替身、不跨版本混用）。现有 `current.json` 仍指 LXJ-743 blocked，本轮未改它的指针。
+
+## 799. LXJ-743 完成：2026 Map.pak 只读全量比对（解锁）——4381 条目逐字节一致，仅新增 117 个 xmas 条目（2026-12-31）
+
+## 799. LXJ-743 完成：2026 Map.pak 只读全量比对（解锁）——4381 条目逐字节一致，仅新增 117 个 xmas 条目（2026-12-31）
+
+**结论**：2026 版 `Map.pak` 已可只读打开（锁已释放），全量盘点结果是**固定源 CN2025 的 4381 个条目 + 仅 117 个 xmas 活动新增条目**，共享条目 4381/4381 载荷 SHA-256 全部一致。**2026 版没有给 103 和 login 带来任何新的几何或素材**，因此 2026 参考图里登录场景的浅灰地面、密集粉色飘落花瓣**不是来自 Map.pak**（原因未查明，可能来自 xmas 活动/Effect.pak 等，未验证）。D40 结论不变：103 路缘 = 固定源 `103.stm` 的 `58_event_wall01`。
+
+**做了什么**
+- 解除阻塞判定：`py Saved\AgentScratch\check_lock.py` → MHClient-Connect/MHExecuter/MHAutoPatch 均未运行；7 个 2026 pak 全部只读 OPEN OK。
+- 只读探测（不写原包、不解压到原目录）：`Tools/read_2026_pak.py`，2026 `C:\MoyoI\新墨香\Map.pak` 4498 条，2025 固定源 `C:\Users\tk\Desktop\moxiang-study\client\Map.pak` 4381 条。
+- 全量清单比对脚本 `Saved/AgentScratch/lxj743_diff_full.py`（读取两份 `lxj743_fulled_*_map.json`），结果写 `Saved/AgentScratch/lxj743_inventory_diff_full.json`：
+  - `shared_entries` 4381，`shared_payload_hash_equal` 4381，mismatch 0；
+  - `only_in_2026` 117 条（39,270,477 字节），全部是 xmas 活动资源（xmas* 72、xmas17_* 39、xmas01_* 4、`1_xmas_roof_warm.map`、`17_xmas_roof_warm.map`）；
+  - `only_in_2025` 0。
+- 14 个关键条目在 2025/2026 两侧载荷 SHA-256 逐字节一致：`103.hfl 60333632…`、`103.map dd71cb72…`、`103.stm 44206aa0…`、`103.vch 95a7a6d5…`、`103.vcl 3549ce54…`、`58_event_wall01.dds bfc019f3…`、`flower00.dds 6ce55100…`、`login.hfl 5ca405c3…`、`login.map 266a9e93…`、`login.stm d78dac82…`、`login.vch 96767e7b…`、`login.vcl 3f49ed45…`（`103.lm`/`login.lm` 为空文件）。完整哈希见报告 §9.2。
+- 2026 Map.pak：大小 676,286,092，SHA-256 `586198911242f72fe7b5d7a647c1b7210d84023eb4d7ca2ce55a1c7038501602`，**包内无 `MHVerInfo.ver` 条目**；版本取自同目录 `MHVerInfo.ver`（21 B）= `CNMX26122301 15090101`。2025 Map.pak：大小 637,009,180，SHA-256 `35ef6454d64eaa1c1edd3362e9571ca209327793d5e64c18a3d10ba4942d6899`。
+
+**改了哪些文件**（提交 `909f7beb`）
+- `Docs/reports/LXJ-743-2026-supplement-policy.md`：追加 §9「2026 Map.pak 只读全量比对」全部证据。
+- `Docs/tasks/LXJ-743.md`：状态 `blocked` → `done`，补 `结果`。
+
+**怎么验证的**
+```powershell
+py Tools/preflight.py            # 期望 PREFLIGHT: ready
+Select-String -Path Docs\reports\LXJ-743-2026-supplement-policy.md -Pattern '^## 9'   # 期望 1 行（§9）
+```
+- `log_scan.sh` RESULT: 0；`audit_tooling.sh` RESULT: clean；`audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`harvest_skill.py --check` → `class register is up to date`。pwsh 里调 bash 要写 `& "C:\Program Files\Git\bin\bash.exe" Tools/xxx.sh`（裸 `bash` 不在 PATH）。
+
+**盲区 / 未验**：未解包 2026 pak 内容做逐字节渲染对照；登录场景 2026 参考图差异（浅灰地面 + 密集花瓣）来源**未查明**，未检查 Effect.pak 等其他 pak；`103.stm`/`login.stm` 语义未查。
+
+**下一步（候选，按优先序）**
+1. **登记 login 场景数据源**（依据：§798 留下的「登录场景该用固定源 login.stm/login.hfl 还是 103」+ 本次 login.* 与 2026 版本逐字节一致）：先读研究区 `client` 与 `Docs/capability-report.md`，确认原客户端登录场景用哪份数据、以及 2026 参考图浅灰地面/花瓣是否来自其他 pak；**不改资产、不猜替身**。
+2. 若 owner 要 2026 补充项：只读比对 2026 其余 pak（Effect.pak 等），找花瓣/登录场景资源并单列「2026 补充项」。
+3. 研究区已 dispatch 未建卡的 ready scope：texture_import（LXJ-454）、wav_pcm_import（LXJ-455）、mp3_playback（LXJ-462）、video_playback（LXJ-463）。

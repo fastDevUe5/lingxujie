@@ -2,24 +2,30 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-31",
-  "status": "blocked",
-  "phase": "D40 维持：103 灰石路缘 = 固定源 103.stm 的 58_event_wall01（MX_LZ_58_EVENT_WALL01，已在 L_CharSelect 显示），hide-test 实测确认；MX_LZ_103_DOOR00 是牌坊门板。2026 Map.pak 只读仍被 MHClient-Connect pid 19040 锁 blocked；地面材质实测 MSM_UNLIT 与 LXJ-741 旧报告不一致已在报告更正。",
+  "status": "done",
+  "phase": "2026 Map.pak 已解锁并只读全量比对完成：2026 Map.pak = 固定源 CN2025 4381 条目（载荷 SHA-256 全一致）+ 117 个 xmas 活动新增条目，无 2026 补充几何；103/login 资源与固定源逐字节一致，D40 维持（路缘 = 103.stm 58_event_wall01）。",
   "last_completed": {
     "id": "LXJ-743",
     "file": "Docs/tasks/LXJ-743.md",
-    "commit": "bbf60c18",
-    "summary": "owner m00566 要求逐对象 hide/show 定位路缘、确认 DOOR00 未误判、给出固定源来源条目/哈希、区分 CN2025/2026 并核查地面。完成 login/top 隐藏对比：隐藏 MX_LZ_58_EVENT_WALL01 路缘+石墩全消失（仅余源瓦片贴图 floor02/floor03 自带深紫带），隐藏 MX_LZ_103_DOOR00 只消失牌坊门板；固定源 Map.pak [286] 103.stm sha256 44206aa0…、[1154] 58_event_wall01.dds sha256 bfc019f3…；其他 6 个固定源 PAK 无相关条目；2026 Map.pak 仍 PermissionError exit 3（未绕过）；地面贴图/索引/材质绑定均与固定源一致，当前材质 MSM_UNLIT，LXJ-741 L102/L105 已加更正说明。",
-    "verified": "hide-test 截图 lxj851_login_base/hide58/hidedoor00.png 与 lxj851_top_*.png（hide=[] 已还原，CaptureViewport 临时相机）；d40b_other_paks.json（Map.pak matched=28，其余 0）；PAK sha256 35ef6454…、103.stm 44206aa0…、58_event_wall01.dds bfc019f3…；2026 Map.pak PAK_BLOCKED exit=3（MHClient-Connect pid 19040）；d40b_material.json / d40b_mat_inst.json 实测 UNLIT + BaseTex 58_event_wall01；ledger 输入 sha 一致。"
+    "commit": "909f7beb",
+    "summary": "2026 版 Map.pak（676,286,092 B，sha256 58619891…，4498 条）与固定源 CN2025 Map.pak（637,009,180 B，sha256 35ef6454…，4381 条）全量清单比对：共享 4381 条载荷 SHA-256 全部一致，仅 2026 新增 117 条（39,270,477 B，全部 xmas 活动资源：xmas* 72、xmas17_* 39、xmas01_* 4、1_xmas_roof_warm.map、17_xmas_roof_warm.map），only_in_2025 为 0。103.hfl/103.map/103.stm/103.vch/103.vcl/58_event_wall01.dds/flower00.dds/login.hfl/login.map/login.stm/login.vch/login.vcl 两侧逐字节一致；Map.pak 内无 MHVerInfo.ver，版本取自同目录 MHVerInfo.ver = CNMX26122301 15090101。结论：2026 版不给 103 和 login 带来新几何/素材，2026 参考图登录场景浅灰地面+密集花瓣并非来自 Map.pak（原因未查明）。工具 Tools/read_2026_pak.py 只读探测；脚本 Saved/AgentScratch/lxj743_diff_full.py、lxj743_inventory_diff_full.json。报告 §9 追加，任务卡置 done。",
+    "verified": "py Saved\\AgentScratch\\check_lock.py：MHClient-Connect/MHExecuter/MHAutoPatch 均未运行，7 个 2026 pak 只读 OPEN OK；2026 Map.pak 4498 条、2025 Map.pak 4381 条；lxj743_inventory_diff_full.json：shared_entries 4381、shared_payload_hash_equal 4381、mismatch 0、only_in_2026 117（39,270,477 B）、only_in_2025 0；14 个关键条目两侧 payload sha256 一致（见报告 §9.2）。门禁：preflight ready、log_scan RESULT 0、audit_tooling RESULT clean、audit_data skill doc matches FIXED_PAYLOAD_17、harvest_skill class register up to date。提交 909f7beb。"
   },
-  "next_task": {
-    "id": "LXJ-743",
-    "file": "Docs/tasks/LXJ-743.md",
-    "objective": "2026 Map.pak 解阻后只读比对其 103.* 与固定源 CN2025 的版本差异并记录哈希（路缘归属已由固定源 58_event_wall01 + hide-test 收口，不再补缺）；解阻需 owner 关闭 MHClient-Connect 或提供只读副本"
-  },
-  "next_candidates": [],
-  "blocked": {
-    "reason": "2026 版 Map.pak（C:\\MoyoI\\新墨香\\Map.pak，676,286,092）仍被 MHClient-Connect.exe pid 19040 独占锁，只读打开 PermissionError [Errno 13] exit 3；不结束进程、不提权、不绕过。等 owner 关闭原客户端（含 MHClient-Connect.exe）或提供 Map.pak 只读副本。另：地面 UNLIT vs DefaultLit 是否与原客户端一致未查明，需 owner 授权运行原客户端或提供同视角参考截图（needs_owner）。",
-    "needs_owner": true
-  },
+  "next_task": null,
+  "next_candidates": [
+    {
+      "scope": "login_scene_source",
+      "reason": "§798 留下的问题：原客户端登录场景到底用固定源 login.stm/login.hfl 还是 103.*，以及 2026 参考图登录场景浅灰地面+密集飘落花瓣的来源。本次已证实 login.* 与 103.* 在 2025/2026 两侧逐字节一致、花瓣不来自 Map.pak；需先读研究区 client 与 Docs/capability-report.md 查原客户端登录场景数据源与其他 pak（如 Effect.pak），不改资产、不猜替身、不跨版本混用。"
+    },
+    {
+      "scope": "2026_supplement_other_paks",
+      "reason": "若 owner 要 2026 补充项：只读比对 2026 其余 pak（Effect.pak 等），找登录场景花瓣/活动资源并单列「2026 补充项」（来源 PAK/条目/大小/SHA-256/版本），不得冒充固定源。"
+    },
+    {
+      "scope": "research_dispatch_ready",
+      "reason": "研究区已 dispatch 但本工程尚未建卡的 ready scope：texture_import（LXJ-454）、wav_pcm_import（LXJ-455）、mp3_playback（LXJ-462）、video_playback（LXJ-463）。"
+    }
+  ],
+  "blocked": null,
   "owner_instruction": "owner 2026-12-31 00:46 (m00001)：基准改为本机已装 2026 客户端，允许 2026 Map.pak 只读消费并记录版本哈希；00:50 (m00148)：主基准改回固定源 CN2025，2026 仅固定源缺失时按需补缺并单列（D38）；00:52 (m00309) 地面处理口径（D39）；00:53 (m00353) 截图斥责 → D40 撤销路缘缺补；01:00 (m00566) 要求逐对象 hide/show 定位路缘、确认 DOOR00、来源哈希、区分版本、核查地面材质，不得把读不到写成不存在。"
 }
