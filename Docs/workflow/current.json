@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-31",
-  "status": "done",
-  "phase": "M0 启动链路与前端 8/8 readback_verified（M0 退出条件满足，LXJ-750）；编辑器保持运行；下一候选 LXJ-751 Shipping 重烤（需 owner 同意关编辑器）或 loose_files_diff_2026",
+  "status": "in_progress",
+  "phase": "LXJ-751：Shipping 重烤（LXJ-746 改 L_Login 后 PACKAGE STALE）+ 真启动打包客户端截登录画面验证",
   "last_completed": {
     "id": "LXJ-750",
     "file": "Docs/tasks/LXJ-750.md",
@@ -11,7 +11,11 @@
     "summary": "按 owner「同意，按你建议继续」完成 LXJ-750（m0_frontend_verify，next_candidates[0]）：按规则用 Tools/EditorGuard.ps1 -Action restart 启动编辑器（12:21:08 MCP 8000 listening）+ Tools/SetupLayout.ps1（editor 0,0 1494x864；content 0,870 1494x516）；编辑器内只读回读全部 PASS：LOGIN_SCENE: PASS failures=0 (actors=58)、SELECT_SCENE: PASS failures=0 (actors=62)、CHARMAKE_SCENE: PASS failures=0 (actors=65 preview=True)、CREATION_WEAPONS: PASS meshes=14 materials=7 problems=0；CREATION_TEXTURES: PASS faces=15 hair=16 skipped=1 problems=0（w_face07 源未提取 → skipped=1）；py Tools/creation_motions_check.py → CREATION_MOTIONS: PASS sources=20 slots=20 cloth_bones=22/21 male_cloth_max=59.4 female_cloth_max=48.4 gltf_clips=20 gltf_cloth_max=59.4。覆盖矩阵：M0.CHARMAKE.PREVIEW（verify py Tools/creation_motions_check.py）与 M0.FLOW.ENTER_WORLD（verify bash Tools/run_tests.sh → ALL TESTS PASSED；LXJ-749 同日 run_tests 185/0 的 OfflineFrontend 测试 Success）implemented→readback_verified；三个 scene 单元 evidence 刷新今日复跑；REPLICA-COVERAGE.md 重生成：not_started=5 extracted=3 implemented=9 readback_verified=14 original_verified=0 blocked=2；M0 8/8 readback_verified（M0 退出条件满足）。结束时加载 L_Character + reset_view.py → VIEW: camera now at 8950, -6200, 3900 yaw 0 pitch -2；Tools/Status.ps1：editor running (pid 6088)、level L_Character、camera default view yes、windows none；编辑器保持运行未关闭。计划 §3/§7 同步；报告 Docs/reports/LXJ-750-m0-frontend-verify.md 与任务卡。",
     "verified": "bash Tools/uepy.sh Tools/login_scene_check.py -> LOGIN_SCENE: PASS failures=0 | level=L_Login mode=LXJLoginGameMode arch=20/20 props=36/36 lights=0 camera=LoginSceneCamera(PLAYER0) actors=58; bash Tools/uepy.sh Tools/select_scene_check.py -> SELECT_SCENE: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=20/20 props=36/36 lights=4 camera=SelectSceneCamera(PLAYER0) actors=62; bash Tools/uepy.sh Tools/charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0; bash Tools/uepy.sh Tools/creation_weapons_check.py -> CREATION_WEAPONS: PASS meshes=14 materials=7 problems=0; bash Tools/uepy.sh Tools/creation_textures_check.py -> CREATION_TEXTURES: PASS faces=15 hair=16 skipped=1 problems=0; py Tools/creation_motions_check.py -> CREATION_MOTIONS: PASS sources=20 slots=20 cloth_bones=22/21 male_cloth_max=59.4 female_cloth_max=48.4 gltf_clips=20 gltf_cloth_max=59.4; py Tools/replica_coverage.py --write && --check -> REPLICA_COVERAGE: PASS units=33 m0=8 m1=10 m2=2 m3=7 x=6 unverified_claims=0 (STATUS: not_started=5 extracted=3 implemented=9 readback_verified=14 original_verified=0 blocked=2); py Tools/audit_original_client_plan.py -> ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11; py Tools/preflight.py -> PREFLIGHT: ready; bash Tools/audit_tooling.sh -> RESULT: clean; bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading; py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17（既有 BLK-001 仍在，非本卡引入）; py Tools/harvest_skill.py --check -> class register is up to date; py Tools/retro.py check -> RESULT: OK; 还原后 Tools/Status.ps1: level /Game/Maps/L_Character, camera 8950,-6200,3900 yaw 0 pitch -2.0 default view: yes, windows: none（editor running pid 6088）."
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-751",
+    "file": "Docs/tasks/LXJ-751.md",
+    "objective": "Shipping 重烤（Package.ps1 -Config Shipping，编辑器运行中自动跳 Editor 构建）→ PACKAGE FRESH → 真启动 Shipping exe 用 -LXJAutoShot 截 1440×900 登录画面，与 PIE 同状态对比；更新 X.PACKAGING.SHIPPING"
+  },
   "next_candidates": [
     {
       "scope": "login_shipping_repack_verify",

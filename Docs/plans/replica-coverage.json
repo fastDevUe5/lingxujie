@@ -489,15 +489,15 @@
       "id": "X.PACKAGING.SHIPPING",
       "milestone": "X",
       "name": "Shipping 打包与启动器",
-      "status": "implemented",
+      "status": "readback_verified",
       "evidence_level": "derived",
       "baseline_2026": "n/a",
       "source": "工程产物（非原版）",
       "implementation": "Tools/Package.ps1、Tools/VerifyPackage.ps1、启动器",
       "verify": "py Tools/check_package_freshness.py",
       "expect": "PACKAGE FRESH",
-      "evidence": "LXJ-740（2026-12-30）曾 PACKAGE FRESH + 启动器验证；当前实测 PACKAGE STALE（LXJ-746 改 L_Login 后未重烤）",
-      "notes": "重烤后才能做启动器验证"
+      "evidence": "LXJ-751（2026-12-31）：Package.ps1 -Config Shipping（编辑器运行中，Skipping Editor build）重烤 → PACKAGE FRESH（by 37.0 min）；真启动 Shipping exe（pid 5616）用 -LXJAutoShot 截 Saved/Screenshots/LXJ751_packaged_login.png（1440×900，含 UMG 服务器列表）；与 LXJ746 PIE 场景区 meanAbs 3.6/255，与旧包 LXJ797 meanAbs 94 → 新 L_Login 已进包",
+      "notes": "mtime 新鲜度不等于 cook 字节逐字节等价；只截登录初始一帧，未在打包版点连接/二级密码（编辑器 PIE 有 LOGIN_PANEL PASS）；Shipping bLogFiles=False 不落日志文件"
     },
     {
       "id": "X.RESEARCH.SUPPLY",

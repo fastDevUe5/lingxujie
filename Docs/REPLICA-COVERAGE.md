@@ -31,8 +31,8 @@
 | M1 17/19 图可玩闭环 | 10 | 1 | 0 | 8 | 1 | 0 | 0 |
 | M2 主流程界面 UI | 2 | 1 | 0 | 0 | 1 | 0 | 0 |
 | M3 全量内容 | 7 | 3 | 2 | 0 | 0 | 0 | 2 |
-| X 横向底座 | 6 | 0 | 1 | 1 | 4 | 0 | 0 |
-| **合计** | **33** | **5** | **3** | **9** | **14** | **0** | **2** |
+| X 横向底座 | 6 | 0 | 1 | 0 | 5 | 0 | 0 |
+| **合计** | **33** | **5** | **3** | **8** | **15** | **0** | **2** |
 
 ## M0 启动链路与前端
 
@@ -104,7 +104,7 @@
 | X.IMPORT.TEXTURES | 复刻贴图导入（7,135 张 → /Game/Replica/Textures） | `readback_verified` | static_extract | pending_diff | `bash Tools/uepy.sh Tools/replica_assets_audit.py` → `REPLICA_ASSETS: PASS（TEXTURES: 7135 REGISTRY: 7135 MISSING: 0 EXTRA: 0 WRONG_CLASS: 0 DUPLICATE_NAMES: 0）` | LXJ-454（§475）、LXJ-457 加载冒烟（§478）；LXJ-748：pak 内共享条目已证与 2026 逐字节一致；散文件（Resource 等）未 diff → 保持 pending_diff |
 | X.IMPORT.AUDIO | 复刻音频资产导入（467 WAV + 12 MP3 → /Game/Replica/Audio） | `readback_verified` | static_extract | pending_diff | `bash Tools/uepy.sh Tools/replica_assets_audit.py` → `REPLICA_ASSETS: PASS（AUDIO: 467 REGISTRY: 467 MISSING: 0 EXTRA: 0 WRONG_CLASS: 0 DUPLICATE_NAMES: 0）` | LXJ-455（§476）、LXJ-462（2026-12-12）；LXJ-748：pak 内共享条目已证与 2026 逐字节一致；散文件（Resource 等）未 diff → 保持 pending_diff |
 | X.PIPELINE.P1 | 原版资产确定性导入管线 pilot（7 包 / 21 源） | `readback_verified` | static_extract | identical | `py Tools/audit_original_import.py --phase P1` → `ORIGINAL_IMPORT_P1: PASS sources=21 imported=7 deterministic=2/2 unproven_formal_assets=0 placeholder_refs=0` | LXJ-713（2026-12-30）；本卡 2026-12-31 复跑 PASS；样张级管线，未扩为批量供给；LXJ-748 探针 boss01.chx@monster.pak 共享条目逐字节一致 |
-| X.PACKAGING.SHIPPING | Shipping 打包与启动器 | `implemented` | derived | n/a | `py Tools/check_package_freshness.py` → `PACKAGE FRESH` | LXJ-740（2026-12-30）曾 PACKAGE FRESH + 启动器验证；当前实测 PACKAGE STALE（LXJ-746 改 L_Login 后未重烤）；重烤后才能做启动器验证 |
+| X.PACKAGING.SHIPPING | Shipping 打包与启动器 | `readback_verified` | derived | n/a | `py Tools/check_package_freshness.py` → `PACKAGE FRESH` | LXJ-751（2026-12-31）：Package.ps1 -Config Shipping（编辑器运行中，Skipping Editor build）重烤 → PACKAGE FRESH（by 37.0 min）；真启动 Shipping exe（pid 5616）用 -LXJAutoShot 截 Saved/Screenshots/LXJ751_packaged_login.png（1440×900，含 UMG 服务器列表）；与 LXJ746 PIE 场景区 meanAbs 3.6/255，与旧包 LXJ797 meanAbs 94 → 新 L_Login 已进包；mtime 新鲜度不等于 cook 字节逐字节等价；只截登录初始一帧，未在打包版点连接/二级密码（编辑器 PIE 有 LOGIN_PANEL PASS）；Shipping bLogFiles=False 不落日志文件 |
 | X.RESEARCH.SUPPLY | 研究区 dispatch 供给（ready 7 / blocked 4） | `extracted` | static_extract | n/a | `py Tools/next_task.py` → `RESEARCH_DISPATCH: ready=7 blocked=4` | 2026-12-31 实测：ready=7 blocked=4；blocked: effect_content / ui_layout_events / data_tables / network_protocol；dispatch 未反映工程已完成项（texture / wav / mp3 done）；video_playback 已搁置 |
 
 ## 更新规则

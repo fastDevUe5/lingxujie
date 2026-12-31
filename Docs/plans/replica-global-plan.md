@@ -128,7 +128,7 @@ evidence（卡号 + 日期） / notes（缺口/盲区）
 1. ~~**LXJ-748 `baseline_diff_2026`**~~ ✅ 2026-12-31 完成：`Tools/baseline_diff_2026.py` + `Assets/OriginalClient/manifests/baseline-diff-2026.json`；全 7 包逐条 diff：共享 17,752 全等、仅 2025 = 0、仅 2026 = 543；覆盖矩阵 `X.BASELINE.DIFF` → `readback_verified`，探针通过的 4 个单元 `pending_diff → identical`。
 2. ~~**LXJ-749 `coverage_repin_stale_gates`**~~ ✅ 2026-12-31 完成：`p3_frontend` / `p3_catalog` / `p4_save` 先 `run_tests.sh` 刷新 `Saved/Logs/tests.log`（completed=185 failed=0），三个工具自带 `--assemble` 从当前源码重钉 ledger（`p3_catalog` 再走 headless `--build`/`--readback`）；三个 `--check` + `--self-test` 全 PASS；覆盖矩阵三单元 → `readback_verified`。源钉仍钉源码 sha256：以后改这些源码后需按同一流程重钉。
 3. ~~**LXJ-750 `m0_frontend_verify`**~~ ✅ 2026-12-31 完成：编辑器复跑 `login_scene_check` / `select_scene_check` / `charmake_scene_check` 全 PASS，`creation_weapons_check`（14 武器 / 7 材质）、`creation_textures_check`（faces=15 hair=16 skipped=1）、`creation_motions_check` PASS；`M0.CHARMAKE.PREVIEW`（verify `py Tools/creation_motions_check.py`）与 `M0.FLOW.ENTER_WORLD`（verify `bash Tools/run_tests.sh` → `ALL TESTS PASSED`，OfflineFrontend 测试）升 `readback_verified`。M0 8/8 `readback_verified`。
-4. **LXJ-751 `login_shipping_repack_verify`**：Shipping 重烤 + 启动器真启动截 UMG 登录画面（当前 `PACKAGE STALE`）。
+4. ~~**LXJ-751 `login_shipping_repack_verify`**~~ ✅ 2026-12-31 完成：`Package.ps1 -Config Shipping` 重烤（编辑器保持运行，`Skipping Editor build`）→ `PACKAGE FRESH`；真启动 Shipping exe 用 `-LXJAutoShot` 截 `Saved/Screenshots/LXJ751_packaged_login.png`（1440×900，含 UMG 服务器列表）；与 LXJ746 PIE 场景区 meanAbs 3.6/255（旧包 LXJ797 对 94）→ 新 `L_Login` 已进包；`X.PACKAGING.SHIPPING` → `readback_verified`。
 5. **owner 批次**：审阅 `Docs/plans/runtime-observation-checklist.md` 批次 A（登录/前端运行时观察），批准后按表记录。
 6. 之后按矩阵推进 M0 剩余 → M1（19 图准备、原型单元升级）。
 
