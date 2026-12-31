@@ -27,12 +27,12 @@
 
 | 里程碑 | 单元数 | not_started | extracted | implemented | readback_verified | original_verified | blocked |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| M0 启动链路与前端 | 8 | 0 | 0 | 2 | 6 | 0 | 0 |
+| M0 启动链路与前端 | 8 | 0 | 0 | 0 | 8 | 0 | 0 |
 | M1 17/19 图可玩闭环 | 10 | 1 | 0 | 8 | 1 | 0 | 0 |
 | M2 主流程界面 UI | 2 | 1 | 0 | 0 | 1 | 0 | 0 |
 | M3 全量内容 | 7 | 3 | 2 | 0 | 0 | 0 | 2 |
 | X 横向底座 | 6 | 0 | 1 | 1 | 4 | 0 | 0 |
-| **合计** | **33** | **5** | **3** | **11** | **12** | **0** | **2** |
+| **合计** | **33** | **5** | **3** | **9** | **14** | **0** | **2** |
 
 ## M0 启动链路与前端
 
@@ -41,13 +41,13 @@
 
 | 单元 | 名称 | 状态 | 级别 | 2026基线 | 验收命令 → 期望 | 证据与备注 |
 | --- | --- | --- | --- | --- | --- | --- |
-| M0.LOGIN.SCENE | 登录场景 L_Login（103 场景 20 组 arch + 36 道具 + 相机/天空） | `readback_verified` | derived | identical | `bash Tools/uepy.sh Tools/login_scene_check.py` → `LOGIN_SCENE: PASS failures=0` | LXJ-746（2026-12-31）：arch=20/20 props=36/36 lights=0 camera=LoginSceneCamera(PLAYER0) actors=58；相机 yaw -90 / pitch 0 / 竖直 FOV 40 为提取几何推导（新客户端推导，非原版运行时值）；原版相机/曝光/后处理未查明 → 观察清单 A1；LXJ-748 探针：103.* + 58_event_wall01.dds 6/6 共享条目逐字节一致 |
+| M0.LOGIN.SCENE | 登录场景 L_Login（103 场景 20 组 arch + 36 道具 + 相机/天空） | `readback_verified` | derived | identical | `bash Tools/uepy.sh Tools/login_scene_check.py` → `LOGIN_SCENE: PASS failures=0` | LXJ-746（2026-12-31）：arch=20/20 props=36/36 lights=0 camera=LoginSceneCamera(PLAYER0) actors=58；LXJ-750（2026-12-31）编辑器复跑 PASS（failures=0 actors=58）；相机 yaw -90 / pitch 0 / 竖直 FOV 40 为提取几何推导（新客户端推导，非原版运行时值）；原版相机/曝光/后处理未查明 → 观察清单 A1；LXJ-748 探针：103.* + 58_event_wall01.dds 6/6 共享条目逐字节一致 |
 | M0.FRONT.PANELS | 前端 5 块 UMG 面板（登录对话框 / 服务器列表 / 二级密码 / 选角 / 建角） | `readback_verified` | static_extract | pending_diff | `py Tools/original_import/p4_ui_alignment.py --check` → `ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 reference_conflict=0 screenshot_derived=0 blocked_source=0 omitted_by_original=0 deviation_registered=3 strict=not-requested` | LXJ-725..738（2026-12-30）；本卡 2026-12-31 复跑 PASS（matched=97，char_make=deviation_registered 3 项）；2002_EYA.ttf 缺，替代字体 hypothesis_only（LXJ-736，owner 豁免）；UI 数据源与 2026 已装 Resource 目录逐项 diff 未比对 |
-| M0.SELECT.SCENE | 选角场景 L_CharSelect（103 客栈室内场景；97 场景已退役） | `readback_verified` | static_extract | identical | `bash Tools/uepy.sh Tools/select_scene_check.py` → `SELECT_SCENE: PASS failures=0` | LXJ-746 回归（2026-12-31）：SELECT_SCENE: PASS failures=0 ... actors=62；LXJ-540 起 L_CharSelect 改用 103 客栈室内（97 场景退役）；LXJ-748 探针 103.* 共享一致 |
-| M0.CHARMAKE.SCENE | 建角场景 L_CharMake（103 场景 + 预览台） | `readback_verified` | static_extract | identical | `bash Tools/uepy.sh Tools/charmake_scene_check.py` → `CHARMAKE_SCENE: PASS failures=0` | LXJ-595（2026-12-27）：CHARMAKE_SCENE: PASS failures=0 actors=65；此后未见新的 PASS 记录；相机为 LXJ-595 重解的固定机位 |
-| M0.CHARMAKE.PREVIEW | 建角预览（男女外观 / 发型 / 脸型 / 6 武器 / 动作 / 身高体格） | `implemented` | static_extract | identical | — | LXJ-488..494、LXJ-587（2026-12-27）；creation_weapons_check / creation_motions_check 脚本存在；真实选项绑定 / 默认值 / 取消行为待运行时观察（B06 needs_owner）；LXJ-748 探针：man.chx/woman.chx + 部件 MOD 9/9 共享条目逐字节一致 |
+| M0.SELECT.SCENE | 选角场景 L_CharSelect（103 客栈室内场景；97 场景已退役） | `readback_verified` | static_extract | identical | `bash Tools/uepy.sh Tools/select_scene_check.py` → `SELECT_SCENE: PASS failures=0` | LXJ-746 回归（2026-12-31）：SELECT_SCENE: PASS failures=0 ... actors=62；LXJ-750（2026-12-31）编辑器复跑 PASS（failures=0 actors=62）；LXJ-540 起 L_CharSelect 改用 103 客栈室内（97 场景退役）；LXJ-748 探针 103.* 共享一致 |
+| M0.CHARMAKE.SCENE | 建角场景 L_CharMake（103 场景 + 预览台） | `readback_verified` | static_extract | identical | `bash Tools/uepy.sh Tools/charmake_scene_check.py` → `CHARMAKE_SCENE: PASS failures=0` | LXJ-595（2026-12-27）：CHARMAKE_SCENE: PASS failures=0 actors=65；LXJ-750（2026-12-31）编辑器复跑 PASS（failures=0 actors=65 preview=True）；相机为 LXJ-595 重解的固定机位 |
+| M0.CHARMAKE.PREVIEW | 建角预览（男女外观 / 发型 / 脸型 / 6 武器 / 动作 / 身高体格） | `readback_verified` | static_extract | identical | `py Tools/creation_motions_check.py` → `CREATION_MOTIONS: PASS sources=20 slots=20 cloth_bones=22/21 male_cloth_max=59.4 female_cloth_max=48.4 gltf_clips=20 gltf_cloth_max=59.4` | LXJ-750（2026-12-31）：CREATION_MOTIONS PASS（纯 python）；编辑器 CREATION_WEAPONS: PASS meshes=14 materials=7 problems=0；CREATION_TEXTURES: PASS faces=15 hair=16 skipped=1 problems=0（1 源未提取）；CHARMAKE_SCENE preview=True；LXJ-488..494 / LXJ-587；真实选项绑定 / 默认值 / 取消行为待运行时观察（B06 needs_owner）；LXJ-748 探针：man.chx/woman.chx + 部件 MOD 9/9 共享条目逐字节一致；creation_weapons_check 的 PIE 分支需 PIE 运行（本卡只跑编辑态） |
 | M0.FLOW.STATE_MACHINE | 离线前端状态机（服务器列表→连接→登录→二级密码→选角/建角） | `readback_verified` | static_extract | pending_diff | `py Tools/original_import/p3_frontend.py --check` → `ORIGINAL_REPLICA_P3_FRONTEND: PASS states=7 events=17 transitions=24 guards=5 ui_bindings=24 offline_adaptations=24 network_refs=0 b_needs_owner=10 unapproved_b_claims=0` | LXJ-718（2026-12-30）原 PASS；LXJ-749（2026-12-31）重钉后 PASS + self-test 20 false promotions rejected；LXJ-749：--assemble 从当前源码重钉（LXJ-725..739 改 LXJLoginWidget/LXJFlowSubsystem 后源钉过期）；24 个绑定源码标记仍在；真实转移流程 B07 needs_owner |
-| M0.FLOW.ENTER_WORLD | 进入世界 / 世界→登录切换（离线入口） | `implemented` | derived | pending_diff | — | LXJ-586/587（2026-12-27）：Shipping 真启动进 17 图；LXJ-721 离线存档；世界→登录 / 返回路径未验证 |
+| M0.FLOW.ENTER_WORLD | 进入世界 / 世界→登录切换（离线入口） | `readback_verified` | derived | pending_diff | `bash Tools/run_tests.sh` → `ALL TESTS PASSED` | LXJ-749（2026-12-31）run_tests.sh completed=185 failed=0：LingXuJie.OfflineFrontend.FirstRunPath（WorldEnterRequested→World、WorldSceneReady stays）与 ReturnWithCharacterPath（LogoutRequested→ServerList）Success；LXJ-586/587（2026-12-27）Shipping 真启动进 17 图；状态机路径有测试；实际地图切换的实机验证未做（B07 needs_owner）；世界→登录 / 返回路径的实机切换未验证 |
 | M0.SAVE.OFFLINE | 离线存档 / 名册 / 设置（离线适配） | `readback_verified` | derived | n/a | `py Tools/original_import/p4_save.py --check` → `ORIGINAL_REPLICA_P4_SAVE: PASS offline_save=1 roster=1 settings=1 ui_flow_refs=10 version_migration=1 corrupt_fallback=1 b_needs_owner=10 unapproved_original_persistence_claims=0 offline_save_tests=4 tests_total=185 tests_failed=0 network_refs=0` | LXJ-721（2026-12-30）原 PASS；LXJ-749（2026-12-31）：run_tests.sh 重跑（completed=185 failed=0）刷新 tests.log + --assemble 重钉 → PASS；self-test 45/45 mutants rejected；离线适配，不声称原版保存协议/时机（B10 needs_owner）；ledger 钉 tests 结果，tests.log 变后需重新 --assemble 才能 --check |
 
 ## M1 17/19 图可玩闭环

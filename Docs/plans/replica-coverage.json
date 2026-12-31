@@ -62,7 +62,7 @@
       "implementation": "Tools/build_creation_scene.py --login → /Game/Maps/L_Login；ALXJLoginGameMode",
       "verify": "bash Tools/uepy.sh Tools/login_scene_check.py",
       "expect": "LOGIN_SCENE: PASS failures=0",
-      "evidence": "LXJ-746（2026-12-31）：arch=20/20 props=36/36 lights=0 camera=LoginSceneCamera(PLAYER0) actors=58",
+      "evidence": "LXJ-746（2026-12-31）：arch=20/20 props=36/36 lights=0 camera=LoginSceneCamera(PLAYER0) actors=58；LXJ-750（2026-12-31）编辑器复跑 PASS（failures=0 actors=58）",
       "notes": "相机 yaw -90 / pitch 0 / 竖直 FOV 40 为提取几何推导（新客户端推导，非原版运行时值）；原版相机/曝光/后处理未查明 → 观察清单 A1；LXJ-748 探针：103.* + 58_event_wall01.dds 6/6 共享条目逐字节一致"
     },
     {
@@ -90,7 +90,7 @@
       "implementation": "Tools/build_select_scene.py → /Game/Maps/L_CharSelect；ALXJSelectGameMode",
       "verify": "bash Tools/uepy.sh Tools/select_scene_check.py",
       "expect": "SELECT_SCENE: PASS failures=0",
-      "evidence": "LXJ-746 回归（2026-12-31）：SELECT_SCENE: PASS failures=0 ... actors=62",
+      "evidence": "LXJ-746 回归（2026-12-31）：SELECT_SCENE: PASS failures=0 ... actors=62；LXJ-750（2026-12-31）编辑器复跑 PASS（failures=0 actors=62）",
       "notes": "LXJ-540 起 L_CharSelect 改用 103 客栈室内（97 场景退役）；LXJ-748 探针 103.* 共享一致"
     },
     {
@@ -104,22 +104,22 @@
       "implementation": "Tools/build_creation_scene.py → /Game/Maps/L_CharMake；ALXJCharMakeGameMode",
       "verify": "bash Tools/uepy.sh Tools/charmake_scene_check.py",
       "expect": "CHARMAKE_SCENE: PASS failures=0",
-      "evidence": "LXJ-595（2026-12-27）：CHARMAKE_SCENE: PASS failures=0 actors=65；此后未见新的 PASS 记录",
+      "evidence": "LXJ-595（2026-12-27）：CHARMAKE_SCENE: PASS failures=0 actors=65；LXJ-750（2026-12-31）编辑器复跑 PASS（failures=0 actors=65 preview=True）",
       "notes": "相机为 LXJ-595 重解的固定机位"
     },
     {
       "id": "M0.CHARMAKE.PREVIEW",
       "milestone": "M0",
       "name": "建角预览（男女外观 / 发型 / 脸型 / 6 武器 / 动作 / 身高体格）",
-      "status": "implemented",
+      "status": "readback_verified",
       "evidence_level": "static_extract",
       "baseline_2026": "identical",
       "source": "man.chx / woman.chx 建角表 42 项 + 部件 MOD/ANM（研究区提取）",
       "implementation": "LXJCreationPreviewActor、LXJCharMakePawn、Tools/build_creation_scene.py",
-      "verify": "",
-      "expect": "",
-      "evidence": "LXJ-488..494、LXJ-587（2026-12-27）；creation_weapons_check / creation_motions_check 脚本存在",
-      "notes": "真实选项绑定 / 默认值 / 取消行为待运行时观察（B06 needs_owner）；LXJ-748 探针：man.chx/woman.chx + 部件 MOD 9/9 共享条目逐字节一致"
+      "verify": "py Tools/creation_motions_check.py",
+      "expect": "CREATION_MOTIONS: PASS sources=20 slots=20 cloth_bones=22/21 male_cloth_max=59.4 female_cloth_max=48.4 gltf_clips=20 gltf_cloth_max=59.4",
+      "evidence": "LXJ-750（2026-12-31）：CREATION_MOTIONS PASS（纯 python）；编辑器 CREATION_WEAPONS: PASS meshes=14 materials=7 problems=0；CREATION_TEXTURES: PASS faces=15 hair=16 skipped=1 problems=0（1 源未提取）；CHARMAKE_SCENE preview=True；LXJ-488..494 / LXJ-587",
+      "notes": "真实选项绑定 / 默认值 / 取消行为待运行时观察（B06 needs_owner）；LXJ-748 探针：man.chx/woman.chx + 部件 MOD 9/9 共享条目逐字节一致；creation_weapons_check 的 PIE 分支需 PIE 运行（本卡只跑编辑态）"
     },
     {
       "id": "M0.FLOW.STATE_MACHINE",
@@ -139,15 +139,15 @@
       "id": "M0.FLOW.ENTER_WORLD",
       "milestone": "M0",
       "name": "进入世界 / 世界→登录切换（离线入口）",
-      "status": "implemented",
+      "status": "readback_verified",
       "evidence_level": "derived",
       "baseline_2026": "pending_diff",
       "source": "新客户端离线适配（原版转移流程 B07 needs_owner）",
       "implementation": "LXJFlowSubsystem::WorldMap()、Config/DefaultEngine.ini、/Game/Maps/L_ReplicaMap17",
-      "verify": "",
-      "expect": "",
-      "evidence": "LXJ-586/587（2026-12-27）：Shipping 真启动进 17 图；LXJ-721 离线存档",
-      "notes": "世界→登录 / 返回路径未验证"
+      "verify": "bash Tools/run_tests.sh",
+      "expect": "ALL TESTS PASSED",
+      "evidence": "LXJ-749（2026-12-31）run_tests.sh completed=185 failed=0：LingXuJie.OfflineFrontend.FirstRunPath（WorldEnterRequested→World、WorldSceneReady stays）与 ReturnWithCharacterPath（LogoutRequested→ServerList）Success；LXJ-586/587（2026-12-27）Shipping 真启动进 17 图",
+      "notes": "状态机路径有测试；实际地图切换的实机验证未做（B07 needs_owner）；世界→登录 / 返回路径的实机切换未验证"
     },
     {
       "id": "M0.SAVE.OFFLINE",
