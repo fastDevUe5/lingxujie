@@ -24423,3 +24423,38 @@ Select-String -Path Docs\reports\LXJ-743-2026-supplement-policy.md -Pattern '^##
 3. **diff_entries_2026_triage**：543 条 2026 差异条目用途鉴定（Map 117 xmas* / Character 386 costume_wing_* 等 / monster 23 m000.. 等 / Pet 17 p034.. 等）。
 4. **runtime_observation_owner_review**：owner 按 `Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图。
 5. **map19_rebuild**：M1.MAP19.SCENE not_started；LXJ-748 探针 19.* 5/5 共享条目逐字节一致 → 用 17 图重建流程开始 19 图（玉门关）场景。
+
+## 807. LXJ-751 完成：Shipping 重烤（LXJ-746 后）与真启动登录画面验证——PACKAGE FRESH，新 L_Login 已进包（2026-12-31；原资产修改：否）
+
+### 做到哪
+
+- LXJ-751 完成（owner「ok, 继续」）：LXJ-746 改 L_Login 后 Shipping 包 PACKAGE STALE（paks 11:06:17 vs L_Login.umap 11:47:36，41.3 min）→ 重烤 + 真启动验证。
+  - `powershell -ExecutionPolicy Bypass -File Tools/Package.ps1 -Config Shipping`（编辑器 pid 6088 运行中：`Skipping LingXuJieEditor build: running UnrealEditor owns the editor DLLs`；`Packaged ... LingXuJie-Win64-Shipping.exe` 165.3 MB）→ `py Tools/check_package_freshness.py` → `PACKAGE FRESH: the Shipping paks are newer than all scanned inputs (by 37.0 min)` + `INTEGRITY ... ok`（NOTE: mtime only）。
+  - 真启动 Shipping：`Saved/AgentScratch/lxj751_ship_autoshot.ps1`（同 LXJ-797，只改 Shot/Log 路径）→ `SHIP pid=5616`、`SHOT ok bytes=2136752 path=...\Saved\Screenshots\LXJ751_packaged_login.png`、`exit=0`；截图 1440×900 RGBA 含 UMG 服务器列表（4 行 + 连接/退出）+ 上下装饰条 + 16+ CADPA 标；场景为 103 天安楼新相机（无自造日光/PP）。
+  - 同状态对照（剔除 UMG 面板/上下条/16+ 标，只比场景带 x0–560 / x880–1300, y80–800）：`PIE746 vs PKG751` meanAbs 3.60 / 3.78（big>30 ≈ 7.4% / 7.6%）；旧包 `LXJ797 vs PKG751` meanAbs 94.3 / 94.7（98.7% / 99.0% big）→ 新 L_Login 已进包。橙色地标 bbox 底同 y=532（取景一致）。
+  - 覆盖矩阵 `X.PACKAGING.SHIPPING` implemented → readback_verified（verify `py Tools/check_package_freshness.py`、expect `PACKAGE FRESH`）→ `STATUS: not_started=5 extracted=3 implemented=8 readback_verified=15 original_verified=0 blocked=2`；计划 §7 第 4 条标完成。
+  - 编辑器全程未关闭：`Tools/Status.ps1` → editor running (pid 6088)、level L_Character、camera 8950,-6200,3900 yaw 0 pitch -2.0 default view: yes、windows none。
+  - 报告 `Docs/reports/LXJ-751-login-shipping-repack-verify.md`、卡 `Docs/tasks/LXJ-751.md`。
+
+### 怎么验证的
+
+- `py Tools/check_package_freshness.py` → `PACKAGE FRESH: the Shipping paks are newer than all scanned inputs (by 37.0 min)`；`INTEGRITY: workspace/launcher/client mandatory labels are not Low (ok)`。
+- `powershell -ExecutionPolicy Bypass -File Saved/AgentScratch/lxj751_ship_autoshot.ps1` → `SHIP pid=5616 exe=...LingXuJie-Win64-Shipping.exe`；`SHOT ok bytes=2136752 path=...\LXJ751_packaged_login.png`；`close requested hwnd=...`；`exit=0`。
+- `py Tools/replica_coverage.py --write && --check` → `REPLICA_COVERAGE: PASS units=33 m0=8 m1=10 m2=2 m3=7 x=6 unverified_claims=0`（`STATUS: not_started=5 extracted=3 implemented=8 readback_verified=15 original_verified=0 blocked=2`）。
+- `py Tools/audit_original_client_plan.py` → `ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading`；`py Tools/retro.py check` → `RESULT: OK`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/audit_data.py` → 末行 `skill doc : matches FIXED_PAYLOAD_17`（既有 BLK-001 仍在，非本卡引入）。
+- 像素量测：`Saved/AgentScratch/lxj751_cmp.py` / `lxj751_cmp2.py` / `lxj751_measure.py`（临时脚本，不入库）见报告 §2 第 4 条。
+
+### 盲区
+
+- mtime 新鲜度**不等于** cook 字节与源码逐字节等价；只截登录初始一帧（未在打包版点「连接」进二级密码；编辑器 PIE 有 `LOGIN_PANEL: PASS`）。
+- 场景带 ~7% 大差异像素未逐区归因（推测漂浮花瓣/粒子帧、薄边缘抗锯齿、HighResShot vs 窗口截屏差异），未查明细因。
+- Shipping `bLogFiles=False`，`-log`/`-abslog` 不落日志文件（以进程、退出码、PNG 为证）。
+- 不证明与原版一致（`original_verified` 仍 0）。
+
+### 下一步（候选）
+
+1. **loose_files_diff_2026**：散文件 `Resource/Ini/Data/ServerSet` 2025 vs 2026 只读 diff（收口 UI 数据表/配置单元 `pending_diff`）。
+2. **diff_entries_2026_triage**：543 条 2026 差异条目用途鉴定（Map 117 xmas* / Character 386 costume_wing_* 等 / monster 23 m000.. 等 / Pet 17 p034.. 等）。
+3. **runtime_observation_owner_review**：owner 按 `Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图。
+4. **map19_rebuild**：M1.MAP19.SCENE not_started；LXJ-748 探针 19.* 共享一致 → 用 17 图流程开始 19 图（玉门关）。
+5. **research_unblock_supply**：研究区 dispatch blocked 的 effect_content / ui_layout_events / data_tables / network_protocol 排解阻计划。
