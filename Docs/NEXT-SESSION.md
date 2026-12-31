@@ -24191,3 +24191,29 @@ Select-String -Path Docs\reports\LXJ-743-2026-supplement-policy.md -Pattern '^##
 1. **登记 login 场景数据源**（依据：§798 留下的「登录场景该用固定源 login.stm/login.hfl 还是 103」+ 本次 login.* 与 2026 版本逐字节一致）：先读研究区 `client` 与 `Docs/capability-report.md`，确认原客户端登录场景用哪份数据、以及 2026 参考图浅灰地面/花瓣是否来自其他 pak；**不改资产、不猜替身**。
 2. 若 owner 要 2026 补充项：只读比对 2026 其余 pak（Effect.pak 等），找花瓣/登录场景资源并单列「2026 补充项」。
 3. 研究区已 dispatch 未建卡的 ready scope：texture_import（LXJ-454）、wav_pcm_import（LXJ-455）、mp3_playback（LXJ-462）、video_playback（LXJ-463）。
+
+## 800. LXJ-744 完成：登录场景数据源调查——固定源 login.* 无花瓣、参考场景是 103.*；2025/2026 pak 无新增登录几何；客户端选择逻辑与飘落花瓣来源未查明（2026-12-31；原资产修改：否）
+
+### 做到哪
+
+- 只读调查（未改任何资产/场景/材质/源码），报告 `Docs/reports/LXJ-744-login-scene-source.md`，任务卡 `Docs/tasks/LXJ-744.md` 置 `done`。
+- 固定源 `login.map`（`STATIC_MODEL login.stm` + `HEIGHT_FIELD login.hfl`，`GX_OBJECT 0`）的 `login.stm` 84 节点/11 材质全是 `b_j_*`/`man_*`/`59_bosswall*`/`body*`/`stone*`/`천정*`，**无任何花瓣/花树对象**；`login.hfl` 108 张全是地形瓦片 `t10/t30/t31_*`。
+- 登录参考截图（`Docs/reference/login_flow/01..08_*.png` 里 01/02/04 的天安楼、樱花、酒旗、木车、两匹马）对应固定源 `103.map`：20 组 36 个 `GX_OBJECT`（`login_flower00..03`/`login_tree00`/`login_light00`/`20_horse_01,02` 等）→ LXJ-554 按 103 重建 `L_Login` 方向正确，本卡不改实现。
+- 2025 vs 2026：`Map.pak` 的 `login*`/`94*` 31 条条目**逐条 SHA-256 一致**（含 `login.stm/hfl/map/vch/vcl`、`login_flower00..03`、`94.*`）；`Effect.pak`(1729/1729)、`NPC.pak`(422/422)、`Titan.pak`(264/264) 两侧 **0 差异**；`monster.pak` +23、`Character.pak` +386、`Pet.pak` +17 是 2026 补充项（`m000.chx`、`costume_wing_48.anm`、`p034.chx` 等），与登录无关。**2026 没有可补的登录/花瓣新条目。**
+- `Effect.pak` 里名字含 flower/leaf 的条目（`flower.*`、`eff_snowflower.*`、`eff_jin06_leaf_01.*`）在 2025/2026 名称列表完全相同，不是 2026 独有。
+- 客户端只读扫描：2026 `Ini/`（`MHCN.ini` 不透明、`*.opt` 明文无地图名、`GameDesc.bin/ServerList.bin` 二进制）、`Data/` 4 文件、`ServerSet/` 12 文件、`Resource/` 3688 文件（严格正则 `(?i)(\.map\b|\blogin\b|InitMap|MainTitle)` 命中 0）、3 个 exe ASCII 串无地图名；2025 `client/Ini` 只有 `GameDesc.bin`/`ServerList.bin`。主客户端 `MHClient-Connect.exe` 受 Themida 保护（研究区 `capability-report.md:732-744/905/924`），按规则不运行、不绕过 → **登录地图选择逻辑未查明**。
+- `94.map` 仍存在（6 个 `login_mang.chr` 披风，两侧同哈希，`Assets/Map/scene94/94_scene_layout.json`）；台服源码 `MainTitle.cpp InitMap(94)` 已在 LXJ-540 降级，不作依据。
+- 参考图「密集粉色飘落花瓣」来源**未查明**（运行时粒子语义需运行原客户端，未获批准、未做）；结论只到「2026 无补充条目」，**不补替身、不造粒子、不改资产**。
+
+### 怎么验证的
+
+- `py Saved\AgentScratch\lxj744_probe_stm.py` → `== login.stm materials=11 nodes=84 pos_sum=17530` / `== login.hfl textures=108` / `== 103.stm materials=20 nodes=361 pos_sum=47355` / `== 103.hfl textures=4` / `WROTE ...\lxj744_stm_hfl_compare.json`（复用研究区 `legacy_scene.parse_stm/parse_hfl`，不重新逆向）。
+- `py Tools\read_2026_pak.py --pak "C:\MoyoI\新墨香\Effect.pak" --out Saved\AgentScratch\lxj744_2026_effect.json` → exit 0、`REPORT: ...`；`py Saved\AgentScratch\compare_pak.py <2025> <2026>` → Effect 1729/0/0/0、Map login* 31/0/0/0、NPC 0、Titan 0；monster/Character/Pet 仅 2026 增量。
+- `py Saved\AgentScratch\lxj744_ini_strings.py` → `Data files=4 strict_hits=0` / `ServerSet files=12 strict_hits=0` / `Resource files=3688 strict_hits=0`。
+- `py Tools\preflight.py` → `PREFLIGHT: ready`；工作提交 `9312a91d`（报告 + 卡片）。
+
+### 下一步
+
+- A（需 owner 批准）：若允许运行 2026 客户端并实拍登录过程，可进一步归因飘落花瓣/相机差异；这是唯一能证明该来源的路径。
+- B（不批准则维持）：固定源 103 + LXJ-797 Unlit 花瓣材质为已验证基线，飘落花瓣数量/尺寸记为已知差异（不补替身），等 2026 实拍证据再归因。
+- 其余候选：按 `current.json.next_candidates`（research dispatch ready：texture_import LXJ-454、wav_pcm_import LXJ-455、mp3_playback LXJ-462、video_playback LXJ-463；或 2026 补充项候选 `Character +386 / monster +23 / Pet +17 / Map +117 xmas*`，待 owner 指定）。

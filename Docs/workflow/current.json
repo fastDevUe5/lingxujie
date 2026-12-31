@@ -2,34 +2,30 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-31",
-  "status": "in_progress",
-  "phase": "2026 Map.pak 已解锁并只读全量比对完成：2026 Map.pak = 固定源 CN2025 4381 条目（载荷 SHA-256 全一致）+ 117 个 xmas 活动新增条目，无 2026 补充几何；103/login 资源与固定源逐字节一致，D40 维持（路缘 = 103.stm 58_event_wall01）。",
+  "status": "done",
+  "phase": "登录场景数据源调查完成：固定源 login.* 不含花瓣/花树，登录参考截图对应 103.*；2025/2026 pak 无新增登录几何；客户端选择逻辑与飘落花瓣来源未查明。",
   "last_completed": {
-    "id": "LXJ-743",
-    "file": "Docs/tasks/LXJ-743.md",
-    "commit": "909f7beb",
-    "summary": "2026 版 Map.pak（676,286,092 B，sha256 58619891…，4498 条）与固定源 CN2025 Map.pak（637,009,180 B，sha256 35ef6454…，4381 条）全量清单比对：共享 4381 条载荷 SHA-256 全部一致，仅 2026 新增 117 条（39,270,477 B，全部 xmas 活动资源：xmas* 72、xmas17_* 39、xmas01_* 4、1_xmas_roof_warm.map、17_xmas_roof_warm.map），only_in_2025 为 0。103.hfl/103.map/103.stm/103.vch/103.vcl/58_event_wall01.dds/flower00.dds/login.hfl/login.map/login.stm/login.vch/login.vcl 两侧逐字节一致；Map.pak 内无 MHVerInfo.ver，版本取自同目录 MHVerInfo.ver = CNMX26122301 15090101。结论：2026 版不给 103 和 login 带来新几何/素材，2026 参考图登录场景浅灰地面+密集花瓣并非来自 Map.pak（原因未查明）。工具 Tools/read_2026_pak.py 只读探测；脚本 Saved/AgentScratch/lxj743_diff_full.py、lxj743_inventory_diff_full.json。报告 §9 追加，任务卡置 done。",
-    "verified": "py Saved\\AgentScratch\\check_lock.py：MHClient-Connect/MHExecuter/MHAutoPatch 均未运行，7 个 2026 pak 只读 OPEN OK；2026 Map.pak 4498 条、2025 Map.pak 4381 条；lxj743_inventory_diff_full.json：shared_entries 4381、shared_payload_hash_equal 4381、mismatch 0、only_in_2026 117（39,270,477 B）、only_in_2025 0；14 个关键条目两侧 payload sha256 一致（见报告 §9.2）。门禁：preflight ready、log_scan RESULT 0、audit_tooling RESULT clean、audit_data skill doc matches FIXED_PAYLOAD_17、harvest_skill class register up to date。提交 909f7beb。"
-  },
-  "next_task": {
     "id": "LXJ-744",
     "file": "Docs/tasks/LXJ-744.md",
-    "objective": "查清原客户端登录场景数据源（固定源 login.stm/login.hfl 还是 103.*）及 2026 登录参考图浅灰地面+密集粉色飘落花瓣的来源条目；只调查不改资产，写报告 Docs/reports/LXJ-744-login-scene-source.md"
+    "commit": "9312a91d",
+    "summary": "只读调查（不改资产/场景/材质/源码）：固定源 login.map → login.stm 84 节点/11 材质全为 b_j_*/man_*/59_bosswall*/body*/stone*/천정*，login.hfl 108 张全为 t10/t30/t31 地形瓦片，均无花瓣/花树对象；登录参考截图的天安楼场景对应 103.map（20 组 36 个 GX_OBJECT：login_flower00..03、login_tree00、login_light00、20_horse_01/02 等），LXJ-554 按 103 重建 L_Login 方向正确。2025 vs 2026：Map.pak login*/94* 31 条逐条 SHA-256 一致；Effect.pak 1729/1729、NPC.pak 422/422、Titan.pak 264/264 两侧 0 差异；monster +23、Character +386、Pet +17 是 2026 补充项、与登录无关；Effect.pak 里 flower/leaf 名称条目两侧相同。客户端 Ini/Data/ServerSet/Resource 与 3 个 exe 严格扫描无明文 login/103 引用，MHCN.ini 不透明、主客户端 Themida 保护不绕过 → 登录地图选择逻辑未查明；参考图密集飘落花瓣来源未查明（不补替身、不造粒子）。",
+    "verified": "py Saved\\AgentScratch\\lxj744_probe_stm.py → login.stm materials=11 nodes=84 pos_sum=17530 / login.hfl textures=108 / 103.stm materials=20 nodes=361 pos_sum=47355 / 103.hfl textures=4；py Tools\\read_2026_pak.py --pak Effect.pak exit 0；py Saved\\AgentScratch\\compare_pak.py 两侧清单 → Effect 1729 entries only_in_A 0 only_in_B 0 sha_diff 0、Map login* 31/0/0/0、NPC 0、Titan 0；py Saved\\AgentScratch\\lxj744_ini_strings.py → Data files=4 strict_hits=0、ServerSet files=12 strict_hits=0、Resource files=3688 strict_hits=0；py Tools\\preflight.py → PREFLIGHT: ready；工作提交 9312a91d。"
   },
+  "next_task": null,
   "next_candidates": [
     {
-      "scope": "login_scene_source",
-      "reason": "§798 留下的问题：原客户端登录场景到底用固定源 login.stm/login.hfl 还是 103.*，以及 2026 参考图登录场景浅灰地面+密集飘落花瓣的来源。本次已证实 login.* 与 103.* 在 2025/2026 两侧逐字节一致、花瓣不来自 Map.pak；需先读研究区 client 与 Docs/capability-report.md 查原客户端登录场景数据源与其他 pak（如 Effect.pak），不改资产、不猜替身、不跨版本混用。"
+      "scope": "login_scene_runtime_owner_decision",
+      "reason": "参考图密集飘落花瓣/相机差异的运行时归因需要运行 2026 原客户端实拍，按硬规则须 owner 批准；不批准则维持固定源 103 + LXJ-797 Unlit 花瓣材质基线，差异如实记录，不补替身。"
     },
     {
       "scope": "2026_supplement_other_paks",
-      "reason": "若 owner 要 2026 补充项：只读比对 2026 其余 pak（Effect.pak 等），找登录场景花瓣/活动资源并单列「2026 补充项」（来源 PAK/条目/大小/SHA-256/版本），不得冒充固定源。"
+      "reason": "2026 专属条目已盘点但未逐条鉴定用途：Character +386（含 costume_wing_48.anm 等）、monster +23（m000.chx 等）、Pet +17（p034.chx 等）、Map +117 xmas*（39,270,477 B）；是否作为 2026 补充项导入待 owner 指定，不得冒充固定源。"
     },
     {
       "scope": "research_dispatch_ready",
-      "reason": "研究区已 dispatch 但本工程尚未建卡的 ready scope：texture_import（LXJ-454）、wav_pcm_import（LXJ-455）、mp3_playback（LXJ-462）、video_playback（LXJ-463）。"
+      "reason": "研究区 dispatch 中本工程尚未建卡的 ready scope：texture_import（LXJ-454）、wav_pcm_import（LXJ-455）、mp3_playback（LXJ-462）、video_playback（LXJ-463）。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-31 00:46 (m00001)：基准改为本机已装 2026 客户端，允许 2026 Map.pak 只读消费并记录版本哈希；00:50 (m00148)：主基准改回固定源 CN2025，2026 仅固定源缺失时按需补缺并单列（D38）；00:52 (m00309) 地面处理口径（D39）；00:53 (m00353) 截图斥责 → D40 撤销路缘缺补；01:00 (m00566) 要求逐对象 hide/show 定位路缘、确认 DOOR00、来源哈希、区分版本、核查地面材质，不得把读不到写成不存在。"
+  "owner_instruction": "保持固定基准 CN2025；2026 仅固定源缺失时只读补缺并单列（D38）；103 灰石路缘=固定源 103.stm 58_event_wall01（D40 撤销误判）；查不到写未查明，不得用替身；运行原客户端/联网/绕过保护/改原资产必须停下等 owner 批准。"
 }
