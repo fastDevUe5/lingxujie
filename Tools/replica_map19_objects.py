@@ -25,10 +25,22 @@ LXJ-761 (map19_object_anim part 1/2) plays the ANM tracks through the official m
     as above + WPO: quad = TexCoord1.x, frame = fmod(floor(Time*30), 450), local delta
     (-dx, dz, dy) cm -> MaterialExpressionTransform Local->World).
   * MI_19_water -> M_Map19_WaterWave, MI_ban -> M_Map19_BandiPath (the other 3 MICs unchanged).
-  * glTF TEXCOORD_1: b_grass_01 (u = quad*64 + {0 left, 63 right}, v = 1 top / 0 bottom; laid
-    down for the grass UV sway of the next card), 19_water (vertex index), bandi (quad index);
-    hwalo01 has none.  Meshes are re-imported when the glTF sha changes (mesh_imports.json).
-  * The grass UV sway itself is NOT played here (next card LXJ-762).
+  * glTF TEXCOORD_1: b_grass_01 (u = quad*64 + {0 left, 63 right}, v = 1 top / 0 bottom),
+    19_water (vertex index), bandi (quad index); hwalo01 has none.  Meshes are re-imported when
+    the glTF sha changes (mesh_imports.json).
+
+LXJ-762 (map19_object_anim_uv, part 2/2) plays the b_grass_01 UV sway:
+  * b_grass_01 ANM 7 blocks x 80 UV keys @30 fps, MOD UV == frame 0, only the two TOP vertices
+    move and only in u (du = ANM.u - frame 0 in [0, 0.05906], dv = 0, f79 == f0) ->
+    T_Map19_GrassSway 448x80 (column = quad*64 + k, value = lerp(du_left, du_right, k/63);
+    R = du / 0.0625 * 255, TC_HDR/no-mips/sRGB off/bilinear) + masked master M_Map19_GrassSway
+    (clone of M_Map19_Masked: BaseTex -> BaseColor + OpacityMask, clip 200/255, roughness 0.8,
+    two-sided; UV0 shifted by (du, 0): frame = fmod(floor(Time*30), 80); uv = ((TexCoord1.x +
+    0.5)/448, (frame + 0.5)/80); du = R * 0.0625 * TexCoord1.y); MI_n_grass_001 / MI_n_grass_002
+    re-parented to it.
+  * Per-pixel the offset is du(TexCoord1.x) * TexCoord1.y (bilinear over the quad) while the
+    client interpolates the corner UVs per triangle (interior difference
+    (du_right - du_left) * x * y <= |du_right - du_left| / 4 <= 0.0075 UV on Plane05).
 
 Placement rule (fixed client, GXObject.cpp SetPosition/ResetPosition):
   * APPLY_HFIELD (flags & 0x4) -> z = HFL(x, z); otherwise the row y is kept (GXOBJECT_CREATE_TYPE
@@ -120,7 +132,7 @@ LEVEL_TOTAL_ACTORS = 52          # 29 map meshes + 3 scaffold + 20 MX_OBJ_* acto
 FLAME_TEXTURE_STEM = "skull_flame01"
 FLAME_SHEET = {"cols": 4, "rows": 2, "fps": 30.0, "emissive": 1.6, "bottom_fade": 0.06}
 
-# LXJ-761 animation (ANM -> data textures -> WPO masters; UV sway of grass is LXJ-762)
+# LXJ-761/762 animation (ANM -> data textures -> WPO / UV-shift masters)
 ANIM_FPS = 30.0
 WATER_MODEL = "19_water"
 WATER_FRAMES = 100
@@ -139,12 +151,21 @@ GRASS_MODEL = "b_grass_01"
 GRASS_QUADS = 7
 GRASS_FRAMES = 80
 GRASS_UV1_STRIDE = 64
+GRASS_SWAY_WIDTH = GRASS_QUADS * GRASS_UV1_STRIDE   # 448 columns, 64 per quad
+GRASS_DU_SPAN = 0.0625                              # du in [0, 0.0625] UV0.u (ANM max 0.05906)
+GRASS_MASK_CLIP = 200.0 / 255.0                     # same opacity mask clip as M_Map19_Masked
+GRASS_SWAY_TEXTURE = ANIM_DIR + "/T_Map19_GrassSway"
+GRASS_TEXTURE_OPTIONS = {"srgb": False, "nearest": False, "hdr": True, "no_mips": True}
+MASTER_GRASS_SWAY = MATERIAL_DIR + "/M_Map19_GrassSway"
 ANIM_BASE_ROUGHNESS = 0.8
 ANIM_TEXTURE_OPTIONS = {"srgb": False, "nearest": True, "hdr": True, "no_mips": True}
-ANIM_TEXTURE_KEYS = ("water_wave", "bandi_path_a", "bandi_path_b")
-ANIM_MASTERS = (("water", MASTER_WATER_WAVE), ("bandi", MASTER_BANDI_PATH))
+ANIM_TEXTURE_KEYS = ("water_wave", "bandi_path_a", "bandi_path_b", "grass_sway")
+ANIM_MASTERS = (("water", MASTER_WATER_WAVE), ("bandi", MASTER_BANDI_PATH),
+                ("grass", MASTER_GRASS_SWAY))
 # material stem (from the MOD material table) -> animated master
-ANIM_TEXTURE_MASTER = {"19_water": MASTER_WATER_WAVE, "ban": MASTER_BANDI_PATH}
+ANIM_TEXTURE_MASTER = {"19_water": MASTER_WATER_WAVE, "ban": MASTER_BANDI_PATH,
+                       "n_grass_001": MASTER_GRASS_SWAY, "n_grass_002": MASTER_GRASS_SWAY}
+ANIM_MASKED_STEMS = ("n_grass_001", "n_grass_002")
 
 MODELS = ("hwalo01", "19_water", "b_grass_01", "bandi")
 MODEL_MOD = {
@@ -836,31 +857,140 @@ def bake_bandi():
     }
 
 
+def bake_grass():
+    """b_grass_01 ANM UV sway: top two vertices slide in u (du in [0, 0.05906], dv = 0)."""
+    import replica_texture_png as RTP  # noqa: E402
+    anm = parse_anm_full(INPUTS["b_grass_01.anm"][0])
+    _parsed, objects = parse_model_objects(INPUTS["b_grass_01.mod"][0])
+    if len(objects) != GRASS_QUADS:
+        raise ValueError("b_grass_01.mod: expected %d mesh objects, got %d"
+                         % (GRASS_QUADS, len(objects)))
+    blocks = anm["blocks"]
+    if len(blocks) != GRASS_QUADS:
+        raise ValueError("b_grass_01.anm: expected %d blocks, got %d" % (GRASS_QUADS, len(blocks)))
+    if anm["frame_speed"] != int(ANIM_FPS):
+        raise ValueError("b_grass_01.anm: frame speed %s != %s" % (anm["frame_speed"], ANIM_FPS))
+    pixels = bytearray(GRASS_SWAY_WIDTH * GRASS_FRAMES * 4)
+    quads = []
+    roundtrip = 0.0
+    for q in range(GRASS_QUADS):
+        block = blocks[q]
+        if block["name"] != objects[q]["name"]:
+            raise ValueError("grass block %r != MOD object %r"
+                             % (block["name"], objects[q]["name"]))
+        keys = block["mesh_keys"]
+        frames = [key["frame"] for key in keys]
+        if len(keys) != GRASS_FRAMES or frames != list(range(GRASS_FRAMES)):
+            raise ValueError("b_grass_01.anm block %s: mesh keys not sequential 0..%d"
+                             % (block["name"], GRASS_FRAMES - 1))
+        base = keys[0]["uvs"]
+        mod_uv = objects[q]["uvs"]
+        if len(base) != 4:
+            raise ValueError("b_grass_01.anm block %s: %d uvs at frame 0" % (block["name"], len(base)))
+        bind_diff = max(max(abs(a - b) for a, b in zip(mod_uv[i], base[i])) for i in range(4))
+        if bind_diff > 1e-6:
+            raise ValueError("b_grass_01 block %s: MOD UV != ANM frame 0 (%g)"
+                             % (block["name"], bind_diff))
+        fixed_bottom_moved = 0
+        dv_moved = 0
+        left = []
+        right = []
+        for f, key in enumerate(keys):
+            uvs = key["uvs"]
+            if len(uvs) != 4:
+                raise ValueError("b_grass_01.anm block %s frame %d: %d uvs"
+                                 % (block["name"], f, len(uvs)))
+            for i in range(4):
+                du = uvs[i][0] - base[i][0]
+                dv = uvs[i][1] - base[i][1]
+                if abs(dv) > 1e-6:
+                    dv_moved += 1
+                if i < 2 and abs(du) > 1e-6:
+                    fixed_bottom_moved += 1
+            du_left = uvs[2][0] - base[2][0]
+            du_right = uvs[3][0] - base[3][0]
+            left.append(du_left)
+            right.append(du_right)
+            row_base = f * GRASS_SWAY_WIDTH * 4
+            for k in range(GRASS_UV1_STRIDE):
+                value = du_left + (du_right - du_left) * (k / float(GRASS_UV1_STRIDE - 1))
+                byte = encode_u8(value, 0.0, GRASS_DU_SPAN)
+                roundtrip = max(roundtrip, abs(decode_u8(byte, 0.0, GRASS_DU_SPAN) - value))
+                offset = row_base + (q * GRASS_UV1_STRIDE + k) * 4
+                pixels[offset] = byte
+                pixels[offset + 1] = 0
+                pixels[offset + 2] = 0
+                pixels[offset + 3] = 255
+        for side, values in (("left", left), ("right", right)):
+            if min(values) < 0.0 or max(values) > GRASS_DU_SPAN:
+                raise ValueError("b_grass_01 block %s %s du out of [0, %g]: %.5f..%.5f"
+                                 % (block["name"], side, GRASS_DU_SPAN, min(values), max(values)))
+        last = keys[GRASS_FRAMES - 1]["uvs"]
+        loop = max(max(abs(last[i][0] - base[i][0]), abs(last[i][1] - base[i][1]))
+                   for i in range(4))
+        quads.append({
+            "block": block["name"], "frames": len(keys),
+            "bind_diff": round(bind_diff, 6),
+            "du_left_min": round(min(left), 5), "du_left_max": round(max(left), 5),
+            "du_right_min": round(min(right), 5), "du_right_max": round(max(right), 5),
+            "fixed_bottom_moved": fixed_bottom_moved, "dv_moved": dv_moved,
+            "loop_closure": round(loop, 6),
+        })
+    os.makedirs(ANIM_LOCAL_DIR, exist_ok=True)
+    path = os.path.join(ANIM_LOCAL_DIR, "T_Map19_GrassSway.png")
+    png = RTP.png_encode(bytes(pixels), GRASS_SWAY_WIDTH, GRASS_FRAMES)
+    with open(path, "wb") as handle:
+        handle.write(png)
+    return {
+        "quads": quads,
+        "encode": {"channel": "R", "low": 0.0, "span": GRASS_DU_SPAN,
+                   "rule": "R = du / span * 255; du = ANM.u - frame 0 (= MOD UV) added to UV0.u; "
+                           "column = quad*64 + k (lerp(du_left, du_right, k/63)); row = frame; "
+                           "UV = UV0 + (R*0.0625*TexCoord1.y, 0)"},
+        "roundtrip_max_err_uv": round(roundtrip, 6),
+        "texture": {
+            "asset": GRASS_SWAY_TEXTURE, "name": "T_Map19_GrassSway",
+            "file": _rel_project(path), "width": GRASS_SWAY_WIDTH, "height": GRASS_FRAMES,
+            "options": dict(GRASS_TEXTURE_OPTIONS), "sha256": sha256_bytes(png),
+        },
+    }
+
+
 def bake_anim():
     os.makedirs(ANIM_LOCAL_DIR, exist_ok=True)
     flame = flame_uv_order(INPUTS["hwalo01.anm"][0])
     water = bake_water()
     bandi = bake_bandi()
+    grass = bake_grass()
     textures = {"water_wave": water.pop("texture")}
     textures.update(bandi.pop("textures"))
+    textures["grass_sway"] = grass.pop("texture")
     flame_ok = flame["matches"] == flame["frames"] == 16 and flame["repeat_from"] == 8
     water_ok = (water["x_z_mismatch"] == 0 and water["loop_mismatch"] == 0
                 and water["frames"] == WATER_FRAMES and water["vertices"] == WATER_VERTICES)
     bandi_ok = len(bandi["quads"]) == BANDI_QUADS and all(
         quad["keys"] == BANDI_FRAMES and quad["loop_closure_cm"] <= 0.5
         for quad in bandi["quads"])
+    grass_ok = len(grass["quads"]) == GRASS_QUADS and all(
+        quad["frames"] == GRASS_FRAMES and quad["bind_diff"] <= 1e-6
+        and quad["fixed_bottom_moved"] == 0 and quad["dv_moved"] == 0
+        and quad["loop_closure"] <= 1e-6 for quad in grass["quads"])
     ledger = {
         "schema_version": 1, "map": MAP_ID, "fps": ANIM_FPS,
         "frame_rule": "frame = fmod(floor(Time * fps), frames); TexCoord1.x = vertex/quad index",
         "textures": textures,
-        "masters": {"water": MASTER_WATER_WAVE, "bandi": MASTER_BANDI_PATH},
+        "masters": {"water": MASTER_WATER_WAVE, "bandi": MASTER_BANDI_PATH,
+                    "grass": MASTER_GRASS_SWAY},
         "flame": flame,
         "water": water,
         "bandi": bandi,
+        "grass": grass,
         "matches": {"flame_uv_order": flame["matches"], "flame_frames": flame["frames"],
                     "water_vertices": water["vertices"], "water_frames": water["frames"],
-                    "bandi_keys": "%dx%d" % (len(bandi["quads"]), BANDI_FRAMES)},
-        "ok": {"flame_uv_order": flame_ok, "water": water_ok, "bandi": bandi_ok},
+                    "bandi_keys": "%dx%d" % (len(bandi["quads"]), BANDI_FRAMES),
+                    "grass_keys": "%dx%d" % (len(grass["quads"]), GRASS_FRAMES)},
+        "ok": {"flame_uv_order": flame_ok, "water": water_ok, "bandi": bandi_ok,
+               "grass": grass_ok},
     }
     write_json(ANIM_PLAN, ledger)
     return ledger
@@ -883,8 +1013,13 @@ def anim_contract():
                                          "v16 = (delta + 1024) / 2048 * 65535 (delta = key - f0 cm)"},
             "bandi_path_b": {"asset": BANDI_PATH_B, "width": BANDI_QUADS, "height": BANDI_FRAMES,
                              "encoding": "R,G = dy 16-bit hi/lo; TexCoord1.x = quad index"},
+            "grass_sway": {"asset": GRASS_SWAY_TEXTURE, "width": GRASS_SWAY_WIDTH,
+                           "height": GRASS_FRAMES,
+                           "encoding": "R = du / 0.0625 * 255; du = ANM.u - frame 0 added to UV0.u; "
+                                       "column = quad*64 + k (lerp du_left..du_right); row = frame"},
         },
-        "masters": {"water": MASTER_WATER_WAVE, "bandi": MASTER_BANDI_PATH},
+        "masters": {"water": MASTER_WATER_WAVE, "bandi": MASTER_BANDI_PATH,
+                    "grass": MASTER_GRASS_SWAY},
         "mic_master": dict(ANIM_TEXTURE_MASTER),
         "wpo": {
             "water": "vertex = TexCoord1.x; frame = fmod(floor(Time*30), 100); sample "
@@ -895,8 +1030,14 @@ def anim_contract():
         },
         "grass_uv1": {"model": GRASS_MODEL,
                       "rule": "u = quad*64 + (63 right / 0 left), v = 1 top / 0 bottom",
-                      "note": "UV1 is laid down for the grass UV sway (next card LXJ-762); "
-                              "the LXJ-761 materials do not read it"},
+                      "note": "UV1 is the per-pixel coordinate for the grass UV sway"},
+        "grass_sway": {
+            "model": GRASS_MODEL,
+            "rule": "masked clone of M_Map19_Masked (BaseTex -> BaseColor + OpacityMask, clip "
+                    "200/255, roughness 0.8, two-sided) + UV0 shifted by (du, 0): frame = "
+                    "fmod(floor(Time*30), 80); sample T_Map19_GrassSway(((TexCoord1.x+0.5)/448, "
+                    "(frame+0.5)/80)); du = R * 0.0625 * TexCoord1.y",
+        },
     }
 
 
@@ -941,9 +1082,11 @@ def build_plan():
                 continue
             master = MASTER_MASKED if material["masked"] else MASTER_BASE
             if material["texture_stem"] in ANIM_TEXTURE_MASTER:
-                if material["masked"]:
-                    raise ValueError("animated texture %s is masked; no masked anim master"
-                                     % material["texture_stem"])
+                wanted_masked = material["texture_stem"] in ANIM_MASKED_STEMS
+                if bool(material["masked"]) != wanted_masked:
+                    raise ValueError("animated texture %s masked=%s, master expects masked=%s"
+                                     % (material["texture_stem"], material["masked"],
+                                        wanted_masked))
                 master = ANIM_TEXTURE_MASTER[material["texture_stem"]]
             entry = {
                 "stem": material["texture_stem"],
@@ -1108,7 +1251,7 @@ def build_plan():
         },
         "anim_research": {
             "note": "ANM structure summary; playback contract = plan.anim + anim_plan.json "
-                    "(LXJ-761: flame row order + water/bandi WPO; grass UV sway = LXJ-762)",
+                    "(LXJ-761: flame row order + water/bandi WPO; LXJ-762: grass UV sway)",
             "models": {model["name"]: model["anim"] for model in models},
         },
         "anim": anim_contract(),
@@ -1449,9 +1592,11 @@ def mode_convert():
                   for spec in texture_specs)))
     anim_ok = all(anim["ok"].values())
     matches = anim["matches"]
-    log("ANIM_MATCH: %s (flame_uv_order %d/%d, water_vertices %dx%d, bandi_keys %s)" % (
-        "PASS" if anim_ok else "FAIL", matches["flame_uv_order"], matches["flame_frames"],
-        matches["water_vertices"], matches["water_frames"], matches["bandi_keys"]))
+    log("ANIM_MATCH: %s (flame_uv_order %d/%d, water_vertices %dx%d, bandi_keys %s, "
+        "grass_keys %s)" % (
+            "PASS" if anim_ok else "FAIL", matches["flame_uv_order"], matches["flame_frames"],
+            matches["water_vertices"], matches["water_frames"], matches["bandi_keys"],
+            matches["grass_keys"]))
     log("PLAN_SHA256: %s" % plan_sha(plan))
     log("CONVERT: %s" % ("PASS" if ok_equiv and anim_ok else "FAIL"))
     return 0 if ok_equiv and anim_ok else 1
@@ -1957,6 +2102,8 @@ def ensure_anim_texture(spec):
 def _anim_master_refs(kind):
     if kind == "water":
         return {normalize_object_path(WATER_TEXTURE)}
+    if kind == "grass":
+        return {normalize_object_path(GRASS_SWAY_TEXTURE)}
     return {normalize_object_path(BANDI_PATH_A), normalize_object_path(BANDI_PATH_B)}
 
 
@@ -1983,6 +2130,8 @@ def _texture_refs_without_base_param(material):
 
 
 def anim_master_ok(material, kind):
+    if kind == "grass":
+        return grass_master_ok(material)
     if material is None:
         return False, "load"
     if not isinstance(material, unreal.Material):
@@ -2218,6 +2367,177 @@ def _create_anim_master(asset_path, kind):
     return material
 
 
+def grass_master_ok(material):
+    """LXJ-762 masked sway master: M_Map19_Masked clone + UV0 shift from T_Map19_GrassSway."""
+    if material is None:
+        return False, "load"
+    if not isinstance(material, unreal.Material):
+        return False, "class"
+    if material.get_editor_property("blend_mode") != unreal.BlendMode.BLEND_MASKED:
+        return False, "blend_mode"
+    if not bool(material.get_editor_property("two_sided")):
+        return False, "two_sided"
+    try:
+        clip = float(material.get_editor_property("opacity_mask_clip_value"))
+    except Exception as error:  # noqa: BLE001
+        return False, "clip_prop:%s" % error
+    if abs(clip - GRASS_MASK_CLIP) > 1e-4:
+        return False, "opacity_mask_clip"
+    library = unreal.MaterialEditingLibrary
+    base_node = library.get_material_property_input_node(
+        material, unreal.MaterialProperty.MP_BASE_COLOR)
+    if (base_node is None
+            or base_node.get_class().get_name() != "MaterialExpressionTextureSampleParameter2D"):
+        return False, "base_color_node"
+    if str(base_node.get_editor_property("parameter_name")) != BASE_TEX_PARAM:
+        return False, "base_color_param"
+    mask_node = library.get_material_property_input_node(
+        material, unreal.MaterialProperty.MP_OPACITY_MASK)
+    if (mask_node is None
+            or mask_node.get_class().get_name() != "MaterialExpressionTextureSampleParameter2D"):
+        return False, "opacity_mask_node"
+    if str(mask_node.get_editor_property("parameter_name")) != BASE_TEX_PARAM:
+        return False, "opacity_mask_param"
+    if _expression_key(mask_node) != _expression_key(base_node):
+        return False, "opacity_mask_not_base"
+    rough_node = library.get_material_property_input_node(
+        material, unreal.MaterialProperty.MP_ROUGHNESS)
+    if rough_node is None or rough_node.get_class().get_name() != "MaterialExpressionConstant":
+        return False, "roughness_node"
+    if abs(float(rough_node.get_editor_property("r")) - ANIM_BASE_ROUGHNESS) > 1e-4:
+        return False, "roughness_value"
+    if library.get_material_property_input_node(
+            material, unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET) is not None:
+        return False, "unexpected_wpo"
+    used = _texture_refs_without_base_param(material)
+    if used != _anim_master_refs("grass"):
+        return False, "textures:%s" % sorted(str(item) for item in used)
+    try:
+        expressions = library.get_material_expressions(material)
+        uv_inputs = list(library.get_inputs_for_material_expression(material, base_node))
+    except Exception as error:  # noqa: BLE001
+        return False, "expressions:%s" % error
+    constants = [float(expression.get_editor_property("r")) for expression in expressions
+                 if expression.get_class().get_name() == "MaterialExpressionConstant"]
+    for value, label in ((ANIM_FPS, "fps"), (float(GRASS_FRAMES), "frames"),
+                         (float(GRASS_SWAY_WIDTH), "width"), (0.5, "half"),
+                         (GRASS_DU_SPAN, "span")):
+        if not any(abs(item - value) < 1e-4 for item in constants):
+            return False, "constant_%s" % label
+    uv_nodes = [expression for expression in expressions
+                if expression.get_class().get_name() == "MaterialExpressionTextureCoordinate"]
+    indices = {int(expression.get_editor_property("coordinate_index")) for expression in uv_nodes}
+    if 0 not in indices or 1 not in indices:
+        return False, "texcoord:%s" % sorted(indices)
+    if (not uv_inputs or uv_inputs[0] is None
+            or uv_inputs[0].get_class().get_name() != "MaterialExpressionAdd"):
+        return False, "base_uv_input"
+    return True, None
+
+
+def _create_grass_master(asset_path):
+    """Masked clone of M_Map19_Masked + UV0 shift: UV0 += (R(T_Map19_GrassSway)*0.0625*UV1.y, 0)."""
+    name = asset_path.rsplit("/", 1)[-1]
+    tools = unreal.AssetToolsHelpers.get_asset_tools()
+    material = tools.create_asset(name, MATERIAL_DIR, unreal.Material,
+                                  unreal.MaterialFactoryNew())
+    if material is None:
+        raise RuntimeError("create_asset failed for %s" % name)
+    mel = unreal.MaterialEditingLibrary
+    material.set_editor_property("two_sided", True)
+    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    material.set_editor_property("opacity_mask_clip_value", GRASS_MASK_CLIP)
+    # ---- frame = fmod(floor(Time * fps), frames); uv = ((TexCoord1.x + 0.5) / 448, (frame + 0.5) / 80)
+    time = mel.create_material_expression(material, unreal.MaterialExpressionTime, -2200, 0)
+    rate = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -2200, 120)
+    rate.set_editor_property("r", float(ANIM_FPS))
+    ticks = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, -2000, 0)
+    connect(mel, time, "", ticks, "A")
+    connect(mel, rate, "", ticks, "B")
+    counter = mel.create_material_expression(material, unreal.MaterialExpressionFloor, -1850, 0)
+    connect(mel, ticks, "", counter, "")
+    frames_c = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -1850, 120)
+    frames_c.set_editor_property("r", float(GRASS_FRAMES))
+    frame = mel.create_material_expression(material, unreal.MaterialExpressionFmod, -1700, 0)
+    connect(mel, counter, "", frame, "A")
+    connect(mel, frames_c, "", frame, "B")
+    uv1 = mel.create_material_expression(material, unreal.MaterialExpressionTextureCoordinate,
+                                         -2200, 260)
+    uv1.set_editor_property("coordinate_index", 1)
+    mask_r = mel.create_material_expression(material, unreal.MaterialExpressionComponentMask,
+                                            -2000, 260)
+    mask_r.set_editor_property("r", True)
+    mask_r.set_editor_property("g", False)
+    mask_r.set_editor_property("b", False)
+    mask_r.set_editor_property("a", False)
+    connect(mel, uv1, "", mask_r, "")
+    mask_g = mel.create_material_expression(material, unreal.MaterialExpressionComponentMask,
+                                            -2000, 380)
+    mask_g.set_editor_property("r", False)
+    mask_g.set_editor_property("g", True)
+    mask_g.set_editor_property("b", False)
+    mask_g.set_editor_property("a", False)
+    connect(mel, uv1, "", mask_g, "")
+    half = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -1850, 500)
+    half.set_editor_property("r", 0.5)
+    idx_half = mel.create_material_expression(material, unreal.MaterialExpressionAdd, -1700, 260)
+    connect(mel, mask_r, "", idx_half, "A")
+    connect(mel, half, "", idx_half, "B")
+    width_c = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -1700, 380)
+    width_c.set_editor_property("r", float(GRASS_SWAY_WIDTH))
+    u = mel.create_material_expression(material, unreal.MaterialExpressionDivide, -1550, 260)
+    connect(mel, idx_half, "", u, "A")
+    connect(mel, width_c, "", u, "B")
+    frame_half = mel.create_material_expression(material, unreal.MaterialExpressionAdd, -1550, 0)
+    connect(mel, frame, "", frame_half, "A")
+    connect(mel, half, "", frame_half, "B")
+    v = mel.create_material_expression(material, unreal.MaterialExpressionDivide, -1400, 0)
+    connect(mel, frame_half, "", v, "A")
+    connect(mel, frames_c, "", v, "B")
+    uvtex = mel.create_material_expression(material, unreal.MaterialExpressionAppendVector, -1250, 120)
+    connect(mel, u, "", uvtex, "A")
+    connect(mel, v, "", uvtex, "B")
+    texture = unreal.load_asset(GRASS_SWAY_TEXTURE)
+    if texture is None:
+        raise RuntimeError("anim texture missing: %s" % GRASS_SWAY_TEXTURE)
+    sway = mel.create_material_expression(material, unreal.MaterialExpressionTextureSample, -1050, 120)
+    sway.set_editor_property("texture", texture)
+    connect(mel, uvtex, "", sway, "UVs")
+    kspan = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -850, 0)
+    kspan.set_editor_property("r", GRASS_DU_SPAN)
+    du_scaled = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, -700, 120)
+    connect(mel, sway, "R", du_scaled, "A")
+    connect(mel, kspan, "", du_scaled, "B")
+    du = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, -550, 120)
+    connect(mel, du_scaled, "", du, "A")
+    connect(mel, mask_g, "", du, "B")
+    zero = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -550, 260)
+    zero.set_editor_property("r", 0.0)
+    shift = mel.create_material_expression(material, unreal.MaterialExpressionAppendVector, -400, 120)
+    connect(mel, du, "", shift, "A")
+    connect(mel, zero, "", shift, "B")
+    coord0 = mel.create_material_expression(material, unreal.MaterialExpressionTextureCoordinate,
+                                            -400, 260)
+    shifted = mel.create_material_expression(material, unreal.MaterialExpressionAdd, -250, 180)
+    connect(mel, coord0, "", shifted, "A")
+    connect(mel, shift, "", shifted, "B")
+    sample = mel.create_material_expression(material, unreal.MaterialExpressionTextureSampleParameter2D,
+                                            0, 0)
+    sample.set_editor_property("parameter_name", BASE_TEX_PARAM)
+    connect(mel, shifted, "", sample, "UVs")
+    if not mel.connect_material_property(sample, "RGB", unreal.MaterialProperty.MP_BASE_COLOR):
+        raise RuntimeError("connect base color failed for %s" % name)
+    if not mel.connect_material_property(sample, "A", unreal.MaterialProperty.MP_OPACITY_MASK):
+        raise RuntimeError("connect opacity mask failed for %s" % name)
+    rough = mel.create_material_expression(material, unreal.MaterialExpressionConstant, 0, 240)
+    rough.set_editor_property("r", float(ANIM_BASE_ROUGHNESS))
+    mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.layout_material_expressions(material)
+    mel.recompile_material(material)
+    unreal.EditorAssetLibrary.save_loaded_asset(material)
+    return material
+
+
 def ensure_anim_master(asset_path, kind):
     name = asset_path.rsplit("/", 1)[-1]
     if asset_exists(asset_path):
@@ -2229,7 +2549,10 @@ def ensure_anim_master(asset_path, kind):
         if not unreal.EditorAssetLibrary.delete_asset(asset_path):
             return 0, "delete_asset failed for %s" % asset_path
     try:
-        _create_anim_master(asset_path, kind)
+        if kind == "grass":
+            _create_grass_master(asset_path)
+        else:
+            _create_anim_master(asset_path, kind)
     except Exception as error:  # noqa: BLE001
         return 0, "create anim master %s: %s: %s" % (name, type(error).__name__, error)
     ok, why = anim_master_ok(unreal.load_asset(asset_path), kind)
