@@ -1,0 +1,1054 @@
+{
+  "schema_version": 1,
+  "catalog_id": "p3-c03-shape-catalog-2026-v1",
+  "staging_only": true,
+  "column_identity_proven": false,
+  "source_path": "Assets/OriginalClient/manifests/c03-shape-source-2026.json",
+  "source_sha256": "7ead3fc29e452e539d4c837762ad1df031b9ac9484eff1ec8ae86b7b1e88ad76",
+  "source_checks": {
+    "blocked": 0,
+    "decoded": 110,
+    "decoded_bytes": 12558476,
+    "decoded_encoding_heuristic": {
+      "binary": 20,
+      "cp949": 31,
+      "utf-8": 59
+    },
+    "profiled_columns": 1080,
+    "profiled_rows": 142228,
+    "tables": 110,
+    "uniform_width_tables": 87,
+    "varying_width_tables": 23,
+    "version_bases": {
+      "15042016": 29,
+      "20040308": 42,
+      "20150413": 12,
+      "20230131": 27
+    }
+  },
+  "holdout_ids": [
+    "C03-H1",
+    "C03-H2",
+    "C03-H3",
+    "C03-H4"
+  ],
+  "display_fields": [
+    "logical_path",
+    "type",
+    "version_base",
+    "rows",
+    "uniform_columns",
+    "status",
+    "encoding_heuristic"
+  ],
+  "groups": [
+    {
+      "group": "Resource",
+      "count": 66
+    },
+    {
+      "group": "Resource/Client",
+      "count": 32
+    },
+    {
+      "group": "Resource/InsDungeonScript",
+      "count": 6
+    },
+    {
+      "group": "Resource/QuestScript",
+      "count": 6
+    }
+  ],
+  "tables": [
+    {
+      "logical_path": "Resource/AbilityBaseInfo_N.bin",
+      "type": 9630,
+      "version_base": 15042016,
+      "rows": 68,
+      "uniform_columns": 49,
+      "status": "decoded",
+      "encoding_heuristic": "binary"
+    },
+    {
+      "logical_path": "Resource/AbilityCalcInfo.bin",
+      "type": 42,
+      "version_base": 15042016,
+      "rows": 30,
+      "uniform_columns": 19,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/AutoHuntingInfo.bin",
+      "type": 42,
+      "version_base": 20230131,
+      "rows": 104,
+      "uniform_columns": 5,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/AvatarEquip.bin",
+      "type": 18468,
+      "version_base": 20230131,
+      "rows": 2187,
+      "uniform_columns": 26,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/CastleGateList.bin",
+      "type": 42,
+      "version_base": 15042016,
+      "rows": 3,
+      "uniform_columns": 26,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/Client/AvatarItemException.bin",
+      "type": 157,
+      "version_base": 20040308,
+      "rows": 20,
+      "uniform_columns": 2,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/Client/BRTList_N.bin",
+      "type": 14,
+      "version_base": 20150413,
+      "rows": 5,
+      "uniform_columns": 1,
+      "status": "decoded",
+      "encoding_heuristic": "binary"
+    },
+    {
+      "logical_path": "Resource/Client/CharMake_SelectOption.bin",
+      "type": 42,
+      "version_base": 20150413,
+      "rows": 8,
+      "uniform_columns": null,
+      "status": "decoded",
+      "encoding_heuristic": "binary"
+    },
+    {
+      "logical_path": "Resource/Client/EffectList.bin",
+      "type": 1115,
+      "version_base": 20040308,
+      "rows": 131,
+      "uniform_columns": 1,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/Client/FaceList_M.bin",
+      "type": 47,
+      "version_base": 20040308,
+      "rows": 10,
+      "uniform_columns": 1,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/Client/FaceList_W.bin",
+      "type": 17,
+      "version_base": 20040308,
+      "rows": 10,
+      "uniform_columns": 1,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/Client/HairList_M.bin",
+      "type": 81,
+      "version_base": 20040308,
+      "rows": 9,
+      "uniform_columns": 1,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/Client/HairList_W.bin",
+      "type": 81,
+      "version_base": 20040308,
+      "rows": 9,
+      "uniform_columns": 1,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/Client/IllusionMaterial.bin",
+      "type": 42,
+      "version_base": 20040308,
+      "rows": 2,
+      "uniform_columns": 6,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/Client/ItemChxList.bin",
+      "type": 22,
+      "version_base": 20040308,
+      "rows": 3,
+      "uniform_columns": 1,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/Client/ItemEffect.bin",
+      "type": 183,
+      "version_base": 15042016,
+      "rows": 46,
+      "uniform_columns": 3,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/Client/ItemPairEffect.bin",
+      "type": 56,
+      "version_base": 15042016,
+      "rows": 4,
+      "uniform_columns": 3,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/Client/ModList_M.bin",
+      "type": 2850,
+      "version_base": 20230131,
+      "rows": 956,
+      "uniform_columns": 1,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/Client/ModList_T.bin",
+      "type": 521,
+      "version_base": 20040308,
+      "rows": 44,
+      "uniform_columns": 1,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/Client/ModList_W.bin",
+      "type": 2459,
+      "version_base": 20230131,
+      "rows": 956,
+      "uniform_columns": 1,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/Client/MonsterInfoInMap.bin",
+      "type": 189,
+      "version_base": 20040308,
+      "rows": 14,
+      "uniform_columns": 3,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/Client/MonsterSpeechList.bin",
+      "type": 18468,
+      "version_base": 20230131,
+      "rows": 3390,
+      "uniform_columns": 2,
+      "status": "decoded",
+      "encoding_heuristic": "binary"
+    },
+    {
+      "logical_path": "Resource/Client/NpcChxList.bin",
+      "type": 182,
+      "version_base": 20040308,
+      "rows": 88,
+      "uniform_columns": 1,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/Client/PetSpeechList.bin",
+      "type": 42,
+      "version_base": 20150413,
+      "rows": 689,
+      "uniform_columns": 2,
+      "status": "decoded",
+      "encoding_heuristic": "binary"
+    },
+    {
+      "logical_path": "Resource/Client/PhysiqueHairList.bin",
+      "type": 390,
+      "version_base": 20230131,
+      "rows": 335,
+      "uniform_columns": 2,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/Client/PlusItemEffect.bin",
+      "type": 42,
+      "version_base": 20150413,
+      "rows": 72,
+      "uniform_columns": 1,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/Client/PreLoadData.bin",
+      "type": 138,
+      "version_base": 20040308,
+      "rows": 26,
+      "uniform_columns": null,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/Client/SFList.bin",
+      "type": 9962,
+      "version_base": 20040308,
+      "rows": 1338,
+      "uniform_columns": 3,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/Client/TCImgList.bin",
+      "type": 18468,
+      "version_base": 20230131,
+      "rows": 362,
+      "uniform_columns": null,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/Client/Tooltipinfo.bin",
+      "type": 18468,
+      "version_base": 20230131,
+      "rows": 28859,
+      "uniform_columns": 1,
+      "status": "decoded",
+      "encoding_heuristic": "binary"
+    },
+    {
+      "logical_path": "Resource/Client/UserCommandList.bin",
+      "type": 8,
+      "version_base": 20150413,
+      "rows": 3,
+      "uniform_columns": 2,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/Client/WearedHatListIncludeHair.bin",
+      "type": 1209,
+      "version_base": 20230131,
+      "rows": 120,
+      "uniform_columns": 2,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/Client/WeatherEffect.bin",
+      "type": 19,
+      "version_base": 20040308,
+      "rows": 2,
+      "uniform_columns": 1,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/Client/cash_shop_icon_decoration.bin",
+      "type": 99,
+      "version_base": 15042016,
+      "rows": 4,
+      "uniform_columns": null,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/Client/default.bin",
+      "type": 42,
+      "version_base": 20040308,
+      "rows": 25,
+      "uniform_columns": null,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/Client/motionList.bin",
+      "type": 17,
+      "version_base": 20040308,
+      "rows": 3,
+      "uniform_columns": 1,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/Client/shadowGhost.bin",
+      "type": 203,
+      "version_base": 20040308,
+      "rows": 26,
+      "uniform_columns": null,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/DealCashItem_N.bin",
+      "type": 18468,
+      "version_base": 20230131,
+      "rows": 402,
+      "uniform_columns": null,
+      "status": "decoded",
+      "encoding_heuristic": "binary"
+    },
+    {
+      "logical_path": "Resource/Dealitem.bin",
+      "type": 18468,
+      "version_base": 20230131,
+      "rows": 1093,
+      "uniform_columns": null,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/FilterWord.bin",
+      "type": 6335,
+      "version_base": 20230131,
+      "rows": 9875,
+      "uniform_columns": 1,
+      "status": "decoded",
+      "encoding_heuristic": "binary"
+    },
+    {
+      "logical_path": "Resource/FlagNpcInfo.bin",
+      "type": 30,
+      "version_base": 20040308,
+      "rows": 17,
+      "uniform_columns": 1,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/FortWarReward.bin",
+      "type": 35,
+      "version_base": 15042016,
+      "rows": 2,
+      "uniform_columns": 3,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/FullMoonRate.bin",
+      "type": 5,
+      "version_base": 20150413,
+      "rows": 3,
+      "uniform_columns": null,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/GuildAgitInfo.bin",
+      "type": 105,
+      "version_base": 15042016,
+      "rows": 6,
+      "uniform_columns": 7,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/GuildLevel.bin",
+      "type": 11,
+      "version_base": 20040308,
+      "rows": 4,
+      "uniform_columns": 1,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/GuildPointPlustimeList.bin",
+      "type": 42,
+      "version_base": 20150413,
+      "rows": 6,
+      "uniform_columns": 6,
+      "status": "decoded",
+      "encoding_heuristic": "binary"
+    },
+    {
+      "logical_path": "Resource/GuildTournamentReward.bin",
+      "type": 111,
+      "version_base": 15042016,
+      "rows": 6,
+      "uniform_columns": 6,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/InsDungeonScript/InsDGClearRequital.bin",
+      "type": 1425,
+      "version_base": 15042016,
+      "rows": 77,
+      "uniform_columns": 6,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/InsDungeonScript/InsDGMission.bin",
+      "type": 3107,
+      "version_base": 15042016,
+      "rows": 1043,
+      "uniform_columns": null,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/InsDungeonScript/InsDGMissionString.bin",
+      "type": 18468,
+      "version_base": 15042016,
+      "rows": 1619,
+      "uniform_columns": null,
+      "status": "decoded",
+      "encoding_heuristic": "binary"
+    },
+    {
+      "logical_path": "Resource/InsDungeonScript/InsDGRankStandard.bin",
+      "type": 42,
+      "version_base": 20040308,
+      "rows": 9,
+      "uniform_columns": 9,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/InsDungeonScript/InsDG_EntranceCondition.bin",
+      "type": 516,
+      "version_base": 15042016,
+      "rows": 17,
+      "uniform_columns": 8,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/InsDungeonScript/InsDungeonInfo.bin",
+      "type": 648,
+      "version_base": 15042016,
+      "rows": 17,
+      "uniform_columns": 13,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/ItemList.bin",
+      "type": 18468,
+      "version_base": 20230131,
+      "rows": 18951,
+      "uniform_columns": 63,
+      "status": "decoded",
+      "encoding_heuristic": "binary"
+    },
+    {
+      "logical_path": "Resource/ItemMixList.bin",
+      "type": 18468,
+      "version_base": 20230131,
+      "rows": 65584,
+      "uniform_columns": 28,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/ItemRandomboxCeiling.bin",
+      "type": 8560,
+      "version_base": 20230131,
+      "rows": 236,
+      "uniform_columns": null,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/Item_DragonBlessingOptionInfo.bin",
+      "type": 42,
+      "version_base": 20230131,
+      "rows": 5,
+      "uniform_columns": 33,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/Item_RareOptionInfo.bin",
+      "type": 42,
+      "version_base": 20150413,
+      "rows": 18,
+      "uniform_columns": 39,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/JobSkillList.bin",
+      "type": 42,
+      "version_base": 20150413,
+      "rows": 2,
+      "uniform_columns": 44,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/Jobskill.bin",
+      "type": 42,
+      "version_base": 20040308,
+      "rows": 13,
+      "uniform_columns": 14,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/KyungGongInfo.bin",
+      "type": 3,
+      "version_base": 20040308,
+      "rows": 5,
+      "uniform_columns": 9,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/MapChange.bin",
+      "type": 4873,
+      "version_base": 15042016,
+      "rows": 249,
+      "uniform_columns": 10,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/MapKindInfo.bin",
+      "type": 1458,
+      "version_base": 15042016,
+      "rows": 89,
+      "uniform_columns": null,
+      "status": "decoded",
+      "encoding_heuristic": "binary"
+    },
+    {
+      "logical_path": "Resource/MonsterList.bin",
+      "type": 18468,
+      "version_base": 20230131,
+      "rows": 663,
+      "uniform_columns": 79,
+      "status": "decoded",
+      "encoding_heuristic": "binary"
+    },
+    {
+      "logical_path": "Resource/NpcList.bin",
+      "type": 46,
+      "version_base": 15042016,
+      "rows": 97,
+      "uniform_columns": 7,
+      "status": "decoded",
+      "encoding_heuristic": "binary"
+    },
+    {
+      "logical_path": "Resource/PetBuffList.bin",
+      "type": 42,
+      "version_base": 20230131,
+      "rows": 565,
+      "uniform_columns": 6,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/PetList.bin",
+      "type": 18468,
+      "version_base": 20230131,
+      "rows": 148,
+      "uniform_columns": 51,
+      "status": "decoded",
+      "encoding_heuristic": "binary"
+    },
+    {
+      "logical_path": "Resource/PetMergeList.bin",
+      "type": 3870,
+      "version_base": 20230131,
+      "rows": 120,
+      "uniform_columns": 5,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/PetRule.bin",
+      "type": 42,
+      "version_base": 15042016,
+      "rows": 15,
+      "uniform_columns": null,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/PremierSkill.bin",
+      "type": 318,
+      "version_base": 15042016,
+      "rows": 48,
+      "uniform_columns": 3,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/PyogukListInfo.bin",
+      "type": 42,
+      "version_base": 20150413,
+      "rows": 5,
+      "uniform_columns": 1,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/QuestScript/NewbieGuide.bin",
+      "type": 767,
+      "version_base": 20040308,
+      "rows": 84,
+      "uniform_columns": null,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/QuestScript/QuestItemList.bin",
+      "type": 42,
+      "version_base": 15042016,
+      "rows": 571,
+      "uniform_columns": 7,
+      "status": "decoded",
+      "encoding_heuristic": "binary"
+    },
+    {
+      "logical_path": "Resource/QuestScript/QuestRegen.bin",
+      "type": 42,
+      "version_base": 20040308,
+      "rows": 128,
+      "uniform_columns": null,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/QuestScript/QuestScript.bin",
+      "type": 18468,
+      "version_base": 20230131,
+      "rows": 7892,
+      "uniform_columns": null,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/QuestScript/QuestString.bin",
+      "type": 18468,
+      "version_base": 20230131,
+      "rows": 9341,
+      "uniform_columns": null,
+      "status": "decoded",
+      "encoding_heuristic": "binary"
+    },
+    {
+      "logical_path": "Resource/QuestScript/questnpclist.bin",
+      "type": 466,
+      "version_base": 15042016,
+      "rows": 107,
+      "uniform_columns": 7,
+      "status": "decoded",
+      "encoding_heuristic": "binary"
+    },
+    {
+      "logical_path": "Resource/RebornStat.bin",
+      "type": 261,
+      "version_base": 15042016,
+      "rows": 40,
+      "uniform_columns": 2,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/SMonsterList.bin",
+      "type": 16,
+      "version_base": 20040308,
+      "rows": 3,
+      "uniform_columns": null,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/Setitem_Opt.bin",
+      "type": 42,
+      "version_base": 15042016,
+      "rows": 9,
+      "uniform_columns": 38,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/SiegeWarMapInfo.bin",
+      "type": 96,
+      "version_base": 20040308,
+      "rows": 7,
+      "uniform_columns": null,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/SiegeWarReward.bin",
+      "type": 186,
+      "version_base": 15042016,
+      "rows": 24,
+      "uniform_columns": 4,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/SkillAreaList.bin",
+      "type": 42,
+      "version_base": 20040308,
+      "rows": 3,
+      "uniform_columns": 1,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/SkillLevelSwapList.bin",
+      "type": 42,
+      "version_base": 15042016,
+      "rows": 96,
+      "uniform_columns": 2,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/SkillList.bin",
+      "type": 18468,
+      "version_base": 20230131,
+      "rows": 1911,
+      "uniform_columns": 151,
+      "status": "decoded",
+      "encoding_heuristic": "binary"
+    },
+    {
+      "logical_path": "Resource/SkillOptionList.bin",
+      "type": 1088,
+      "version_base": 20040308,
+      "rows": 27,
+      "uniform_columns": 21,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/SkillchangeList.bin",
+      "type": 42,
+      "version_base": 15042016,
+      "rows": 54,
+      "uniform_columns": 3,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/SkinSelectItemList.bin",
+      "type": 42,
+      "version_base": 20040308,
+      "rows": 24,
+      "uniform_columns": 6,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/SpecialFeatureItem.bin",
+      "type": 344,
+      "version_base": 20230131,
+      "rows": 22,
+      "uniform_columns": null,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/StateInfo.bin",
+      "type": 9,
+      "version_base": 15042016,
+      "rows": 3,
+      "uniform_columns": 6,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/StaticNpc.bin",
+      "type": 4846,
+      "version_base": 20230131,
+      "rows": 382,
+      "uniform_columns": 7,
+      "status": "decoded",
+      "encoding_heuristic": "binary"
+    },
+    {
+      "logical_path": "Resource/SuryunLevelChange.bin",
+      "type": 554,
+      "version_base": 20040308,
+      "rows": 96,
+      "uniform_columns": 4,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/SuryunMonster.bin",
+      "type": 3062,
+      "version_base": 20040308,
+      "rows": 100,
+      "uniform_columns": 16,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/Suryundata.bin",
+      "type": 42,
+      "version_base": 15042016,
+      "rows": 111,
+      "uniform_columns": 23,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/TitanBreakList.bin",
+      "type": 5,
+      "version_base": 20040308,
+      "rows": 1,
+      "uniform_columns": 1,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/TitanList.bin",
+      "type": 126,
+      "version_base": 20040308,
+      "rows": 21,
+      "uniform_columns": null,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/TitanMixList.bin",
+      "type": 42,
+      "version_base": 20040308,
+      "rows": 1404,
+      "uniform_columns": 27,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/TitanPartsKind.bin",
+      "type": 42,
+      "version_base": 20040308,
+      "rows": 92,
+      "uniform_columns": 3,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/TitanRule.bin",
+      "type": 436,
+      "version_base": 20040308,
+      "rows": 14,
+      "uniform_columns": 2,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/TitanUpgradeInfo.bin",
+      "type": 1725,
+      "version_base": 20040308,
+      "rows": 55,
+      "uniform_columns": 12,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/TowerOfHonorInfo.bin",
+      "type": 4876,
+      "version_base": 20230131,
+      "rows": 135,
+      "uniform_columns": 42,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/UniqueItemMixList.bin",
+      "type": 42,
+      "version_base": 20040308,
+      "rows": 126,
+      "uniform_columns": 14,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/UniqueItemOptionList.bin",
+      "type": 42,
+      "version_base": 20040308,
+      "rows": 411,
+      "uniform_columns": 20,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/characterExpPoint.bin",
+      "type": 42,
+      "version_base": 20150413,
+      "rows": 100,
+      "uniform_columns": 2,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/hideitemlock.bin",
+      "type": 103,
+      "version_base": 20040308,
+      "rows": 22,
+      "uniform_columns": 1,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/itemReinforceList.bin",
+      "type": 42,
+      "version_base": 20150413,
+      "rows": 40,
+      "uniform_columns": 4,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/itembreak.bin",
+      "type": 2772,
+      "version_base": 20230131,
+      "rows": 204,
+      "uniform_columns": 5,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/sat.bin",
+      "type": 42,
+      "version_base": 15042016,
+      "rows": 816,
+      "uniform_columns": null,
+      "status": "decoded",
+      "encoding_heuristic": "utf-8"
+    },
+    {
+      "logical_path": "Resource/skillTree.bin",
+      "type": 42,
+      "version_base": 20040308,
+      "rows": 30,
+      "uniform_columns": 6,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    },
+    {
+      "logical_path": "Resource/tacticstartinfo.bin",
+      "type": 1170,
+      "version_base": 20040308,
+      "rows": 17,
+      "uniform_columns": 20,
+      "status": "decoded",
+      "encoding_heuristic": "cp949"
+    }
+  ]
+}
