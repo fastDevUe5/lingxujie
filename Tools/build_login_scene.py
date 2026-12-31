@@ -4,15 +4,18 @@ Owner 2026-12-26 login-pre screenshots show the live client's login background i
 (Tiananlou gate, blossom trees, wine flags, horses), not the 94 golden island LXJ-552 used.
 This wrapper runs the creation-scene builder in `--login` mode: LEVEL=/Game/Maps/L_Login,
 GameMode=LXJLoginGameMode, the full 103 arch + 36 login props + ground tile terrain, no preview
-stand-in, LoginSceneCamera (18971,-2070,410 yaw -90 pitch 8.4 FOV 70 PLAYER0) and a front-lit sun
-(yaw -55).
+stand-in, LoginSceneCamera (LXJ-746: eye 18972,712,170 yaw -90 pitch 0 vertical FOV 40, derived
+from the extracted 103 geometry/placement bounds only; no post-process override), all 103 props
+through the new-client Unlit masters (M_LZ_103_PROP_UNLIT[_MASKED]) and no self-made daylight
+(fixed 103.map has GX_LIGHT 0).
 
     bash Tools/uepy.sh Tools/build_login_scene.py
     # expected: LOGIN_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25
     #           terrain=True camera=1 saved=True problems=0)
 
 The 103 assets already exist from the L_CharMake build and are reused; nothing new is created, so
-this runs in the open editor (no commandlet).  It only touches /Game/Maps/L_Login.
+this runs in the open editor (no commandlet).  It touches /Game/Maps/L_Login, the 7 planned
+M_LZ_103_PROP_* MIC parents and creates M_LZ_103_PROP_UNLIT_MASKED when missing.
 """
 
 import importlib

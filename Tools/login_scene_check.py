@@ -1,19 +1,22 @@
-"""Read back L_Login after LXJ-554: fixed client map-103 Tiananlou exterior + LoginSceneCamera.
+"""Read back L_Login after LXJ-746: fixed client map-103 Tiananlou exterior, Unlit props,
+geometry-derived LoginSceneCamera, no self-made daylight.
 
 Run inside the editor with PIE stopped:
     bash Tools/uepy.sh Tools/login_scene_check.py
 Expected: LOGIN_SCENE: PASS failures=0 | level=L_Login mode=LXJLoginGameMode arch=20/20
-          props=36/36 lights=4 camera=LoginSceneCamera(PLAYER0) actors=62
+          props=36/36 lights=0 camera=LoginSceneCamera(PLAYER0) actors=58
 
 Checks (the same 103 data as Tools/select_scene_check.py, with the login camera + login game mode):
   * all 20 arch actors from Assets/Moxiang/ue_import/103_arch.json exist;
-  * terrain actor + ground material/textures; 4 daylight actors (Sun/SkyLight/SkyAtmosphere/HeightFog);
+  * terrain actor + ground material/textures; 0 light actors (fixed 103.map has GX_LIGHT 0);
   * the 36 placements from Saved/CharMakeProps/plan.json match label, mesh asset, location, rotation,
     scale, cast_shadow and the animation data of the 11 animated props; no extra prop actor;
   * every prop mesh asset has its material slots bound to the planned M_LZ_103_PROP_* MICs;
-  * LoginSceneCamera exists at CAMERA_EYE looking at CAMERA_TARGET, FOV 70, PLAYER0 auto-activate;
+  * every planned M_LZ_103_PROP_* MIC has parent M_LZ_103_PROP_UNLIT[_MASKED] (MSM_UNLIT master);
+  * LoginSceneCamera exists at CAMERA_EYE looking at CAMERA_TARGET, vertical FOV 40, PLAYER0
+    auto-activate, and no post-process override (UE CameraActor defaults kept);
   * default game mode LXJLoginGameMode; no creation preview actors and no old 94 login actors;
-  * actor count equals 20 arch + 36 props + terrain + 4 lights + camera.
+  * actor count equals 20 arch + 36 props + terrain + 0 lights + camera (= 58).
 """
 import json
 import os
@@ -37,19 +40,16 @@ GROUND_TEXTURES = {
     "shade": "/Game/Moxiang/T_LZ_103_GroundShade",
 }
 CAMERA_LABEL = "LoginSceneCamera"
-# LXJ-589: 6-point projective fit to owner screenshot 01 (door diamonds 酒/店 + 酒 cloth quad,
-# Saved/scratch/lxj589_fit_login2.py).  103.map has no camera field, so this is the best geometric
-# fit of the fixed-client geometry rendered by the UE scene.
-# Target = eye + 1000 * (cos(pitch)cos(yaw), cos(pitch)sin(yaw), sin(pitch)).
-CAMERA_EYE = (19621.267, -896.823, 419.001)
-CAMERA_TARGET = (19466.592, -1879.397, 522.071)
-CAMERA_FOV = 50.648
-EXPECTED_LIGHTS = {
-    "Sun": "DirectionalLight",
-    "SkyLight": "SkyLight",
-    "SkyAtmosphere": "SkyAtmosphere",
-    "HeightFog": "ExponentialHeightFog",
-}
+# LXJ-746: derived from extracted 103 geometry/placement bounds only, NOT fitted to any reference
+# screenshot (103.map has no camera record).  yaw -90, pitch 0, eye (18972, 712, 170) = sky quad /
+# door centre x, 1100 cm in front of the nearest placement, 1.7 m eye height; vertical FOV 40.
+# Target = eye + 1000 * (cos(pitch)cos(yaw), cos(pitch)sin(yaw), sin(pitch)) = eye + (0, -1000, 0).
+CAMERA_EYE = (18972.0, 712.0, 170.0)
+CAMERA_TARGET = (18972.0, -288.0, 170.0)
+CAMERA_FOV = 40.0
+PROP_UNLIT_MASTER = "M_LZ_103_PROP_UNLIT"
+PROP_UNLIT_MASKED_MASTER = "M_LZ_103_PROP_UNLIT_MASKED"
+EXPECTED_LIGHTS = {}
 FORBIDDEN_LABELS = ("MX_CREATION_PREVIEW", "MX_CREATION_PREVIEW_SWORD",
                     "MX_CREATION_PREVIEW_HAIR", "MX_CREATION_PREVIEW_FACE",
                     "MX_CREATION_CHARACTER")
@@ -233,19 +233,14 @@ else:
     if camera_component is None or bool(
             camera_component.get_editor_property("constrain_aspect_ratio")):
         failures.append("camera constrain_aspect_ratio must be False (letterboxes 16:9 and shifts UMG)")
-    # LXJ-589: default CameraActor exposure bias +1.0 EV washed out the 103 exterior; the login
-    # camera carries the warm calibration fitted to owner screenshot 01.
+    # LXJ-746: no post-process override may be set (the LXJ-589 -0.65 EV / 7600 K / saturation
+    # 1.15 calibration was fitted to owner screenshot 01 and removed); UE CameraActor defaults stay.
     if camera_component is not None:
         pp = camera_component.get_editor_property("post_process_settings")
-        bias = float(pp.get_editor_property("auto_exposure_bias"))
-        temp = float(pp.get_editor_property("white_temp"))
-        saturation = pp.get_editor_property("color_saturation").x
-        if (not pp.get_editor_property("override_auto_exposure_bias") or abs(bias + 0.65) > 0.02
-                or not pp.get_editor_property("override_white_temp") or abs(temp - 7600.0) > 1.0
-                or not pp.get_editor_property("override_color_saturation")
-                or abs(saturation - 1.15) > 0.02):
-            failures.append("camera post process bias %.2f temp %.0f sat %.2f != -0.65/7600/1.15"
-                            % (bias, temp, saturation))
+        for flag in ("override_auto_exposure_bias", "override_white_temp",
+                     "override_color_saturation"):
+            if bool(pp.get_editor_property(flag)):
+                failures.append("camera post process %s must stay False" % flag)
     auto_receive = camera_actor.get_editor_property("auto_activate_for_player")
     auto_name = str(auto_receive).split(".")[-1].split(":")[0]
     if auto_receive != unreal.AutoReceiveInput.PLAYER0:
@@ -271,11 +266,32 @@ for label in sorted(expected_prop_labels - actual_prop_labels):
 for label in sorted(actual_prop_labels - expected_prop_labels):
     failures.append("extra prop actor %s" % label)
 
+# LXJ-746: every planned prop MIC must hang under the new-client Unlit masters (no lit
+# M_Moxiang_Building parent) and both masters must be MSM_UNLIT.
+for entry in plan["material_assets"]:
+    mic = unreal.EditorAssetLibrary.load_asset(entry["asset"]) if \
+        unreal.EditorAssetLibrary.does_asset_exist(entry["asset"]) else None
+    expected_parent = PROP_UNLIT_MASKED_MASTER if entry.get("masked") else PROP_UNLIT_MASTER
+    if mic is None or not isinstance(mic, unreal.MaterialInstanceConstant):
+        failures.append("prop MIC missing: %s" % entry["asset"])
+        continue
+    parent = mic.get_editor_property("parent")
+    parent_name = parent.get_name() if parent else "none"
+    if parent_name != expected_parent:
+        failures.append("prop MIC %s parent %s != %s" % (entry["name"], parent_name, expected_parent))
+for master_name in (PROP_UNLIT_MASTER, PROP_UNLIT_MASKED_MASTER):
+    master = unreal.EditorAssetLibrary.load_asset("/Game/Moxiang/" + master_name) if \
+        unreal.EditorAssetLibrary.does_asset_exist("/Game/Moxiang/" + master_name) else None
+    if master is None or not isinstance(master, unreal.Material):
+        failures.append("prop unlit master missing: %s" % master_name)
+    elif master.get_editor_property("shading_model") != unreal.MaterialShadingModel.MSM_UNLIT:
+        failures.append("prop unlit master %s shading_model != MSM_UNLIT" % master_name)
+
 expected_actors = (len(arch_labels) + len(expected_prop_labels) + 1 + len(EXPECTED_LIGHTS)
                    + 1)
 if len(actors) != expected_actors:
-    failures.append("actor count %d != %d (20 arch + 36 props + terrain + 4 lights + camera)" % (
-        len(actors), expected_actors))
+    failures.append("actor count %d != %d (20 arch + 36 props + terrain + %d lights + camera)" % (
+        len(actors), expected_actors, len(EXPECTED_LIGHTS)))
 
 
 def expected_anim_paths(stem):

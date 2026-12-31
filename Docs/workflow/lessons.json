@@ -2560,5 +2560,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L184",
+    "date": "2026-12-31",
+    "area": "workflow",
+    "title": "L_Login 去掉参考图拟合项：相机/后处理/日光/天空拉伸改为提取几何推导或留空，道具统一 Unlit",
+    "evidence": "LOGIN_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True camera=1 saved=True problems=0); LOGIN_SCENE: PASS failures=0 ... lights=0 camera=LoginSceneCamera(PLAYER0) actors=58; SELECT_SCENE: PASS failures=0 ... lights=4 ... actors=62",
+    "rule": "构建器中的相机/后处理/光照/几何拉伸常量，若注释或拟合脚本表明来自参考截图测点，必须改为提取数据（包围盒/放置点）推导或删除；不得用参考图像素拟合参数来对齐画面",
+    "check": "bash Tools/uepy.sh Tools/login_scene_check.py -> LOGIN_SCENE: PASS failures=0 | ... lights=0 ... actors=58",
+    "repro": "bash Tools/uepy.sh Tools/build_login_scene.py && bash Tools/uepy.sh Tools/login_scene_check.py",
+    "second_check": "bash Tools/uepy.sh Tools/select_scene_check.py -> SELECT_SCENE: PASS failures=0 ... lights=4 ... actors=62（独立回读未受影响的 L_CharSelect）",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

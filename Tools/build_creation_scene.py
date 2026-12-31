@@ -63,18 +63,26 @@ GAME_MODE_PATH = ("/Script/LingXuJie.LXJSelectGameMode" if SELECT_MODE
 SELECT_CAMERA_LABEL = "SelectSceneCamera"
 SELECT_CAMERA_FOV = 50.0
 LOGIN_CAMERA_LABEL = "LoginSceneCamera"
-# LXJ-589: owner screenshot 01 fits a telephoto shot from much further back than LXJ-554's wide
-# close-up.  The 6-point projective fit of the 103 geometry to the original (door diamonds 酒/店 +
-# the four corners of the 酒 cloth quad in 103_daco00) gives eye/yaw/pitch/FOV below:
-# Saved/scratch/lxj589_fit_login2.py -> cost 94.3, residual <= 4 px.  The old wide close-up made
-# the 酒 sign too large/low and exposed a big bright band of ground that the original does not show.
-LOGIN_CAMERA_EYE = (19621.267, -896.823, 419.001)
-LOGIN_CAMERA_YAW = -98.946
-LOGIN_CAMERA_PITCH = 5.916
-LOGIN_CAMERA_FOV = 50.648
-# LXJ-504/505 blind spot: sun yaw 35 leaves the Tiananlou facade in its own shadow; the owner
-# login screenshots show a warm lit front.  yaw -55 keeps pitch -42/intensity/colour unchanged.
-LOGIN_SUN_YAW = -55.0
+# LXJ-746 (owner 2026-12-31 m00580: replicate from reverse-extracted evidence, not reference
+# screenshots): the previous values were a 6-point projective fit to owner screenshot 01
+# (Saved/scratch/lxj589_fit_login2.py).  No camera record exists in the fixed source: 103.map has
+# GX_LIGHT 0 and no camera object, the 8 prop .mod files have no camera/light record, and neither the
+# fixed CN2025 client nor the read-only 2026 install carries a camera.cfg (their .opt/.ini/.bin
+# configs are binary/encrypted).  The camera below is therefore derived ONLY from the extracted
+# 103 geometry and placement bounds (new-client choice, documented in
+# Docs/reports/LXJ-746-login-reverse-evidence-audit.md):
+#   yaw -90: look along -Y from the open plaza toward the facade (front faces +Y, placements at
+#            y -1251..-388 are in front of 103_house00 y -6818..-3675.7 and 103_door00 y -4976.2);
+#   x 18972: centre of the sky_creation00 quad (x 15549.3..22394.6) and of the main door (18971.4);
+#   y 712:   1100 cm in front of the nearest extracted placement (flower y -388.46);
+#   z 170:   1.7 m eye height over the flat terrain z = 0;
+#   FOV 40 (vertical): at 16:10 the facade plane 4388 cm ahead spans half-width
+#           tan(20)*1.6*4388 = 2555 cm vs house half-width 2557 cm; top edge 170 + tan(20)*4388 =
+#           1767 cm covers the house top 1699.8 cm; bottom edge still sees the ground.
+LOGIN_CAMERA_EYE = (18972.0, 712.0, 170.0)
+LOGIN_CAMERA_YAW = -90.0
+LOGIN_CAMERA_PITCH = 0.0
+LOGIN_CAMERA_FOV = 40.0
 MAP = "103"
 
 # All 20 texture groups of map 103: the A inn/shop cluster (8) plus the Tiananlou exterior B cluster
@@ -178,6 +186,8 @@ import prepare_103_prop_anim as prop_anim  # noqa: E402 - LXJ-507 animated prop 
 
 FLOWER_PETAL_TEXTURES = {"flower00.tga"}
 FLOWER_PETAL_MASTER = "M_LZ_103_PROP_UNLIT"
+PROP_UNLIT_MASTER = FLOWER_PETAL_MASTER
+PROP_UNLIT_MASKED_MASTER = "M_LZ_103_PROP_UNLIT_MASKED"
 
 
 def log(text):
@@ -777,14 +787,9 @@ def build_arch():
         actor = bm.place(mesh, material, entry["label"], quiet=True)
         if actor is not None:
             placed += 1
-        if actor is not None and slug == "sky_creation00":
-            # LXJ-574: the sky backdrop is one world-space quad (mesh x 15549..22395, y=-7847,
-            # centre 18972, half-width 3423). The login camera (y=-2070, FOV 70) sees
-            # x 14926..23016 at that depth -> ~620 cm short on both sides -> two grey
-            # atmospheric bands at the screen edges. Stretch only X by 1.25 about the quad
-            # centre: offset = 18972*(1-1.25) = -4743 -> x 14864..23080, full blue sky.
-            actor.set_actor_scale3d(unreal.Vector(1.25, 1.0, 1.0))
-            actor.set_actor_location(unreal.Vector(-4743.0, 0.0, 0.0), False, False)
+        # LXJ-746: no sky stretch.  The extracted sky quad keeps its source transform (x 15549.3..
+        # 22394.6, y -7846.9, z -199.5..4418.8); the old X*1.25 + offset -4743 was a new-client
+        # edit of extracted geometry made to hide the quad's edges behind a fitted FOV 70 camera.
         try:
             tris = int(mesh.get_num_triangles(0))
         except Exception:  # noqa: BLE001
@@ -835,13 +840,17 @@ def mesh_slots(mesh):
 
 
 def prop_material_for(asset_entry, masters):
-    is_petal = os.path.basename(asset_entry.get("source_texture", "")).lower() in FLOWER_PETAL_TEXTURES
+    # LXJ-746: fixed source 103.map has no light record (GX_LIGHT 0), the prop .mod files carry no
+    # lightmap/vertex-colour data, flower00.dds is DXT1 with no alpha and the 2025 FILTER material
+    # (fTransparency=0) degrades to opaque.  Every 103 prop MIC therefore shows the extracted
+    # texture unlit, through the new-client Unlit masters (never through the shared lit
+    # M_Moxiang_Building masters, which are left untouched).
     name = asset_entry["name"]
-    wanted_master = masters["petal_unlit" if is_petal else
-                            ("masked" if asset_entry.get("masked") else "opaque")]
+    masked = bool(asset_entry.get("masked"))
+    wanted_master = masters["unlit_masked" if masked else "unlit"]
     material = load_existing(name, unreal.MaterialInstanceConstant)
     if material is not None:
-        if is_petal and wanted_master is not None and material.get_editor_property("parent") != wanted_master:
+        if wanted_master is not None and material.get_editor_property("parent") != wanted_master:
             unreal.MaterialEditingLibrary.set_material_instance_parent(material, wanted_master)
             unreal.MaterialEditingLibrary.update_material_instance(material)
             unreal.EditorAssetLibrary.save_loaded_asset(material)
@@ -862,31 +871,33 @@ def prop_material_for(asset_entry, masters):
     if material is not None:
         ensure_skeletal_usage(material, name)
         log("%-30s created MIC <- %s%s" % (name, asset_entry["texture_asset"],
-                                          " (masked)" if asset_entry.get("masked") else ""))
+                                          " (unlit masked)" if masked else " (unlit)"))
     return material, True
 
 
-def flower_petal_master():
-    """Independent Unlit master for the fixed-source opaque petal texture.
+def prop_unlit_master(masked=False):
+    """New-client Unlit master for the fixed-source 103 prop textures (LXJ-746).
 
-    The 2025 renderer's FILTER material with fTransparency=0 degrades to opaque, flower00.dds is
-    DXT1 with no alpha, and the raw MOD UVs never touch its black padding.  The remaining visual
-    error is shading: the shared lit building master turns back-facing petals dark violet.  This
-    new consumer-side material shows the painted colour unlit.  It never edits or replaces
-    M_Moxiang_Building.
+    Display = extracted BaseTex RGB straight to Emissive (MSM_UNLIT, two-sided).  The masked
+    sibling uses Blend Mode Masked + OpacityMask = BaseTex.A with clip 0.5 (the same cut value as
+    the 103 arch masked master).  The 2025 renderer's FILTER material with fTransparency=0
+    degrades to opaque and flower00.dds is DXT1 with no alpha; no prop .mod carries lighting data.
+    These materials only show the painted/textured colour; the shared lit masters
+    M_Moxiang_Building / M_Moxiang_Building_Masked are never edited or replaced.
     """
-    material = load_existing(FLOWER_PETAL_MASTER, unreal.Material)
+    name = PROP_UNLIT_MASKED_MASTER if masked else PROP_UNLIT_MASTER
+    material = load_existing(name, unreal.Material)
     if material is not None:
-        ensure_skeletal_usage(material, FLOWER_PETAL_MASTER)
+        ensure_skeletal_usage(material, name)
         return material
-    if unreal.EditorAssetLibrary.does_asset_exist(asset_path(FLOWER_PETAL_MASTER)):
-        log("%-30s exists but is not a Material; leaving it alone" % FLOWER_PETAL_MASTER)
+    if unreal.EditorAssetLibrary.does_asset_exist(asset_path(name)):
+        log("%-30s exists but is not a Material; leaving it alone" % name)
         return None
     tools = unreal.AssetToolsHelpers.get_asset_tools()
-    material = tools.create_asset(FLOWER_PETAL_MASTER, "/Game/Moxiang", unreal.Material,
+    material = tools.create_asset(name, "/Game/Moxiang", unreal.Material,
                                   unreal.MaterialFactoryNew())
     if material is None:
-        log("%-30s could not create petal material" % FLOWER_PETAL_MASTER)
+        log("%-30s could not create prop unlit material" % name)
         return None
     library = unreal.MaterialEditingLibrary
     sample = library.create_material_expression(
@@ -895,14 +906,25 @@ def flower_petal_master():
     library.connect_material_property(
         sample, "RGB", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
-    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+    material.set_editor_property(
+        "blend_mode", unreal.BlendMode.BLEND_MASKED if masked else unreal.BlendMode.BLEND_OPAQUE)
     material.set_editor_property("two_sided", True)
+    if masked:
+        material.set_editor_property("opacity_mask_clip_value", 0.5)
+        library.connect_material_property(
+            sample, "A", unreal.MaterialProperty.MP_OPACITY_MASK)
     library.layout_material_expressions(material)
     library.recompile_material(material)
-    ensure_skeletal_usage(material, FLOWER_PETAL_MASTER)
+    ensure_skeletal_usage(material, name)
     unreal.EditorAssetLibrary.save_loaded_asset(material)
-    log("%-30s created independent Unlit petal master" % FLOWER_PETAL_MASTER)
+    log("%-30s created Unlit prop master%s" % (
+        name, " (masked, clip 0.5, OpacityMask=A)" if masked else ""))
     return material
+
+
+def flower_petal_master():
+    """Kept name: the opaque 103 prop Unlit master (created by LXJ-797)."""
+    return prop_unlit_master(False)
 
 
 def import_prop_mesh(model):
@@ -1114,9 +1136,8 @@ def build_props():
     animated_models = set(anim_plan["animated_models"])
     static_models = {m["name"]: m for m in plan["models"]}
     masters = {
-        "opaque": master_material("M_Moxiang_Building", False),
-        "masked": master_material("M_Moxiang_Building_Masked", True),
-        "petal_unlit": flower_petal_master(),
+        "unlit": prop_unlit_master(False),
+        "unlit_masked": prop_unlit_master(True),
     }
     mic_by_name = {}
     created_mics = 0
@@ -1451,11 +1472,12 @@ def build_select_camera():
 
 
 def build_login_camera():
-    """L_Login PIE camera (LXJ-554): 103 Tiananlou exterior as in the owner's login screenshots.
+    """L_Login camera (LXJ-746): derived from extracted 103 geometry/placement bounds only.
 
-    eye/yaw/pitch/FOV come from comparing the owner 1440x900 screenshot composition with
-    CaptureViewport(captureTransform) candidate shots (not from fixed client data: 103.map has no
-    camera field).  CameraActor auto-activated for PLAYER0 is the same mechanism as SelectSceneCamera.
+    No fixed-source camera record exists for 103; LOGIN_CAMERA_* documents the derivation
+    (quad/door centre x, open plaza y, 1.7 m eye height, facade-filling FOV).  CameraActor
+    auto-activated for PLAYER0 is the same mechanism as SelectSceneCamera.  No post-process
+    override is applied: the ACameraActor defaults are kept.
     """
     subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     existing = find_actor(LOGIN_CAMERA_LABEL)
@@ -1475,19 +1497,8 @@ def build_login_camera():
         # 1440x900 login screen is letterboxed to 1440x810 (45 px black bars) and its UMG root
         # is shifted down by 45 px.  Disable only the aspect constraint; camera stays fixed.
         component.set_editor_property("constrain_aspect_ratio", False)
-        # LXJ-589: the fixed ACameraActor default auto_exposure_bias was +1.0 EV, which washed the
-        # 103 exterior out (ground median 230,215,202 vs owner 01's 174,153,143; plaster wall
-        # 220,214,198 vs 195,174,136).  A warmer white balance (-0.65 EV, 7600 K, saturation 1.15)
-        # brings the render back to the owner screenshot's warm, saturated look
-        # (Saved/Screenshots/LXJ589_pie_login_pp.png).
-        pp = component.get_editor_property("post_process_settings")
-        pp.set_editor_property("override_auto_exposure_bias", True)
-        pp.set_editor_property("auto_exposure_bias", -0.65)
-        pp.set_editor_property("override_white_temp", True)
-        pp.set_editor_property("white_temp", 7600.0)
-        pp.set_editor_property("override_color_saturation", True)
-        pp.set_editor_property("color_saturation", unreal.Vector4(1.15, 1.15, 1.15, 1.0))
-        component.set_editor_property("post_process_settings", pp)
+        # LXJ-746: the LXJ-589 post-process calibration (-0.65 EV / 7600 K / saturation 1.15) was
+        # fitted to owner screenshot 01 and is removed; the UE default CameraActor PP stays.
     ok = safe_set(actor, "auto_activate_for_player", unreal.AutoReceiveInput.PLAYER0)
     log("login camera %s at (%.0f, %.0f, %.0f) yaw %.1f pitch %.1f fov %.0f auto_activate=%s" % (
         LOGIN_CAMERA_LABEL, eye.x, eye.y, eye.z, LOGIN_CAMERA_YAW, LOGIN_CAMERA_PITCH,
@@ -1544,7 +1555,11 @@ def main(argv):
     placed_terrain = build_terrain()
     placed_arch = build_arch()
     placed_props, total_props, prop_problems, anim_placed, static_placed = build_props()
-    build_daylight(LOGIN_SUN_YAW if LOGIN_MODE else 35.0)
+    # LXJ-746: the fixed source has no light record for 103 (GX_LIGHT 0, no light actor in
+    # 103.map); the login scene renders every extracted surface through Unlit materials, so it
+    # gets no self-made sun/sky/fog.  L_CharMake and L_CharSelect keep their daylight.
+    if not LOGIN_MODE:
+        build_daylight(35.0)
     if SELECT_MODE:
         camera = build_select_camera()
         saved = levels.save_current_level()
