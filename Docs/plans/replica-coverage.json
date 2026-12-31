@@ -298,15 +298,15 @@
       "id": "M1.MAP19.SCENE",
       "milestone": "M1",
       "name": "玉门关 19 图 + 9 只怪",
-      "status": "not_started",
-      "evidence_level": "none",
+      "status": "extracted",
+      "evidence_level": "static_extract",
       "baseline_2026": "identical",
       "source": "19.*（Map.pak 共享条目与 2026 一致）",
-      "implementation": "",
-      "verify": "",
-      "expect": "",
-      "evidence": "未开始：Content/Maps 无 19 图；D24 范围第二张图",
-      "notes": "LXJ-748 探针：19.stm/map/hfl/vcl/vch 5/5 共享条目逐字节一致（数据已在 2026 Map.pak 内，可直接用）"
+      "implementation": "LXJ-757 数据侧：Tools/replica_map_convert.py --map 19 → Saved/ReplicaMap/19（ledger.json + 28 个 stm_material_###.gltf + terrain.gltf + hfl/map/objects/materials/vcl/vch；未导入 UE、未建关卡）",
+      "verify": "py Tools/replica_map_convert.py --map 19 --verify",
+      "expect": "MAP_CONVERT_VERIFY: PASS",
+      "evidence": "LXJ-757（2026-12-31）：--map 19 verify-inputs PASS（11 输入）、CONVERT PASS（STM 590 对象 / 60,584 顶点 / 58,567 面 / 28 材质 / collision 80,380 B；HFL 513×513 / 65,536 格 / 39 纹理；VCL 60,584、VCH 278,784；GX_OBJECT 20 / 灯 0 / 触发 0 / 区 0——19.map 无 GX_ZONE 段）；--verify PASS（OOB 0、alpha 非 FF 0、顶点色不匹配 0、bbox 出界 0、RERUN_CHANGED 0、LEDGER_SHA256 3b7e04d49d75…）",
+      "notes": "LXJ-757 数据侧完成（glTF + 账），未做 UE 导入 / 关卡重建（下一卡）；GX_OBJECT 20 = hwalo01.chr×4、19_water.chr×3、b_grass_01.chr×1、bandi.chr×12（摆放模型与 9 只怪未转换）；19.map 无 GX_ZONE 段（可选缺段 = 0 行）；19 台账的 Docs/replica-manifest.json 按当前哈希 883c4cfb… 冻结（与 LXJ-465 旧 pin 96bfea43… 不同 = 研究区 manifest 漂移，既有 BLK-001）；17 默认行为回归一致；LXJ-748 探针：19.stm/map/hfl/vcl/vch 5/5 共享条目逐字节一致"
     },
     {
       "id": "M2.UI.WINDOWS",

@@ -1,18 +1,19 @@
-"""LXJ-465 map_rebuild data side: fixed 17.stm/hfl/vch/vcl/map -> data ledgers + UE-importable glTF.
+"""map_rebuild data side: fixed <map>.stm/hfl/vch/vcl/map -> data ledgers + UE-importable glTF.
 
+Map 17 (Lanzhou) is the LXJ-465 baseline and the default; map 19 (Yumen) is LXJ-757 (`--map 19`).
 Inputs are the fixed research payloads under `<research>/extracted/Map` plus the research reports
-whose SHA-256 values are frozen below.  Nothing is read from the missing legacy study folders
-(`stm_exact/`, `maps/`, `terrain/`, `tables/`, `resources/`), and no material/texture identity is
-claimed: STM material names and HFL texture-table slots are recorded as strings only.
+whose SHA-256 values are frozen per map below.  Nothing is read from the missing legacy study
+folders (`stm_exact/`, `maps/`, `terrain/`, `tables/`, `resources/`), and no material/texture
+identity is claimed: STM material names and HFL texture-table slots are recorded as strings only.
 
-Outputs under `Saved/ReplicaMap/17/` (not versioned):
+Outputs under `Saved/ReplicaMap/<map>/` (not versioned):
   * ledger.json             summary counts, input hashes and output file hashes
   * objects.jsonl           per STM object record (counts, groups, bbox, offsets)
-  * materials.json          the 105 STM material records
+  * materials.json          the STM material records
   * stm/stm_material_###.gltf   geometry bucketed by STM material slot (glTF 2.0, embedded buffer)
   * terrain.gltf            HFL height field 513x513 samples -> 512x512 cells -> 524,288 triangles
   * hfl.json                HFL header, texture-table entries, tile/cell table
-  * map_meta.json / map_objects.jsonl / lights.jsonl / zones.jsonl   decoded 17.map
+  * map_meta.json / map_objects.jsonl / lights.jsonl / zones.jsonl   decoded <map>.map
   * vcl.bin / vch.bin       raw 4-byte vertex-colour records (0xAARRGGBB, alpha=0xFF)
 
 Coordinate contract for the glTF files: glTF is in METERS (glTF 2.0 units),
@@ -30,9 +31,12 @@ export_mod_gltf.py:463); glTF 2.0 front faces are counter-clockwise, so every ST
 written reversed (a,b,c -> c,b,a) - the same rule as the old OBJ pipeline.  LXJ-468.
 
 Commands:
-    py Tools/replica_map_convert.py --verify-inputs
+    py Tools/replica_map_convert.py --verify-inputs            # map 17 (default, LXJ-465)
     py Tools/replica_map_convert.py --convert
     py Tools/replica_map_convert.py --verify
+    py Tools/replica_map_convert.py --map 19 --verify-inputs   # map 19 (LXJ-757)
+    py Tools/replica_map_convert.py --map 19 --convert
+    py Tools/replica_map_convert.py --map 19 --verify
 """
 
 import argparse
@@ -51,7 +55,8 @@ from collections import Counter
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESEARCH_ROOT = os.environ.get("LXJ_RESEARCH_ROOT") or os.path.join(
     os.path.expanduser("~"), "Desktop", "moxiang-study")
-MAP_ID = "17"
+DEFAULT_MAP = "17"
+MAP_ID = DEFAULT_MAP
 OUT_DIR = os.path.join(PROJECT, "Saved", "ReplicaMap", MAP_ID)
 # glTF 2.0 positions are metres; the client (and the old OBJ pipeline) uses centimetres.  The
 # Interchange glTF importer multiplies mesh positions by GltfUnitConversionMultiplier = 100
@@ -64,42 +69,115 @@ GLTF_METERS_PER_CM = 0.01
 # material whose name ends in .tif/.TIF.  The old NO_V_FLIP list (only slots 35/43) missed the other
 # TIF slots and is not the client rule.  Non-TIF (TGA/DDS) slots keep the raw UV.
 
-INPUTS = {
-    "extracted/Map/17.stm":
-        "86b9a29a423b4bbce2a013e20660941014fcafb3fd2ee12d67c853105a383701",
-    "extracted/Map/17.hfl":
-        "2cd9795b1d85715c1c68461b13347ab720c73793b12a41dc78d3cb07a415e5b8",
-    "extracted/Map/17.vch":
-        "5c07a8b386b75aa44891183157dbb55e467a9b583ccfdbf94fcb02e52eb9172c",
-    "extracted/Map/17.vcl":
-        "fe2909b151cb8e9d20f26bd63eca73bb8fb15198fd29a22c88e08cb4769ef282",
-    "extracted/Map/17.map":
-        "2f2a2ff8f092a9592696e6b906ca02bafc52801c8dff4318e6407c333f66cbfe",
-    "Reports/scene-semantics.json":
-        "df570fa716638c024296bc08268d33407adbbd1edc92523f925ed7eb7e12e3d4",
-    "Reports/scene-semantics-records.jsonl":
-        "d4aecf6840beb71d33fae23f997b6a9139e85e4b79f457e2bbd58760c10d980c",
-    "Reports/map-transform.json":
-        "3adbf962bf29f3a56a656f19880cd28c71e251606b85ddf8b9491fded9f93581",
-    "Reports/map-transform-objects.jsonl":
-        "3e33f0cb26648291e5dc34fbb37f7328e678bf6dee5a48e3e7a1b1af4ef3097f",
-    "Reports/ghidra-scene-semantics.json":
-        "dc20bda2082d5fd487fc2250d11e022c6c7bb63e1bbb6db36062c5fbfe7723d8",
-    "Docs/replica-manifest.json":
-        "96bfea439d824d8282a3c02e31589dc0c439aa708f0b9696b29b5131a39c6a4a",
+# Frozen inputs per map.
+#   "17" = LXJ-465 (Lanzhou), unchanged: 11 inputs incl. the research dispatch manifest pin
+#          96bfea43… (the manifest has since moved; see "19").
+#   "19" = LXJ-757 (Yumen): the same 5 payloads + 5 reports, and Docs/replica-manifest.json at its
+#          current hash 883c4cfb… — the research manifest drifted from the LXJ-465 pin
+#          96bfea43… (pre-existing BLK-001 in audit_data, not introduced by LXJ-757); it is a
+#          dispatch gate, not a map payload.
+MAP_INPUTS = {
+    "17": {
+        "extracted/Map/17.stm":
+            "86b9a29a423b4bbce2a013e20660941014fcafb3fd2ee12d67c853105a383701",
+        "extracted/Map/17.hfl":
+            "2cd9795b1d85715c1c68461b13347ab720c73793b12a41dc78d3cb07a415e5b8",
+        "extracted/Map/17.vch":
+            "5c07a8b386b75aa44891183157dbb55e467a9b583ccfdbf94fcb02e52eb9172c",
+        "extracted/Map/17.vcl":
+            "fe2909b151cb8e9d20f26bd63eca73bb8fb15198fd29a22c88e08cb4769ef282",
+        "extracted/Map/17.map":
+            "2f2a2ff8f092a9592696e6b906ca02bafc52801c8dff4318e6407c333f66cbfe",
+        "Reports/scene-semantics.json":
+            "df570fa716638c024296bc08268d33407adbbd1edc92523f925ed7eb7e12e3d4",
+        "Reports/scene-semantics-records.jsonl":
+            "d4aecf6840beb71d33fae23f997b6a9139e85e4b79f457e2bbd58760c10d980c",
+        "Reports/map-transform.json":
+            "3adbf962bf29f3a56a656f19880cd28c71e251606b85ddf8b9491fded9f93581",
+        "Reports/map-transform-objects.jsonl":
+            "3e33f0cb26648291e5dc34fbb37f7328e678bf6dee5a48e3e7a1b1af4ef3097f",
+        "Reports/ghidra-scene-semantics.json":
+            "dc20bda2082d5fd487fc2250d11e022c6c7bb63e1bbb6db36062c5fbfe7723d8",
+        "Docs/replica-manifest.json":
+            "96bfea439d824d8282a3c02e31589dc0c439aa708f0b9696b29b5131a39c6a4a",
+    },
+    "19": {
+        "extracted/Map/19.stm":
+            "743b3cb168f53521abbb1f5b682c8bd03b429a46f9080b2c072bcccd051b9334",
+        "extracted/Map/19.hfl":
+            "ae440a0f22faa63d612e0046b645477e54fa5f78ee5d008c1dd6ef3fe536bf28",
+        "extracted/Map/19.vch":
+            "5073234ec007fb387cc839505c2f0fb54361df1fa9af60b9173b1ec0c30a7d9d",
+        "extracted/Map/19.vcl":
+            "3a14a024b644c2062762ed570f2561768462ed38c24934da4ee67c8b3815857a",
+        "extracted/Map/19.map":
+            "f73ae2ba44f09afc97e646313bbb103cb69f9faf328db3877bcbe641f5bf3163",
+        "Reports/scene-semantics.json":
+            "df570fa716638c024296bc08268d33407adbbd1edc92523f925ed7eb7e12e3d4",
+        "Reports/scene-semantics-records.jsonl":
+            "d4aecf6840beb71d33fae23f997b6a9139e85e4b79f457e2bbd58760c10d980c",
+        "Reports/map-transform.json":
+            "3adbf962bf29f3a56a656f19880cd28c71e251606b85ddf8b9491fded9f93581",
+        "Reports/map-transform-objects.jsonl":
+            "3e33f0cb26648291e5dc34fbb37f7328e678bf6dee5a48e3e7a1b1af4ef3097f",
+        "Reports/ghidra-scene-semantics.json":
+            "dc20bda2082d5fd487fc2250d11e022c6c7bb63e1bbb6db36062c5fbfe7723d8",
+        "Docs/replica-manifest.json":
+            "883c4cfb25d84f682a00ce32d8c25912931663c8c99d1d871a4d3646d6bf1e08",
+    },
 }
 
 # The card's expected counters; the research ledger is checked against the decoded values too.
-EXPECTED_COUNTS = {
-    "STM_OBJECTS": 1563, "STM_VERTICES": 89013, "STM_FACES": 64743,
-    "STM_MATERIALS": 105, "STM_COLLISION_BYTES": 212708,
-    "HFL_SAMPLES_X": 513, "HFL_SAMPLES_Z": 513,
-    "HFL_FACES_X": 512, "HFL_FACES_Z": 512,
-    "HFL_CELLS": 65536, "HFL_TEXTURES": 70,
-    "VCL_COLORS": 89013, "VCH_COLORS": 278784,
-    "GX_OBJECTS": 137, "GX_LIGHTS": 17, "GX_TRIGGERS": 0, "GX_ZONES": 32,
-    "TERRAIN_TRIANGLES": 524288,
+MAP_EXPECTED_COUNTS = {
+    "17": {
+        "STM_OBJECTS": 1563, "STM_VERTICES": 89013, "STM_FACES": 64743,
+        "STM_MATERIALS": 105, "STM_COLLISION_BYTES": 212708,
+        "HFL_SAMPLES_X": 513, "HFL_SAMPLES_Z": 513,
+        "HFL_FACES_X": 512, "HFL_FACES_Z": 512,
+        "HFL_CELLS": 65536, "HFL_TEXTURES": 70,
+        "VCL_COLORS": 89013, "VCH_COLORS": 278784,
+        "GX_OBJECTS": 137, "GX_LIGHTS": 17, "GX_TRIGGERS": 0, "GX_ZONES": 32,
+        "TERRAIN_TRIANGLES": 524288,
+    },
+    "19": {
+        "STM_OBJECTS": 590, "STM_VERTICES": 60584, "STM_FACES": 58567,
+        "STM_MATERIALS": 28, "STM_COLLISION_BYTES": 80380,
+        "HFL_SAMPLES_X": 513, "HFL_SAMPLES_Z": 513,
+        "HFL_FACES_X": 512, "HFL_FACES_Z": 512,
+        "HFL_CELLS": 65536, "HFL_TEXTURES": 39,
+        "VCL_COLORS": 60584, "VCH_COLORS": 278784,
+        "GX_OBJECTS": 20, "GX_LIGHTS": 0, "GX_TRIGGERS": 0, "GX_ZONES": 0,
+        "TERRAIN_TRIANGLES": 524288,
+    },
 }
+
+# Research repository commit recorded in the ledger for each map (informational label).
+MAP_RESEARCH_BASELINE = {"17": "607c9f4", "19": "17779c2"}
+
+# Ledger notes that only apply to one map.
+MAP_NOTES = {
+    "19": [
+        "19.map has no GX_ZONE section; the absent optional section is recorded as 0 zone rows.",
+        "Docs/replica-manifest.json is frozen at its current hash 883c4cfb... (the research "
+        "manifest drifted from the LXJ-465 pin 96bfea43...; pre-existing BLK-001); it is a "
+        "dispatch gate, not a map payload.",
+    ],
+}
+
+INPUTS = MAP_INPUTS[MAP_ID]
+EXPECTED_COUNTS = MAP_EXPECTED_COUNTS[MAP_ID]
+
+
+def select_map(map_id):
+    """Switch the module-level map configuration; the default map 17 keeps LXJ-465 behaviour."""
+    global MAP_ID, OUT_DIR, INPUTS, EXPECTED_COUNTS
+    if map_id not in MAP_INPUTS:
+        raise ConvertError("unsupported map id %r (supported: %s)"
+                           % (map_id, ", ".join(sorted(MAP_INPUTS))))
+    MAP_ID = map_id
+    OUT_DIR = os.path.join(PROJECT, "Saved", "ReplicaMap", MAP_ID)
+    INPUTS = MAP_INPUTS[map_id]
+    EXPECTED_COUNTS = MAP_EXPECTED_COUNTS[map_id]
 
 
 class ConvertError(Exception):
@@ -390,6 +468,10 @@ def parse_map_text(raw):
                 current["lines"].append((line_number, stripped))
     if current is not None:
         raise ConvertError("unterminated MAP section %s" % current["name"])
+    # GX_ZONE is optional: 19.map has no ZONE section (recorded as 0 zone rows).
+    for name in ("METADATA", "MAP", "OBJECT", "LIGHT", "TRIGGER"):
+        if name not in sections:
+            raise ConvertError("MAP is missing required section GX_%s" % name)
     metadata = {}
     for _, line in sections["METADATA"]["lines"]:
         parts = line.split()
@@ -412,7 +494,8 @@ def parse_map_text(raw):
     check_declared("OBJECT")
     check_declared("LIGHT")
     check_declared("TRIGGER")
-    check_declared("ZONE")
+    if "ZONE" in sections:
+        check_declared("ZONE")
     objects = []
     for line_number, line in sections["OBJECT"]["lines"]:
         tokens = line.split()
@@ -437,13 +520,13 @@ def parse_map_text(raw):
         })
     triggers = [line for _, line in sections["TRIGGER"]["lines"]]
     zones = []
-    for line_number, line in sections["ZONE"]["lines"]:
+    for line_number, line in (sections["ZONE"]["lines"] if "ZONE" in sections else ()):
         tokens = line.split()
         if len(tokens) != 2:
             raise ConvertError("GX_ZONE line %d has %d tokens" % (line_number, len(tokens)))
         zones.append({"line": line_number, "values": [int(tokens[0]), int(tokens[1])]})
     if triggers:
-        raise ConvertError("GX_TRIGGER rows are not expected in map 17: %r" % triggers)
+        raise ConvertError("GX_TRIGGER rows are not expected in map %s: %r" % (MAP_ID, triggers))
     return {
         "metadata": metadata, "map_refs": map_refs, "objects": objects, "lights": lights,
         "zones": zones, "triggers": triggers,
@@ -452,11 +535,14 @@ def parse_map_text(raw):
 
 
 def decode_all():
-    stm = parse_stm(read_input("extracted/Map/17.stm"))
-    hfl = parse_hfl(read_input("extracted/Map/17.hfl"))
-    vcl = parse_colors(read_input("extracted/Map/17.vcl"), "vcl")
-    vch = parse_colors(read_input("extracted/Map/17.vch"), "vch")
-    map_data = parse_map_text(read_input("extracted/Map/17.map"))
+    stm = parse_stm(read_input("extracted/Map/%s.stm" % MAP_ID))
+    hfl = parse_hfl(read_input("extracted/Map/%s.hfl" % MAP_ID))
+    vcl = parse_colors(read_input("extracted/Map/%s.vcl" % MAP_ID), "vcl")
+    vch = parse_colors(read_input("extracted/Map/%s.vch" % MAP_ID), "vch")
+    map_data = parse_map_text(read_input("extracted/Map/%s.map" % MAP_ID))
+    expected_refs = {"STATIC_MODEL": "%s.stm" % MAP_ID, "HEIGHT_FIELD": "%s.hfl" % MAP_ID}
+    if map_data["map_refs"] != expected_refs:
+        raise ConvertError("GX_MAP refs %r != %r" % (map_data["map_refs"], expected_refs))
     for index, obj in enumerate(stm["objects"]):
         for group in obj["groups"]:
             if not 0 <= group["material_slot"] < len(stm["materials"]):
@@ -489,8 +575,15 @@ def compare_research(decoded):
     problems = []
     with open(research_path("Reports/scene-semantics-records.jsonl"), encoding="utf-8") as handle:
         rows = [json.loads(line) for line in handle if line.strip()]
-    stm_row = next(row for row in rows if row.get("logical_path") == "17.stm")
-    hfl_row = next(row for row in rows if row.get("logical_path") == "17.hfl")
+
+    def research_row(logical_path):
+        for row in rows:
+            if row.get("logical_path") == logical_path:
+                return row
+        raise ConvertError("research scene-semantics-records has no row for %s" % logical_path)
+
+    stm_row = research_row("%s.stm" % MAP_ID)
+    hfl_row = research_row("%s.hfl" % MAP_ID)
     stm = decoded["stm"]
     hfl = decoded["hfl"]
 
@@ -795,8 +888,8 @@ def build_outputs(decoded):
             d = c + 1
             terrain_indices.extend((a, b, c, b, d, c))
     terrain = build_gltf(terrain_positions, None, None, None, list(terrain_indices),
-                         name="terrain_17",
-                         extras={"map": MAP_ID, "source": "17.hfl",
+                         name="terrain_%s" % MAP_ID,
+                         extras={"map": MAP_ID, "source": "%s.hfl" % MAP_ID,
                                  "coordinate_contract":
                                      "gltf meters=(clientX*0.01,height*0.01,-clientZ*0.01); "
                                      "UE after Interchange=(clientX,-clientZ,height) cm",
@@ -856,8 +949,8 @@ def build_outputs(decoded):
     outputs["lights.jsonl"] = jsonl_bytes(map_data["lights"])
     outputs["zones.jsonl"] = jsonl_bytes(map_data["zones"])
 
-    outputs["vcl.bin"] = read_input("extracted/Map/17.vcl")
-    outputs["vch.bin"] = read_input("extracted/Map/17.vch")
+    outputs["vcl.bin"] = read_input("extracted/Map/%s.vcl" % MAP_ID)
+    outputs["vch.bin"] = read_input("extracted/Map/%s.vch" % MAP_ID)
     return outputs, bucket_rows
 
 
@@ -889,7 +982,7 @@ def build_ledger(decoded, outputs, bucket_rows):
     return {
         "schema_version": 1, "map": MAP_ID,
         "generated_by": "Tools/replica_map_convert.py",
-        "research_baseline": "607c9f4",
+        "research_baseline": MAP_RESEARCH_BASELINE[MAP_ID],
         "inputs": {relative: {"sha256": sha256_file(research_path(relative)),
                               "bytes": os.path.getsize(research_path(relative))}
                    for relative in sorted(INPUTS)},
@@ -905,7 +998,7 @@ def build_ledger(decoded, outputs, bucket_rows):
             "Materials/textures are recorded, never bound; same-stem DDS candidates are not identity.",
             "VCL is assigned to STM vertices in object/vertex order; VCH is kept raw in vch.bin.",
             "LM/AM2/TTB/BMHM/LFG/OFG/PAL/TST are outside this card and are not consumed.",
-        ],
+        ] + MAP_NOTES.get(MAP_ID, []),
     }
 
 
@@ -1109,6 +1202,9 @@ def verify():
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--map", default=DEFAULT_MAP,
+                        help="map id to process (default %s; supported: %s)"
+                             % (DEFAULT_MAP, ", ".join(sorted(MAP_INPUTS))))
     parser.add_argument("--verify-inputs", action="store_true")
     parser.add_argument("--convert", action="store_true")
     parser.add_argument("--verify", action="store_true")
@@ -1117,6 +1213,7 @@ def main(argv):
         parser.print_help()
         return 2
     try:
+        select_map(args.map)
         if args.verify_inputs:
             return 0 if verify_inputs() else 1
         if args.convert:

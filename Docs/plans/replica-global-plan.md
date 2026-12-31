@@ -26,6 +26,7 @@
 - **逐单元基线核对（LXJ-754，`Assets/OriginalClient/manifests/unit-baseline-2026.json`，`py Tools/unit_baseline_reconcile.py --check`）**：9 个 pending_diff 单元的散文件探针——`identical` 2（M3.VIDEO.INTRO：`Image/Movie/Intro.avi` 两侧一致；X.IMPORT.AUDIO：12 MP3 + 4 WAV 探针一致）、`differs` 7（M0.FRONT.PANELS〔`image_msg.bin`/`image_path.bin`/`2D/6.tif` 不同 + `IDDlg_N3` 仅 2026〕、M0.FLOW.STATE_MACHINE〔`IDDlg_N3` 仅 2026〕、M2.UI.WINDOWS、M3.NPC.SHOPS、M3.PET.TITAN、M3.CHARACTERS.ALL、X.IMPORT.TEXTURES〔18 张 tif〕）、M0.FLOW.ENTER_WORLD → `n/a`（离线适配）；5 个 M1 原型单元（COMBAT/MONSTERS/LOOT_INVENTORY/PROGRESSION/HUD）仍 `pending_diff` 并补注 2026 对应表差异。`differs` 只说明原版文件不同，**尚未按 2026 重取**。
 - **22 张不同 C03 表的 2026 重新解码对照（LXJ-755，`Assets/OriginalClient/manifests/c03-tables-2026-diff.json`，`py Tools/c03_tables_2026_diff.py --check`）**：两侧解码 shape 对照——行数合计 140,878→145,997、共同行 107,515（only25 33,363 / only26 38,482）；行数增 18 / 减 2 / 同 2；`version_base` 15042016→20230131 6 张；列数变 2 张（`ItemList` 61→63、`AutoHuntingInfo` None→5）；行内容几乎全变 `TCImgList`、`ItemList`（common=0）。只做 shape 级对照，不命名列/不解释字段语义。
 - **前端 UI 文本/路径/atlas 2026 差异（LXJ-756，`Assets/OriginalClient/manifests/ui-data-2026-diff.json`，`py Tools/ui_data_2026_diff.py --check`）**：`image_msg.bin` 1,422→1,939 ids（仅 2026 517、改 18；前端 19 个文本 id 中 18 个一致、1698 仅 2026 已按 LXJ-739 用）；`image_path.bin` 243→288 ids（改 6 行：138/141 尺寸、239–242 路径顺移）；`Image/2D/1.tif`（`T_CharMakeAtlas` 源）像素差 154,778/1,048,576（14.76%）、`6.tif`（page 201）45,562（4.35%）。只记差异，**未按 2026 重取**。
+- **19 号图（玉门关）数据侧（LXJ-757，`Tools/replica_map_convert.py --map 19` → `Saved/ReplicaMap/19/`）**：沿用 LXJ-465（17 图）流程并参数化 `--map`（默认 17 行为/账不变）——`INPUT_HASH_MISMATCH: 0`（11 输入）、`CONVERT: PASS`（STM 590 对象 / 60,584 顶点 / 58,567 面 / 28 材质槽 / collision 80,380 B；HFL 513×513 采样 / 512×512 面 / 65,536 格 / 39 纹理槽；VCL 60,584、VCH 278,784；MAP 20 GX_OBJECT〔hwalo01.chr×4、19_water.chr×3、b_grass_01.chr×1、bandi.chr×12〕/ 0 灯 / 0 触发 / **无 GX_ZONE 段 = 0 区**）、`MAP_CONVERT_VERIFY: PASS`（OOB 0、alpha 非 FF 0、顶点色不匹配 0、bbox 出界 0、RERUN_CHANGED 0、LEDGER_SHA256 `3b7e04d4…`、绕向-法线一致 97.99%）；与研究账 `scene-semantics-records.jsonl`（19.stm/19.hfl）与 `map-transform-objects.jsonl`（19.map 20 行）逐项对账。**未导入 UE / 未建关卡**（`M1.MAP19.SCENE` → `extracted`）；19 台账的 `Docs/replica-manifest.json` 按当前哈希 `883c4cfb…` 冻结（与 17 旧 pin 不同 = 研究区漂移，既有 BLK-001）。
 - **证据使用规则**：
   - 覆盖矩阵的 `baseline_2026` 只有已证逐字节相同的条目才能写 `identical`；已证不同的写 `differs`（需按 2026 重取/核对）；未逐项核对的写 `pending_diff`；不得写成「2026 一致」。
   - 2026 独有条目单独登记为「**2026 差异条目**」，只读从已装 2026 包提取并记录 来源 PAK / 条目 / 大小 / SHA-256 / 版本，不得写成固定源 verified。
@@ -83,7 +84,7 @@ evidence（卡号 + 日期） / notes（缺口/盲区）
 | **X 横向底座** | 基准差异台账、批量导入管线、研究供给、打包/启动器、自动化测试 | 支撑 M0–M3，对应门禁全绿 |
 
 **M0 当前（矩阵，2026-12-31 LXJ-750 后）**：8/8 单元 `readback_verified`（登录场景、前端 5 块 UMG 面板、选角场景、建角场景、建角预览、前端状态机、进世界、离线存档）——M0 退出条件（该层全部 readback_verified 及以上 / 明确登记缺口）满足；运行时观察（A 批次）仍待 owner 批准，B06/B07 仍 `needs_owner`。  
-**M1 当前**：17 图场景 1 项 `readback_verified`；玩家/动画/操作/战斗/怪物/掉落/成长/HUD 8 项是旧原型 `implemented`；19 图 `not_started`。  
+**M1 当前**：17 图场景 1 项 `readback_verified`；玩家/动画/操作/战斗/怪物/掉落/成长/HUD 8 项是旧原型 `implemented`；19 图数据侧 `extracted`（LXJ-757，glTF + 账，未导入 UE / 未建关卡）。  
 **M2**：只有 shape-only 目录浏览（110 表）；窗口系统未开始。**M3**：除音频资产导入/素材证据外未开始；特效、开场视频 blocked。
 
 **工作原则**：
@@ -142,8 +143,9 @@ evidence（卡号 + 日期） / notes（缺口/盲区）
 7. ~~**LXJ-754 `per_unit_baseline_reconcile`**~~ ✅ 2026-12-31 完成：`Tools/unit_baseline_reconcile.py` + `Assets/OriginalClient/manifests/unit-baseline-2026.json`；9 单元探针 identical 2 / differs 7 / unverified 0；矩阵 10 单元更新（7 differs、2 identical、ENTER_WORLD n/a）+ 5 个 M1 原型单元补注 2026 对应表差异；新增 `X.BASELINE.RECONCILE`（readback_verified）。
 8. ~~**LXJ-755 `c03_tables_2026_reextract`**~~ ✅ 2026-12-31 完成：`Tools/c03_tables_2026_diff.py` + `Assets/OriginalClient/manifests/c03-tables-2026-diff.json`；22 表两侧解码对照 rows 140,878→145,997、common 107,515、blocked 0；新增 `X.DIFF.TABLES`（readback_verified）。
 9. ~~**LXJ-756 `ui_text_atlas_2026_reextract`**~~ ✅ 2026-12-31 完成：`Tools/ui_data_2026_diff.py` + `Assets/OriginalClient/manifests/ui-data-2026-diff.json`；image_msg 1422→1939（改 18；前端 19 文本 id 18 same / 1698 only 2026）、image_path 243→288（改 6）、1.tif 差 154,778 px、6.tif 差 45,562 px；新增 `X.DIFF.UI_DATA`（readback_verified）。
-10. **owner 批次**：审阅 `Docs/plans/runtime-observation-checklist.md` 批次 A（登录/前端运行时观察），批准后按表记录。
-11. 之后按矩阵推进 M1（19 图准备、原型单元升级）与 2026 散文件重取（`differs` 单元：UI 脚本/文字表、18 tif 等；`pending_diff` 5 个原型单元）。
+10. ~~**LXJ-757 `map19_rebuild`**~~ ✅ 2026-12-31 完成（19 图数据侧）：`Tools/replica_map_convert.py` 参数化 `--map`（默认 17 行为/账不变；19 配置 + `GX_ZONE` 可选缺段）；`Saved/ReplicaMap/19/` 38 输出 + ledger（STM 590/60,584/58,567/28/80,380 B；HFL 513×513/65,536/39；VCL 60,584、VCH 278,784；GX_OBJECT 20/0/0/0；TERRAIN 524,288）；`--map 19 --convert/--verify` PASS（RERUN_CHANGED 0）；`M1.MAP19.SCENE` → `extracted`（未导入 UE）。
+11. **owner 批次**：审阅 `Docs/plans/runtime-observation-checklist.md` 批次 A（登录/前端运行时观察），批准后按表记录。
+12. 之后按矩阵推进 M1（19 图 UE 导入 / 关卡重建、原型单元升级）与 2026 散文件重取（`differs` 单元：UI 脚本/文字表、18 tif 等；`pending_diff` 5 个原型单元）。
 
 ---
 
@@ -164,7 +166,7 @@ evidence（卡号 + 日期） / notes（缺口/盲区）
 
 ```bash
 py Tools/replica_coverage.py --check
-# 期望：REPLICA_COVERAGE: PASS units=33 m0=8 m1=10 m2=2 m3=7 x=6 unverified_claims=0
+# 期望：REPLICA_COVERAGE: PASS units=38 m0=8 m1=10 m2=2 m3=7 x=11 unverified_claims=0
 py Tools/audit_original_client_plan.py
 # 期望：ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11
 py Tools/audit_b_needs_owner.py
