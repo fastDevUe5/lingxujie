@@ -24885,3 +24885,39 @@ Select-String -Path Docs\reports\LXJ-743-2026-supplement-policy.md -Pattern '^##
 3. **ui_atlas_2026_reextract_apply**：决定并执行 1.tif / 6.tif / 文本是否按 2026 重取。
 4. **c03_tables_2026_downstream**：22 张 2026 表接入下游目录/玩法。
 5. 19 号图剩余：碰撞/PlayerStart/PIE（19 图当前未做），灯（19.map 无 GX_LIGHT）、「9 只怪」（固定源无刷点）；17 原型单元升级。
+
+## 819. LXJ-763 完成：研究区 blocked 域排解阻计划（research_unblock_supply；research-unblock-plan.{md,json} + audit_research_unblock_plan.py；4 scope / 6 blockers / 7 候选；X.RESEARCH.SUPPLY verify 改指门禁，status 保持 extracted）（2026-12-31；原资产修改：否）
+
+### 做到哪
+
+- LXJ-763 完成（owner 2026-12-31 在 AskUserQuestion 选「跳过，先做 research_unblock_supply」；scope `research_unblock_supply`）：**研究区 dispatch 阻塞域排解阻计划**（工作提交见 `git log` / `handoff.json.work_commit`）。首位候选 `runtime_observation_owner_review` 需 owner 本人启动已装客户端录屏/截图，按 owner 选择暂跳过、留在候选表。
+- 新增 `Docs/plans/research-unblock-plan.json`（closed shape 账本，只读研究区 manifest 写时 sha256 `883c4cfb…`，ready=7 / blocked=4）：
+  - `effect_content`（effect；blockers `effect_semantics`、`runtime_binding`）→ verdict `static_partial_possible`，gated `M3.EFFECTS`；候选 U-EFF-1 static_research（BEFF/BEFL 语法·指令字典·资源引用闭合普查）、U-EFF-2 owner_runtime_observation（C6）。
+  - `ui_layout_events`（ui；`ui_layout_events_fonts`）→ `static_partial_possible`，gated `M2.UI.WINDOWS`、`M3.NPC.SHOPS`；U-UI-1 static_research（220 InterfaceScript 窗口/控件树/属性/引用模型 + D23 253 窗口对账）、U-UI-2 owner_runtime_observation（C1/A6）。
+  - `data_tables`（data；`table_schema`、`runtime_binding`）→ `static_partial_possible`，gated `M2.CATALOG.TABLES`、`M3.NPC.SHOPS`、`M3.PET.TITAN`；U-TAB-1 static_research（110 表候选列语义/跨表引用，用 LXJ-755 2026 值差，hypothesis 级）、U-TAB-2 owner_runtime_observation（B4/B5）。
+  - `network_protocol`（modules；`main_client_absent`、`wire_format`）→ `owner_required`，gated []；U-NET-1 owner_dynamic_capture（动态抓包或解壳；默认不批准、不执行）。
+  - 计数：4 scope / 6 blockers / 7 candidates（static 3、owner 4）/ gated_units 5（去重）；每 scope 带 `decoded_evidence`（研究区 `Reports/mhfile-codec.json`、`mhfile-records.jsonl`、`audio-event-map.json`、`table-column-census.json`、`ui-validation.json`、`module-surface.json`、`protector-survey.json`、`protocol-candidates.json`、`pe-validation.json` 与工程 `LXJ-705`、`prepare_login_ui.py`、`LXJ-755`、`c03-tables-2026-diff.json` 等，路径由审计逐条验证存在）。
+- 新增 `Tools/audit_research_unblock_plan.py`（只读审计 + `--self-test` 10 条负例）：scope 集合 == 研究区 `dispatch.blocked`；blockers == manifest；blocker 是所属 domain 的 blocking gap；每个 blocker 被 ≥1 候选认领；kind ∈ {static_research, owner_runtime_observation, owner_dynamic_capture}；静态候选至少一条 `research:` 输入且不带 owner_decision；owner_* 必须有 owner_decision；`research:`/`engineering:` 输入路径存在；verdict 与候选种类一致；`decoded_evidence` ≥2 条且路径存在；`gated_units` 存在于覆盖矩阵；`X.RESEARCH.SUPPLY` 的 verify/expect 接线本门禁；负例（删 scope、删/改 blocker、删认领候选、非法 kind、缺 owner_decision、缺输入文件、假 gated unit、verdict 矛盾、静态候选带 owner_decision）全被拒。
+- 新增 `Docs/plans/research-unblock-plan.md`（可读版：规则与边界、逐域、M2/M3 供给映射、明确不做、门禁命令、维护规则）。
+- `Docs/plans/replica-coverage.json` → `X.RESEARCH.SUPPLY`：implementation/verify/expect/evidence/notes 更新（verify → `py Tools/audit_research_unblock_plan.py --self-test`，expect → `RESEARCH_UNBLOCK_PLAN: PASS scopes=4 blockers=6 candidates=7 static=3 owner=4 gated_units=5`；status 保持 `extracted`，未解阻）；重生成 `Docs/REPLICA-COVERAGE.md`（units=38 不变）。
+- `Docs/plans/replica-global-plan.md`：头部索引 + §1 LXJ-763 条目 + §3 M2/M3 行（指向解阻计划）+ §7（LXJ-763 为 16；owner 批次→17；之后→18，候选顺序：`ui_atlas_2026_reextract_apply` / `c03_tables_2026_downstream` / `map19_collision_pie`）+ §10 索引。
+- 边界：未运行原客户端、未联网、未绕过保护、未改研究区（研究区 git 工作树 clean、manifest sha 仍 `883c4cfb…`）；计划只列「要什么新证据、谁可做、边界」，不产生新证据、不解阻。
+
+### 怎么验证的
+
+- `py Tools/audit_research_unblock_plan.py --self-test` → `RESEARCH_UNBLOCK_PLAN_SELF_TEST: PASS 10/10` / `RESEARCH_UNBLOCK_PLAN: PASS scopes=4 blockers=6 candidates=7 static=3 owner=4 gated_units=5`。
+- `py Tools/next_task.py` → `RESEARCH_DISPATCH: ready=7 blocked=4`；`py Tools/replica_coverage.py --write && --check` → `REPLICA_COVERAGE: PASS units=38 m0=8 m1=10 m2=2 m3=7 x=11 unverified_claims=0`；`py Tools/audit_original_client_plan.py` → `ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11`；`py Tools/audit_data.py` → 末行 `skill doc : matches FIXED_PAYLOAD_17`（inputs 10/11 = 既有 BLK-001）；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading`；`py Tools/retro.py check` → `RESULT: OK`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+
+### 盲区
+
+- 计划不产生新证据、不解阻：4 个 scope 仍 blocked；static 候选可行性只据现有报告面判断，未执行任何研究区候选块；owner_* 候选（U-EFF-2/U-UI-2/U-TAB-2/U-NET-1）未批准未执行。
+- 研究区若日后改 manifest（blocked 集合/blockers 变化）本门禁会 FAIL 并提示更新计划；`research_manifest_sha256_at_write` 仅快照记录（不参与判定，避免 ready 变动误报）。
+- 不写列名 / wire format / 特效语义；gated_units 是按覆盖矩阵 notes 与单元角色的人工判定（M3.EFFECTS / M2.UI.WINDOWS / M3.NPC.SHOPS / M2.CATALOG.TABLES / M3.PET.TITAN）；network_protocol 无静态路径且不阻塞离线单元。
+
+### 下一步（候选）
+
+1. **ui_atlas_2026_reextract_apply**：决定并执行 1.tif / 6.tif / 文本是否按 2026 重取。
+2. **c03_tables_2026_downstream**：22 张 2026 表接入下游目录/玩法。
+3. **map19_collision_pie**：19 号图补碰撞 / PlayerStart / PIE（参照 17 的 `replica_map_collision.py`）。
+4. **runtime_observation_owner_review**（需 owner 本人操作，2026-12-31 已选先跳过）：owner 按 `Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图；直接证据还直接影响 `research-unblock-plan.md` 的 owner_* 候选（U-EFF-2 / U-UI-2 / U-TAB-2）。
+5. 研究区侧：若研究区接 U-EFF-1 / U-UI-1 / U-TAB-1 并重新生成 `replica-manifest.json` 使 dispatch 变化，再开对应 M2/M3 工程卡（`py Tools/audit_research_unblock_plan.py` 会先提示计划需更新）。
