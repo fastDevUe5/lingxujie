@@ -2,36 +2,32 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-31",
-  "status": "in_progress",
-  "phase": "LXJ-756：前端 UI 文本/路径/atlas 2026 差异核对（image_msg / image_path / 1.tif / 6.tif）",
+  "status": "done",
+  "phase": "前端 UI 文本/路径/atlas 2026 差异核对完成（LXJ-756）：image_msg 1422→1939、image_path 243→288、1.tif 154,778 px、6.tif 45,562 px；覆盖矩阵 readback_verified 20（units 38）；下一候选 map19_rebuild / runtime_observation_owner_review / research_unblock_supply",
   "last_completed": {
-    "id": "LXJ-755",
-    "file": "Docs/tasks/LXJ-755.md",
-    "commit": "506f0576",
-    "summary": "按 owner「ok, 继续」完成 LXJ-755（c03_tables_2026_reextract，next_candidates[0]）：新增 Tools/c03_tables_2026_diff.py（--write/--check）与台账 Assets/OriginalClient/manifests/c03-tables-2026-diff.json——对 LXJ-752 shared_diff 的 22 张不同 C03 表读 2025/2026 两侧字节，用研究区 mhfile_codec.decode_record 只读解码，做 shape 级对照（size/sha、decoded sha、version_base、type、rows、column_histogram、uniform_columns、行 multiset 交集 rows_common/rows_only_2025/rows_only_2026），并校验 2025 rows == c-c03.json（22/22 一致）。结果 C03_TABLES_2026: PASS tables=22 decoded=22 blocked=0 rows_2025=140878 rows_2026=145997 rows_common=107515。要点：行数增 18/减 2（QuestString 9342→9341、StaticNpc 394→382）/持平 2（MonsterSpeechList 3390、DealCashItem_N 402）；version_base 15042016→20230131 6 张；列数变 2 张（ItemList 61→63、AutoHuntingInfo None→5）；行内容几乎全换 TCImgList（common 0）、ItemList（common 0）；ItemMixList 65312→65584、Tooltipinfo 26120→28859、AvatarEquip 1745→2187、ModList_M/W 857→956、SkillList 1907→1911、MonsterList 659→663、PetList 138→148、ItemRandomboxCeiling 18→236、AutoHuntingInfo 23→104；type 变化 11 张未解释。覆盖矩阵：baseline.tables_diff + replica_coverage.py 渲染行；新增单元 X.DIFF.TABLES（readback_verified，verify py Tools/c03_tables_2026_diff.py --check）；M2.CATALOG.TABLES notes 补摘要；REPLICA-COVERAGE.md 重生成（units=37 m0=8 m1=10 m2=2 m3=7 x=10；not_started=5 extracted=3 implemented=8 readback_verified=19 original_verified=0 blocked=2）；计划 §1/§7 同步；报告 Docs/reports/LXJ-755-c03-tables-2026-diff.md 与任务卡。",
-    "verified": "py Tools/c03_tables_2026_diff.py --write -> WROTE Assets/OriginalClient/manifests/c03-tables-2026-diff.json + C03_TABLES_2026: PASS tables=22 decoded=22 blocked=0 rows_2025=140878 rows_2026=145997 rows_common=107515; --check -> same PASS line; py Tools/replica_coverage.py --write && --check -> REPLICA_COVERAGE: PASS units=37 m0=8 m1=10 m2=2 m3=7 x=10 unverified_claims=0 (STATUS: not_started=5 extracted=3 implemented=8 readback_verified=19 original_verified=0 blocked=2); py Tools/unit_baseline_reconcile.py --check -> UNIT_BASELINE_2026: PASS units=9 identical=2 differs=7 unverified=0; py Tools/triage_diff_2026.py --check -> DIFF_TRIAGE_2026: PASS entries=861 pak_only=543 loose_only=235 loose_diff=83 uncategorized=0; py Tools/audit_original_client_plan.py -> ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11; py Tools/preflight.py -> PREFLIGHT: ready; bash Tools/audit_tooling.sh -> RESULT: clean; bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading; py Tools/retro.py check -> RESULT: OK; py Tools/harvest_skill.py --check -> class register is up to date; py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17（既有 BLK-001 仍在，非本卡引入）。"
-  },
-  "next_task": {
     "id": "LXJ-756",
     "file": "Docs/tasks/LXJ-756.md",
-    "objective": "前端 UI 文本/路径/atlas 2026 差异核对：Tools/ui_data_2026_diff.py + ui-data-2026-diff.json（image_msg 1422→1939/18 改/517 新 + 前端 19 文本 id；image_path 243→288/4 改；1.tif / 6.tif 像素差），新增 X.DIFF.UI_DATA"
+    "commit": "dc72d5e9",
+    "summary": "按 owner「继续」完成 LXJ-756（ui_text_atlas_2026_reextract，next_candidates[0]）：新增 Tools/ui_data_2026_diff.py（--write/--check）与台账 Assets/OriginalClient/manifests/ui-data-2026-diff.json——只读比较 2025/2026 两侧前端用到的 4 个 UI 数据文件。结果 UI_DATA_2026: PASS msg_ids=1422->1939 msg_changed=18 path_ids=243->288 path_changed=6 tif_diff_px=1.tif:154778,6.tif:45562。image_msg.bin（GBK）：1422→1939 ids（仅 2026 517，id 1423–1964；改 18：102–107、292、867、1204、1354–1362）；前端 19 个文本 id 中 18 个 2025/2026 相同、1698「保存账号」仅 2026（LXJ-739 已用）、changed 0。image_path.bin（UTF-8）：243→288 idx（仅 2026 45；改 6 行：138/141 尺寸 512→1024、239–242 路径顺移、242 旧空→title_my_13）；index 201 两侧同为 6.tif 1024x1024。1.tif（T_CharMakeAtlas 源）像素差 154,778/1,048,576（14.76%，mean 8.36，bbox 全图）；6.tif（page 201 / T_LoginCheckbox 源）45,562（4.35%，mean 145.45，bbox 0,67–1023,1001）。当前实现取 2025 1.tif 与 2025 6.tif 片段（prepare_charmake_atlas / prepare_login_ui_n3），登录框脚本用 2026 IDDlg_N3（LXJ-739）；是否按 2026 重取留给后续卡。覆盖矩阵：baseline.ui_data + replica_coverage.py 渲染行；新增单元 X.DIFF.UI_DATA（readback_verified，verify py Tools/ui_data_2026_diff.py --check）；M0.FRONT.PANELS notes 补记；REPLICA-COVERAGE.md 重生成（units=38 m0=8 m1=10 m2=2 m3=7 x=11；not_started=5 extracted=3 implemented=8 readback_verified=20 original_verified=0 blocked=2）；计划 §1/§7 同步；报告 Docs/reports/LXJ-756-ui-data-2026-diff.md 与任务卡。",
+    "verified": "py Tools/ui_data_2026_diff.py --write -> WROTE Assets/OriginalClient/manifests/ui-data-2026-diff.json + UI_DATA_2026: PASS msg_ids=1422->1939 msg_changed=18 path_ids=243->288 path_changed=6 tif_diff_px=1.tif:154778,6.tif:45562; --check -> same PASS line; py Tools/replica_coverage.py --write && --check -> REPLICA_COVERAGE: PASS units=38 m0=8 m1=10 m2=2 m3=7 x=11 unverified_claims=0 (STATUS: not_started=5 extracted=3 implemented=8 readback_verified=20 original_verified=0 blocked=2); py Tools/c03_tables_2026_diff.py --check -> C03_TABLES_2026: PASS tables=22 decoded=22 blocked=0 rows_2025=140878 rows_2026=145997 rows_common=107515; py Tools/unit_baseline_reconcile.py --check -> UNIT_BASELINE_2026: PASS units=9 identical=2 differs=7 unverified=0; py Tools/audit_original_client_plan.py -> ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11; py Tools/preflight.py -> PREFLIGHT: ready; bash Tools/audit_tooling.sh -> RESULT: clean; bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading; py Tools/retro.py check -> RESULT: OK; py Tools/harvest_skill.py --check -> class register is up to date; py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17（既有 BLK-001 仍在，非本卡引入）。"
   },
+  "next_task": null,
   "next_candidates": [
     {
-      "scope": "ui_text_atlas_2026_reextract",
-      "reason": "LXJ-754 探针：前端面板用到 Image/image_msg.bin、Image/image_path.bin、Image/2D/6.tif 与 2025 不同，IDDlg_N3.bin 仅 2026（M0.FRONT.PANELS、M0.FLOW.STATE_MACHINE differs 直接相关）；需只读提取/核对 2026 版本文字/路径/atlas 并决定哪些面板数据按 2026 重接。"
+      "scope": "map19_rebuild",
+      "reason": "M1.MAP19.SCENE not_started；LXJ-748 探针 19.stm/map/hfl/vcl/vch 5/5 共享条目逐字节一致（2026 Map.pak 内）→ 可沿用 17 图重建流程（LXJ-465..486 模板）开始 19 图（玉门关）场景；是 M1 里程碑唯一 not_started 单元。"
     },
     {
       "scope": "runtime_observation_owner_review",
       "reason": "Docs/plans/runtime-observation-checklist.md 待 owner 按批次 A（前端：登录相机/PP、登录流程、建角默认值等）实际启动已装客户端录屏/截图；批准与记录前不运行原客户端、不写原版事实。"
     },
     {
-      "scope": "map19_rebuild",
-      "reason": "M1.MAP19.SCENE not_started；LXJ-748 探针 19.stm/map/hfl/vcl/vch 5/5 共享条目逐字节一致（2026 Map.pak 内）→ 可沿用 17 图重建流程（LXJ-465..486 模板）开始 19 图（玉门关）场景；是 M1 里程碑唯一 not_started 单元。"
-    },
-    {
       "scope": "research_unblock_supply",
       "reason": "研究区 dispatch 里 blocked 的 effect_content / ui_layout_events / data_tables / network_protocol（缺 effect_semantics / runtime_binding 等）——排解阻计划，是 M2/M3 界面与玩法单元的前置供给。"
+    },
+    {
+      "scope": "ui_atlas_2026_reextract_apply",
+      "reason": "LXJ-756 已证 1.tif（T_CharMakeAtlas 源）与 6.tif（page 201 / T_LoginCheckbox 源）2026 像素不同（14.76% / 4.35%）、image_msg 有 18 改 517 增；是否按 2026 重取 atlas/文本并验证须后续卡决定（涉及 T_CharMakeAtlas、T_LoginCheckbox、image_msg 及已导入资产）。"
     },
     {
       "scope": "c03_tables_2026_downstream",
@@ -39,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-31 会话指令「要，基准选2026已装版」→ DECISIONS D41：验收基准 = 本机已装 2026 版客户端（C:\\MoyoI\\新墨香，CNMX26122301 15090101）；CN2025 固定源作等价解码证据源（仅对已证逐字节相同条目）；2026 独有/不同条目单列差异；未核对写 pending_diff。全局路线 Docs/plans/replica-global-plan.md，进度真源 Docs/REPLICA-COVERAGE.md（门禁 py Tools/replica_coverage.py --check），基准差异台账（pak / 散文件 / 用途鉴定 / 单元核对 / C03 表 2026 对照）均在 Assets/OriginalClient/manifests/ 并有对应 --check 工具。原资产只读不改、不造替身、不改原包；运行原客户端/联网/绕过保护必须停下等 owner 批准；关闭编辑器前先问 owner（当前编辑器 pid 6088 运行中未关）。owner 2026-12-31 连续回复「同意，继续」「同意，按你建议继续」「ok, 继续」「ok，按你建议继续」「ok, 继续」「ok, 继续」「ok, 继续」后按 next_candidates 顺序连续执行（LXJ-748、LXJ-749、LXJ-750、LXJ-751、LXJ-752、LXJ-753、LXJ-754、LXJ-755 已完成）。"
+  "owner_instruction": "owner 2026-12-31 会话指令「要，基准选2026已装版」→ DECISIONS D41：验收基准 = 本机已装 2026 版客户端（C:\\MoyoI\\新墨香，CNMX26122301 15090101）；CN2025 固定源作等价解码证据源（仅对已证逐字节相同条目）；2026 独有/不同条目单列差异；未核对写 pending_diff。全局路线 Docs/plans/replica-global-plan.md，进度真源 Docs/REPLICA-COVERAGE.md（门禁 py Tools/replica_coverage.py --check），基准差异/UI 数据台账均在 Assets/OriginalClient/manifests/ 并有对应 --check 工具。原资产只读不改、不造替身、不改原包；运行原客户端/联网/绕过保护必须停下等 owner 批准；关闭编辑器前先问 owner（当前编辑器 pid 6088 运行中未关）。owner 2026-12-31 连续回复「同意，继续」「同意，按你建议继续」「ok, 继续」「ok，按你建议继续」「ok, 继续」「ok, 继续」「ok, 继续」「继续」后按 next_candidates 顺序连续执行（LXJ-748…LXJ-756 已完成）。"
 }

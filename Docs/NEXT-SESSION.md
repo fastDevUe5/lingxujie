@@ -24593,3 +24593,37 @@ Select-String -Path Docs\reports\LXJ-743-2026-supplement-policy.md -Pattern '^##
 3. **map19_rebuild**：M1.MAP19.SCENE not_started；LXJ-748 探针 19.* 共享一致 → 用 17 图流程开始 19 图（玉门关）。
 4. **research_unblock_supply**：研究区 dispatch blocked 的 effect_content / ui_layout_events / data_tables / network_protocol 排解阻计划。
 5. **c03_tables_2026_downstream**：把 22 张 2026 表接入下游目录/玩法（按 2026 重接，待 B/观察）。
+
+## 812. LXJ-756 完成：前端 UI 文本/路径/atlas 2026 差异（image_msg 1422→1939、image_path 243→288、1.tif 154,778 px、6.tif 45,562 px）（2026-12-31；原资产修改：否）
+
+### 做到哪
+
+- LXJ-756 完成（owner「继续」；next_candidates[0] ui_text_atlas_2026_reextract）：新增 `Tools/ui_data_2026_diff.py`（`--write/--check`）+ 台账 `Assets/OriginalClient/manifests/ui-data-2026-diff.json` —— 对前端面板用到的 4 个 UI 数据文件读 2025（`moxiang-study\client`）与 2026（`C:\MoyoI\新墨香`）两侧，只读解码并逐一比较。
+- 结果 `UI_DATA_2026: PASS msg_ids=1422->1939 msg_changed=18 path_ids=243->288 path_changed=6 tif_diff_px=1.tif:154778,6.tif:45562`：
+  - **`Image/image_msg.bin`**（GBK）：1,422 → **1,939 ids**（仅 2026 = 517，id 1423–1964；改 18：102–107、292、867、1204、1354–1362）。**前端 19 个文本 id**（22/23/24/25/97/170/221/224/267/471/472/473/475/1020/1198/1199/1266/1267/1698）中 18 个 2025/2026 完全相同；1698「保存账号」仅 2026（LXJ-739 已按 2026 用）；changed 0。
+  - **`Image/image_path.bin`**（UTF-8）：243 → **288 idx**（仅 2026 = 45，id 243–287）；改 6 行：138/141 尺寸（512→1024）、239–242 标题图路径顺移（242 旧空→title_my_13）；index 201 两侧同为 `./image/2D/6.tif 1024 1024 202`。
+  - **`Image/2D/1.tif`**（`T_CharMakeAtlas` 源）：像素差 **154,778** / 1,048,576（14.76%，mean 8.36，max 1020，bbox 全图）。
+  - **`Image/2D/6.tif`**（page 201 / `T_LoginCheckbox` 源）：像素差 **45,562**（4.35%，mean 145.45，max 778，bbox (0,67)–(1023,1001)）。
+- 事实：当前实现 `T_CharMakeAtlas` 取 2025 `1.tif`、`T_LoginCheckbox` 取 2025 `6.tif` 的 (751,0)-(769,36)（prepare_charmake_atlas / prepare_login_ui_n3 / build_login_ui）；登录框脚本用 2026 `IDDlg_N3`（LXJ-739）。**是否按 2026 重取 atlas/文本本卡不决定**。
+- 覆盖矩阵：`baseline.ui_data` + `replica_coverage.py` 渲染行；新增单元 `X.DIFF.UI_DATA`（readback_verified，verify `py Tools/ui_data_2026_diff.py --check`）；`M0.FRONT.PANELS` notes 补记 → `REPLICA_COVERAGE: PASS units=38 m0=8 m1=10 m2=2 m3=7 x=11 unverified_claims=0` / `STATUS: not_started=5 extracted=3 implemented=8 readback_verified=20 original_verified=0 blocked=2`。计划 §1/§7 同步。报告 `Docs/reports/LXJ-756-ui-data-2026-diff.md`、卡 `Docs/tasks/LXJ-756.md`。
+
+### 怎么验证的
+
+- `py Tools/ui_data_2026_diff.py --write` → `WROTE ...` + `UI_DATA_2026: PASS msg_ids=1422->1939 msg_changed=18 path_ids=243->288 path_changed=6 tif_diff_px=1.tif:154778,6.tif:45562`；`--check` → 同一 PASS 行（重算比对一致）。
+- `py Tools/replica_coverage.py --write && --check` → `REPLICA_COVERAGE: PASS units=38 m0=8 m1=10 m2=2 m3=7 x=11 unverified_claims=0`（`STATUS: not_started=5 extracted=3 implemented=8 readback_verified=20 original_verified=0 blocked=2`）。
+- `py Tools/c03_tables_2026_diff.py --check` → `C03_TABLES_2026: PASS tables=22 decoded=22 blocked=0 rows_2025=140878 rows_2026=145997 rows_common=107515`；`py Tools/unit_baseline_reconcile.py --check` → `UNIT_BASELINE_2026: PASS units=9 identical=2 differs=7 unverified=0`。
+- `py Tools/audit_original_client_plan.py` → `ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading`；`py Tools/retro.py check` → `RESULT: OK`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/audit_data.py` → 末行 `skill doc : matches FIXED_PAYLOAD_17`（既有 BLK-001 仍在，非本卡引入）。
+
+### 盲区
+
+- 只记差异事实，**不解释原因/界面影响**（未运行客户端）；**未按 2026 重取** atlas/文本。
+- 未逐区域核对前端实际用到的 atlas 矩形在 2026 图里的差异；image_msg 18 条改动与 image_path 239–242 顺移对引用方的影响未查。
+- 本轮未动编辑器（仍 running pid 6088，`L_Character` 默认视角 `default view: yes`）。
+
+### 下一步（候选）
+
+1. **map19_rebuild**：M1.MAP19.SCENE not_started；LXJ-748 探针 19.stm/map/hfl/vcl/vch 5/5 共享条目逐字节一致（2026 Map.pak 内）→ 可沿用 17 图重建流程（LXJ-465..486 模板）开始 19 图（玉门关）场景。
+2. **runtime_observation_owner_review**：owner 按 `Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图。
+3. **research_unblock_supply**：研究区 dispatch blocked 的 effect_content / ui_layout_events / data_tables / network_protocol 排解阻计划。
+4. **ui_atlas_2026_reextract_apply**：决定并执行 1.tif/6.tif/text 是否按 2026 重取（涉及 T_CharMakeAtlas、T_LoginCheckbox、image_msg）。
+5. **c03_tables_2026_downstream**：22 张 2026 表接入下游目录/玩法（按 2026 重接，待 B/观察）。
