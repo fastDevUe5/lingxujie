@@ -155,6 +155,8 @@ def render(data: dict) -> str:
         lines.append("- 逐单元基线核对：`%s`（`py Tools/unit_baseline_reconcile.py --check`）" % baseline.get("unit_baseline"))
     if baseline.get("tables_diff"):
         lines.append("- C03 表 2026 对照：`%s`（`py Tools/c03_tables_2026_diff.py --check`）" % baseline.get("tables_diff"))
+    if baseline.get("ui_data"):
+        lines.append("- 前端 UI 数据 2026 差异：`%s`（`py Tools/ui_data_2026_diff.py --check`）" % baseline.get("ui_data"))
     lines.append("- 更新：%s" % data.get("updated"))
     lines.append("- `baseline_2026` 含义：`identical` = 该单元所用原版条目已证与 2026 已装包逐字节相同；"
                  "`pending_diff` = 该单元所用具体文件的 2026 差异尚未核对（不得写成 2026 一致）；"

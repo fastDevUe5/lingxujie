@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-31",
-  "status": "done",
-  "phase": "22 张不同 C03 表 2026 重新解码 shape 对照完成（LXJ-755）：rows 140,878→145,997，common 107,515；覆盖矩阵 readback_verified 19（units 37）；下一候选 ui_text_atlas_2026_reextract / map19_rebuild / runtime_observation_owner_review",
+  "status": "in_progress",
+  "phase": "LXJ-756：前端 UI 文本/路径/atlas 2026 差异核对（image_msg / image_path / 1.tif / 6.tif）",
   "last_completed": {
     "id": "LXJ-755",
     "file": "Docs/tasks/LXJ-755.md",
@@ -11,7 +11,11 @@
     "summary": "按 owner「ok, 继续」完成 LXJ-755（c03_tables_2026_reextract，next_candidates[0]）：新增 Tools/c03_tables_2026_diff.py（--write/--check）与台账 Assets/OriginalClient/manifests/c03-tables-2026-diff.json——对 LXJ-752 shared_diff 的 22 张不同 C03 表读 2025/2026 两侧字节，用研究区 mhfile_codec.decode_record 只读解码，做 shape 级对照（size/sha、decoded sha、version_base、type、rows、column_histogram、uniform_columns、行 multiset 交集 rows_common/rows_only_2025/rows_only_2026），并校验 2025 rows == c-c03.json（22/22 一致）。结果 C03_TABLES_2026: PASS tables=22 decoded=22 blocked=0 rows_2025=140878 rows_2026=145997 rows_common=107515。要点：行数增 18/减 2（QuestString 9342→9341、StaticNpc 394→382）/持平 2（MonsterSpeechList 3390、DealCashItem_N 402）；version_base 15042016→20230131 6 张；列数变 2 张（ItemList 61→63、AutoHuntingInfo None→5）；行内容几乎全换 TCImgList（common 0）、ItemList（common 0）；ItemMixList 65312→65584、Tooltipinfo 26120→28859、AvatarEquip 1745→2187、ModList_M/W 857→956、SkillList 1907→1911、MonsterList 659→663、PetList 138→148、ItemRandomboxCeiling 18→236、AutoHuntingInfo 23→104；type 变化 11 张未解释。覆盖矩阵：baseline.tables_diff + replica_coverage.py 渲染行；新增单元 X.DIFF.TABLES（readback_verified，verify py Tools/c03_tables_2026_diff.py --check）；M2.CATALOG.TABLES notes 补摘要；REPLICA-COVERAGE.md 重生成（units=37 m0=8 m1=10 m2=2 m3=7 x=10；not_started=5 extracted=3 implemented=8 readback_verified=19 original_verified=0 blocked=2）；计划 §1/§7 同步；报告 Docs/reports/LXJ-755-c03-tables-2026-diff.md 与任务卡。",
     "verified": "py Tools/c03_tables_2026_diff.py --write -> WROTE Assets/OriginalClient/manifests/c03-tables-2026-diff.json + C03_TABLES_2026: PASS tables=22 decoded=22 blocked=0 rows_2025=140878 rows_2026=145997 rows_common=107515; --check -> same PASS line; py Tools/replica_coverage.py --write && --check -> REPLICA_COVERAGE: PASS units=37 m0=8 m1=10 m2=2 m3=7 x=10 unverified_claims=0 (STATUS: not_started=5 extracted=3 implemented=8 readback_verified=19 original_verified=0 blocked=2); py Tools/unit_baseline_reconcile.py --check -> UNIT_BASELINE_2026: PASS units=9 identical=2 differs=7 unverified=0; py Tools/triage_diff_2026.py --check -> DIFF_TRIAGE_2026: PASS entries=861 pak_only=543 loose_only=235 loose_diff=83 uncategorized=0; py Tools/audit_original_client_plan.py -> ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11; py Tools/preflight.py -> PREFLIGHT: ready; bash Tools/audit_tooling.sh -> RESULT: clean; bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading; py Tools/retro.py check -> RESULT: OK; py Tools/harvest_skill.py --check -> class register is up to date; py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17（既有 BLK-001 仍在，非本卡引入）。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-756",
+    "file": "Docs/tasks/LXJ-756.md",
+    "objective": "前端 UI 文本/路径/atlas 2026 差异核对：Tools/ui_data_2026_diff.py + ui-data-2026-diff.json（image_msg 1422→1939/18 改/517 新 + 前端 19 文本 id；image_path 243→288/4 改；1.tif / 6.tif 像素差），新增 X.DIFF.UI_DATA"
+  },
   "next_candidates": [
     {
       "scope": "ui_text_atlas_2026_reextract",
