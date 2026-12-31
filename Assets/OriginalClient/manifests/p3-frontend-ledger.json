@@ -56,8 +56,8 @@
     },
     {
       "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-      "sha256": "852db089007b85aa9cc31486dab280c711a3227a37f58bde2b3f31e6bc07ef8c",
-      "byte_size": 72011
+      "sha256": "2e2e94cb25f22e7cd925994ec6b6e1df761926647f100d15c0c51c4aa62833d7",
+      "byte_size": 140092
     },
     {
       "path": "Source/LingXuJie/LXJSelectWidget.cpp",
@@ -71,13 +71,13 @@
     },
     {
       "path": "Source/LingXuJie/LXJGameMode.cpp",
-      "sha256": "40d3647717f29f2bb0b0faf90098ad643a05989451ad3b5f042ce43baf2ac25c",
-      "byte_size": 3411
+      "sha256": "99f1f9e01aef23d7cc0f18403c30573c430177a86c95b95fed032f688c8f3830",
+      "byte_size": 3499
     },
     {
       "path": "Source/LingXuJie/LXJFrontEndModes.cpp",
-      "sha256": "4d7055ccd4add1f48b93e613d28c36708e0e48d5b1b527be7dcd0d8ce536c9f8",
-      "byte_size": 66444
+      "sha256": "15e5a9490596138a7f08bb00f6dae28644b6f43dae7a82a8cea89c06401bb5a7",
+      "byte_size": 67238
     },
     {
       "path": "Source/LingXuJie/Private/Tests/LXJOfflineFrontendTests.cpp",

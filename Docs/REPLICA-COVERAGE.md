@@ -27,12 +27,12 @@
 
 | 里程碑 | 单元数 | not_started | extracted | implemented | readback_verified | original_verified | blocked |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| M0 启动链路与前端 | 8 | 0 | 0 | 4 | 4 | 0 | 0 |
+| M0 启动链路与前端 | 8 | 0 | 0 | 2 | 6 | 0 | 0 |
 | M1 17/19 图可玩闭环 | 10 | 1 | 0 | 8 | 1 | 0 | 0 |
-| M2 主流程界面 UI | 2 | 1 | 0 | 1 | 0 | 0 | 0 |
+| M2 主流程界面 UI | 2 | 1 | 0 | 0 | 1 | 0 | 0 |
 | M3 全量内容 | 7 | 3 | 2 | 0 | 0 | 0 | 2 |
 | X 横向底座 | 6 | 0 | 1 | 1 | 4 | 0 | 0 |
-| **合计** | **33** | **5** | **3** | **14** | **9** | **0** | **2** |
+| **合计** | **33** | **5** | **3** | **11** | **12** | **0** | **2** |
 
 ## M0 启动链路与前端
 
@@ -46,9 +46,9 @@
 | M0.SELECT.SCENE | 选角场景 L_CharSelect（103 客栈室内场景；97 场景已退役） | `readback_verified` | static_extract | identical | `bash Tools/uepy.sh Tools/select_scene_check.py` → `SELECT_SCENE: PASS failures=0` | LXJ-746 回归（2026-12-31）：SELECT_SCENE: PASS failures=0 ... actors=62；LXJ-540 起 L_CharSelect 改用 103 客栈室内（97 场景退役）；LXJ-748 探针 103.* 共享一致 |
 | M0.CHARMAKE.SCENE | 建角场景 L_CharMake（103 场景 + 预览台） | `readback_verified` | static_extract | identical | `bash Tools/uepy.sh Tools/charmake_scene_check.py` → `CHARMAKE_SCENE: PASS failures=0` | LXJ-595（2026-12-27）：CHARMAKE_SCENE: PASS failures=0 actors=65；此后未见新的 PASS 记录；相机为 LXJ-595 重解的固定机位 |
 | M0.CHARMAKE.PREVIEW | 建角预览（男女外观 / 发型 / 脸型 / 6 武器 / 动作 / 身高体格） | `implemented` | static_extract | identical | — | LXJ-488..494、LXJ-587（2026-12-27）；creation_weapons_check / creation_motions_check 脚本存在；真实选项绑定 / 默认值 / 取消行为待运行时观察（B06 needs_owner）；LXJ-748 探针：man.chx/woman.chx + 部件 MOD 9/9 共享条目逐字节一致 |
-| M0.FLOW.STATE_MACHINE | 离线前端状态机（服务器列表→连接→登录→二级密码→选角/建角） | `implemented` | static_extract | pending_diff | `py Tools/original_import/p3_frontend.py --check` → `ORIGINAL_REPLICA_P3_FRONTEND: PASS states=7 events=17 transitions=24 guards=5 ui_bindings=24 offline_adaptations=24 network_refs=0 b_needs_owner=10 unapproved_b_claims=0` | LXJ-718（2026-12-30）曾 PASS；当前实测 FAIL：ledger sources differ from disk（LXJLoginWidget / LXJFlowSubsystem 在 LXJ-72x/746 后已改，源钉过期）；旧静态门漂移：需重钉或转覆盖矩阵（候选卡）；真实转移流程 B07 needs_owner |
+| M0.FLOW.STATE_MACHINE | 离线前端状态机（服务器列表→连接→登录→二级密码→选角/建角） | `readback_verified` | static_extract | pending_diff | `py Tools/original_import/p3_frontend.py --check` → `ORIGINAL_REPLICA_P3_FRONTEND: PASS states=7 events=17 transitions=24 guards=5 ui_bindings=24 offline_adaptations=24 network_refs=0 b_needs_owner=10 unapproved_b_claims=0` | LXJ-718（2026-12-30）原 PASS；LXJ-749（2026-12-31）重钉后 PASS + self-test 20 false promotions rejected；LXJ-749：--assemble 从当前源码重钉（LXJ-725..739 改 LXJLoginWidget/LXJFlowSubsystem 后源钉过期）；24 个绑定源码标记仍在；真实转移流程 B07 needs_owner |
 | M0.FLOW.ENTER_WORLD | 进入世界 / 世界→登录切换（离线入口） | `implemented` | derived | pending_diff | — | LXJ-586/587（2026-12-27）：Shipping 真启动进 17 图；LXJ-721 离线存档；世界→登录 / 返回路径未验证 |
-| M0.SAVE.OFFLINE | 离线存档 / 名册 / 设置（离线适配） | `implemented` | derived | n/a | `py Tools/original_import/p4_save.py --check` → `ORIGINAL_REPLICA_P4_SAVE: PASS offline_save=1 roster=1 settings=1 ... tests_failed=0 network_refs=0` | LXJ-721（2026-12-30）曾 PASS；当前实测 FAIL（源钉过期 + tests.log 比扫描源码旧）；旧门禁漂移，同 M0.FLOW.STATE_MACHINE |
+| M0.SAVE.OFFLINE | 离线存档 / 名册 / 设置（离线适配） | `readback_verified` | derived | n/a | `py Tools/original_import/p4_save.py --check` → `ORIGINAL_REPLICA_P4_SAVE: PASS offline_save=1 roster=1 settings=1 ui_flow_refs=10 version_migration=1 corrupt_fallback=1 b_needs_owner=10 unapproved_original_persistence_claims=0 offline_save_tests=4 tests_total=185 tests_failed=0 network_refs=0` | LXJ-721（2026-12-30）原 PASS；LXJ-749（2026-12-31）：run_tests.sh 重跑（completed=185 failed=0）刷新 tests.log + --assemble 重钉 → PASS；self-test 45/45 mutants rejected；离线适配，不声称原版保存协议/时机（B10 needs_owner）；ledger 钉 tests 结果，tests.log 变后需重新 --assemble 才能 --check |
 
 ## M1 17/19 图可玩闭环
 
@@ -76,7 +76,7 @@
 | 单元 | 名称 | 状态 | 级别 | 2026基线 | 验收命令 → 期望 | 证据与备注 |
 | --- | --- | --- | --- | --- | --- | --- |
 | M2.UI.WINDOWS | 原作主流程窗口系统（D23 记 253 窗口：背包 / 装备 / 技能 / 角色 / 地图 / 聊天 / 设置 / 退出 …） | `not_started` | none | pending_diff | — | 未开始：除前端 5 面板外未建；P3-02 只有 shape-only 目录浏览（见 M2.CATALOG.TABLES） |
-| M2.CATALOG.TABLES | 原版目录 / 数据表 shape-only 浏览（110 表） | `implemented` | static_extract | pending_diff | `py Tools/original_import/p3_catalog.py --check` → `ORIGINAL_REPLICA_P3_CATALOG: PASS tables=... b_needs_owner=10 unapproved_b_claims=0` | LXJ-719（2026-12-30）曾 PASS；当前实测 FAIL：ledger 源钉过期；旧门禁漂移；shape-only 不是原版窗口 UI |
+| M2.CATALOG.TABLES | 原版目录 / 数据表 shape-only 浏览（110 表） | `readback_verified` | static_extract | pending_diff | `py Tools/original_import/p3_catalog.py --check` → `ORIGINAL_REPLICA_P3_CATALOG: PASS tables=110 catalog_refs=110 shown_fields=7 column_semantics=0 datatable_imports=0 b_needs_owner=10 unapproved_b_claims=0` | LXJ-719（2026-12-30）原 PASS；LXJ-749（2026-12-31）：--assemble → headless UE --build（entries=110）→ --readback（source_match=110）→ PASS + self-test 20 false promotions rejected；LXJ-749 重钉完成；shape-only 不是原版窗口 UI |
 
 ## M3 全量内容
 

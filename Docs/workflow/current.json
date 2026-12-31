@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-31",
-  "status": "done",
-  "phase": "基准差异台账完成（LXJ-748）：2026 已装版 vs CN2025 全 7 包逐条 diff 入库；下一步处理旧静态门漂移与 M0 验收补齐",
+  "status": "in_progress",
+  "phase": "LXJ-749：三个漂移旧静态门 p3_frontend / p3_catalog / p4_save 重钉（--assemble + 测试刷新）",
   "last_completed": {
     "id": "LXJ-748",
     "file": "Docs/tasks/LXJ-748.md",
@@ -11,7 +11,11 @@
     "summary": "按 owner「同意，继续」完成 LXJ-748（next_candidates[0] baseline_diff_2026）：新增 Tools/baseline_diff_2026.py（--write/--check/--verify，复用 Tools/read_2026_pak.py 只读扫描）与台账 Assets/OriginalClient/manifests/baseline-diff-2026.json——对 2026 已装版 C:\\MoyoI\\新墨香 的 7 个 pak 与 CN2025 固定源目录 moxiang-study\\client 的 7 个 pak 逐条重算：共享 17,752 条载荷 SHA-256 全部一致（shared_diff=0）、仅 2025=0、仅 2026=543（Map 117 xmas*、Character 386 costume_wing_* 等、monster 23 m000.. 等、Pet 17 p034.. 等；anm 25 / chx 16 / map 2 / mod 311 / tga 176 / tif 13）、entries_2026=18,295；版本 2026 CNMX26122301 15090101、2025 CNMX24102402 15090101；NPC/Titan 整文件相同，Effect 文件哈希不同但 1,729 条载荷全同（原因未查明）。覆盖矩阵更新：X.BASELINE.DIFF extracted→readback_verified（verify py Tools/baseline_diff_2026.py --check）；探针通过的 4 单元 M0.CHARMAKE.PREVIEW / M1.MAP17.PLAYER / M1.MAP17.ANIM / X.PIPELINE.P1 改 identical；修正 M0.SELECT.SCENE 名称与来源为 103 客栈室内场景（LXJ-540 起 97 退役）；M0.LOGIN.SCENE / M1.MAP17.SCENE / M1.MAP19.SCENE 补探针证据。重新生成 Docs/REPLICA-COVERAGE.md；Docs/plans/replica-global-plan.md §1/§7/§10 同步；Tools/replica_coverage.py 渲染加 diff_ledger 行；报告 Docs/reports/LXJ-748-baseline-diff-2026.md 与任务卡。",
     "verified": "py Tools/baseline_diff_2026.py --write -> WROTE Assets/OriginalClient/manifests/baseline-diff-2026.json + BASELINE_DIFF_2026: PASS paks=7 shared=17752 shared_equal=17752 shared_diff=0 only_2025=0 only_2026=543 entries_2026=18295; py Tools/baseline_diff_2026.py --check -> BASELINE_DIFF_2026: PASS paks=7 shared=17752 shared_equal=17752 shared_diff=0 only_2025=0 only_2026=543 entries_2026=18295; py Tools/baseline_diff_2026.py --verify -> BASELINE_DIFF_2026: VERIFY PASS ... (re-read paks match the ledger); py Tools/replica_coverage.py --write && --check -> REPLICA_COVERAGE: PASS units=33 m0=8 m1=10 m2=2 m3=7 x=6 unverified_claims=0 (STATUS: not_started=5 extracted=3 implemented=14 readback_verified=9 original_verified=0 blocked=2); py Tools/audit_original_client_plan.py -> ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11; py Tools/preflight.py -> PREFLIGHT: ready; bash Tools/audit_tooling.sh -> RESULT: clean; bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading; py Tools/retro.py check -> RESULT: OK; py Tools/harvest_skill.py --check -> class register is up to date; py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17（既有 BLK-001 研究区输入 hash 漂移仍在，非本卡引入）; Saved/AgentScratch/lxj748_probe.py -> ledger_only_2026=543 scratch_only_2026=543 agree=True（临时脚本不入库）。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-749",
+    "file": "Docs/tasks/LXJ-749.md",
+    "objective": "三个漂移旧静态门重钉：p3_frontend / p3_catalog / p4_save 用自带 --assemble 重生成 ledger + 刷新测试，--check/--self-test 全 PASS，覆盖矩阵三单元升级"
+  },
   "next_candidates": [
     {
       "scope": "coverage_repin_stale_gates",

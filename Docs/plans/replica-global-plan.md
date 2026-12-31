@@ -119,14 +119,14 @@ evidence（卡号 + 日期） / notes（缺口/盲区）
 4. 每块收尾：工作提交 → `py Tools/handoff.py --spec Saved/scratch/handoff.json`（写 NEXT-SESSION 新节 + `current.json` 指针提交）。
 5. 改了覆盖矩阵的单元状态 → 同步跑 `replica_coverage.py --write` 再提交。
 6. **保留的纪律**：任务卡合同、证据分级、只读边界、不改原资产、不造替身、官方 UE 机制（硬规则 0）、来源哈希与回读、两轮止损、不擅自关编辑器。
-7. **明确退役/降级**：旧 P0–P4 静态阶段门不再当全局进度（其源钉已漂移：`p3_frontend`、`p3_catalog`、`p4_save` 实测 FAIL）；要么重钉、要么把相应检查迁到覆盖矩阵单元，不再新增钉死源码 sha256 的长期台账。
+7. **明确退役/降级**：旧 P0–P4 静态阶段门不再当全局进度；`p3_frontend` / `p3_catalog` / `p4_save` 已在 LXJ-749 重钉并 PASS（它们仍钉源码 sha256 / tests.log：改相关源码或重跑测试后要再 `--assemble` 重钉，否则 `--check` 会如实 FAIL）；不再新增钉死源码 sha256 的长期台账。
 
 ---
 
 ## 7. 首批任务卡（按序）
 
 1. ~~**LXJ-748 `baseline_diff_2026`**~~ ✅ 2026-12-31 完成：`Tools/baseline_diff_2026.py` + `Assets/OriginalClient/manifests/baseline-diff-2026.json`；全 7 包逐条 diff：共享 17,752 全等、仅 2025 = 0、仅 2026 = 543；覆盖矩阵 `X.BASELINE.DIFF` → `readback_verified`，探针通过的 4 个单元 `pending_diff → identical`。
-2. **LXJ-749 `coverage_repin_stale_gates`**：处理 3 个漂移的旧静态门（`p3_frontend` / `p3_catalog` / `p4_save`）：重钉或把检查迁为覆盖矩阵单元的验收命令；不得靠改阈值/删断言。
+2. ~~**LXJ-749 `coverage_repin_stale_gates`**~~ ✅ 2026-12-31 完成：`p3_frontend` / `p3_catalog` / `p4_save` 先 `run_tests.sh` 刷新 `Saved/Logs/tests.log`（completed=185 failed=0），三个工具自带 `--assemble` 从当前源码重钉 ledger（`p3_catalog` 再走 headless `--build`/`--readback`）；三个 `--check` + `--self-test` 全 PASS；覆盖矩阵三单元 → `readback_verified`。源钉仍钉源码 sha256：以后改这些源码后需按同一流程重钉。
 3. **LXJ-750 `m0_frontend_verify`**：对 M0 的 `implemented` 单元补 `verify + expect`（建角预览、进世界、离线存档、状态机）；需要编辑器的检查按序重跑并更新矩阵日期。
 4. **LXJ-751 `login_shipping_repack_verify`**：Shipping 重烤 + 启动器真启动截 UMG 登录画面（当前 `PACKAGE STALE`）。
 5. **owner 批次**：审阅 `Docs/plans/runtime-observation-checklist.md` 批次 A（登录/前端运行时观察），批准后按表记录。

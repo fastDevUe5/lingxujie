@@ -610,37 +610,37 @@
         },
         {
           "path": "Source/LingXuJie/LXJCreationWidget.cpp",
-          "sha256": "85d8eff3f6b09ba4ab0ba630ca96593baee34b958ad15cecfbba9e59b9fa5a1c",
-          "byte_size": 98506
+          "sha256": "59cc55ec9bef6e646db16f09e8fd96db34381c6b5a057f5d8696233a14fab892",
+          "byte_size": 98560
         },
         {
           "path": "Source/LingXuJie/LXJFlowSubsystem.cpp",
-          "sha256": "26e658ee7b50a9a691fdceace41e860735910bffd210c0737e4dd85fa9524c06",
-          "byte_size": 12367
+          "sha256": "c2b3111a60be38ae70e06d1276525db975c56d59afd3d14b176dd328e1f78607",
+          "byte_size": 12818
         },
         {
           "path": "Source/LingXuJie/LXJFlowSubsystem.h",
-          "sha256": "8f16437d3ff6a6b8a5b8c53615d33c91c9af428bafefc89dafea1d6e831725bb",
-          "byte_size": 5250
+          "sha256": "90598da2e2fbe89ddfbd8a61c6873457871bd1e68da75a5af2dddef88f94e122",
+          "byte_size": 5554
         },
         {
           "path": "Source/LingXuJie/LXJFrontEndModes.cpp",
-          "sha256": "4d7055ccd4add1f48b93e613d28c36708e0e48d5b1b527be7dcd0d8ce536c9f8",
-          "byte_size": 66444
+          "sha256": "15e5a9490596138a7f08bb00f6dae28644b6f43dae7a82a8cea89c06401bb5a7",
+          "byte_size": 67238
         },
         {
           "path": "Source/LingXuJie/LXJGameMode.cpp",
-          "sha256": "40d3647717f29f2bb0b0faf90098ad643a05989451ad3b5f042ce43baf2ac25c",
-          "byte_size": 3411
+          "sha256": "99f1f9e01aef23d7cc0f18403c30573c430177a86c95b95fed032f688c8f3830",
+          "byte_size": 3499
         },
         {
           "path": "Source/LingXuJie/LXJLoginWidget.cpp",
-          "sha256": "37fb4f759c032978e9dea133bc2cd8c1829c93f9815458b3d49385a9ad280c0a",
-          "byte_size": 71774
+          "sha256": "2e2e94cb25f22e7cd925994ec6b6e1df761926647f100d15c0c51c4aa62833d7",
+          "byte_size": 140092
         },
         {
           "path": "Source/LingXuJie/LXJOfflineFrontend.cpp",
-          "sha256": "1f0beb0308a40baf2fc94ba1c59d7ef3a5a20b56d9ca558a312cd1984a64375a",
+          "sha256": "bd582478dd1137db4dff8d0848f2b6b7588336ec13ec3decc53b1772d153f270",
           "byte_size": 10113
         },
         {
@@ -660,8 +660,8 @@
         },
         {
           "path": "Source/LingXuJie/Private/Tests/LXJOfflineFrontendTests.cpp",
-          "sha256": "f60c71edd48646e8e303b2e26366296331740e3ba8fc5e48484809e62188c875",
-          "byte_size": 21150
+          "sha256": "68f1bbcaac50283c666210edf0d15e46da0879d3931bf3207c4a2aa76450ff2a",
+          "byte_size": 21360
         }
       ],
       "p2_ui_assets": [
@@ -1215,8 +1215,8 @@
       "p3_frontend_manifests": [
         {
           "path": "Assets/OriginalClient/manifests/p3-frontend-ledger.json",
-          "sha256": "bd4613a7a31339aef8d1bba8fa3c152165121f934509a4cf754115f5d2f04a9b",
-          "byte_size": 23734
+          "sha256": "918d7fb80b73f5f8844f8dfae41e89e1affc967bdafe0b0079c8ef79f2bd6d6d",
+          "byte_size": 23640
         },
         {
           "path": "Assets/OriginalClient/manifests/p3-frontend-ledger.schema.json",
@@ -1225,8 +1225,8 @@
         },
         {
           "path": "Assets/OriginalClient/manifests/p3-frontend-plan.json",
-          "sha256": "65fa65697e4a208bf29691ef03e6de14145c4990170f506be86cf8b8cd68717b",
-          "byte_size": 19124
+          "sha256": "274e68a3aa8ba02cafdbf409511d318ab12dc0aa6ed6f85266869067930529e6",
+          "byte_size": 19029
         },
         {
           "path": "Assets/OriginalClient/manifests/p3-frontend-plan.schema.json",
@@ -1271,7 +1271,7 @@
   "build": {
     "evidence": {
       "path": "Saved/OriginalClient/p3-02/build/build-evidence.json",
-      "sha256": "91ef4acea7011ac6618c8ede1026282afe1401dd6f44fe1a10b32a7c680ecfdc",
+      "sha256": "60883f44eb6d99712c487192c9f5563ac4ee814e1e3122aaa118c1c3fd37a5ac",
       "byte_size": 2100
     },
     "marker": "P3_CATALOG_BUILD_RUN",
@@ -1295,7 +1295,7 @@
   "readback": {
     "evidence": {
       "path": "Saved/OriginalClient/p3-02/readback/readback-evidence.json",
-      "sha256": "0371f1cc445602b4267f9106321043ee7e58d4adf41e0f529d42bc908a743c92",
+      "sha256": "ea36f87abd36d8efe5ee77615fa1024c907a56cd882a1a8c5aee44bd3f1d4ec1",
       "byte_size": 132066
     },
     "marker": "P3_CATALOG_READBACK_RUN",
