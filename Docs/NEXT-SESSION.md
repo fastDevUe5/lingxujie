@@ -24921,3 +24921,40 @@ Select-String -Path Docs\reports\LXJ-743-2026-supplement-policy.md -Pattern '^##
 3. **map19_collision_pie**：19 号图补碰撞 / PlayerStart / PIE（参照 17 的 `replica_map_collision.py`）。
 4. **runtime_observation_owner_review**（需 owner 本人操作，2026-12-31 已选先跳过）：owner 按 `Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图；直接证据还直接影响 `research-unblock-plan.md` 的 owner_* 候选（U-EFF-2 / U-UI-2 / U-TAB-2）。
 5. 研究区侧：若研究区接 U-EFF-1 / U-UI-1 / U-TAB-1 并重新生成 `replica-manifest.json` 使 dispatch 变化，再开对应 M2/M3 工程卡（`py Tools/audit_research_unblock_plan.py` 会先提示计划需更新）。
+
+## 820. LXJ-764 完成：前端 UI 数据 2026 重取（1.tif → T_CharMakeAtlas d3ee52fa…〔用到 rect 差全在 alpha〕；6.tif 裁剪 / image_msg 35 用到 id / image_path 201 核对不变；导出回读 1048576/1048576 == 2026 PNG；PIE LOGIN_PANEL PASS + 截图；X.APPLY.UI_2026）（2027-01-01；原资产修改：否）
+
+### 做到哪
+
+- LXJ-764 完成（owner「继续」；next_candidates[0] `ui_atlas_2026_reextract_apply`）：**前端 UI 数据 2026 重取**（工作提交见 `git log` / `handoff.json.work_commit`）。按 D41 对 LXJ-756 的 4 个 UI 数据文件做决定并执行：
+  - `Image/2D/1.tif`（`T_CharMakeAtlas` 源）→ **按 2026 重取**：整图差 154,778 px；实现用到的 40 个 atlas rect 内**只差 alpha**（RGB 0 差）：创建/服务器列表对话框底 (253,0)-(504,389) 89,431/97,639 px（86,625 px α+16：179→195；α+1 503、α+9 274、α+15 988…）、选角/二级密码底 (505,0)-(701,345) 60,486/67,620 px（α+16 58,036）、按钮/关闭/数字键/顶钮/退出角 6–9 px（α→0）、四角 α→0；用到 rect 外 4,043 px 含 RGB 差（未用 art，整图随 2026）。2026 派生 PNG `d3ee52fa2d8f623cc2026b248653f90c7d576191f0595499937db4f112e4a3f3`（294,913 B；2025 旧 `d6d21c8f…` 288,100 B）。
+  - `Image/2D/6.tif` → **不变**：裁剪格 (751,0)-(769,36) 2025/2026 字节相同（RGBA sha `5918043e…`）；`T_LoginCheckbox.png` 仍 `3cf6b69d…`。
+  - `Image/image_msg.bin` → **无需改**：实现用到的 35 个 id 中 34 同、`1698` 仅 2026（LXJ-739 已按 2026 用）、0 changed/missing；18 个改动 id（102–107、292、867、1204、1354–1362）与其余 516 个 2026 新 id 未被实现引用。
+  - `Image/image_path.bin` → **无需改**：index 201 两侧同 `./image/2D/6.tif 1024 1024 202`；改动 138/141/239–242 未用。
+- 新增 `Tools/ui_atlas_2026_apply.py`（`--write/--check`）：读两侧 4 文件、冻结 sha、`PCA.png_rgba` 派生、逐 rect 差异（diff/rgb/alpha_only/alpha_delta_top/range/mean）、35 id、index 201；`--write` 写 2026 PNG + 台账 `Assets/OriginalClient/manifests/ui-atlas-2026-apply.json`；`--check` 重算==台账 + 磁盘 PNG==2026 派生 + 6.tif 裁剪==磁盘 checkbox RGBA + 文本/路径事实 + 失败条件（RGB 差出现、裁剪变化、用到 id 变化、index 201 变化）。
+- `Tools/prepare_charmake_atlas.py`：默认源改 2026 已装客户端（`LXJ_LIVE_INSTALL`/`C:\MoyoI\新墨香\Image\2D\1.tif`；argv[1] 仍可传 2025 源复现旧 PNG）；docstring 更新；复跑输出 `294913 bytes sha256=d3ee52fa… RGBA sha 6b1c7e29… alpha sample: dialog body=195 titlebar=255`。
+- 新增 `Tools/build_charmake_atlas.py`（uepy，运行中编辑器 pid 6272）：`AssetImportTask`+`TextureFactory` `replace_existing=True` 重导 `/Game/UI/CharMake/T_CharMakeAtlas`、设 UI 贴图档案（`TEXTUREGROUP_UI`/`TMGS_NO_MIPMAPS`/`TC_EDITOR_ICON`/`sRGB=True`）、写戳记 `Saved/ui_atlas_import_stamp.json`（PNG sha）；幂等（档案+导入源+戳记+尺寸全对 → `up to date` imported=0）。首跑 `imported=1` PASS；次跑 `exists: ok (up to date, png_sha256=d3ee52fa2d8f)` / `imported=0` PASS。
+- 像素级读回（`Saved/scratch/lxj764_verify_export.py`）：官方 `AssetExportTask`+`TextureExporterPNG` 导出回读 —— `T_CharMakeAtlas` == 2026 PNG **1,048,576/1,048,576 像素**（vs 2025 1.tif RGBA 差 154,778 px、其中 RGB 差 4,043 px 全在用到 rect 外；pixel(378,200) 2025 (76,76,76,179) → 回读 (76,76,76,195)）；`T_LoginCheckbox` 回读 == 磁盘 PNG；改前 2025 资产同法导出 == 2025 PNG 1,048,576/1,048,576。
+- PIE（`Saved/scratch/lxj764_pie.py` 驱动：StopPIE → 载 L_Login → MCP StartPIE `PlayMode_InEditorFloating` → `login_panel_check.py` → SlateInspector Snapshot+Screenshot → StopPIE → 恢复 L_Character + `reset_view`）：改前 `LOGIN_PANEL: PASS failures=0`（window ref w19）→ `Saved/Screenshots/LXJ764_login_before.png`（1442×932，2,143,431 B）；改后 `LOGIN_PANEL: PASS failures=0`（w20）→ `LXJ764_login_after.png`（2,136,774 B）。截图比较：服务器列表窗口区域内 **66,219 px 符合 α 179→195 合成模型**（残差 ≤3/255；模型预测 |Δ|≥6 的 108,954 px 中 60.8%，其余为标题/表头/文字/按钮等非底板元素）；面板外 >12 像素 2.35%（TSR 噪声基线）；全窗 changed >12 共 82,323（6.13%）。
+- 覆盖矩阵：新单元 `X.APPLY.UI_2026`（readback_verified / static_extract / n/a；verify `py Tools/ui_atlas_2026_apply.py --check`）；`M0.FRONT.PANELS` evidence/notes 追加（`baseline_2026` 保持 `differs`，注明已按 2026 取/核）；`X.DIFF.UI_DATA` notes 追加；`Docs/CREATION-UI-ATLAS.md` §2 更新（2026 源/alpha 数值/sha）；计划 §1/§7 同步（§7 17=LXJ-764、owner 批次→18、之后→19）。
+
+### 怎么验证的
+
+- `py Tools/ui_atlas_2026_apply.py --write` → WROTE ledger + PNG `d3ee52fa…`；`--check` → `UI_ATLAS_2026_APPLY: PASS tif1=applied png_sha=d3ee52fa2d8f tif6=unchanged checkbox=3cf6b69d6afd msg_used=35 used_changed=0 path201=same`。
+- `py Tools/prepare_charmake_atlas.py` → `294913 bytes sha256=d3ee52fa…`、`alpha sample: dialog body=195 titlebar=255`。
+- `bash Tools/uepy.sh Tools/build_charmake_atlas.py` ×2 → `CHARMAKE_ATLAS_TEXTURE: PASS name=T_CharMakeAtlas path=/Game/UI/CharMake/T_CharMakeAtlas size=1024x1024 imported=1→0 lod_group=<TEXTUREGROUP_UI: 16> mip=<TMGS_NO_MIPMAPS: 13> comp=<TC_EDITOR_ICON: 7> srgb=True png_sha256=d3ee52fa2d8f`。
+- 导出回读比较（`replica_texture_png.png_decode`）：1048576/1048576 相同；PIE 改前/改后 LOGIN_PANEL PASS + 截图 α 合成模型 66,219 px 拟合。
+- `py Tools/ui_data_2026_diff.py --check` → `UI_DATA_2026: PASS msg_ids=1422->1939 msg_changed=18 path_ids=243->288 path_changed=6 tif_diff_px=1.tif:154778,6.tif:45562`；`py Tools/replica_coverage.py --check` → `REPLICA_COVERAGE: PASS units=39 m0=8 m1=10 m2=2 m3=7 x=12 unverified_claims=0`（STATUS readback_verified=22）；`py Tools/audit_data.py` → 末行 `skill doc : matches FIXED_PAYLOAD_17`（inputs 10/11 = 既有 BLK-001）；`py Tools/audit_original_client_plan.py` → `ORIGINAL_CLIENT_PLAN: PASS …`；`py Tools/audit_research_unblock_plan.py` → `RESEARCH_UNBLOCK_PLAN: PASS …`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading`；`py Tools/retro.py check` → `RESULT: OK`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`py Tools/check_package_freshness.py` → `PACKAGE STALE`（预期：内容已改、未重烤 Shipping）。
+
+### 盲区
+
+- 不改 C++（UV 矩形同前，alpha 变化由贴图自然生效）；**未重烤 Shipping**（`PACKAGE STALE`，启动器副本仍是旧 atlas）；未做 CHARMAKE/SELECT 面板 PIE 复查（同一资产同一 UV 断言逻辑；LOGIN_PANEL 已覆盖 atlas brush 资源/UV 断言，像素硬证据是导出回读）；改前/改后截图差受 TSR 噪声影响（只作方向性证据）；未运行客户端对比。
+- `prepare_login_ui_n3.py` / `prepare_ui_text.py` / `prepare_char_select_ui.py` / `prepare_login_ui.py` 仍以 2025 散文件为源（用到部分已证与 2026 字节/值相同 → D41 等价证据源沿用，不改脚本）；2026 atlas 用到 rect 之外的 4,043 px RGB 差与其它未用 art 差异随整图更新。
+- 首跑 `build_charmake_atlas.py` 因 TextureFactory 重导后 `asset_import_data.get_first_filename()` 为相对路径（原绝对比较 FAIL）→ 改后缀匹配 `source_ok()` 后 PASS。`Saved/ReplicaMapObjects/19/command.json` 仍 `{"mode":"verify"}`（与上节一致）。
+
+### 下一步（候选）
+
+1. **c03_tables_2026_downstream**：22 张 2026 版 C03 表接入下游目录/玩法（按 2026 重接；部分依赖 B/观察）。
+2. **map19_collision_pie**：19 号图补碰撞 / PlayerStart / PIE（参照 17 的 `replica_map_collision.py`）。
+3. **runtime_observation_owner_review**（需 owner 本人操作，2026-12-31 已选先跳过）：owner 按 `Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图。
+4. 研究区侧：若研究区接 U-EFF-1 / U-UI-1 / U-TAB-1 并更新 dispatch 再开对应 M2/M3 工程卡；`PACKAGE STALE` 需下次打包（关编辑器重烤）时一并处理。
