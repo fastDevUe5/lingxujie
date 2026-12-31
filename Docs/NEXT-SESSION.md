@@ -24391,3 +24391,35 @@ Select-String -Path Docs\reports\LXJ-743-2026-supplement-policy.md -Pattern '^##
 3. **loose_files_diff_2026**：散文件 Resource/Ini/Data/ServerSet 2025 vs 2026 只读 diff。
 4. **diff_entries_2026_triage**：543 条 2026 差异条目用途鉴定。
 5. **runtime_observation_owner_review**：owner 按 `Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图。
+
+## 806. LXJ-750 完成：M0 前端验收补齐——编辑器复跑三 scene check 与预览检查，M0 8/8 readback_verified（2026-12-31；原资产修改：否）
+
+### 做到哪
+
+- LXJ-750 完成（owner「同意，按你建议继续」→ 按规则启动编辑器，未关闭）：
+  - 编辑器启动：`EditorGuard -Action restart`（12:20:52 起，12:21:08 MCP 8000 listening）→ `SetupLayout.ps1`（editor 0,0 1494×864；content 0,870 1494×516；layout applied）。
+  - 编辑器内只读回读（2026-12-31 实测，全部 PASS）：`LOGIN_SCENE: PASS failures=0 | level=L_Login ... actors=58`、`SELECT_SCENE: PASS failures=0 | level=L_CharSelect ... actors=62`、`CHARMAKE_SCENE: PASS failures=0`（preview=True actors=65）；`CREATION_WEAPONS: PASS meshes=14 materials=7 problems=0`；`CREATION_TEXTURES: PASS faces=15 hair=16 skipped=1 problems=0`（`w_face07:w_face_new_01.tif` 源未提取 → skipped=1）；`CREATION_MOTIONS: PASS sources=20 slots=20 cloth_bones=22/21 male_cloth_max=59.4 female_cloth_max=48.4 gltf_clips=20 gltf_cloth_max=59.4`（纯 python）。
+  - 覆盖矩阵：`M0.CHARMAKE.PREVIEW`（verify `py Tools/creation_motions_check.py`）、`M0.FLOW.ENTER_WORLD`（verify `bash Tools/run_tests.sh` → `ALL TESTS PASSED`；LXJ-749 同日 run_tests 185/0 的 OfflineFrontend 测试 Success）→ `readback_verified`；三个 scene 单元 evidence 刷新今日复跑。`REPLICA-COVERAGE.md` 重生成：`not_started=5 extracted=3 implemented=9 readback_verified=14 original_verified=0 blocked=2`；**M0 8/8 readback_verified（M0 退出条件满足）**。
+  - 还原：加载 `/Game/Maps/L_Character` + `reset_view.py` → `VIEW: camera now at 8950, -6200, 3900 yaw 0 pitch -2`；`Tools/Status.ps1`：editor running (pid 6088)、level L_Character、camera default view yes、windows none。**编辑器保持运行，未关闭**。
+  - 计划 §3「M0 当前」与 §7 第 3 条同步；报告 `Docs/reports/LXJ-750-m0-frontend-verify.md`、卡 `Docs/tasks/LXJ-750.md`。
+
+### 怎么验证的
+
+- 检查 PASS 行见上；`py Tools/replica_coverage.py --write && --check` → `REPLICA_COVERAGE: PASS units=33 m0=8 m1=10 m2=2 m3=7 x=6 unverified_claims=0`（`STATUS: not_started=5 extracted=3 implemented=9 readback_verified=14 original_verified=0 blocked=2`）。
+- `py Tools/audit_original_client_plan.py` → `ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading`；`py Tools/audit_data.py` → 末行 `skill doc : matches FIXED_PAYLOAD_17`（既有 BLK-001 仍在，非本卡引入）；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`。
+- 还原后 `Tools/Status.ps1`：`level: /Game/Maps/L_Character`、`camera 8950, -6200, 3900 yaw 0 pitch -2.0 default view: yes`、`windows: none`。
+
+### 盲区
+
+- 不证明原版客户端运行时行为（B01 键位/镜头、B06 建角真实绑定、B07 真实转移流程仍 needs_owner）；未做 PIE 级 UI 交互/截图；`creation_weapons_check` 的 PIE 分支需 PIE 运行，本卡只跑编辑态部分。
+- `creation_textures_check` 有 1 个源未提取（`w_face07:w_face_new_01.tif` → skipped=1，faces=15 而非 16），如实记录。
+- `M0.FLOW.ENTER_WORLD` 的 `readback_verified` 是状态机测试（OfflineFrontend）+ 前卡 Shipping 真启动观察；实际地图切换的实机验证未做。
+- 编辑器运行中（pid 6088）；下一步 LXJ-751 Shipping 重烤需要关编辑器 → 按规则需 owner 明确同意。
+
+### 下一步（候选）
+
+1. **LXJ-751 login_shipping_repack_verify**：Shipping 重烤 + 真启动启动器截 UMG 登录画面（当前 `PACKAGE STALE`）；**需关闭编辑器 → 等 owner 同意**（同意后：editor_restart.py close → Package.ps1 Shipping → EditorGuard restart + SetupLayout → 载 L_Login 复位相机 → 真启动启动器截图对比 PIE）。
+2. **loose_files_diff_2026**：散文件 `Resource/Ini/Data/ServerSet` 2025 vs 2026 只读 diff（收口 UI 数据表/配置单元 pending_diff）。
+3. **diff_entries_2026_triage**：543 条 2026 差异条目用途鉴定（Map 117 xmas* / Character 386 costume_wing_* 等 / monster 23 m000.. 等 / Pet 17 p034.. 等）。
+4. **runtime_observation_owner_review**：owner 按 `Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图。
+5. **map19_rebuild**：M1.MAP19.SCENE not_started；LXJ-748 探针 19.* 5/5 共享条目逐字节一致 → 用 17 图重建流程开始 19 图（玉门关）场景。
