@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-31",
-  "status": "done",
+  "status": "in_progress",
   "phase": "2026 Map.pak 已解锁并只读全量比对完成：2026 Map.pak = 固定源 CN2025 4381 条目（载荷 SHA-256 全一致）+ 117 个 xmas 活动新增条目，无 2026 补充几何；103/login 资源与固定源逐字节一致，D40 维持（路缘 = 103.stm 58_event_wall01）。",
   "last_completed": {
     "id": "LXJ-743",
@@ -11,7 +11,11 @@
     "summary": "2026 版 Map.pak（676,286,092 B，sha256 58619891…，4498 条）与固定源 CN2025 Map.pak（637,009,180 B，sha256 35ef6454…，4381 条）全量清单比对：共享 4381 条载荷 SHA-256 全部一致，仅 2026 新增 117 条（39,270,477 B，全部 xmas 活动资源：xmas* 72、xmas17_* 39、xmas01_* 4、1_xmas_roof_warm.map、17_xmas_roof_warm.map），only_in_2025 为 0。103.hfl/103.map/103.stm/103.vch/103.vcl/58_event_wall01.dds/flower00.dds/login.hfl/login.map/login.stm/login.vch/login.vcl 两侧逐字节一致；Map.pak 内无 MHVerInfo.ver，版本取自同目录 MHVerInfo.ver = CNMX26122301 15090101。结论：2026 版不给 103 和 login 带来新几何/素材，2026 参考图登录场景浅灰地面+密集花瓣并非来自 Map.pak（原因未查明）。工具 Tools/read_2026_pak.py 只读探测；脚本 Saved/AgentScratch/lxj743_diff_full.py、lxj743_inventory_diff_full.json。报告 §9 追加，任务卡置 done。",
     "verified": "py Saved\\AgentScratch\\check_lock.py：MHClient-Connect/MHExecuter/MHAutoPatch 均未运行，7 个 2026 pak 只读 OPEN OK；2026 Map.pak 4498 条、2025 Map.pak 4381 条；lxj743_inventory_diff_full.json：shared_entries 4381、shared_payload_hash_equal 4381、mismatch 0、only_in_2026 117（39,270,477 B）、only_in_2025 0；14 个关键条目两侧 payload sha256 一致（见报告 §9.2）。门禁：preflight ready、log_scan RESULT 0、audit_tooling RESULT clean、audit_data skill doc matches FIXED_PAYLOAD_17、harvest_skill class register up to date。提交 909f7beb。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-744",
+    "file": "Docs/tasks/LXJ-744.md",
+    "objective": "查清原客户端登录场景数据源（固定源 login.stm/login.hfl 还是 103.*）及 2026 登录参考图浅灰地面+密集粉色飘落花瓣的来源条目；只调查不改资产，写报告 Docs/reports/LXJ-744-login-scene-source.md"
+  },
   "next_candidates": [
     {
       "scope": "login_scene_source",
