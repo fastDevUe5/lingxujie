@@ -24558,3 +24558,38 @@ Select-String -Path Docs\reports\LXJ-743-2026-supplement-policy.md -Pattern '^##
 3. **map19_rebuild**：M1.MAP19.SCENE not_started；LXJ-748 探针 19.* 共享一致 → 用 17 图流程开始 19 图（玉门关）。
 4. **research_unblock_supply**：研究区 dispatch blocked 的 effect_content / ui_layout_events / data_tables / network_protocol 排解阻计划。
 5. **ui_text_atlas_2026_reextract**：前端面板/UI 用到的 `image_msg.bin`/`image_path.bin`/`6.tif` 等 2026 版本重取或核对。
+
+## 811. LXJ-755 完成：22 张不同 C03 表的 2026 重新解码与 shape 对照——rows 140,878→145,997，common 107,515（2026-12-31；原资产修改：否）
+
+### 做到哪
+
+- LXJ-755 完成（owner「ok, 继续」；next_candidates[0] c03_tables_2026_reextract）：新增 `Tools/c03_tables_2026_diff.py`（`--write/--check`）+ 台账 `Assets/OriginalClient/manifests/c03-tables-2026-diff.json` —— 对 LXJ-752 `shared_diff` 里的 **22 张不同 C03 表**，读 2025（`moxiang-study\client`）与 2026（`C:\MoyoI\新墨香`）两侧字节，用研究区 `mhfile_codec.decode_record`（只读 import）解码，做 shape 级对照（size/sha、decoded sha、version_base、type、行数、列数直方图、行 multiset 交集 rows_common / rows_only_2025 / rows_only_2026）；并校验 2025 行数 == `c-c03.json`（22/22 一致）。
+- 结果 `C03_TABLES_2026: PASS tables=22 decoded=22 blocked=0 rows_2025=140878 rows_2026=145997 rows_common=107515`：
+  - 行数合计 140,878→145,997（+5,119）；共同行 107,515（only25 33,363 / only26 38,482）；行数增 18、减 2（`QuestString` 9,342→9,341、`StaticNpc` 394→382）、持平 2（`MonsterSpeechList` 3,390、`DealCashItem_N` 402）。
+  - `version_base` 15042016→20230131 6 张（MonsterSpeechList、WearedHatListIncludeHair、Dealitem、QuestString、SpecialFeatureItem、StaticNpc）；列数变 2 张（`ItemList` 61→63、`AutoHuntingInfo` None→5）。
+  - 行内容几乎全换：`TCImgList`（common 0 / 255→362）、`ItemList`（common 0 / 18,075→18,951 且列数 61→63）；`QuestString`、`ItemRandomboxCeiling` common 1。
+  - 主要增量表：`ItemMixList` 65,312→65,584（common 59,786）、`Tooltipinfo` 26,120→28,859、`AvatarEquip` 1,745→2,187、`ModList_M/W` 857→956、`SkillList` 1,907→1,911、`MonsterList` 659→663、`PetList` 138→148、`ItemRandomboxCeiling` 18→236、`AutoHuntingInfo` 23→104。
+  - `type` 字段 11 张变化（未解释）。
+- 覆盖矩阵：`baseline.tables_diff` + `replica_coverage.py` 渲染行；新增单元 `X.DIFF.TABLES`（readback_verified，verify `py Tools/c03_tables_2026_diff.py --check`）；`M2.CATALOG.TABLES` notes 补摘要 → `REPLICA_COVERAGE: PASS units=37 m0=8 m1=10 m2=2 m3=7 x=10 unverified_claims=0` / `STATUS: not_started=5 extracted=3 implemented=8 readback_verified=19 original_verified=0 blocked=2`。计划 §1/§7 同步。报告 `Docs/reports/LXJ-755-c03-tables-2026-diff.md`、卡 `Docs/tasks/LXJ-755.md`。
+
+### 怎么验证的
+
+- `py Tools/c03_tables_2026_diff.py --write` → `WROTE ...` + `C03_TABLES_2026: PASS tables=22 decoded=22 blocked=0 rows_2025=140878 rows_2026=145997 rows_common=107515`；`--check` → 同一 PASS 行（重算比对一致）。
+- `py Tools/replica_coverage.py --write && --check` → `REPLICA_COVERAGE: PASS units=37 m0=8 m1=10 m2=2 m3=7 x=10 unverified_claims=0`（`STATUS: not_started=5 extracted=3 implemented=8 readback_verified=19 original_verified=0 blocked=2`）。
+- `py Tools/unit_baseline_reconcile.py --check` → `UNIT_BASELINE_2026: PASS units=9 identical=2 differs=7 unverified=0`；`py Tools/triage_diff_2026.py --check` → `DIFF_TRIAGE_2026: PASS entries=861 ... uncategorized=0`。
+- `py Tools/audit_original_client_plan.py` → `ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading`；`py Tools/retro.py check` → `RESULT: OK`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/audit_data.py` → 末行 `skill doc : matches FIXED_PAYLOAD_17`（既有 BLK-001 仍在，非本卡引入）。
+
+### 盲区
+
+- 只做 **shape 级**对照：不命名列、不解释字段语义/玩法含义；行差异只报计数。
+- **语义差异未查明**：`ItemList`/`TCImgList` common=0 的原因（疑列结构/顺序变化）、`MonsterSpeechList`（3,390→3,390 common 3,389）、`DealCashItem_N`（402→402 common 399）等同数不同内容；`type` 变化 11 张未解释。
+- 下游单元（目录/掉落/技能等）按 2026 重接是后续卡；未运行客户端。
+- 本轮未动编辑器（仍 running pid 6088，`L_Character` 默认视角 `default view: yes`）。
+
+### 下一步（候选）
+
+1. **ui_text_atlas_2026_reextract**：前端面板/UI 用到的 `image_msg.bin` / `image_path.bin` / `2D/6.tif` 等 2026 版本重取或核对（`M0.FRONT.PANELS` differs 直接相关）。
+2. **runtime_observation_owner_review**：owner 按 `Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图。
+3. **map19_rebuild**：M1.MAP19.SCENE not_started；LXJ-748 探针 19.* 共享一致 → 用 17 图流程开始 19 图（玉门关）。
+4. **research_unblock_supply**：研究区 dispatch blocked 的 effect_content / ui_layout_events / data_tables / network_protocol 排解阻计划。
+5. **c03_tables_2026_downstream**：把 22 张 2026 表接入下游目录/玩法（按 2026 重接，待 B/观察）。
