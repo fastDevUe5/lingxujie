@@ -8,6 +8,7 @@
 
 - 验收基准：`installed-2026`（C:\MoyoI\新墨香，`CNMX26122301 15090101`），决策 `D41`
 - 等价解码证据源：CN2025 固定源（C:\Users\tk\Desktop\mx\MXCN_241028.exe，SHA-256 e4435753c20b1254298311b520b776c4a0448b19b808615a74240772e1ad335b）：与 2026 已装包逐字节相同的条目沿用其解码/提取证据（D41）
+- 基准差异台账：`Assets/OriginalClient/manifests/baseline-diff-2026.json`（`py Tools/baseline_diff_2026.py --check`）
 - 更新：2026-12-31
 - `baseline_2026` 含义：`identical` = 该单元所用原版条目已证与 2026 已装包逐字节相同；`pending_diff` = 2026 包尚未逐条比对（不得写成 2026 一致）；`2026_only` = 2026 独有差异条目；`n/a` = 不适用（工程/流程单元）。
 
@@ -30,8 +31,8 @@
 | M1 17/19 图可玩闭环 | 10 | 1 | 0 | 8 | 1 | 0 | 0 |
 | M2 主流程界面 UI | 2 | 1 | 0 | 1 | 0 | 0 | 0 |
 | M3 全量内容 | 7 | 3 | 2 | 0 | 0 | 0 | 2 |
-| X 横向底座 | 6 | 0 | 2 | 1 | 3 | 0 | 0 |
-| **合计** | **33** | **5** | **4** | **14** | **8** | **0** | **2** |
+| X 横向底座 | 6 | 0 | 1 | 1 | 4 | 0 | 0 |
+| **合计** | **33** | **5** | **3** | **14** | **9** | **0** | **2** |
 
 ## M0 启动链路与前端
 
@@ -40,11 +41,11 @@
 
 | 单元 | 名称 | 状态 | 级别 | 2026基线 | 验收命令 → 期望 | 证据与备注 |
 | --- | --- | --- | --- | --- | --- | --- |
-| M0.LOGIN.SCENE | 登录场景 L_Login（103 场景 20 组 arch + 36 道具 + 相机/天空） | `readback_verified` | derived | identical | `bash Tools/uepy.sh Tools/login_scene_check.py` → `LOGIN_SCENE: PASS failures=0` | LXJ-746（2026-12-31）：arch=20/20 props=36/36 lights=0 camera=LoginSceneCamera(PLAYER0) actors=58；相机 yaw -90 / pitch 0 / 竖直 FOV 40 为提取几何推导（新客户端推导，非原版运行时值）；原版相机/曝光/后处理未查明 → 观察清单 A1 |
+| M0.LOGIN.SCENE | 登录场景 L_Login（103 场景 20 组 arch + 36 道具 + 相机/天空） | `readback_verified` | derived | identical | `bash Tools/uepy.sh Tools/login_scene_check.py` → `LOGIN_SCENE: PASS failures=0` | LXJ-746（2026-12-31）：arch=20/20 props=36/36 lights=0 camera=LoginSceneCamera(PLAYER0) actors=58；相机 yaw -90 / pitch 0 / 竖直 FOV 40 为提取几何推导（新客户端推导，非原版运行时值）；原版相机/曝光/后处理未查明 → 观察清单 A1；LXJ-748 探针：103.* + 58_event_wall01.dds 6/6 共享条目逐字节一致 |
 | M0.FRONT.PANELS | 前端 5 块 UMG 面板（登录对话框 / 服务器列表 / 二级密码 / 选角 / 建角） | `readback_verified` | static_extract | pending_diff | `py Tools/original_import/p4_ui_alignment.py --check` → `ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 reference_conflict=0 screenshot_derived=0 blocked_source=0 omitted_by_original=0 deviation_registered=3 strict=not-requested` | LXJ-725..738（2026-12-30）；本卡 2026-12-31 复跑 PASS（matched=97，char_make=deviation_registered 3 项）；2002_EYA.ttf 缺，替代字体 hypothesis_only（LXJ-736，owner 豁免）；UI 数据源与 2026 已装 Resource 目录逐项 diff 未比对 |
-| M0.SELECT.SCENE | 选角场景 L_CharSelect（97 场景） | `readback_verified` | static_extract | identical | `bash Tools/uepy.sh Tools/select_scene_check.py` → `SELECT_SCENE: PASS failures=0` | LXJ-746 回归（2026-12-31）：SELECT_SCENE: PASS failures=0 ... actors=62 |
+| M0.SELECT.SCENE | 选角场景 L_CharSelect（103 客栈室内场景；97 场景已退役） | `readback_verified` | static_extract | identical | `bash Tools/uepy.sh Tools/select_scene_check.py` → `SELECT_SCENE: PASS failures=0` | LXJ-746 回归（2026-12-31）：SELECT_SCENE: PASS failures=0 ... actors=62；LXJ-540 起 L_CharSelect 改用 103 客栈室内（97 场景退役）；LXJ-748 探针 103.* 共享一致 |
 | M0.CHARMAKE.SCENE | 建角场景 L_CharMake（103 场景 + 预览台） | `readback_verified` | static_extract | identical | `bash Tools/uepy.sh Tools/charmake_scene_check.py` → `CHARMAKE_SCENE: PASS failures=0` | LXJ-595（2026-12-27）：CHARMAKE_SCENE: PASS failures=0 actors=65；此后未见新的 PASS 记录；相机为 LXJ-595 重解的固定机位 |
-| M0.CHARMAKE.PREVIEW | 建角预览（男女外观 / 发型 / 脸型 / 6 武器 / 动作 / 身高体格） | `implemented` | static_extract | pending_diff | — | LXJ-488..494、LXJ-587（2026-12-27）；creation_weapons_check / creation_motions_check 脚本存在；真实选项绑定 / 默认值 / 取消行为待运行时观察（B06 needs_owner） |
+| M0.CHARMAKE.PREVIEW | 建角预览（男女外观 / 发型 / 脸型 / 6 武器 / 动作 / 身高体格） | `implemented` | static_extract | identical | — | LXJ-488..494、LXJ-587（2026-12-27）；creation_weapons_check / creation_motions_check 脚本存在；真实选项绑定 / 默认值 / 取消行为待运行时观察（B06 needs_owner）；LXJ-748 探针：man.chx/woman.chx + 部件 MOD 9/9 共享条目逐字节一致 |
 | M0.FLOW.STATE_MACHINE | 离线前端状态机（服务器列表→连接→登录→二级密码→选角/建角） | `implemented` | static_extract | pending_diff | `py Tools/original_import/p3_frontend.py --check` → `ORIGINAL_REPLICA_P3_FRONTEND: PASS states=7 events=17 transitions=24 guards=5 ui_bindings=24 offline_adaptations=24 network_refs=0 b_needs_owner=10 unapproved_b_claims=0` | LXJ-718（2026-12-30）曾 PASS；当前实测 FAIL：ledger sources differ from disk（LXJLoginWidget / LXJFlowSubsystem 在 LXJ-72x/746 后已改，源钉过期）；旧静态门漂移：需重钉或转覆盖矩阵（候选卡）；真实转移流程 B07 needs_owner |
 | M0.FLOW.ENTER_WORLD | 进入世界 / 世界→登录切换（离线入口） | `implemented` | derived | pending_diff | — | LXJ-586/587（2026-12-27）：Shipping 真启动进 17 图；LXJ-721 离线存档；世界→登录 / 返回路径未验证 |
 | M0.SAVE.OFFLINE | 离线存档 / 名册 / 设置（离线适配） | `implemented` | derived | n/a | `py Tools/original_import/p4_save.py --check` → `ORIGINAL_REPLICA_P4_SAVE: PASS offline_save=1 roster=1 settings=1 ... tests_failed=0 network_refs=0` | LXJ-721（2026-12-30）曾 PASS；当前实测 FAIL（源钉过期 + tests.log 比扫描源码旧）；旧门禁漂移，同 M0.FLOW.STATE_MACHINE |
@@ -56,16 +57,16 @@
 
 | 单元 | 名称 | 状态 | 级别 | 2026基线 | 验收命令 → 期望 | 证据与备注 |
 | --- | --- | --- | --- | --- | --- | --- |
-| M1.MAP17.SCENE | 兰州 17 图场景（地形 / 建筑 / 物件 / 灯光 / 碰撞 / 出生点） | `readback_verified` | static_extract | identical | `bash Tools/uepy.sh Tools/audit_scene.py` → `RESULT: PASS` | LXJ-465..486（2026-12-15/16）、LXJ-553（2026-12-26）、LXJ-589/590（2026-12-18）；最近一次 audit_scene 实测记录在 2026-12-26；之后未重跑 |
-| M1.MAP17.PLAYER | 世界玩家角色（creation base + hair/face follower + 武器 + 高矮胖瘦） | `implemented` | static_extract | pending_diff | — | LXJ-587（2026-12-27）：PIE + Shipping 真启动抽验（男默认 / non-default hair+face / 女默认 / 武器）；未遍历 2×8×8×6 全组合；无单一验收命令 |
-| M1.MAP17.ANIM | 角色骨骼动画（原版 ANM → AnimSequence / 运行时播放） | `implemented` | static_extract | pending_diff | — | LXJ-464（character_model_animation 样张）；LXJ-587（世界切片）；全量动作 / 状态机未接；无单一验收命令 |
+| M1.MAP17.SCENE | 兰州 17 图场景（地形 / 建筑 / 物件 / 灯光 / 碰撞 / 出生点） | `readback_verified` | static_extract | identical | `bash Tools/uepy.sh Tools/audit_scene.py` → `RESULT: PASS` | LXJ-465..486（2026-12-15/16）、LXJ-553（2026-12-26）、LXJ-589/590（2026-12-18）；最近一次 audit_scene 实测记录在 2026-12-26；之后未重跑；LXJ-748 探针：17.stm/map/hfl/vcl/vch 5/5 共享条目逐字节一致 |
+| M1.MAP17.PLAYER | 世界玩家角色（creation base + hair/face follower + 武器 + 高矮胖瘦） | `implemented` | static_extract | identical | — | LXJ-587（2026-12-27）：PIE + Shipping 真启动抽验（男默认 / non-default hair+face / 女默认 / 武器）；未遍历 2×8×8×6 全组合；无单一验收命令；LXJ-748 探针：man.chx/woman.chx + m_hair01/m_face01 4/4 共享条目逐字节一致 |
+| M1.MAP17.ANIM | 角色骨骼动画（原版 ANM → AnimSequence / 运行时播放） | `implemented` | static_extract | identical | — | LXJ-464（character_model_animation 样张）；LXJ-587（世界切片）；全量动作 / 状态机未接；无单一验收命令；LXJ-748 探针：stand_default.anm@Titan.pak、w002/w003/w_gum_01.anm@Character.pak 共享条目逐字节一致 |
 | M1.MAP17.CONTROLS | 移动 / 镜头 / 输入（自测键；原版权位与镜头 B01 needs_owner） | `implemented` | derived | n/a | — | 旧原型 C++（Docs 代码地图）；B01 needs_owner；不是原版键位 / 镜头 |
 | M1.MAP17.COMBAT | 战斗 / 技能（LXJCombatComponent 三技能、灵力、冷却） | `implemented` | derived | pending_diff | — | 旧原型 C++（Docs 代码地图）；原型数值，不是原版公式 |
 | M1.MAP17.MONSTERS | 怪物（LXJMonster* 状态机、灵兽 / 邪修） | `implemented` | derived | pending_diff | — | 旧原型 C++（Docs 代码地图）；17 图 0 怪（D24）；原型 AI，非原版 |
 | M1.MAP17.LOOT_INVENTORY | 掉落 / 拾取 / 背包 / 装备 | `implemented` | derived | pending_diff | — | 旧原型 C++（Docs 代码地图）；原版掉落 / 经济 B05 needs_owner |
 | M1.MAP17.PROGRESSION | 经验 / 等级 / 升级 | `implemented` | derived | pending_diff | — | 旧原型 C++（Docs 代码地图）；原版公式 B05 needs_owner |
 | M1.MAP17.HUD | 游戏内 HUD（旧 Canvas HUD） | `implemented` | derived | pending_diff | — | 旧原型；Canvas HUD 是旧实现，不是原版界面；M2 按原版窗口重做 |
-| M1.MAP19.SCENE | 玉门关 19 图 + 9 只怪 | `not_started` | none | identical | — | 未开始：Content/Maps 无 19 图；D24 范围第二张图 |
+| M1.MAP19.SCENE | 玉门关 19 图 + 9 只怪 | `not_started` | none | identical | — | 未开始：Content/Maps 无 19 图；D24 范围第二张图；LXJ-748 探针：19.stm/map/hfl/vcl/vch 5/5 共享条目逐字节一致（数据已在 2026 Map.pak 内，可直接用） |
 
 ## M2 主流程界面 UI
 
@@ -84,13 +85,13 @@
 
 | 单元 | 名称 | 状态 | 级别 | 2026基线 | 验收命令 → 期望 | 证据与备注 |
 | --- | --- | --- | --- | --- | --- | --- |
-| M3.MAPS.OTHER | 其余 73 张地图（75 − 17 − 19） | `not_started` | none | identical | — | 未开始（D19） |
-| M3.NPC.SHOPS | NPC 对话 / 商店 / 任务 | `not_started` | none | pending_diff | — | 未开始；B09 needs_owner |
-| M3.PET.TITAN | 宠物 / 泰坦 | `not_started` | none | pending_diff | — | 未开始；B08 needs_owner |
-| M3.EFFECTS | 特效（BEFF / BEFL / BSAD） | `blocked` | none | identical | — | 研究区 dispatch effect_content blocked（effect_semantics, runtime_binding） |
+| M3.MAPS.OTHER | 其余 73 张地图（75 − 17 − 19） | `not_started` | none | identical | — | 未开始（D19）；LXJ-748 探针：1.stm、2.stm 共享条目一致（抽样；Map.pak 4,381 共享条目全量已证一致） |
+| M3.NPC.SHOPS | NPC 对话 / 商店 / 任务 | `not_started` | none | pending_diff | — | 未开始；B09 needs_owner；LXJ-748：NPC.pak 422/422 共享条目逐字节一致；数据表（Resource 等散文件）未 diff → 保持 pending_diff |
+| M3.PET.TITAN | 宠物 / 泰坦 | `not_started` | none | pending_diff | — | 未开始；B08 needs_owner；LXJ-748 清单见 baseline-diff-2026.json（Pet +17：p034.. 等） |
+| M3.EFFECTS | 特效（BEFF / BEFL / BSAD） | `blocked` | none | identical | — | 研究区 dispatch effect_content blocked（effect_semantics, runtime_binding）；Effect.pak 文件级哈希两侧不同但全部条目载荷一致（原因未查明，不影响逐条等价） |
 | M3.AUDIO.EVENTS | 音频事件（SoundList → 事件播放） | `extracted` | static_extract | pending_diff | — | LXJ-563（研究区 audio_event_mapping done）；事件消费 / 循环 / 音量 / 空间规则未定，未接玩法 |
 | M3.VIDEO.INTRO | 开场视频 Intro（AVI / MPEG-1 PS） | `blocked` | none | pending_diff | — | LXJ-463 探针完成，owner 2026-12-15 搁置 |
-| M3.CHARACTERS.ALL | 全角色 / 武器模型动画库（7,102 MOD / 4,053 ANM 全量） | `extracted` | static_extract | pending_diff | — | LXJ-464（2026-12-15）；全量导入未开始 |
+| M3.CHARACTERS.ALL | 全角色 / 武器模型动画库（7,102 MOD / 4,053 ANM 全量） | `extracted` | static_extract | pending_diff | — | LXJ-464（2026-12-15）；全量导入未开始；LXJ-748：2026 独有 386 条清单见 baseline-diff-2026.json（待鉴定） |
 
 ## X 横向底座
 
@@ -99,10 +100,10 @@
 
 | 单元 | 名称 | 状态 | 级别 | 2026基线 | 验收命令 → 期望 | 证据与备注 |
 | --- | --- | --- | --- | --- | --- | --- |
-| X.BASELINE.DIFF | 2026 已装版 vs CN2025 基准差异台账 | `extracted` | static_extract | n/a | — | LXJ-743 §9：Map.pak 全量 4381 共享逐字节一致 + 117 xmas 新增；LXJ-744：Effect 1729/1729、NPC 422/422、Titan 264/264 零差异；Character +386 / monster +23 / Pet +17 仅计数；Character / monster / Pet 逐条条目级 diff 未做（候选 LXJ-748） |
-| X.IMPORT.TEXTURES | 复刻贴图导入（7,135 张 → /Game/Replica/Textures） | `readback_verified` | static_extract | pending_diff | `bash Tools/uepy.sh Tools/replica_assets_audit.py` → `REPLICA_ASSETS: PASS（TEXTURES: 7135 REGISTRY: 7135 MISSING: 0 EXTRA: 0 WRONG_CLASS: 0 DUPLICATE_NAMES: 0）` | LXJ-454（§475）、LXJ-457 加载冒烟（§478）；2026 逐条 diff 未做 |
-| X.IMPORT.AUDIO | 复刻音频资产导入（467 WAV + 12 MP3 → /Game/Replica/Audio） | `readback_verified` | static_extract | pending_diff | `bash Tools/uepy.sh Tools/replica_assets_audit.py` → `REPLICA_ASSETS: PASS（AUDIO: 467 REGISTRY: 467 MISSING: 0 EXTRA: 0 WRONG_CLASS: 0 DUPLICATE_NAMES: 0）` | LXJ-455（§476）、LXJ-462（2026-12-12）；2026 逐条 diff 未做 |
-| X.PIPELINE.P1 | 原版资产确定性导入管线 pilot（7 包 / 21 源） | `readback_verified` | static_extract | pending_diff | `py Tools/audit_original_import.py --phase P1` → `ORIGINAL_IMPORT_P1: PASS sources=21 imported=7 deterministic=2/2 unproven_formal_assets=0 placeholder_refs=0` | LXJ-713（2026-12-30）；本卡 2026-12-31 复跑 PASS；样张级管线，未扩为批量供给 |
+| X.BASELINE.DIFF | 2026 已装版 vs CN2025 基准差异台账 | `readback_verified` | static_extract | n/a | `py Tools/baseline_diff_2026.py --check` → `BASELINE_DIFF_2026: PASS paks=7 shared=17752 shared_equal=17752 shared_diff=0 only_2025=0 only_2026=543 entries_2026=18295` | LXJ-748（2026-12-31）：两侧 7 包只读逐条重算——共享 17,752 全等 / 仅 2025 = 0 / 仅 2026 = 543（Map 117 xmas*、Character 386、monster 23、Pet 17）；--verify 复算一致；2026 版本 CNMX26122301 15090101、2025 版本 CNMX24102402 15090101；543 条 2026 差异条目用途未鉴定；散文件（Resource/Ini/Data/ServerSet）未 diff |
+| X.IMPORT.TEXTURES | 复刻贴图导入（7,135 张 → /Game/Replica/Textures） | `readback_verified` | static_extract | pending_diff | `bash Tools/uepy.sh Tools/replica_assets_audit.py` → `REPLICA_ASSETS: PASS（TEXTURES: 7135 REGISTRY: 7135 MISSING: 0 EXTRA: 0 WRONG_CLASS: 0 DUPLICATE_NAMES: 0）` | LXJ-454（§475）、LXJ-457 加载冒烟（§478）；LXJ-748：pak 内共享条目已证与 2026 逐字节一致；散文件（Resource 等）未 diff → 保持 pending_diff |
+| X.IMPORT.AUDIO | 复刻音频资产导入（467 WAV + 12 MP3 → /Game/Replica/Audio） | `readback_verified` | static_extract | pending_diff | `bash Tools/uepy.sh Tools/replica_assets_audit.py` → `REPLICA_ASSETS: PASS（AUDIO: 467 REGISTRY: 467 MISSING: 0 EXTRA: 0 WRONG_CLASS: 0 DUPLICATE_NAMES: 0）` | LXJ-455（§476）、LXJ-462（2026-12-12）；LXJ-748：pak 内共享条目已证与 2026 逐字节一致；散文件（Resource 等）未 diff → 保持 pending_diff |
+| X.PIPELINE.P1 | 原版资产确定性导入管线 pilot（7 包 / 21 源） | `readback_verified` | static_extract | identical | `py Tools/audit_original_import.py --phase P1` → `ORIGINAL_IMPORT_P1: PASS sources=21 imported=7 deterministic=2/2 unproven_formal_assets=0 placeholder_refs=0` | LXJ-713（2026-12-30）；本卡 2026-12-31 复跑 PASS；样张级管线，未扩为批量供给；LXJ-748 探针 boss01.chx@monster.pak 共享条目逐字节一致 |
 | X.PACKAGING.SHIPPING | Shipping 打包与启动器 | `implemented` | derived | n/a | `py Tools/check_package_freshness.py` → `PACKAGE FRESH` | LXJ-740（2026-12-30）曾 PACKAGE FRESH + 启动器验证；当前实测 PACKAGE STALE（LXJ-746 改 L_Login 后未重烤）；重烤后才能做启动器验证 |
 | X.RESEARCH.SUPPLY | 研究区 dispatch 供给（ready 7 / blocked 4） | `extracted` | static_extract | n/a | `py Tools/next_task.py` → `RESEARCH_DISPATCH: ready=7 blocked=4` | 2026-12-31 实测：ready=7 blocked=4；blocked: effect_content / ui_layout_events / data_tables / network_protocol；dispatch 未反映工程已完成项（texture / wav / mp3 done）；video_playback 已搁置 |
 

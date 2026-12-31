@@ -15,10 +15,9 @@
 
 - **验收基准**：本机已装 2026 版客户端 `C:\MoyoI\新墨香`，`MHVerInfo.ver` = `CNMX26122301 15090101`。以后说「跟原作一样」= 跟这个客户端一样。
 - **等价解码证据源**：研究区固定源 CN2025（`C:\Users\tk\Desktop\mx\MXCN_241028.exe`，SHA-256 `e4435753…335b`）。已证与 2026 逐字节相同的条目，直接沿用研究区已落盘的解码/提取证据；逐字节不同的条目不得沿用 2025 载荷冒充 2026。
-- **已证差异（`Docs/reports/LXJ-743-2026-supplement-policy.md` §9、`LXJ-744-login-scene-source.md`）**：
-  - `Map.pak`：4,381 条共享条目载荷 SHA-256 **全部一致**；2026 仅新增 117 条 `xmas*`（约 39.3 MB）；103 / login / 97 等关键条目两侧一致。
-  - `Effect.pak` 1,729/1,729、`NPC.pak` 422/422、`Titan.pak` 264/264：零差异。
-  - `Character.pak` +386、`monster.pak` +23、`Pet.pak` +17：**仅计数级，未逐条鉴定** → 待建 `baseline-diff` 台账（首批卡 LXJ-748）。
+- **已证差异（LXJ-748 台账 `Assets/OriginalClient/manifests/baseline-diff-2026.json`，`py Tools/baseline_diff_2026.py --check`）**：两侧 7 包逐条重算——共享 17,752 条载荷 SHA-256 **全部一致**（`shared_diff=0`）、仅 2025 = 0、仅 2026 = 543 条（Map 117 `xmas*`、Character 386 `costume_wing_*` 等、monster 23 `m000..` 等、Pet 17 `p034..` 等；按扩展名 anm 25 / chx 16 / map 2 / mod 311 / tga 176 / tif 13）。版本：2026 `CNMX26122301 15090101`、2025 `CNMX24102402 15090101`。
+  - 包级文件哈希：`NPC.pak`、`Titan.pak` 两侧完全相同；`Map/Character/monster/Pet` 因新增条目而不同；`Effect.pak` 文件哈希不同但 1,729 条载荷逐条一致（原因未查明）。
+  - 543 条 2026 差异条目**用途未逐条鉴定**（见 `only_in_2026` 清单）；散文件（`Resource/`、`Ini/`、`Data/`、`ServerSet/`）**未 diff**。
 - **证据使用规则**：
   - 覆盖矩阵的 `baseline_2026` 只有已证逐字节相同的条目才能写 `identical`；其余写 `pending_diff`，不得写成「2026 一致」。
   - 2026 独有条目单独登记为「**2026 差异条目**」，只读从已装 2026 包提取并记录 来源 PAK / 条目 / 大小 / SHA-256 / 版本，不得写成固定源 verified。
@@ -126,7 +125,7 @@ evidence（卡号 + 日期） / notes（缺口/盲区）
 
 ## 7. 首批任务卡（按序）
 
-1. **LXJ-748 `baseline_diff_2026`**：2026 已装版 vs CN2025 全 7 包只读逐条 diff 台账（补齐 `Character +386` / `monster +23` / `Pet +17` 的条目级清单与 SHA-256；Map.pak 已有）；产出 `baseline-diff.json` + 审计；把覆盖矩阵 `pending_diff → identical` 的依据补齐。
+1. ~~**LXJ-748 `baseline_diff_2026`**~~ ✅ 2026-12-31 完成：`Tools/baseline_diff_2026.py` + `Assets/OriginalClient/manifests/baseline-diff-2026.json`；全 7 包逐条 diff：共享 17,752 全等、仅 2025 = 0、仅 2026 = 543；覆盖矩阵 `X.BASELINE.DIFF` → `readback_verified`，探针通过的 4 个单元 `pending_diff → identical`。
 2. **LXJ-749 `coverage_repin_stale_gates`**：处理 3 个漂移的旧静态门（`p3_frontend` / `p3_catalog` / `p4_save`）：重钉或把检查迁为覆盖矩阵单元的验收命令；不得靠改阈值/删断言。
 3. **LXJ-750 `m0_frontend_verify`**：对 M0 的 `implemented` 单元补 `verify + expect`（建角预览、进世界、离线存档、状态机）；需要编辑器的检查按序重跑并更新矩阵日期。
 4. **LXJ-751 `login_shipping_repack_verify`**：Shipping 重烤 + 启动器真启动截 UMG 登录画面（当前 `PACKAGE STALE`）。
@@ -167,6 +166,7 @@ py Tools/audit_original_import.py --phase P1
 - `Docs/reports/LXJ-742-installed-2026-baseline.md`、`Docs/reports/LXJ-743-2026-supplement-policy.md`（§9 Map.pak 全量 diff）、`Docs/reports/LXJ-744-login-scene-source.md`（各包差异计数）
 - `Docs/reports/LXJ-746-login-reverse-evidence-audit.md`（m00580 去参考图拟合）
 - `Docs/plans/replica-coverage.json` / `Docs/REPLICA-COVERAGE.md`
+- `Assets/OriginalClient/manifests/baseline-diff-2026.json`（LXJ-748 逐条基准差异台账：`py Tools/baseline_diff_2026.py --check`）
 - `Docs/plans/runtime-observation-checklist.md`
 - `Docs/recon/b-runtime-observations.md`、`Docs/recon/b-needs-owner.json`
 - `Docs/plans/original-client-replica-plan.md`（旧 P0–P4）

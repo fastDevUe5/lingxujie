@@ -7,7 +7,8 @@
     "client_dir": "C:\\MoyoI\\新墨香",
     "version": "CNMX26122301 15090101",
     "decision": "D41",
-    "equivalent_evidence_source": "CN2025 固定源（C:\\Users\\tk\\Desktop\\mx\\MXCN_241028.exe，SHA-256 e4435753c20b1254298311b520b776c4a0448b19b808615a74240772e1ad335b）：与 2026 已装包逐字节相同的条目沿用其解码/提取证据（D41）"
+    "equivalent_evidence_source": "CN2025 固定源（C:\\Users\\tk\\Desktop\\mx\\MXCN_241028.exe，SHA-256 e4435753c20b1254298311b520b776c4a0448b19b808615a74240772e1ad335b）：与 2026 已装包逐字节相同的条目沿用其解码/提取证据（D41）",
+    "diff_ledger": "Assets/OriginalClient/manifests/baseline-diff-2026.json"
   },
   "statuses": {
     "not_started": "未开始",
@@ -62,7 +63,7 @@
       "verify": "bash Tools/uepy.sh Tools/login_scene_check.py",
       "expect": "LOGIN_SCENE: PASS failures=0",
       "evidence": "LXJ-746（2026-12-31）：arch=20/20 props=36/36 lights=0 camera=LoginSceneCamera(PLAYER0) actors=58",
-      "notes": "相机 yaw -90 / pitch 0 / 竖直 FOV 40 为提取几何推导（新客户端推导，非原版运行时值）；原版相机/曝光/后处理未查明 → 观察清单 A1"
+      "notes": "相机 yaw -90 / pitch 0 / 竖直 FOV 40 为提取几何推导（新客户端推导，非原版运行时值）；原版相机/曝光/后处理未查明 → 观察清单 A1；LXJ-748 探针：103.* + 58_event_wall01.dds 6/6 共享条目逐字节一致"
     },
     {
       "id": "M0.FRONT.PANELS",
@@ -81,16 +82,16 @@
     {
       "id": "M0.SELECT.SCENE",
       "milestone": "M0",
-      "name": "选角场景 L_CharSelect（97 场景）",
+      "name": "选角场景 L_CharSelect（103 客栈室内场景；97 场景已退役）",
       "status": "readback_verified",
       "evidence_level": "static_extract",
       "baseline_2026": "identical",
-      "source": "97.* 场景数据（Map.pak 共享条目与 2026 一致）",
+      "source": "103.* 场景数据（Map.pak 共享条目与 2026 逐字节一致）",
       "implementation": "Tools/build_select_scene.py → /Game/Maps/L_CharSelect；ALXJSelectGameMode",
       "verify": "bash Tools/uepy.sh Tools/select_scene_check.py",
       "expect": "SELECT_SCENE: PASS failures=0",
       "evidence": "LXJ-746 回归（2026-12-31）：SELECT_SCENE: PASS failures=0 ... actors=62",
-      "notes": ""
+      "notes": "LXJ-540 起 L_CharSelect 改用 103 客栈室内（97 场景退役）；LXJ-748 探针 103.* 共享一致"
     },
     {
       "id": "M0.CHARMAKE.SCENE",
@@ -112,13 +113,13 @@
       "name": "建角预览（男女外观 / 发型 / 脸型 / 6 武器 / 动作 / 身高体格）",
       "status": "implemented",
       "evidence_level": "static_extract",
-      "baseline_2026": "pending_diff",
+      "baseline_2026": "identical",
       "source": "man.chx / woman.chx 建角表 42 项 + 部件 MOD/ANM（研究区提取）",
       "implementation": "LXJCreationPreviewActor、LXJCharMakePawn、Tools/build_creation_scene.py",
       "verify": "",
       "expect": "",
       "evidence": "LXJ-488..494、LXJ-587（2026-12-27）；creation_weapons_check / creation_motions_check 脚本存在",
-      "notes": "真实选项绑定 / 默认值 / 取消行为待运行时观察（B06 needs_owner）"
+      "notes": "真实选项绑定 / 默认值 / 取消行为待运行时观察（B06 needs_owner）；LXJ-748 探针：man.chx/woman.chx + 部件 MOD 9/9 共享条目逐字节一致"
     },
     {
       "id": "M0.FLOW.STATE_MACHINE",
@@ -174,7 +175,7 @@
       "verify": "bash Tools/uepy.sh Tools/audit_scene.py",
       "expect": "RESULT: PASS",
       "evidence": "LXJ-465..486（2026-12-15/16）、LXJ-553（2026-12-26）、LXJ-589/590（2026-12-18）",
-      "notes": "最近一次 audit_scene 实测记录在 2026-12-26；之后未重跑"
+      "notes": "最近一次 audit_scene 实测记录在 2026-12-26；之后未重跑；LXJ-748 探针：17.stm/map/hfl/vcl/vch 5/5 共享条目逐字节一致"
     },
     {
       "id": "M1.MAP17.PLAYER",
@@ -182,13 +183,13 @@
       "name": "世界玩家角色（creation base + hair/face follower + 武器 + 高矮胖瘦）",
       "status": "implemented",
       "evidence_level": "static_extract",
-      "baseline_2026": "pending_diff",
+      "baseline_2026": "identical",
       "source": "man.chx / woman.chx 建角数据 + 部件 MOD",
       "implementation": "Source/LingXuJie/LXJCharacter.cpp::ApplyCreationDef；SK_CreationBase / SK_CreationBaseW",
       "verify": "",
       "expect": "",
       "evidence": "LXJ-587（2026-12-27）：PIE + Shipping 真启动抽验（男默认 / non-default hair+face / 女默认 / 武器）",
-      "notes": "未遍历 2×8×8×6 全组合；无单一验收命令"
+      "notes": "未遍历 2×8×8×6 全组合；无单一验收命令；LXJ-748 探针：man.chx/woman.chx + m_hair01/m_face01 4/4 共享条目逐字节一致"
     },
     {
       "id": "M1.MAP17.ANIM",
@@ -196,13 +197,13 @@
       "name": "角色骨骼动画（原版 ANM → AnimSequence / 运行时播放）",
       "status": "implemented",
       "evidence_level": "static_extract",
-      "baseline_2026": "pending_diff",
+      "baseline_2026": "identical",
       "source": "原版 ANM（Docs/ANM-FORMAT-SOLVED.md）",
       "implementation": "Tools/export_mod_anim_gltf.py 等；世界切片 w002 / w003 / w_gum_01（LXJ-587）",
       "verify": "",
       "expect": "",
       "evidence": "LXJ-464（character_model_animation 样张）；LXJ-587（世界切片）",
-      "notes": "全量动作 / 状态机未接；无单一验收命令"
+      "notes": "全量动作 / 状态机未接；无单一验收命令；LXJ-748 探针：stand_default.anm@Titan.pak、w002/w003/w_gum_01.anm@Character.pak 共享条目逐字节一致"
     },
     {
       "id": "M1.MAP17.CONTROLS",
@@ -300,7 +301,7 @@
       "verify": "",
       "expect": "",
       "evidence": "未开始：Content/Maps 无 19 图；D24 范围第二张图",
-      "notes": ""
+      "notes": "LXJ-748 探针：19.stm/map/hfl/vcl/vch 5/5 共享条目逐字节一致（数据已在 2026 Map.pak 内，可直接用）"
     },
     {
       "id": "M2.UI.WINDOWS",
@@ -342,7 +343,7 @@
       "verify": "",
       "expect": "",
       "evidence": "未开始（D19）",
-      "notes": ""
+      "notes": "LXJ-748 探针：1.stm、2.stm 共享条目一致（抽样；Map.pak 4,381 共享条目全量已证一致）"
     },
     {
       "id": "M3.NPC.SHOPS",
@@ -351,12 +352,12 @@
       "status": "not_started",
       "evidence_level": "none",
       "baseline_2026": "pending_diff",
-      "source": "NPC.pak 等（NPC.pak 2026 与 2025 全量零差异：LXJ-744）",
+      "source": "NPC.pak（2026 与 2025 逐条零差异：LXJ-748）/ 数据表待比对",
       "implementation": "",
       "verify": "",
       "expect": "",
       "evidence": "未开始",
-      "notes": "B09 needs_owner"
+      "notes": "B09 needs_owner；LXJ-748：NPC.pak 422/422 共享条目逐字节一致；数据表（Resource 等散文件）未 diff → 保持 pending_diff"
     },
     {
       "id": "M3.PET.TITAN",
@@ -365,12 +366,12 @@
       "status": "not_started",
       "evidence_level": "none",
       "baseline_2026": "pending_diff",
-      "source": "Pet.pak（2026 +17 差异条目待鉴定）/ Titan.pak（零差异）",
+      "source": "Pet.pak（619 共享一致 + 2026 独有 17 条待鉴定）/ Titan.pak（264 全一致）",
       "implementation": "",
       "verify": "",
       "expect": "",
       "evidence": "未开始",
-      "notes": "B08 needs_owner"
+      "notes": "B08 needs_owner；LXJ-748 清单见 baseline-diff-2026.json（Pet +17：p034.. 等）"
     },
     {
       "id": "M3.EFFECTS",
@@ -379,12 +380,12 @@
       "status": "blocked",
       "evidence_level": "none",
       "baseline_2026": "identical",
-      "source": "Effect.pak（2026 与 CN2025 逐条零差异：LXJ-744）",
+      "source": "Effect.pak（1,729/1,729 共享条目逐字节一致：LXJ-748）",
       "implementation": "",
       "verify": "",
       "expect": "",
       "evidence": "研究区 dispatch effect_content blocked（effect_semantics, runtime_binding）",
-      "notes": ""
+      "notes": "Effect.pak 文件级哈希两侧不同但全部条目载荷一致（原因未查明，不影响逐条等价）"
     },
     {
       "id": "M3.AUDIO.EVENTS",
@@ -421,26 +422,26 @@
       "status": "extracted",
       "evidence_level": "static_extract",
       "baseline_2026": "pending_diff",
-      "source": "Character.pak（2026 +386 差异条目待鉴定）",
+      "source": "Character.pak（共享 7,102 逐字节一致 + 2026 独有 386 条：costume_wing_* 等）",
       "implementation": "样张级：LXJ-464 character_model_animation",
       "verify": "",
       "expect": "",
       "evidence": "LXJ-464（2026-12-15）",
-      "notes": "全量导入未开始"
+      "notes": "全量导入未开始；LXJ-748：2026 独有 386 条清单见 baseline-diff-2026.json（待鉴定）"
     },
     {
       "id": "X.BASELINE.DIFF",
       "milestone": "X",
       "name": "2026 已装版 vs CN2025 基准差异台账",
-      "status": "extracted",
+      "status": "readback_verified",
       "evidence_level": "static_extract",
       "baseline_2026": "n/a",
       "source": "2026 C:\\MoyoI\\新墨香 7 pak vs CN2025 固定源 7 pak（只读）",
-      "implementation": "",
-      "verify": "",
-      "expect": "",
-      "evidence": "LXJ-743 §9：Map.pak 全量 4381 共享逐字节一致 + 117 xmas 新增；LXJ-744：Effect 1729/1729、NPC 422/422、Titan 264/264 零差异；Character +386 / monster +23 / Pet +17 仅计数",
-      "notes": "Character / monster / Pet 逐条条目级 diff 未做（候选 LXJ-748）"
+      "implementation": "Tools/baseline_diff_2026.py → Assets/OriginalClient/manifests/baseline-diff-2026.json",
+      "verify": "py Tools/baseline_diff_2026.py --check",
+      "expect": "BASELINE_DIFF_2026: PASS paks=7 shared=17752 shared_equal=17752 shared_diff=0 only_2025=0 only_2026=543 entries_2026=18295",
+      "evidence": "LXJ-748（2026-12-31）：两侧 7 包只读逐条重算——共享 17,752 全等 / 仅 2025 = 0 / 仅 2026 = 543（Map 117 xmas*、Character 386、monster 23、Pet 17）；--verify 复算一致",
+      "notes": "2026 版本 CNMX26122301 15090101、2025 版本 CNMX24102402 15090101；543 条 2026 差异条目用途未鉴定；散文件（Resource/Ini/Data/ServerSet）未 diff"
     },
     {
       "id": "X.IMPORT.TEXTURES",
@@ -454,7 +455,7 @@
       "verify": "bash Tools/uepy.sh Tools/replica_assets_audit.py",
       "expect": "REPLICA_ASSETS: PASS（TEXTURES: 7135 REGISTRY: 7135 MISSING: 0 EXTRA: 0 WRONG_CLASS: 0 DUPLICATE_NAMES: 0）",
       "evidence": "LXJ-454（§475）、LXJ-457 加载冒烟（§478）",
-      "notes": "2026 逐条 diff 未做"
+      "notes": "LXJ-748：pak 内共享条目已证与 2026 逐字节一致；散文件（Resource 等）未 diff → 保持 pending_diff"
     },
     {
       "id": "X.IMPORT.AUDIO",
@@ -468,7 +469,7 @@
       "verify": "bash Tools/uepy.sh Tools/replica_assets_audit.py",
       "expect": "REPLICA_ASSETS: PASS（AUDIO: 467 REGISTRY: 467 MISSING: 0 EXTRA: 0 WRONG_CLASS: 0 DUPLICATE_NAMES: 0）",
       "evidence": "LXJ-455（§476）、LXJ-462（2026-12-12）",
-      "notes": "2026 逐条 diff 未做"
+      "notes": "LXJ-748：pak 内共享条目已证与 2026 逐字节一致；散文件（Resource 等）未 diff → 保持 pending_diff"
     },
     {
       "id": "X.PIPELINE.P1",
@@ -476,13 +477,13 @@
       "name": "原版资产确定性导入管线 pilot（7 包 / 21 源）",
       "status": "readback_verified",
       "evidence_level": "static_extract",
-      "baseline_2026": "pending_diff",
+      "baseline_2026": "identical",
       "source": "固定源 MOD/ANM/CHX/贴图样张（boss01 等）",
       "implementation": "Tools/original_import/（convert → import → readback → gates）",
       "verify": "py Tools/audit_original_import.py --phase P1",
       "expect": "ORIGINAL_IMPORT_P1: PASS sources=21 imported=7 deterministic=2/2 unproven_formal_assets=0 placeholder_refs=0",
       "evidence": "LXJ-713（2026-12-30）；本卡 2026-12-31 复跑 PASS",
-      "notes": "样张级管线，未扩为批量供给"
+      "notes": "样张级管线，未扩为批量供给；LXJ-748 探针 boss01.chx@monster.pak 共享条目逐字节一致"
     },
     {
       "id": "X.PACKAGING.SHIPPING",

@@ -145,6 +145,8 @@ def render(data: dict) -> str:
                  % (baseline.get("target"), baseline.get("client_dir"),
                     baseline.get("version"), baseline.get("decision")))
     lines.append("- 等价解码证据源：%s" % baseline.get("equivalent_evidence_source"))
+    if baseline.get("diff_ledger"):
+        lines.append("- 基准差异台账：`%s`（`py Tools/baseline_diff_2026.py --check`）" % baseline.get("diff_ledger"))
     lines.append("- 更新：%s" % data.get("updated"))
     lines.append("- `baseline_2026` 含义：`identical` = 该单元所用原版条目已证与 2026 已装包逐字节相同；"
                  "`pending_diff` = 2026 包尚未逐条比对（不得写成 2026 一致）；"
