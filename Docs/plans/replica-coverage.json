@@ -582,11 +582,11 @@
       "evidence_level": "static_extract",
       "baseline_2026": "n/a",
       "source": "研究区 Docs/replica-manifest.json dispatch",
-      "implementation": "",
-      "verify": "py Tools/next_task.py",
-      "expect": "RESEARCH_DISPATCH: ready=7 blocked=4",
-      "evidence": "2026-12-31 实测：ready=7 blocked=4；blocked: effect_content / ui_layout_events / data_tables / network_protocol",
-      "notes": "dispatch 未反映工程已完成项（texture / wav / mp3 done）；video_playback 已搁置"
+      "implementation": "LXJ-763：Docs/plans/research-unblock-plan.md + Docs/plans/research-unblock-plan.json（closed shape：4 个 blocked scope 的 blockers==研究区 manifest、gated_units、decoded_evidence、candidates〔static_research / owner_runtime_observation / owner_dynamic_capture〕、verdict）+ Tools/audit_research_unblock_plan.py（只读交叉校验研究区 manifest 与覆盖矩阵 + --self-test 负例）",
+      "verify": "py Tools/audit_research_unblock_plan.py --self-test",
+      "expect": "RESEARCH_UNBLOCK_PLAN: PASS scopes=4 blockers=6 candidates=7 static=3 owner=4 gated_units=5",
+      "evidence": "2026-12-31 实测：ready=7 blocked=4；blocked: effect_content / ui_layout_events / data_tables / network_protocol；LXJ-763 排解阻计划：4 scope / blockers 6 / candidates 7（static 3：U-EFF-1 / U-UI-1 / U-TAB-1 研究区离线静态候选；owner 4：U-EFF-2 / U-UI-2 / U-TAB-2 运行时观察 + U-NET-1 动态抓包或解壳，均未批准未执行）/ gated_units 5（M3.EFFECTS、M2.UI.WINDOWS、M3.NPC.SHOPS、M2.CATALOG.TABLES、M3.PET.TITAN）；verdict：effect/ui/data=static_partial_possible，network_protocol=owner_required（无静态路径、不阻塞离线单元）",
+      "notes": "dispatch 未反映工程已完成项（texture / wav / mp3 done）；video_playback 已搁置；LXJ-763 计划不解阻（仍 blocked；不写研究区 manifest/dispatch、不运行原客户端、不联网、不绕过保护）；研究区 manifest 的 blocked 集合/blockers 变化时 audit_research_unblock_plan.py 会 FAIL 提示更新计划"
     }
   ]
 }

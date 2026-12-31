@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "project": "LingXuJie",
+  "date": "2026-12-31",
+  "source": "research Docs/replica-manifest.json dispatch.blocked（只读；LXJ-763 实测 ready=7 / blocked=4）",
+  "research_manifest_sha256_at_write": "883c4cfb25d84f682a00ce32d8c25912931663c8c99d1d871a4d3646d6bf1e08",
+  "gate_rule": "研究区派工门禁（REPLICATION-PACKAGE「保持 blocked」）：dispatch.blocked 的域不得开工；blocked 项必须有原生 reader、解壳或动态抓包等新证据才能重开。本计划只列「要什么新证据、谁可做、边界在哪」，不改研究区 manifest/dispatch、不产生新证据、不解阻；owner_* 候选未获 owner 明确批准前不执行（不运行原客户端、不联网、不绕过保护）。",
+  "scopes": [
+    {
+      "scope": "effect_content",
+      "domain": "effect",
+      "blockers": ["effect_semantics", "runtime_binding"],
+      "gated_units": ["M3.EFFECTS"],
+      "decoded_evidence": [
+        {"path": "research:Reports/mhfile-codec.json", "fact": "CMHFile 解码：BEFF 3,264/3,264 + BEFL 3/3（载荷为文本），全量 3,702/3,702 decoded / blocked 0"},
+        {"path": "research:Reports/audio-event-map.json", "fact": "BEFF #SOUNDNUM 5,844 次 / 399 唯一 SNDIDX 全部命中 SoundList（1,675 条）"},
+        {"path": "research:Reports/module-surface.json", "fact": "固定 11 个游戏/引擎模块无 BEFF/BEFL/.beff/BSAD token、无 zlib/通用压缩导入 → 固定模块里没有 BEFF 原生 reader"},
+        {"path": "research:Reports/protector-survey.json", "fact": "唯一客户端候选 MHClient-Connect.exe 受 Themida/Winlicense (1.XX-2.22) 保护；GameGuard.des 为 UPX (3.08) [NRV, brute]；其余 39 无保护签名"},
+        {"path": "research:Reports/protocol-candidates.json", "fact": "wire_format=unclassified、dynamic_validation=not_run（无运行时证据）"}
+      ],
+      "candidates": [
+        {
+          "id": "U-EFF-1",
+          "kind": "static_research",
+          "blockers": ["effect_semantics"],
+          "title": "BEFF/BEFL 文本语法、指令字典与资源引用闭合普查（离线只读，研究区块候选）",
+          "detail": "对 3,264 BEFF + 3 BEFL 文本做段/键/# 指令字典（频次、参数类型、取值域、未识别行），并把 #OBJECTNAME 等资源 token 对 MOD/ANM/贴图/BSAD 的引用做闭包（effect_reference_binding 仍是 partial gap）；只到语法/引用层，时间轴/粒子/网格/材质语义仍标 hypothesis，不宣称已还原。",
+          "inputs": ["research:Reports/mhfile-codec.json", "research:Reports/mhfile-records.jsonl", "research:Tools/mhfile_codec.py"],
+          "acceptance": "段/键可解析 3264/3264、未识别行=0 或列清单；资源引用闭包未解析项列清单；报告 + 独立校验器（含负例）入研究区 Reports；由研究区重新生成 replica-manifest 决定是否降级 effect_semantics",
+          "owner_decision": ""
+        },
+        {
+          "id": "U-EFF-2",
+          "kind": "owner_runtime_observation",
+          "blockers": ["runtime_binding"],
+          "title": "特效运行时观察（运行时观察清单批次 C6）",
+          "detail": "按 Docs/plans/runtime-observation-checklist.md C6（技能/受击/环境特效录屏）由 owner 启动已装 2026 客户端录屏；只能给观感/时长/循环证据，不给 BEFF 指令语义。",
+          "inputs": ["engineering:Docs/plans/runtime-observation-checklist.md"],
+          "acceptance": "owner 批准并录屏后另开观察报告（Docs/reports/LXJ-<id>-runtime-obs-…）再升覆盖单元；未批准不执行",
+          "owner_decision": "需 owner 批准：运行时观察批次 C6（2026-12-31 未批准）"
+        }
+      ],
+      "verdict": "static_partial_possible",
+      "verdict_note": "effect_semantics 可静态推进到语法/引用层（时间轴/粒子/网格/材质语义仍 hypothesis，需 reader 或运行时）；runtime_binding 只能靠 owner 批准的运行时观察（或主客户端解壳——绕过保护，不做）。"
+    },
+    {
+      "scope": "ui_layout_events",
+      "domain": "ui",
+      "blockers": ["ui_layout_events_fonts"],
+      "gated_units": ["M2.UI.WINDOWS", "M3.NPC.SHOPS"],
+      "decoded_evidence": [
+        {"path": "research:Reports/mhfile-codec.json", "fact": "CMHFile 解码：424/424 .bin；其中 220 个 InterfaceScript .bin 载荷为文本（cp949 191 / utf-8 29）"},
+        {"path": "research:Reports/mhfile-records.jsonl", "fact": "InterfaceScript 220 条：版本基 20150413×130、15042016×65、20040308×13、20230131×12"},
+        {"path": "research:Reports/ui-validation.json", "fact": "UI 分母 877：547 图像（2,148 表面）、311 .bin 容器、10 CUR、1 ICO、启动器 8/8 图像引用闭合；固定客户端无字体资产（.ttf/.otf/.fnt）"},
+        {"path": "engineering:Docs/reports/LXJ-705-p0-ui-tree-boundaries.md", "fact": "220/220 脚本语法解码；225 个属性名（#POINT 6069、#BASICIMAGE 3342、#ID 2913、#HYPERLINK 2810、#PAGEINFO 2767、#DIALOGUE 2561）；布局/锚点/九宫格/文本/字体映射仍 hypothesis_only，窗口层级/裁剪/事件 holdout"},
+        {"path": "engineering:Tools/prepare_login_ui.py", "fact": "工程已按 InterfaceScript 字段生成前端面板（IDDlg / CharSelectDlg / CharMakeNewDlg 等；M0.FRONT.PANELS readback_verified）"}
+      ],
+      "candidates": [
+        {
+          "id": "U-UI-1",
+          "kind": "static_research",
+          "blockers": ["ui_layout_events_fonts"],
+          "title": "220 个 InterfaceScript 的窗口/控件树/属性/资源引用全量模型（离线只读，研究区块候选）",
+          "detail": "把 220 个脚本解析成 窗口→控件树→属性（#POINT/#BASICIMAGE/#ID/#PAGEINFO/#DIALOGUE…）→文本/图像引用的机器账本；与 D23 253 窗口表对账（多少窗口有脚本、哪些没有）；未解析行显式列清单；语义层只标 hypothesis，不宣称事件模型/字体渲染。",
+          "inputs": ["research:Reports/mhfile-codec.json", "research:Reports/mhfile-records.jsonl", "engineering:Docs/reports/LXJ-705-p0-ui-tree-boundaries.md", "engineering:Tools/prepare_login_ui.py"],
+          "acceptance": "220/220 解析成结构化记录、未解析行列清单；每窗口有控件/属性/资源引用计数；独立校验器（含负例）入研究区 Reports；由研究区重新生成 replica-manifest 决定是否降级 ui_layout_events_fonts",
+          "owner_decision": ""
+        },
+        {
+          "id": "U-UI-2",
+          "kind": "owner_runtime_observation",
+          "blockers": ["ui_layout_events_fonts"],
+          "title": "窗口层级/事件/字体渲染运行时观察（运行时观察清单批次 C1 / A6）",
+          "detail": "按 runtime-observation-checklist C1（逐窗口打开/关闭截图）与 A6（字体/字号观感）由 owner 启动已装 2026 客户端；给窗口真实层级、事件转移、字体渲染证据。",
+          "inputs": ["engineering:Docs/plans/runtime-observation-checklist.md"],
+          "acceptance": "owner 批准并录屏/截图后另开观察报告再升覆盖单元；未批准不执行",
+          "owner_decision": "需 owner 批准：运行时观察批次 C1/A6（2026-12-31 未批准）"
+        }
+      ],
+      "verdict": "static_partial_possible",
+      "verdict_note": "布局/控件树可静态推进（脚本是文本、语法已画像）；事件模型/窗口层级/字体渲染只能靠 owner 运行时观察（固定客户端无字体资产；Renderer 字体链只有 API 级静态证据）。"
+    },
+    {
+      "scope": "data_tables",
+      "domain": "data",
+      "blockers": ["table_schema", "runtime_binding"],
+      "gated_units": ["M2.CATALOG.TABLES", "M3.NPC.SHOPS", "M3.PET.TITAN"],
+      "decoded_evidence": [
+        {"path": "research:Reports/table-column-census.json", "fact": "110 个 Resource 表全解码（15042016×35）；86 个等宽表画像 1,073 列 / 137,413 行；24 个变宽表；列未命名/未解释"},
+        {"path": "research:Reports/mhfile-codec.json", "fact": "424/424 .bin 解码（含 110 Resource 表）；CHI 72 行 / CHT 5 组 / UVW 2,790 条 / TMP 278,784 RGBA（capability-report 行为表）"},
+        {"path": "research:Reports/module-surface.json", "fact": "固定 11 个游戏/引擎模块无 .bin / SoundList / BEFF token、无 zlib/通用压缩导入 → 无静态表 loader"},
+        {"path": "engineering:Docs/reports/LXJ-755-c03-tables-2026-diff.md", "fact": "2026 版 22 张不同 C03 表已重新解码：rows 140,878→145,997、common 107,515（shape 级，未命名列）"},
+        {"path": "engineering:Assets/OriginalClient/manifests/c03-tables-2026-diff.json", "fact": "22 表 2026/2025 shape 对照台账（X.DIFF.TABLES）"}
+      ],
+      "candidates": [
+        {
+          "id": "U-TAB-1",
+          "kind": "static_research",
+          "blockers": ["table_schema"],
+          "title": "110 表候选列语义与跨表引用推断（离线只读，hypothesis 级，研究区块候选）",
+          "detail": "用列统计（类型/唯一性/值域/空值）+ 跨表键连接 + 内嵌文本列 + 2026 vs 2025 值差（LXJ-755 的 22 表 diff）逐列给候选语义与证据；只标 hypothesis，不宣称最终列名/玩法公式；CHI/CHT/UVW/TMP 小表语义同轮列清单。",
+          "inputs": ["research:Reports/table-column-census.json", "research:Reports/mhfile-records.jsonl", "engineering:Assets/OriginalClient/manifests/c03-tables-2026-diff.json"],
+          "acceptance": "110/110 表有列清单 + 候选语义/未解标记；跨表引用候选图；每条结论带证据字段；独立校验器（含负例）入研究区 Reports；由研究区重新生成 replica-manifest 决定是否降级 table_schema",
+          "owner_decision": ""
+        },
+        {
+          "id": "U-TAB-2",
+          "kind": "owner_runtime_observation",
+          "blockers": ["runtime_binding"],
+          "title": "数值/掉落/成长运行时观察（运行时观察清单批次 B4/B5）",
+          "detail": "按 runtime-observation-checklist B4/B5 由 owner 在已装客户端受控命中/击杀，记录数值与前后状态，交叉证实候选列语义与加载规则（只观察游戏画面/数值，不联网抓包、不读内存）。未批准不执行。",
+          "inputs": ["engineering:Docs/plans/runtime-observation-checklist.md"],
+          "acceptance": "owner 批准并录屏/记录后另开观察报告再升覆盖单元；未批准不执行",
+          "owner_decision": "需 owner 批准：运行时观察批次 B4/B5（2026-12-31 未批准）"
+        }
+      ],
+      "verdict": "static_partial_possible",
+      "verdict_note": "table_schema 可静态推进到候选列语义/跨表引用（hypothesis 级）；runtime_binding 只能靠 owner 运行时观察（固定模块无 BIN loader 证据；主客户端加壳）。"
+    },
+    {
+      "scope": "network_protocol",
+      "domain": "modules",
+      "blockers": ["main_client_absent", "wire_format"],
+      "gated_units": [],
+      "decoded_evidence": [
+        {"path": "research:Reports/protector-survey.json", "fact": "protectors={MHClient-Connect.exe: Themida/Winlicense (1.XX-2.22)}；packers={GameGuard.des: UPX (3.08) [NRV, brute]}；其余 39 个文件无保护签名"},
+        {"path": "research:Reports/module-surface.json", "fact": "37 PE（4 EXE + 30 DLL + 2 ASI + 1 DES）；11 个游戏/引擎模块无 zlib/压缩导入、无 SoundList/.beff/BEFF/BEFL/.bin/BSAD token"},
+        {"path": "research:Reports/protocol-candidates.json", "fact": "MHAutoPatch.exe 静态 host mx.down.moyoi.cn（WinINET 9 函数）；INetwork.dll WS2_32 22 函数 IOCP 框架无 opcode/message schema；wire_format=unclassified、dynamic_validation=not_run"},
+        {"path": "research:Reports/pe-validation.json", "fact": "PE 结构层 37/37 复核（pefile 独立交叉：machine/sections/imports/exports/signature 全一致）"}
+      ],
+      "candidates": [
+        {
+          "id": "U-NET-1",
+          "kind": "owner_dynamic_capture",
+          "blockers": ["main_client_absent", "wire_format"],
+          "title": "主客户端/协议动态抓包或解壳研究（需 owner 明确批准；默认不批准、不执行）",
+          "detail": "静态侧无明文主客户端（MHClient-Connect.exe 加壳）、固定模块无协议 reader：重开 network_protocol 只能靠 ① owner 明确批准的动态抓包/wire 观察（联网、官方服，属 owner 决策），或 ② owner 明确批准的解壳研究（涉绕过保护，默认禁止）。两者未获批准前不执行；不写 wire format。",
+          "inputs": ["research:Reports/protocol-candidates.json", "research:Reports/protector-survey.json"],
+          "acceptance": "owner 把批准范围（联网/边界）写入 owner_instruction 后另开研究卡；未批准保持 blocked",
+          "owner_decision": "需 owner 明确批准：动态抓包（联网）或解壳研究（绕过保护）——默认均不批准、不执行"
+        }
+      ],
+      "verdict": "owner_required",
+      "verdict_note": "无静态可推进路径（明文主客户端不存在、固定模块无协议 reader）。离线复刻不依赖原版联网协议（前端用本地状态机，M0.FLOW.STATE_MACHINE readback_verified；服务端不在安装包覆盖内），因此 network_protocol 不阻塞 M0–M3 的离线单元。"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+# 研究区 dispatch 阻塞域排解阻计划（LXJ-763）
+
+> 日期：2026-12-31；任务卡：`Docs/tasks/LXJ-763.md`；报告：`Docs/reports/LXJ-763-research-unblock-supply.md`。
+> 机器账本：`Docs/plans/research-unblock-plan.json`（closed shape）；只读门禁：`Tools/audit_research_unblock_plan.py`。
+> 真源：研究区 `Docs/replica-manifest.json` 的 `dispatch`（只读；写入时 sha256 `883c4cfb…`，ready=7 / blocked=4）与 `Docs/REPLICATION-PACKAGE.md`「保持 blocked」。
+> 本文件是**计划**，不是解阻结果：4 个 scope 仍 blocked；不运行原客户端、不联网、不绕过保护、不写研究区。
+
+## 0. 一张表
+
+| scope（blocked） | 域 | 阻塞项（gap id，均为 blocking） | 判定 | 被挡的工程单元 | 下一步（候选） |
+| --- | --- | --- | --- | --- | --- |
+| `effect_content` | effect | `effect_semantics`、`runtime_binding` | `static_partial_possible` | `M3.EFFECTS` | U-EFF-1 静态语法/引用普查（研究区）；U-EFF-2 运行时观察 C6（owner） |
+| `ui_layout_events` | ui | `ui_layout_events_fonts` | `static_partial_possible` | `M2.UI.WINDOWS`、`M3.NPC.SHOPS` | U-UI-1 220 脚本窗口/控件树模型（研究区）；U-UI-2 运行时观察 C1/A6（owner） |
+| `data_tables` | data | `table_schema`、`runtime_binding` | `static_partial_possible` | `M2.CATALOG.TABLES`、`M3.NPC.SHOPS`、`M3.PET.TITAN` | U-TAB-1 候选列语义/跨表引用（研究区）；U-TAB-2 运行时观察 B4/B5（owner） |
+| `network_protocol` | modules | `main_client_absent`、`wire_format` | `owner_required` | （无） | U-NET-1 动态抓包或解壳（owner 明确批准；默认不批准） |
+
+合计：scopes 4 / blockers 6（去重）/ candidates 7（static_research 3、owner 4）/ 被挡工程单元 5（去重）。
+
+## 1. 规则与边界
+
+- 研究区派工门禁（`Docs/REPLICATION-PACKAGE.md`「保持 blocked」）：`dispatch.blocked` 的域不得开工；blocked 项必须有**原生 reader、解壳或动态抓包等新证据**才能重开；两轮无新证据即停。
+- 本计划不改研究区 manifest/dispatch（研究区自己的 git）；研究区重新 `build_replica_package.py` 后才可能改 dispatch。
+- `static_research` 候选 = 离线、只读、对已解码载荷的静态分析（研究区可接的块候选）；`owner_runtime_observation` = 需 owner 本人启动已装 2026 客户端录屏/截图（`Docs/plans/runtime-observation-checklist.md`）；`owner_dynamic_capture` = 需 owner 明确批准的联网动态抓包或解壳研究（默认禁止）。
+- **任何 owner_* 候选未获 owner 明确批准前不执行**；不运行原客户端、不联网、不绕过/解壳保护、不改原版资产。
+- 候选的静态可行性只依据现有证据面（报告/计数）判断；**没有执行任何候选块**，不写列名、不写 wire format、不写特效时间轴语义。
+
+## 2. 逐域
+
+### 2.1 `effect_content`（effect）→ `static_partial_possible`
+
+- 已解：CMHFile 解码 BEFF 3,264/3,264 + BEFL 3/3（文本；全量 3,702/3,702 decoded）；`#SOUNDNUM` 5,844 次 / 399 唯一 SNDIDX 全部命中 SoundList（1,675 条）；固定 11 个游戏/引擎模块无 `BEFF/BEFL/.beff/BSAD` token、无 zlib/通用压缩导入（无静态 reader）；`wire_format=unclassified`、`dynamic_validation=not_run`。
+- 阻塞项（原文要点）：`effect_semantics` —「文本已解码，但 effect 时间轴/粒子/网格/材质语义未映射」；`runtime_binding` —「No effect runtime evidence」。partial gap `effect_reference_binding` —「`#OBJECTNAME` 等引用闭包未枚举」。
+- 候选：
+  - **U-EFF-1**（static_research，→ effect_semantics）：BEFF/BEFL 段/键/# 指令字典（频次、参数类型、取值域、未识别行）+ `#OBJECTNAME` 等资源引用闭包（对 MOD/ANM/贴图/BSAD）。输入：`Reports/mhfile-codec.json`、`Reports/mhfile-records.jsonl`、`Tools/mhfile_codec.py`。验收：3264/3264 可解析、未识别行=0 或列清单、闭包未解析项列清单、校验器（负例）入研究区。
+  - **U-EFF-2**（owner_runtime_observation，→ runtime_binding）：运行时观察清单 C6（技能/受击/环境特效录屏）。只给观感/时长/循环证据，不给 BEFF 指令语义。
+- 边界：时间轴/粒子/网格/材质语义若需引擎 reader，只能靠主客户端（Themida 加壳 → 解壳属绕过保护，不做）或运行时观察。
+
+### 2.2 `ui_layout_events`（ui）→ `static_partial_possible`
+
+- 已解：220 个 InterfaceScript `.bin` 全解码为文本（cp949 191 / utf-8 29；版本基 20150413×130、15042016×65、20040308×13、20230131×12）；UI 分母 877（547 图像 / 2,148 表面、311 .bin 容器、10 CUR、1 ICO、启动器 8/8 图像引用）；固定客户端无字体资产（`.ttf/.otf/.fnt`）；LXJ-705 已做 220/220 语法覆盖：225 个属性名（#POINT 6069、#BASICIMAGE 3342、#ID 2913、#HYPERLINK 2810、#PAGEINFO 2767、#DIALOGUE 2561），布局/锚点/九宫格/文本映射/字体映射仍 `hypothesis_only`，窗口层级/裁剪/事件 holdout；工程已用脚本字段生成前端 5 块面板（`M0.FRONT.PANELS` readback_verified）。
+- 阻塞项（原文要点）：`ui_layout_events_fonts` —「UI BIN 载荷全解码；window hierarchy、event model、font rendering 未知；固定客户端无字体资产」。
+- 候选：
+  - **U-UI-1**（static_research）：220 个脚本 → 窗口/控件树/属性/文本与图像引用机器账本；与 D23 253 窗口表对账；未解析行列清单；语义只标 hypothesis。输入：`Reports/mhfile-codec.json`、`Reports/mhfile-records.jsonl`、`Docs/reports/LXJ-705-p0-ui-tree-boundaries.md`、`Tools/prepare_login_ui.py`。
+  - **U-UI-2**（owner_runtime_observation）：运行时观察清单 C1（逐窗口打开/关闭截图）+ A6（字体/字号观感）。
+- 边界：Renderer 字体链只有 API 级静态证据；字体渲染/事件派发/窗口层叠只能靠运行时观察。
+
+### 2.3 `data_tables`（data）→ `static_partial_possible`
+
+- 已解：424/424 BIN 解码；110 个 Resource 表全解码（15042016×35）并画像：86 个等宽表 1,073 列 / 137,413 行、24 个变宽表，**列未命名/未解释**；CHI 72 行 / CHT 5 组 / UVW 2,790 条 / TMP 278,784 RGBA；固定模块无 `.bin`/`SoundList`/`BEFF` token（无静态表 loader）；工程已做 `M2.CATALOG.TABLES`（shape-only，110 表，readback_verified）与 LXJ-755（2026 版 22 张不同 C03 表重新解码：rows 140,878→145,997、common 107,515，shape 级）。
+- 阻塞项（原文要点）：`table_schema` —「per-file table schemas 仍 partial；CHI/CHT/UVW/TMP 语义 partial」；`runtime_binding` —「No table loader or runtime rule evidence」。
+- 候选：
+  - **U-TAB-1**（static_research，→ table_schema）：列统计（类型/唯一性/值域/空值）+ 跨表键连接 + 内嵌文本列 + 2026 vs 2025 值差（`Assets/OriginalClient/manifests/c03-tables-2026-diff.json`）逐列给候选语义与证据（hypothesis 级）；CHI/CHT/UVW/TMP 同轮列清单。输入：`Reports/table-column-census.json`、`Reports/mhfile-records.jsonl`、`Assets/OriginalClient/manifests/c03-tables-2026-diff.json`。
+  - **U-TAB-2**（owner_runtime_observation，→ runtime_binding）：运行时观察清单 B4/B5（数值/掉落/成长受控记录），交叉证实候选列语义与加载规则。
+- 边界：不把候选列语义写成最终列名/玩法公式；运行时规则只能靠 owner 观察。
+
+### 2.4 `network_protocol`（modules）→ `owner_required`
+
+- 已解：37 PE（4 EXE + 30 DLL + 2 ASI + 1 DES）结构层 37/37 复核；`protectors={MHClient-Connect.exe: Themida/Winlicense (1.XX-2.22)}`、`packers={GameGuard.des: UPX (3.08) [NRV, brute]}`、其余 39 无保护签名；11 个游戏/引擎模块无 zlib/压缩导入、无协议 token；静态候选只有 `MHAutoPatch.exe` host `mx.down.moyoi.cn`（WinINET 9 函数）与 `INetwork.dll` 的 WS2_32 22 函数 IOCP 框架（无 opcode/message schema）；`wire_format=unclassified`、`dynamic_validation=not_run`。
+- 阻塞项：`main_client_absent`（无明文主客户端，唯一候选 Themida 加壳、是否完整未证明）、`wire_format`（无 opcode/message schema）。
+- 候选：**U-NET-1**（owner_dynamic_capture）——只能靠 ① owner 明确批准的联网动态抓包/wire 观察，或 ② owner 明确批准的解壳研究（涉绕过保护，默认禁止）。**默认均不批准、不执行**。
+- 边界与影响：**无静态可推进路径**；但离线复刻不依赖原版联网协议（前端用本地状态机，`M0.FLOW.STATE_MACHINE` readback_verified；服务端不在安装包覆盖内），因此 `network_protocol` 不阻塞 M0–M3 的离线单元。
+
+## 3. M2/M3 供给映射
+
+- 被这 4 个 blocked scope 挡住的工程单元（`replica-coverage.json` 现存 id）：`M3.EFFECTS`（status blocked）、`M2.UI.WINDOWS`（not_started）、`M3.NPC.SHOPS`（not_started）、`M2.CATALOG.TABLES`（readback_verified，但只到 shape-only）、`M3.PET.TITAN`（not_started）。
+- 工程当前可继续、不等这些 scope 的：M0/M1 已完成项（离线前端、17/19 图场景与动画）、`map19_collision_pie`、`ui_atlas_2026_reextract_apply`、`c03_tables_2026_downstream`（都是工程侧静态差异/重接，不改研究区 dispatch 判定）。
+- 若研究区接 U-EFF-1 / U-UI-1 / U-TAB-1 并重新生成 manifest 把对应 blocker 降级/关闭，`py Tools/next_task.py` 的 ready/blocked 计数会变化，届时再开对应 M2/M3 工程卡；在此之前不把 blocked 域写成已开工、不写「已解阻」。
+
+## 4. 明确不做
+
+- 不运行原客户端、不联网、不抓包、不读原客户端内存、不绕过/解壳 Themida/UPX 保护、不改原版资产或研究区文件。
+- 不把候选写成已执行、不写列名/协议字段/特效语义、不把 hypothesis 写成原版事实。
+
+## 5. 门禁与验证
+
+```powershell
+py Tools\audit_research_unblock_plan.py --self-test
+# RESEARCH_UNBLOCK_PLAN: PASS scopes=4 blockers=6 candidates=7 static=3 owner=4 gated_units=5
+# RESEARCH_UNBLOCK_PLAN_SELF_TEST: PASS 10/10
+py Tools\next_task.py
+# RESEARCH_DISPATCH: ready=7 blocked=4 (…replica-manifest.json)
+py Tools\replica_coverage.py --check
+# REPLICA_COVERAGE: PASS units=38 m0=8 m1=10 m2=2 m3=7 x=11 unverified_claims=0
+```
+
+- 门禁只读研究区 manifest 与工程覆盖矩阵，交叉校验：scope 集合 == `dispatch.blocked`、blockers == manifest、blocker 是所属 domain 的 blocking gap、每个 blocker 有候选认领、候选种类/输入/owner_decision 合规、`gated_units` 存在于覆盖矩阵、`X.RESEARCH.SUPPLY` 的 verify 指向本门禁；负例 10 条全部拒绝。
+- 维护规则：研究区 manifest 变化导致 blocked 集合/blockers 改变时门禁会 FAIL（按提示更新本计划与 JSON）；`research_manifest_sha256_at_write` 只是写入时快照，不参与判定。
