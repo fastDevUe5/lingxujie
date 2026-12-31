@@ -2,28 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-31",
-  "status": "in_progress",
-  "phase": "LXJ-749：三个漂移旧静态门 p3_frontend / p3_catalog / p4_save 重钉（--assemble + 测试刷新）",
+  "status": "done",
+  "phase": "三个漂移旧静态门已重钉并 PASS（LXJ-749）；覆盖矩阵 readback_verified 9→12；下一候选 M0 前端验收补齐（LXJ-750）",
   "last_completed": {
-    "id": "LXJ-748",
-    "file": "Docs/tasks/LXJ-748.md",
-    "commit": "385d0c32",
-    "summary": "按 owner「同意，继续」完成 LXJ-748（next_candidates[0] baseline_diff_2026）：新增 Tools/baseline_diff_2026.py（--write/--check/--verify，复用 Tools/read_2026_pak.py 只读扫描）与台账 Assets/OriginalClient/manifests/baseline-diff-2026.json——对 2026 已装版 C:\\MoyoI\\新墨香 的 7 个 pak 与 CN2025 固定源目录 moxiang-study\\client 的 7 个 pak 逐条重算：共享 17,752 条载荷 SHA-256 全部一致（shared_diff=0）、仅 2025=0、仅 2026=543（Map 117 xmas*、Character 386 costume_wing_* 等、monster 23 m000.. 等、Pet 17 p034.. 等；anm 25 / chx 16 / map 2 / mod 311 / tga 176 / tif 13）、entries_2026=18,295；版本 2026 CNMX26122301 15090101、2025 CNMX24102402 15090101；NPC/Titan 整文件相同，Effect 文件哈希不同但 1,729 条载荷全同（原因未查明）。覆盖矩阵更新：X.BASELINE.DIFF extracted→readback_verified（verify py Tools/baseline_diff_2026.py --check）；探针通过的 4 单元 M0.CHARMAKE.PREVIEW / M1.MAP17.PLAYER / M1.MAP17.ANIM / X.PIPELINE.P1 改 identical；修正 M0.SELECT.SCENE 名称与来源为 103 客栈室内场景（LXJ-540 起 97 退役）；M0.LOGIN.SCENE / M1.MAP17.SCENE / M1.MAP19.SCENE 补探针证据。重新生成 Docs/REPLICA-COVERAGE.md；Docs/plans/replica-global-plan.md §1/§7/§10 同步；Tools/replica_coverage.py 渲染加 diff_ledger 行；报告 Docs/reports/LXJ-748-baseline-diff-2026.md 与任务卡。",
-    "verified": "py Tools/baseline_diff_2026.py --write -> WROTE Assets/OriginalClient/manifests/baseline-diff-2026.json + BASELINE_DIFF_2026: PASS paks=7 shared=17752 shared_equal=17752 shared_diff=0 only_2025=0 only_2026=543 entries_2026=18295; py Tools/baseline_diff_2026.py --check -> BASELINE_DIFF_2026: PASS paks=7 shared=17752 shared_equal=17752 shared_diff=0 only_2025=0 only_2026=543 entries_2026=18295; py Tools/baseline_diff_2026.py --verify -> BASELINE_DIFF_2026: VERIFY PASS ... (re-read paks match the ledger); py Tools/replica_coverage.py --write && --check -> REPLICA_COVERAGE: PASS units=33 m0=8 m1=10 m2=2 m3=7 x=6 unverified_claims=0 (STATUS: not_started=5 extracted=3 implemented=14 readback_verified=9 original_verified=0 blocked=2); py Tools/audit_original_client_plan.py -> ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11; py Tools/preflight.py -> PREFLIGHT: ready; bash Tools/audit_tooling.sh -> RESULT: clean; bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading; py Tools/retro.py check -> RESULT: OK; py Tools/harvest_skill.py --check -> class register is up to date; py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17（既有 BLK-001 研究区输入 hash 漂移仍在，非本卡引入）; Saved/AgentScratch/lxj748_probe.py -> ledger_only_2026=543 scratch_only_2026=543 agree=True（临时脚本不入库）。"
-  },
-  "next_task": {
     "id": "LXJ-749",
     "file": "Docs/tasks/LXJ-749.md",
-    "objective": "三个漂移旧静态门重钉：p3_frontend / p3_catalog / p4_save 用自带 --assemble 重生成 ledger + 刷新测试，--check/--self-test 全 PASS，覆盖矩阵三单元升级"
+    "commit": "3aa39b54",
+    "summary": "按 owner「同意，继续」完成 LXJ-749（coverage_repin_stale_gates）：三个漂移旧静态门 p3_frontend / p3_catalog / p4_save 全部用工具自带 --assemble 从当前源码重钉（未手改哈希）。先跑 bash Tools/run_tests.sh 用官方 UnrealEditor-Cmd 刷新 Saved/Logs/tests.log（completed=185 failed=0 ALL TESTS PASSED）；p3_frontend --assemble → --check PASS + self-test 20 rejected；p3_catalog --assemble → headless UE --build（entries=110，复用已有 WBP）→ --readback（source_match=110 shown_fields=7 column_semantics=0 datatable_assets=0）→ --check PASS + self-test 20 rejected；p4_save --assemble → --check PASS + self-test 45/45。诊断：失败仅因 ledger 钉死的源码 sha/byte_size 与 tests.log 在 LXJ-725..739 改 LXJLoginWidget.cpp（+1426/-216 行）/ LXJFrontEndModes.cpp（+19）后过期，p3_frontend 24 个绑定源码标记 grep 6/6 仍在，非语义漂移。工作区实际只改 3 个 ledger（p3-catalog 42 行 / p3-frontend 12 行 / p4-save 8 行）。覆盖矩阵 M0.FLOW.STATE_MACHINE、M0.SAVE.OFFLINE、M2.CATALOG.TABLES implemented→readback_verified（readback_verified 9→12）；Docs/REPLICA-COVERAGE.md 重生成；Docs/plans/replica-global-plan.md §6/§7 同步；报告 Docs/reports/LXJ-749-stale-gates-repin.md 与任务卡。",
+    "verified": "bash Tools/run_tests.sh -> completed=185 failed=0 ALL TESTS PASSED（刷新 Saved/Logs/tests.log）; py Tools/original_import/p3_frontend.py --check -> ORIGINAL_REPLICA_P3_FRONTEND: PASS states=7 events=17 transitions=24 guards=5 ui_bindings=24 offline_adaptations=24 network_refs=0 b_needs_owner=10 unapproved_b_claims=0; --self-test -> ORIGINAL_REPLICA_P3_FRONTEND: SELF-TEST 20 false promotions rejected; py Tools/original_import/p3_catalog.py --check -> ORIGINAL_REPLICA_P3_CATALOG: PASS tables=110 catalog_refs=110 shown_fields=7 column_semantics=0 datatable_imports=0 b_needs_owner=10 unapproved_b_claims=0; --self-test -> ORIGINAL_REPLICA_P3_CATALOG: SELF-TEST 20 false promotions rejected; --build -> P3 CATALOG BUILD: OK entries=110; --readback -> ORIGINAL_REPLICA_P3_CATALOG_UE: PASS entries=110 source_match=110 shown_fields=7 column_semantics=0 datatable_assets=0; py Tools/original_import/p4_save.py --check -> ORIGINAL_REPLICA_P4_SAVE: PASS offline_save=1 roster=1 settings=1 ui_flow_refs=10 version_migration=1 corrupt_fallback=1 b_needs_owner=10 unapproved_original_persistence_claims=0 offline_save_tests=4 tests_total=185 tests_failed=0 network_refs=0; --self-test -> SELF-TEST: PASS (45/45 mutants rejected; base accepted); py Tools/replica_coverage.py --write && --check -> REPLICA_COVERAGE: PASS units=33 m0=8 m1=10 m2=2 m3=7 x=6 unverified_claims=0 (STATUS: not_started=5 extracted=3 implemented=11 readback_verified=12 original_verified=0 blocked=2); py Tools/audit_original_client_plan.py -> ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11; py Tools/preflight.py -> PREFLIGHT: ready; bash Tools/audit_tooling.sh -> RESULT: clean; bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading; py Tools/retro.py check -> RESULT: OK; py Tools/harvest_skill.py --check -> class register is up to date; py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17（既有 BLK-001 研究区输入 hash 漂移仍在，非本卡引入）。"
   },
+  "next_task": null,
   "next_candidates": [
     {
-      "scope": "coverage_repin_stale_gates",
-      "reason": "三个旧静态门 p3_frontend / p3_catalog / p4_save 实测 FAIL：ledger 钉死 LXJLoginWidget.cpp / LXJFlowSubsystem.cpp 等源码 sha256，LXJ-72x/746 改后过期。按全局计划 §6，要么重钉、要么把检查迁为覆盖矩阵单元的验收命令（LXJ-749）；不得靠删断言/改阈值（current.json 上轮候选第 1）。"
-    },
-    {
       "scope": "m0_frontend_verify",
-      "reason": "覆盖矩阵 M0 的 implemented 单元（建角预览、前端状态机、进世界、离线存档）缺 verify+expect 或验收过期；补命令+期望并按序重跑需要编辑器的检查（charmake_scene_check、login/select scene check 等），更新矩阵日期（LXJ-750）。"
+      "reason": "覆盖矩阵 M0 剩余 implemented 单元（建角预览、进世界）缺 verify+expect；并按序重跑需要编辑器的检查（charmake_scene_check、login_scene_check、select_scene_check）更新矩阵日期。需启动编辑器：按规则 editor 未运行可 EditorGuard -Action restart + Tools\\SetupLayout.ps1，操作完 reset_view 回默认视角、不擅自关编辑器（LXJ-750）。"
     },
     {
       "scope": "login_shipping_repack_verify",
@@ -31,11 +23,11 @@
     },
     {
       "scope": "loose_files_diff_2026",
-      "reason": "LXJ-748 只覆盖 7 个 pak（共享 17,752 全等、仅 2026 543 条）；散文件 Resource/Ini/Data/ServerSet 等未做 2025 vs 2026 diff —— 这是 UI 数据表/配置类单元仍为 pending_diff 的根源。只读逐文件哈希 diff 可收口。"
+      "reason": "LXJ-748 只覆盖 7 个 pak（共享 17,752 全等、仅 2026 543 条）；散文件 Resource/Ini/Data/ServerSet 等未做 2025 vs 2026 diff —— UI 数据表/配置类单元仍为 pending_diff 的根源。只读逐文件哈希 diff 可收口。"
     },
     {
       "scope": "diff_entries_2026_triage",
-      "reason": "543 条 2026 差异条目只列了清单（名/大小/哈希）：Map 117 xmas*、Character 386 costume_wing_* 等、monster 23 m000.. 等、Pet 17 p034.. 等；用途（活动/装扮/新怪）待鉴定，鉴定后才决定是否进入 M3 全量范围。"
+      "reason": "543 条 2026 差异条目只列了清单（Map 117 xmas*、Character 386 costume_wing_* 等、monster 23 m000.. 等、Pet 17 p034.. 等）；用途待鉴定，鉴定后才决定是否进入 M3 全量范围。"
     },
     {
       "scope": "runtime_observation_owner_review",
@@ -43,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-31 会话指令「要，基准选2026已装版」→ DECISIONS D41：验收基准 = 本机已装 2026 版客户端（C:\\MoyoI\\新墨香，CNMX26122301 15090101）；CN2025 固定源作等价解码证据源（已证逐字节相同的条目沿用其解码/提取证据）；2026 独有条目单独登记为 2026 差异条目，不得冒充固定源；未逐条比对写 pending_diff。全局路线 Docs/plans/replica-global-plan.md，进度真源 Docs/REPLICA-COVERAGE.md（门禁 py Tools/replica_coverage.py --check），基准差异台账 Assets/OriginalClient/manifests/baseline-diff-2026.json（py Tools/baseline_diff_2026.py --check）。原资产只读不改、不造替身、不改原包；运行原客户端/联网/绕过保护必须停下等 owner 批准。owner 2026-12-31 回复「同意，继续」后按 next_candidates 继续执行。"
+  "owner_instruction": "owner 2026-12-31 会话指令「要，基准选2026已装版」→ DECISIONS D41：验收基准 = 本机已装 2026 版客户端（C:\\MoyoI\\新墨香，CNMX26122301 15090101）；CN2025 固定源作等价解码证据源；2026 独有条目单列 2026 差异条目；未逐条比对写 pending_diff。全局路线 Docs/plans/replica-global-plan.md，进度真源 Docs/REPLICA-COVERAGE.md（门禁 py Tools/replica_coverage.py --check），基准差异台账 Assets/OriginalClient/manifests/baseline-diff-2026.json（py Tools/baseline_diff_2026.py --check）。原资产只读不改、不造替身、不改原包；运行原客户端/联网/绕过保护必须停下等 owner 批准。owner 2026-12-31 两次回复「同意，继续」后按 next_candidates 顺序连续执行（LXJ-748、LXJ-749 已完成）。"
 }

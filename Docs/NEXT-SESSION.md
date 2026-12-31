@@ -24354,3 +24354,40 @@ Select-String -Path Docs\reports\LXJ-743-2026-supplement-policy.md -Pattern '^##
 4. **loose_files_diff_2026**：`Resource/Ini/Data/ServerSet` 等散文件 2025 vs 2026 只读 diff（收口 UI/数据表 pending_diff）。
 5. **diff_entries_2026_triage**：543 条 2026 差异条目用途鉴定（xmas 活动 / costume_wing / m000.. / p034..）。
 6. **runtime_observation_owner_review**：owner 按 `Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图。
+
+## 805. LXJ-749 完成：三个漂移旧静态门重钉（p3_frontend / p3_catalog / p4_save）——run_tests 185/0 + --assemble + --check/--self-test 全 PASS（2026-12-31；原资产修改：否）
+
+### 做到哪
+
+- LXJ-749 完成：三个漂移旧静态门按工具自带流程重钉（未手改 ledger）：
+  - `bash Tools/run_tests.sh` → `completed=185 failed=0` / `ALL TESTS PASSED`（官方 UnrealEditor-Cmd，刷新 `Saved/Logs/tests.log`；编辑器未运行）
+  - `p3_frontend`：`--assemble` → `P3 FRONTEND ASSEMBLE: OK ... states=7 events=17 transitions=24 ui_bindings=24`；`--check` PASS；`--self-test` 20 false promotions rejected
+  - `p3_catalog`：`--assemble` OK（tables=110 catalog_refs=110）→ `--build`（headless UE，复用已有 `/Game/OriginalClient/P3/ui/WBP_P3Catalog`）`entries=110` → `--readback` `source_match=110 shown_fields=7 column_semantics=0 datatable_assets=0` → `--check` PASS → `--self-test` 20 rejected
+  - `p4_save`：`--assemble` PASS（`offline_save=1 roster=1 settings=1 ui_flow_refs=10 version_migration=1 corrupt_fallback=1 b_needs_owner=10 unapproved_original_persistence_claims=0 offline_save_tests=4 tests_total=185 tests_failed=0 network_refs=0`）→ `--check` PASS → `--self-test` 45/45
+- 诊断：失败仅因 ledger 钉的源码 sha/byte_size 与 tests.log 在 LXJ-725..739 改 `LXJLoginWidget.cpp`（+1426/−216 行）/`LXJFrontEndModes.cpp`（+19）后过期；p3_frontend 24 个绑定源码标记实查仍在（grep 6/6 命中），非语义漂移。
+- 实际改动只有 3 个 ledger 文件（p3-catalog 42 行 / p3-frontend 12 行 / p4-save 8 行）；plan/schema/staging 组装结果字节一致。
+- 覆盖矩阵：`M0.FLOW.STATE_MACHINE`、`M0.SAVE.OFFLINE`、`M2.CATALOG.TABLES` `implemented → readback_verified`（带 verify/expect/evidence）；`REPLICA-COVERAGE.md` 重生成：`not_started=5 extracted=3 implemented=11 readback_verified=12 original_verified=0 blocked=2`。
+- `Docs/plans/replica-global-plan.md` §6/§7 同步（三个门已重钉并 PASS；仍钉源码 sha / tests.log，改源码或重跑测试后需再 `--assemble`）。报告 `Docs/reports/LXJ-749-stale-gates-repin.md`、卡 `Docs/tasks/LXJ-749.md`。
+
+### 怎么验证的
+
+- 关键 PASS 行：
+  - `ORIGINAL_REPLICA_P3_FRONTEND: PASS states=7 events=17 transitions=24 guards=5 ui_bindings=24 offline_adaptations=24 network_refs=0 b_needs_owner=10 unapproved_b_claims=0`
+  - `ORIGINAL_REPLICA_P3_CATALOG: PASS tables=110 catalog_refs=110 shown_fields=7 column_semantics=0 datatable_imports=0 b_needs_owner=10 unapproved_b_claims=0`
+  - `ORIGINAL_REPLICA_P4_SAVE: PASS offline_save=1 roster=1 settings=1 ui_flow_refs=10 version_migration=1 corrupt_fallback=1 b_needs_owner=10 unapproved_original_persistence_claims=0 offline_save_tests=4 tests_total=185 tests_failed=0 network_refs=0`
+  - self-test：20 / 20 / 45 全拒；`REPLICA_COVERAGE: PASS units=33 m0=8 m1=10 m2=2 m3=7 x=6 unverified_claims=0`；`ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11`；`PREFLIGHT: ready`；`audit_tooling RESULT: clean`；`log_scan RESULT: 0 problem(s) worth reading`；`retro RESULT: OK`；`harvest_skill class register is up to date`；`audit_data skill doc : matches FIXED_PAYLOAD_17`（既有 BLK-001 仍在）。
+- 测试：`bash Tools/run_tests.sh` → `completed=185 failed=0 log=.../Saved/Logs/tests.log` → `ALL TESTS PASSED`。
+
+### 盲区
+
+- 重钉只证明「当前源码仍满足各工具声明断言 + 测试通过 + ledger 与磁盘一致」，不证明与原版语义一致（`static_extract` / `offline_adaptation` 等级不变）；B07/B10 仍 needs_owner。
+- 三门仍钉源码 sha256 / tests.log：之后改这些源码或重跑测试需按同一 `--assemble` 流程重钉（设计使然）。
+- 本轮运行了官方 `UnrealEditor-Cmd`（自动化测试 + p3_catalog build/readback commandlet）；未启动 GUI 编辑器、未运行原客户端、未联网。
+
+### 下一步（候选）
+
+1. **LXJ-750 m0_frontend_verify**：M0 剩余 `implemented` 单元（建角预览、进世界）补 verify/expect，并重跑需编辑器的检查（`charmake_scene_check`、`login_scene_check`、`select_scene_check`）→ 更新矩阵日期（需启动编辑器：`EditorGuard -Action restart` + `SetupLayout`，按规则）。
+2. **LXJ-751 login_shipping_repack_verify**：Shipping 重烤 + 真启动启动器截 UMG 登录画面（当前 PACKAGE STALE）。
+3. **loose_files_diff_2026**：散文件 Resource/Ini/Data/ServerSet 2025 vs 2026 只读 diff。
+4. **diff_entries_2026_triage**：543 条 2026 差异条目用途鉴定。
+5. **runtime_observation_owner_review**：owner 按 `Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图。
