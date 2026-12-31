@@ -33,11 +33,11 @@
 | 里程碑 | 单元数 | not_started | extracted | implemented | readback_verified | original_verified | blocked |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | M0 启动链路与前端 | 8 | 0 | 0 | 0 | 8 | 0 | 0 |
-| M1 17/19 图可玩闭环 | 10 | 0 | 1 | 8 | 1 | 0 | 0 |
+| M1 17/19 图可玩闭环 | 10 | 0 | 0 | 8 | 2 | 0 | 0 |
 | M2 主流程界面 UI | 2 | 1 | 0 | 0 | 1 | 0 | 0 |
 | M3 全量内容 | 7 | 3 | 2 | 0 | 0 | 0 | 2 |
 | X 横向底座 | 11 | 0 | 1 | 0 | 10 | 0 | 0 |
-| **合计** | **38** | **4** | **4** | **8** | **20** | **0** | **2** |
+| **合计** | **38** | **4** | **3** | **8** | **21** | **0** | **2** |
 
 ## M0 启动链路与前端
 
@@ -71,7 +71,7 @@
 | M1.MAP17.LOOT_INVENTORY | 掉落 / 拾取 / 背包 / 装备 | `implemented` | derived | pending_diff | — | 旧原型 C++（Docs 代码地图）；原版掉落 / 经济 B05 needs_owner；LXJ-754：ItemList / ItemMixList / ItemRandomboxCeiling / Dealitem 2026 不同 |
 | M1.MAP17.PROGRESSION | 经验 / 等级 / 升级 | `implemented` | derived | pending_diff | — | 旧原型 C++（Docs 代码地图）；原版公式 B05 needs_owner；LXJ-754：SkillList / ItemList 等 2026 不同（未取原版表） |
 | M1.MAP17.HUD | 游戏内 HUD（旧 Canvas HUD） | `implemented` | derived | pending_diff | — | 旧原型；Canvas HUD 是旧实现，不是原版界面；M2 按原版窗口重做；LXJ-754：InterfaceScript 14 个不同 + 42 个仅 2026、Image/*.bin 13 不同 |
-| M1.MAP19.SCENE | 玉门关 19 图 + 9 只怪 | `extracted` | static_extract | identical | `py Tools/replica_map_convert.py --map 19 --verify` → `MAP_CONVERT_VERIFY: PASS` | LXJ-757（2026-12-31）：--map 19 verify-inputs PASS（11 输入）、CONVERT PASS（STM 590 对象 / 60,584 顶点 / 58,567 面 / 28 材质 / collision 80,380 B；HFL 513×513 / 65,536 格 / 39 纹理；VCL 60,584、VCH 278,784；GX_OBJECT 20 / 灯 0 / 触发 0 / 区 0——19.map 无 GX_ZONE 段）；--verify PASS（OOB 0、alpha 非 FF 0、顶点色不匹配 0、bbox 出界 0、RERUN_CHANGED 0、LEDGER_SHA256 3b7e04d49d75…）；LXJ-757 数据侧完成（glTF + 账），未做 UE 导入 / 关卡重建（下一卡）；GX_OBJECT 20 = hwalo01.chr×4、19_water.chr×3、b_grass_01.chr×1、bandi.chr×12（摆放模型与 9 只怪未转换）；19.map 无 GX_ZONE 段（可选缺段 = 0 行）；19 台账的 Docs/replica-manifest.json 按当前哈希 883c4cfb… 冻结（与 LXJ-465 旧 pin 96bfea43… 不同 = 研究区 manifest 漂移，既有 BLK-001）；17 默认行为回归一致；LXJ-748 探针：19.stm/map/hfl/vcl/vch 5/5 共享条目逐字节一致 |
+| M1.MAP19.SCENE | 玉门关 19 图 + 9 只怪 | `readback_verified` | static_extract | identical | `bash Tools/uepy.sh Tools/replica_map19_verify.py` → `MAP_IMPORT_VERIFY: PASS` | LXJ-757（2026-12-31）数据侧：--map 19 verify-inputs PASS（11 输入）、CONVERT PASS（STM 590 对象 / 60,584 顶点 / 58,567 面 / 28 材质 / collision 80,380 B；HFL 513×513 / 65,536 格 / 39 纹理；VCL 60,584、VCH 278,784；GX_OBJECT 20 / 灯 0 / 触发 0 / 区 0——19.map 无 GX_ZONE 段）、MAP_CONVERT_VERIFY PASS（RERUN_CHANGED 0、LEDGER_SHA256 3b7e04d4…）。LXJ-758（2026-12-31）UE：pilot 12/12 PASS（运行中编辑器，11 桶 + terrain）；commandlet 全量 IMPORTED 29/29 / IMPORT_FAILED 0 / MATERIAL_ASSETS_CREATED 0 / IMPORT PASS（重跑 RUN_IMPORTED 0）；level LEVEL_MESH_ACTORS 29 / LEVEL_SCAFFOLD_ACTORS 3 / LEVEL_MESH_MISMATCH 0 / LEVEL_RERUN_CHANGED 0 / MANIFEST 017aa317…；编辑器 verify 两次 PASS（STATICMESH 29、MISSING/EXTRA 0、CLASS/TRIANGLE/VERTEX/BOUNDS/UV/WINDING/SLOT/COLOR_PRESENT/TERRAIN_UV/API 全 0、RERUN_CHANGED 0、verify LEDGER_SHA256 7b8b066b…）；level reopen PASS（LEVEL_ACTORS 29、PROPS/FX/SCATTER/PLAYERSTART 0、SCAFFOLD 3、RESTORED_LEVEL L_Character CAMERA_RESTORED yes）；截图 Saved/Screenshots/ReplicaMap19_geometry.png；几何验证关卡（LXJ-758）：29 mesh（28 材质桶 + terrain）+ 3 脚手架（Sun/SkyLight/SkyAtmosphere）；未做材质/贴图绑定；19.map GX_LIGHT 0 / 无 GX_ZONE，未做灯光/雾/后处理；GX_OBJECT 20 = hwalo01.chr×4、19_water.chr×3、b_grass_01.chr×1、bandi.chr×12（.chr 摆放模型与 9 只怪未转换/未导入）；无碰撞/PlayerStart/PIE；19 VCL 非全白（139 色）→ COLOR 检查期望 has_vertex_colors=True；19 台账 Docs/replica-manifest.json 按当前哈希 883c4cfb… 冻结（与 LXJ-465 旧 pin 96bfea43… 不同 = 既有 BLK-001）；17 默认契约不变（17 回归与改前一致，17 资产/关卡未动）；LXJ-748 探针：19.stm/map/hfl/vcl/vch 5/5 共享条目逐字节一致 |
 
 ## M2 主流程界面 UI
 

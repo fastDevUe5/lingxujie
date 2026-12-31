@@ -1,12 +1,16 @@
-"""LXJ-466: read the imported 17 map glTF buckets + terrain back from UE and verify them.
+"""LXJ-466/LXJ-758: read the imported map glTF buckets + terrain back from UE and verify them.
+
+Map 17 (Lanzhou, LXJ-466..486) is the default; map 19 (Yumen, LXJ-758) is selected with
+`select_map("19")` / `--map 19` / env LXJ_REPLICA_MAP=19.  The 17 constants are the LXJ-466..486
+contract; the 19 contract is the geometry-verification level (29 meshes + 3 scaffold actors).
 
 Pure Python (no editor) modes used by Tools/replica_map_import.py:
   * source glTF parsing and expectations (positions/UVs/indices/material names)
-  * the data-side freeze check (ledger hash, 11 input hashes, 115 output hashes)
+  * the data-side freeze check (ledger hash, inputs, outputs, counts)
 
-Editor / commandlet modes (command.json in Saved/ReplicaMapImport/17):
-  * "verify": verify all 106 static meshes under /Game/Replica/Map/17 against their glTF
-  * "level":  reopen /Game/Maps/L_ReplicaMap17, count its actors, then restore the previous
+Editor / commandlet modes (command.json in Saved/ReplicaMapImport/<map>):
+  * "verify": verify all static meshes under /Game/Replica/Map/<map> against their glTF
+  * "level":  reopen /Game/Maps/L_ReplicaMap<map>, count its actors, then restore the previous
               level and viewport camera
 
 Measured contract (UE 5.8.4, read back from the LXJ-464 imported asset
@@ -37,55 +41,146 @@ else:
     PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESEARCH_ROOT = os.environ.get("LXJ_RESEARCH_ROOT") or os.path.join(
     os.path.expanduser("~"), "Desktop", "moxiang-study")
-MAP_ID = "17"
-DATA_ROOT = os.path.join(PROJECT, "Saved", "ReplicaMap", MAP_ID)
-LOCAL_ROOT = os.path.join(PROJECT, "Saved", "ReplicaMapImport", MAP_ID)
-LEDGER = os.path.join(DATA_ROOT, "ledger.json")
-PLAN = os.path.join(LOCAL_ROOT, "import_plan.json")
-COMMAND = os.path.join(LOCAL_ROOT, "command.json")
-VERIFY_LEDGER = os.path.join(LOCAL_ROOT, "verify.json")
-LEVEL_LEDGER = os.path.join(LOCAL_ROOT, "level.json")
-
-ASSET_ROOT = "/Game/Replica/Map/17"
-LEVEL_PATH = "/Game/Maps/L_ReplicaMap17"
-EXPECTED_LEDGER_SHA256 = "1b03013cd66770fcdb8ee59b224b53333be8d52c7bb2312ab760c87769a6297b"
-EXPECTED_STM_BUCKETS = 105
-EXPECTED_TERRAIN = 1
-EXPECTED_ASSETS = 106
-EXPECTED_BUCKET_VERTICES = 124397
-EXPECTED_BUCKET_TRIANGLES = 64743
-EXPECTED_TERRAIN_VERTICES = 263169
-EXPECTED_TERRAIN_TRIANGLES = 524288
-EXPECTED_INPUTS = 11
-EXPECTED_OUTPUTS = 115
-# LXJ-469: the verification level now carries the full LXJ-469 lighting set on top of the 3
-# original scaffold classes.  Update this contract together with replica_map_lighting.py.
-LEVEL_LIGHTING_CLASSES = ("DirectionalLight", "SkyLight", "SkyAtmosphere", "PointLight",
-                          "PostProcessVolume", "ExponentialHeightFog")
-EXPECTED_LEVEL_LIGHTING = {"DirectionalLight": 2, "SkyLight": 1, "SkyAtmosphere": 1,
-                           "PointLight": 17, "PostProcessVolume": 1,
-                           "ExponentialHeightFog": 1}
-EXPECTED_LEVEL_LIGHTING_ACTORS = 23
-EXPECTED_LEVEL_PROP_ACTORS = 121
-PROP_LABEL_PREFIX = "MX_OBJ_"
-PROP_MESH_ROOT = "/Game/Replica/Map/17_Objects/Meshes"
-EXPECTED_LEVEL_FX_ACTORS = 32
-FX_LABEL_PREFIXES = ("MX_FLAME_", "MX_SMOKE_")
-FX_MESH_ROOT = "/Game/Replica/Map/17_Objects/FX"
-# LXJ-472: the four world-baked Map_17_* vegetation layers are four identity actors at the origin.
-EXPECTED_LEVEL_SCATTER_ACTORS = 4
-SCATTER_LABEL_PREFIX = "MX_SCATTER_"
-SCATTER_MESH_ROOT = "/Game/Replica/Map/17_Objects/Scatter/Meshes"
-EXPECTED_LEVEL_PLAYER_START_ACTORS = 1
-PLAYER_START_LABEL = "MX_PLAYERSTART"
+DEFAULT_MAP = "17"
+# Per-map UE import contract, frozen from Saved/ReplicaMap/<map>/ledger.json.
+#   "17" = LXJ-466..486 (Lanzhou): 105 STM buckets + terrain; the verification level carries the
+#          full LXJ-469 lighting set, LXJ-470 props, LXJ-471 fx, LXJ-472 scatter and LXJ-480
+#          PlayerStart.  Update that contract together with replica_map_lighting.py.
+#   "19" = LXJ-758 (Yumen): 28 STM buckets + terrain; first UE card = geometry verification level
+#          (29 identity StaticMeshActors + 3 scaffold actors Sun/SkyLight/SkyAtmosphere; 19.map
+#          has GX_LIGHT 0 / no GX_ZONE, no props/fx/scatter/PlayerStart yet).
+MAP_CONFIGS = {
+    "17": {
+        "ledger_sha256": "1b03013cd66770fcdb8ee59b224b53333be8d52c7bb2312ab760c87769a6297b",
+        "stm_buckets": 105, "terrain": 1, "assets": 106,
+        "bucket_vertices": 124397, "bucket_triangles": 64743,
+        "terrain_vertices": 263169, "terrain_triangles": 524288,
+        "inputs": 11, "outputs": 115,
+        "pilot_slots": (0, 2, 4, 24, 40, 52, 74, 96, 100, 101, 104),
+        "asset_root": "/Game/Replica/Map/17",
+        "level_path": "/Game/Maps/L_ReplicaMap17",
+        "level_lighting_classes": ("DirectionalLight", "SkyLight", "SkyAtmosphere", "PointLight",
+                                   "PostProcessVolume", "ExponentialHeightFog"),
+        "expected_level_lighting": {"DirectionalLight": 2, "SkyLight": 1, "SkyAtmosphere": 1,
+                                    "PointLight": 17, "PostProcessVolume": 1,
+                                    "ExponentialHeightFog": 1},
+        "expected_level_lighting_actors": 23,
+        "expected_level_prop_actors": 121,
+        "prop_label_prefix": "MX_OBJ_",
+        "prop_mesh_root": "/Game/Replica/Map/17_Objects/Meshes",
+        "expected_level_fx_actors": 32,
+        "fx_label_prefixes": ("MX_FLAME_", "MX_SMOKE_"),
+        "fx_mesh_root": "/Game/Replica/Map/17_Objects/FX",
+        # LXJ-472: the four world-baked Map_17_* vegetation layers are four identity actors.
+        "expected_level_scatter_actors": 4,
+        "scatter_label_prefix": "MX_SCATTER_",
+        "scatter_mesh_root": "/Game/Replica/Map/17_Objects/Scatter/Meshes",
+        "expected_level_player_start_actors": 1,
+        "player_start_label": "MX_PLAYERSTART",
+        "expected_counts": {
+            "STM_OBJECTS": 1563, "STM_VERTICES": 89013, "STM_FACES": 64743,
+            "STM_MATERIALS": 105, "STM_COLLISION_BYTES": 212708, "HFL_SAMPLES_X": 513,
+            "HFL_SAMPLES_Z": 513, "HFL_FACES_X": 512, "HFL_FACES_Z": 512,
+            "HFL_CELLS": 65536, "HFL_TEXTURES": 70, "VCL_COLORS": 89013,
+            "VCH_COLORS": 278784, "GX_OBJECTS": 137, "GX_LIGHTS": 17, "GX_TRIGGERS": 0,
+            "GX_ZONES": 32, "TERRAIN_TRIANGLES": 524288},
+    },
+    "19": {
+        "ledger_sha256": "3b7e04d49d756866f3afb2f5cc4b947bd499398b478b39c3a41121e1f2ba8ce3",
+        "stm_buckets": 28, "terrain": 1, "assets": 29,
+        "bucket_vertices": 76278, "bucket_triangles": 58567,
+        "terrain_vertices": 263169, "terrain_triangles": 524288,
+        "inputs": 11, "outputs": 38,
+        # 11 buckets + terrain: slots 0 and 27 (ends), slot 1 (max 21,341 v / 15,607 t), slots
+        # 12/14 (min 18 t), slot 17 (smallest 34 v), .tif/.TIF/.tga/.TGA names, gate/stone/quest.
+        "pilot_slots": (0, 1, 2, 8, 9, 12, 14, 17, 25, 26, 27),
+        "asset_root": "/Game/Replica/Map/19",
+        "level_path": "/Game/Maps/L_ReplicaMap19",
+        "level_lighting_classes": ("DirectionalLight", "SkyLight", "SkyAtmosphere"),
+        "expected_level_lighting": {"DirectionalLight": 1, "SkyLight": 1, "SkyAtmosphere": 1},
+        "expected_level_lighting_actors": 3,
+        "expected_level_prop_actors": 0,
+        "prop_label_prefix": "MX_OBJ_",
+        "prop_mesh_root": "/Game/Replica/Map/19_Objects/Meshes",
+        "expected_level_fx_actors": 0,
+        "fx_label_prefixes": ("MX_FLAME_", "MX_SMOKE_"),
+        "fx_mesh_root": "/Game/Replica/Map/19_Objects/FX",
+        "expected_level_scatter_actors": 0,
+        "scatter_label_prefix": "MX_SCATTER_",
+        "scatter_mesh_root": "/Game/Replica/Map/19_Objects/Scatter/Meshes",
+        "expected_level_player_start_actors": 0,
+        "player_start_label": "MX_PLAYERSTART",
+        "expected_counts": {
+            "STM_OBJECTS": 590, "STM_VERTICES": 60584, "STM_FACES": 58567,
+            "STM_MATERIALS": 28, "STM_COLLISION_BYTES": 80380, "HFL_SAMPLES_X": 513,
+            "HFL_SAMPLES_Z": 513, "HFL_FACES_X": 512, "HFL_FACES_Z": 512,
+            "HFL_CELLS": 65536, "HFL_TEXTURES": 39, "VCL_COLORS": 60584,
+            "VCH_COLORS": 278784, "GX_OBJECTS": 20, "GX_LIGHTS": 0, "GX_TRIGGERS": 0,
+            "GX_ZONES": 0, "TERRAIN_TRIANGLES": 524288},
+    },
+}
 GLTF_UNIT_SCALE = 100.0
 POSITION_TOLERANCE = 0.01          # cm (float32 at ~50000 cm quantises to ~0.004)
 UV_TOLERANCE = 1e-4
 BOUNDS_RELATIVE_TOLERANCE = 1e-6
 
-PILOT_SLOTS = (0, 2, 4, 24, 40, 52, 74, 96, 100, 101, 104)
-PILOT_GLTFS = tuple("stm/stm_material_%03d.gltf" % slot for slot in PILOT_SLOTS) + (
-    "terrain.gltf",)
+
+def select_map(map_id):
+    """Select the map configuration; the default map 17 keeps the LXJ-466..486 contract."""
+    global MAP_ID, DATA_ROOT, LOCAL_ROOT, LEDGER, PLAN, COMMAND, VERIFY_LEDGER, LEVEL_LEDGER
+    global ASSET_ROOT, LEVEL_PATH, EXPECTED_LEDGER_SHA256, EXPECTED_STM_BUCKETS, EXPECTED_TERRAIN
+    global EXPECTED_ASSETS, EXPECTED_BUCKET_VERTICES, EXPECTED_BUCKET_TRIANGLES
+    global EXPECTED_TERRAIN_VERTICES, EXPECTED_TERRAIN_TRIANGLES, EXPECTED_INPUTS
+    global EXPECTED_OUTPUTS, PILOT_SLOTS, PILOT_GLTFS, LEVEL_LIGHTING_CLASSES
+    global EXPECTED_LEVEL_LIGHTING, EXPECTED_LEVEL_LIGHTING_ACTORS, EXPECTED_LEVEL_PROP_ACTORS
+    global PROP_LABEL_PREFIX, PROP_MESH_ROOT, EXPECTED_LEVEL_FX_ACTORS, FX_LABEL_PREFIXES
+    global FX_MESH_ROOT, EXPECTED_LEVEL_SCATTER_ACTORS, SCATTER_LABEL_PREFIX, SCATTER_MESH_ROOT
+    global EXPECTED_LEVEL_PLAYER_START_ACTORS, PLAYER_START_LABEL, EXPECTED_COUNTS
+    if map_id not in MAP_CONFIGS:
+        raise ValueError("unsupported map id %r (supported: %s)"
+                         % (map_id, ", ".join(sorted(MAP_CONFIGS))))
+    cfg = MAP_CONFIGS[map_id]
+    MAP_ID = map_id
+    DATA_ROOT = os.path.join(PROJECT, "Saved", "ReplicaMap", MAP_ID)
+    LOCAL_ROOT = os.path.join(PROJECT, "Saved", "ReplicaMapImport", MAP_ID)
+    LEDGER = os.path.join(DATA_ROOT, "ledger.json")
+    PLAN = os.path.join(LOCAL_ROOT, "import_plan.json")
+    COMMAND = os.path.join(LOCAL_ROOT, "command.json")
+    VERIFY_LEDGER = os.path.join(LOCAL_ROOT, "verify.json")
+    LEVEL_LEDGER = os.path.join(LOCAL_ROOT, "level.json")
+    ASSET_ROOT = cfg["asset_root"]
+    LEVEL_PATH = cfg["level_path"]
+    EXPECTED_LEDGER_SHA256 = cfg["ledger_sha256"]
+    EXPECTED_STM_BUCKETS = cfg["stm_buckets"]
+    EXPECTED_TERRAIN = cfg["terrain"]
+    EXPECTED_ASSETS = cfg["assets"]
+    EXPECTED_BUCKET_VERTICES = cfg["bucket_vertices"]
+    EXPECTED_BUCKET_TRIANGLES = cfg["bucket_triangles"]
+    EXPECTED_TERRAIN_VERTICES = cfg["terrain_vertices"]
+    EXPECTED_TERRAIN_TRIANGLES = cfg["terrain_triangles"]
+    EXPECTED_INPUTS = cfg["inputs"]
+    EXPECTED_OUTPUTS = cfg["outputs"]
+    PILOT_SLOTS = tuple(cfg["pilot_slots"])
+    PILOT_GLTFS = tuple("stm/stm_material_%03d.gltf" % slot for slot in PILOT_SLOTS) + (
+        "terrain.gltf",)
+    LEVEL_LIGHTING_CLASSES = tuple(cfg["level_lighting_classes"])
+    EXPECTED_LEVEL_LIGHTING = dict(cfg["expected_level_lighting"])
+    EXPECTED_LEVEL_LIGHTING_ACTORS = cfg["expected_level_lighting_actors"]
+    EXPECTED_LEVEL_PROP_ACTORS = cfg["expected_level_prop_actors"]
+    PROP_LABEL_PREFIX = cfg["prop_label_prefix"]
+    PROP_MESH_ROOT = cfg["prop_mesh_root"]
+    EXPECTED_LEVEL_FX_ACTORS = cfg["expected_level_fx_actors"]
+    FX_LABEL_PREFIXES = tuple(cfg["fx_label_prefixes"])
+    FX_MESH_ROOT = cfg["fx_mesh_root"]
+    EXPECTED_LEVEL_SCATTER_ACTORS = cfg["expected_level_scatter_actors"]
+    SCATTER_LABEL_PREFIX = cfg["scatter_label_prefix"]
+    SCATTER_MESH_ROOT = cfg["scatter_mesh_root"]
+    EXPECTED_LEVEL_PLAYER_START_ACTORS = cfg["expected_level_player_start_actors"]
+    PLAYER_START_LABEL = cfg["player_start_label"]
+    EXPECTED_COUNTS = dict(cfg["expected_counts"])
+
+
+select_map(DEFAULT_MAP)
 
 # Engine/Source/Runtime/Core/Public/UObject/NameTypes.h:191 INVALID_OBJECTNAME_CHARACTERS
 INTERCHANGE_INVALID = "\"' ,/.:|&!~\n\r\t@#(){}[]=;^%$`"
@@ -297,7 +392,8 @@ def gltf_expectations(gltf, entry):
         "expected_slots": expected_slots,
         "expected_uv_channels": 1,
         # The editor API HasVertexColors (StaticMeshEditorSubsystem.cpp:1907-1942) returns true
-        # only when some vertex instance colour is not white; the 17 map VCL is all 0xFFFFFFFF.
+        # only when some vertex instance colour is not white; the 17 map VCL is all 0xFFFFFFFF,
+        # the 19 map VCL is not (139 distinct values, so 19 expects has_vertex_colors=True).
         "expected_colors": bool(gltf["has_colors"] and not gltf["colors_all_white"]),
         "source_colors_all_white": gltf["colors_all_white"],
         "used_vertex_count": len(used),
@@ -307,7 +403,7 @@ def gltf_expectations(gltf, entry):
 # ---------------------------------------------------------------------------- data side
 
 def check_data_side():
-    """Freeze the LXJ-465 data side: ledger hash, 11 input hashes, 115 output hashes."""
+    """Freeze the data side of the selected map: ledger hash, inputs, outputs, counts."""
     problems = []
     if not os.path.exists(LEDGER):
         return None, {"problems": ["missing ledger %s" % LEDGER], "ledger_sha": None,
@@ -343,14 +439,7 @@ def check_data_side():
     if output_mismatch:
         problems.append("%d output file hashes differ from the ledger" % output_mismatch)
     counts = ledger.get("counts", {})
-    expected_counts = {
-        "STM_OBJECTS": 1563, "STM_VERTICES": 89013, "STM_FACES": 64743,
-        "STM_MATERIALS": 105, "STM_COLLISION_BYTES": 212708, "HFL_SAMPLES_X": 513,
-        "HFL_SAMPLES_Z": 513, "HFL_FACES_X": 512, "HFL_FACES_Z": 512,
-        "HFL_CELLS": 65536, "HFL_TEXTURES": 70, "VCL_COLORS": 89013,
-        "VCH_COLORS": 278784, "GX_OBJECTS": 137, "GX_LIGHTS": 17, "GX_TRIGGERS": 0,
-        "GX_ZONES": 32, "TERRAIN_TRIANGLES": 524288}
-    for key, want in expected_counts.items():
+    for key, want in EXPECTED_COUNTS.items():
         if counts.get(key) != want:
             problems.append("ledger counts %s = %r != %r" % (key, counts.get(key), want))
     buckets = ledger.get("stm_buckets", [])
@@ -367,7 +456,7 @@ def check_data_side():
 
 
 def asset_entries(ledger):
-    """The 106 expected UE assets, from the LXJ-465 ledger."""
+    """The expected UE assets for the selected map, from its data ledger."""
     entries = []
     for row in sorted(ledger["stm_buckets"], key=lambda item: item["material_slot"]):
         gltf = row["gltf"]
@@ -397,7 +486,7 @@ def asset_entries(ledger):
 
 
 def build_plan(entries):
-    """Parse all 106 glTFs and produce the import plan (deterministic, local)."""
+    """Parse all map glTFs and produce the import plan (deterministic, local)."""
     plan = []
     for entry in entries:
         gltf = read_gltf(entry["gltf"])
@@ -889,12 +978,25 @@ def mode_level():
 
 # ---------------------------------------------------------------------------- CLI
 
+def requested_map(args=None):
+    """Map id from `--map <id>` / `--map=<id>` (plain-Python argv) or env LXJ_REPLICA_MAP."""
+    if args is None:
+        args = sys.argv[1:] if sys.argv and str(sys.argv[0]).lower().endswith(".py") else []
+    for index, token in enumerate(args):
+        if token == "--map" and index + 1 < len(args):
+            return args[index + 1]
+        if token.startswith("--map="):
+            return token.split("=", 1)[1]
+    return os.environ.get("LXJ_REPLICA_MAP") or MAP_ID
+
+
 def cli_mode():
     args = sys.argv[1:] if sys.argv and str(sys.argv[0]).lower().endswith(".py") else []
     mode = None
     for token in args:
         if token in ("--verify", "--level", "--verify-inputs"):
             mode = token[2:]
+    select_map(requested_map(args))
     command = read_command(default_mode="verify")
     if mode is None:
         mode = command.get("mode", "verify")
@@ -902,7 +1004,11 @@ def cli_mode():
 
 
 def main():
-    mode = cli_mode()
+    try:
+        mode = cli_mode()
+    except ValueError as error:
+        log("MAP: %s" % error)
+        return 1
     if mode == "verify-inputs":
         code, _ledger, _entries, _info = prepare_data_side(write_plan=True)
         return code

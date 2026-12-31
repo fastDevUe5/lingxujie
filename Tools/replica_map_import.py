@@ -1,9 +1,14 @@
-"""LXJ-466: import the 17 map glTF buckets + terrain with the official Interchange path.
+"""LXJ-466/LXJ-758: import the map glTF buckets + terrain with the official Interchange path.
+
+Map 17 (Lanzhou) is the default; map 19 (Yumen, LXJ-758) is selected with `--map 19` (plain
+Python) or env LXJ_REPLICA_MAP=19 (editor/commandlet).  The selected map's data side lives in
+Saved/ReplicaMap/<map>/ and its import ledgers in Saved/ReplicaMapImport/<map>/.  The docs
+below name map 17; the same modes apply to the selected map.
 
 Plain Python:
-    py Tools/replica_map_import.py --verify-inputs
-        freeze the LXJ-465 data side (ledger hash, 11 input hashes, 115 output hashes) and
-        write Saved/ReplicaMapImport/17/import_plan.json (106 assets).
+    py Tools/replica_map_import.py --verify-inputs [--map 19]
+        freeze the data side (ledger hash, inputs, outputs, counts) and write
+        Saved/ReplicaMapImport/<map>/import_plan.json (106 assets for 17, 29 for 19).
 
 Inside the editor (pilot) or the official pythonscript commandlet (full import / level):
     command.json in Saved/ReplicaMapImport/17/ selects the mode:
@@ -40,27 +45,42 @@ OVERRIDE = os.path.join(V.LOCAL_ROOT, "override.json")
 IMPORT_LIMIT_DEFAULT = 60
 
 
+def _local(name):
+    """Ledger path under the selected map's Saved/ReplicaMapImport/<map>/ (V.LOCAL_ROOT)."""
+    return os.path.join(V.LOCAL_ROOT, name)
+
+
+def _requested_map():
+    args = sys.argv[1:] if sys.argv and str(sys.argv[0]).lower().endswith(".py") else []
+    for index, token in enumerate(args):
+        if token == "--map" and index + 1 < len(args):
+            return args[index + 1]
+        if token.startswith("--map="):
+            return token.split("=", 1)[1]
+    return os.environ.get("LXJ_REPLICA_MAP") or V.MAP_ID
+
+
 def log(message):
     print(message, flush=True)
 
 
 def load_imports():
     rows = {}
-    for row in V.read_jsonl(IMPORTS):
+    for row in V.read_jsonl(_local("imports.jsonl")):
         rows[row["asset"]] = row
     return rows
 
 
 def load_failures():
-    return {row["asset"]: row for row in V.read_jsonl(IMPORT_FAILURES)}
+    return {row["asset"]: row for row in V.read_jsonl(_local("import_failures.jsonl"))}
 
 
 def save_imports(rows):
-    V.write_jsonl(IMPORTS, [rows[key] for key in sorted(rows)])
+    V.write_jsonl(_local("imports.jsonl"), [rows[key] for key in sorted(rows)])
 
 
 def save_failures(rows):
-    V.write_jsonl(IMPORT_FAILURES, [rows[key] for key in sorted(rows)])
+    V.write_jsonl(_local("import_failures.jsonl"), [rows[key] for key in sorted(rows)])
 
 
 def make_override():
@@ -85,7 +105,7 @@ def make_override():
     mesh_pipeline.set_editor_property("collision", False)
     override = unreal.InterchangePipelineStackOverride()
     override.add_pipeline(pipeline)
-    V.write_json(OVERRIDE, {
+    V.write_json(_local("override.json"), {
         "use_source_name_for_asset": True,
         "scene_name_sub_folder": False,
         "asset_type_sub_folders": False,
@@ -229,7 +249,7 @@ def mode_pilot():
         "terrain_slots": "empty or ['-1']",
         "terrain_uv0": "zero-filled",
     }
-    V.write_json(PILOT, {
+    V.write_json(_local("pilot.json"), {
         "assets": [entry["asset"] for entry in pilot],
         "imported_this_run": len(imported),
         "passed": passed, "failed": failed, "rows": rows, "contract": contract,
@@ -554,7 +574,7 @@ def mode_status():
         except ValueError:
             ledger = None
     log("STATUS: ledger=%s plan=%s imports=%s verify=%s level=%s" % (
-        bool(ledger), os.path.exists(V.PLAN), os.path.exists(IMPORTS),
+        bool(ledger), os.path.exists(V.PLAN), os.path.exists(_local("imports.jsonl")),
         os.path.exists(V.VERIFY_LEDGER), os.path.exists(V.LEVEL_LEDGER)))
     log("STATUS: local_root=%s" % V.LOCAL_ROOT)
     if unreal is not None:
@@ -577,6 +597,12 @@ def cli():
             limit = int(args[index + 1])
             index += 2
             continue
+        if token == "--map" and index + 1 < len(args):
+            index += 2
+            continue
+        if token.startswith("--map="):
+            index += 1
+            continue
         if token == "--yes":
             yes = True
         elif token.startswith("--"):
@@ -593,6 +619,11 @@ def cli():
 
 
 def main():
+    try:
+        V.select_map(_requested_map())
+    except ValueError as error:
+        log("MAP: %s" % error)
+        return 1
     mode, limit, yes = cli()
     if mode == "verify-inputs":
         code, _ledger, _entries, _info = V.prepare_data_side(write_plan=True)

@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-31",
-  "status": "done",
-  "phase": "19 号图（玉门关）数据侧完成（LXJ-757）：replica_map_convert --map 19 → Saved/ReplicaMap/19（STM 590/60,584/58,567/28、HFL 65,536 格/39 纹理、GX 20/0/0/0）；M1.MAP19.SCENE → extracted；下一候选 map19_ue_import / runtime_observation_owner_review / research_unblock_supply",
+  "status": "in_progress",
+  "phase": "19 号图 UE 几何导入 / 读回 / 验证关卡（LXJ-758）：replica_map_verify/import 参数化 --map 19（默认 17 不变）→ 29 glTF → /Game/Replica/Map/19 + L_ReplicaMap19（pilot 12 条在运行中编辑器；全量 commandlet 关编辑器前问 owner）",
   "last_completed": {
     "id": "LXJ-757",
     "file": "Docs/tasks/LXJ-757.md",
@@ -11,7 +11,11 @@
     "summary": "按 owner「继续」完成 LXJ-757（map19_rebuild，next_candidates[0]）：参照 LXJ-465 把 Tools/replica_map_convert.py 参数化为 --map <id>（默认 17 = LXJ-465 行为/账不变），新增 19 配置（5 payload + 5 Reports + Docs/replica-manifest.json 当前哈希 883c4cfb…，注明与 17 旧 pin 96bfea43… 不同 = 既有 BLK-001 研究区漂移）；parse_map_text 容缺可选 GX_ZONE（19.map 无该段 = 0 行）、GX_MAP 引用须为 <map>.stm/<map>.hfl、GX_TRIGGER 非空报错带 map id；decode_all/compare_research/build_outputs/build_ledger 去 17 硬编码。结果：--map 19 --verify-inputs → INPUT_HASH_MISMATCH: 0 / INPUTS: PASS；--convert → STM_OBJECTS: 590 / STM_VERTICES: 60584 / STM_FACES: 58567 / STM_MATERIALS: 28 / STM_COLLISION_BYTES: 80380；HFL_SAMPLES: 513x513 / HFL_FACES: 512x512 / HFL_CELLS: 65536 / HFL_TEXTURES: 39；VCL_COLORS: 60584 / VCH_COLORS: 278784；GX_OBJECTS: 20 / GX_LIGHTS: 0 / GX_TRIGGERS: 0 / GX_ZONES: 0；TERRAIN_TRIANGLES: 524288；CONVERT: PASS；--verify → STM_FACES_INDEX_OOB: 0 / VCL_ALPHA_NOT_FF: 0 / STM_VERTEX_COLOR_MISMATCH: 0；STM_WINDING_NORMAL_AGREE: 172173/175701 (97.99%)；OBJECT_BBOX_OUT_OF_WORLD: 0 / RERUN_CHANGED: 0 / LEDGER_SHA256: 3b7e04d49d756866f3afb2f5cc4b947bd499398b478b39c3a41121e1f2ba8ce3；MAP_CONVERT_VERIFY: PASS。产出 Saved/ReplicaMap/19/ 38 输出 + ledger.json（39 文件 18,642,577 B，29 glTF：28 材质桶 + terrain）；全部与研究账 scene-semantics-records.jsonl（19.stm/19.hfl）及 map-transform-objects.jsonl（…:19.map 20 行）一致。19.map GX_OBJECT 20 = hwalo01.chr×4、19_water.chr×3、b_grass_01.chr×1、bandi.chr×12；无 GX_ZONE 段。17 回归：默认 --verify-inputs 输出不变（manifest 1 项，既有 BLK-001）；内存账对照与 Saved/ReplicaMap/17/ledger.json 仅 manifest 哈希一项不同；17 产物未重写；audit_data outputs 115/115、末行 skill doc : matches FIXED_PAYLOAD_17。覆盖矩阵：M1.MAP19.SCENE not_started→extracted（static_extract；verify py Tools/replica_map_convert.py --map 19 --verify）；REPLICA-COVERAGE.md 重生成 units=38 m0=8 m1=10 m2=2 m3=7 x=11（STATUS not_started=4 extracted=4 implemented=8 readback_verified=20 original_verified=0 blocked=2）；计划 §1/§3/§7/§9 同步；报告 Docs/reports/LXJ-757-map19-rebuild.md 与任务卡。",
     "verified": "py Tools/replica_map_convert.py --map 19 --verify-inputs -> INPUT_HASH_MISMATCH: 0 / INPUTS: PASS; --map 19 --convert -> 上列计数行 + CONVERT: PASS; --map 19 --verify -> STM_FACES_INDEX_OOB: 0 / VCL_ALPHA_NOT_FF: 0 / STM_VERTEX_COLOR_MISMATCH: 0; STM_WINDING_NORMAL_AGREE: 172173/175701 (97.99%); OBJECT_BBOX_OUT_OF_WORLD: 0 / RERUN_CHANGED: 0 / LEDGER_SHA256: 3b7e04d49d756866f3afb2f5cc4b947bd499398b478b39c3a41121e1f2ba8ce3; MAP_CONVERT_VERIFY: PASS; py Tools/replica_map_convert.py --verify-inputs (17 default) -> INPUT_HASH_MISMATCH: 1 / INPUTS: FAIL (仅 Docs/replica-manifest.json 既有漂移，与改动前相同); py Tools/replica_coverage.py --write && --check -> REPLICA_COVERAGE: PASS units=38 m0=8 m1=10 m2=2 m3=7 x=11 unverified_claims=0 (STATUS: not_started=4 extracted=4 implemented=8 readback_verified=20 original_verified=0 blocked=2); py Tools/audit_original_client_plan.py -> ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11; py Tools/preflight.py -> PREFLIGHT: ready; bash Tools/audit_tooling.sh -> RESULT: clean; bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading; py Tools/audit_data.py -> inputs 10/11 match, outputs 115/115 hashes match, 末行 skill doc : matches FIXED_PAYLOAD_17; py Tools/retro.py check -> RESULT: OK; py Tools/harvest_skill.py --check -> class register is up to date; py Tools/c03_tables_2026_diff.py --check / unit_baseline_reconcile.py --check / ui_data_2026_diff.py --check 均 PASS。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-758",
+    "file": "Docs/tasks/LXJ-758.md",
+    "objective": "参照 LXJ-466 把 Tools/replica_map_verify.py / replica_map_import.py 参数化 --map 19（默认 17 常量/行为不变）：19 的 29 个 glTF（28 桶 + terrain）经官方 Interchange 导入 /Game/Replica/Map/19、读回比对、建 L_ReplicaMap19（29 mesh + 3 脚手架）；pilot 12 条在运行中编辑器，全量 commandlet 前停下问 owner 批准关编辑器。"
+  },
   "next_candidates": [
     {
       "scope": "map19_ue_import",
