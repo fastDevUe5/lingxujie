@@ -24627,3 +24627,42 @@ Select-String -Path Docs\reports\LXJ-743-2026-supplement-policy.md -Pattern '^##
 3. **research_unblock_supply**：研究区 dispatch blocked 的 effect_content / ui_layout_events / data_tables / network_protocol 排解阻计划。
 4. **ui_atlas_2026_reextract_apply**：决定并执行 1.tif/6.tif/text 是否按 2026 重取（涉及 T_CharMakeAtlas、T_LoginCheckbox、image_msg）。
 5. **c03_tables_2026_downstream**：22 张 2026 表接入下游目录/玩法（按 2026 重接，待 B/观察）。
+
+## 813. LXJ-757 完成：19 号图（玉门关）数据侧（replica_map_convert --map 19；STM 590/60,584/58,567/28、HFL 65,536 格/39 纹理、GX 20/0/0/0；M1.MAP19.SCENE → extracted）（2026-12-31；原资产修改：否）
+
+### 做到哪
+
+- LXJ-757 完成（owner「继续」；next_candidates[0] map19_rebuild）：**19 号图（玉门关）数据侧**，参照 LXJ-465（17 图数据侧）。
+- `Tools/replica_map_convert.py` 参数化 `--map <id>`（默认 `17`；17 的 INPUTS / EXPECTED_COUNTS / ledger 语义原样保留）：
+  - 19 配置 = 5 个 payload + 5 个 `Reports/*`（与 17 冻结哈希相同）+ `Docs/replica-manifest.json` 当前哈希 `883c4cfb…`（与 LXJ-465 pin `96bfea43…` 不同 = 研究区 manifest 漂移，既有 BLK-001，非本卡引入；台账 notes 写明）。
+  - `parse_map_text`：`METADATA/MAP/OBJECT/LIGHT/TRIGGER` 必需，**`ZONE` 可选**（`19.map` 无 `GX_ZONE` 段 → `zones=[]`、0 行）；`GX_TRIGGER` 非空仍报错；`decode_all` 校验 `GX_MAP` 引用 = `<map>.stm` / `<map>.hfl`。
+  - `decode_all` / `compare_research`（按 `<map>.stm` / `<map>.hfl` 取研究行）/ `build_outputs`（`terrain_<map>`、`<map>.hfl`、`<map>.vcl/.vch`）/ `build_ledger`（`research_baseline` 按图、`notes` 追加 `MAP_NOTES`）去 17 硬编码。
+- 结果（`Saved/ReplicaMap/19/`：38 输出 + `ledger.json`，39 文件 18,642,577 B，29 个 glTF = 28 材质桶 `stm_material_000..027` + `terrain.gltf`）：
+  - `--map 19 --verify-inputs` → `INPUT_HASH_MISMATCH: 0 / INPUTS: PASS`（11 输入）。
+  - `--map 19 --convert` → `STM_OBJECTS: 590 / STM_VERTICES: 60584 / STM_FACES: 58567 / STM_MATERIALS: 28 / STM_COLLISION_BYTES: 80380`；`HFL_SAMPLES: 513x513 / HFL_FACES: 512x512 / HFL_CELLS: 65536 / HFL_TEXTURES: 39`；`VCL_COLORS: 60584 / VCH_COLORS: 278784`；`GX_OBJECTS: 20 / GX_LIGHTS: 0 / GX_TRIGGERS: 0 / GX_ZONES: 0`；`TERRAIN_TRIANGLES: 524288`；`CONVERT: PASS`。全部与 `Reports/scene-semantics-records.jsonl`（19.stm/19.hfl 行）及 `map-transform-objects.jsonl`（`…:19.map` 20 行逐字段）一致。
+  - `--map 19 --verify` → `STM_FACES_INDEX_OOB: 0 / VCL_ALPHA_NOT_FF: 0 / STM_VERTEX_COLOR_MISMATCH: 0`；`STM_WINDING_NORMAL_AGREE: 172173/175701 (97.99%)`；`OBJECT_BBOX_OUT_OF_WORLD: 0 / RERUN_CHANGED: 0 / LEDGER_SHA256: 3b7e04d49d756866f3afb2f5cc4b947bd499398b478b39c3a41121e1f2ba8ce3`；`MAP_CONVERT_VERIFY: PASS`。
+- 事实：`19.map` GX_OBJECT 20 = `hwalo01.chr`×4、`19_water.chr`×3、`b_grass_01.chr`×1、`bandi.chr`×12（id 全 4294967280；flags 0/1000002/1000006）；BOX_MAX `51200, 8793.376953, 51334.535156` / BOX_MIN `-31.924927, -137.347168, 0`；**无 GX_ZONE 段**（17.map 有 32 区）。STM 590 对象全 `vertex_normals`、28 材质槽全用、11 个 `.tif/.TIF` 材质槽（0/3/5/12/13/14/15/16/18/20/25）按 LXJ-482/483 V=1−v；HFL 高度 −137.347…7,185.760、cell 方向 50448/5023/5065/5000、39 纹理槽（`tile_9_1.tga`…`tile_19_17.tga`）。
+- 17 回归：默认 `--verify-inputs` 输出与改动前一致（`HASH MISMATCH: Docs/replica-manifest.json expected 96bfea43… got 883c4cfb…` / `INPUT_HASH_MISMATCH: 1 / INPUTS: FAIL`）；只读内存对照 `select_map("17")` → compare_research 0 problems、115 输出 / 105 桶，in-memory ledger 与 `Saved/ReplicaMap/17/ledger.json` 仅 `inputs.Docs/replica-manifest.json` 一项不同（其余逐字节相同）；**17 产物未重写**；`audit_data.py` inputs 10/11、outputs 115/115、末行 `skill doc : matches FIXED_PAYLOAD_17`。
+- 覆盖矩阵：`M1.MAP19.SCENE` `not_started → extracted`（static_extract；verify `py Tools/replica_map_convert.py --map 19 --verify` → `MAP_CONVERT_VERIFY: PASS`；notes 记数据侧完成、未 UE 导入/关卡重建）→ `REPLICA_COVERAGE: PASS units=38 m0=8 m1=10 m2=2 m3=7 x=11 unverified_claims=0` / `STATUS: not_started=4 extracted=4 implemented=8 readback_verified=20 original_verified=0 blocked=2`。计划 §1/§3/§7/§9 同步（§9 期望行由旧 `units=33 … x=6` 修正为当前 `units=38 … x=11`）。报告 `Docs/reports/LXJ-757-map19-rebuild.md`、卡 `Docs/tasks/LXJ-757.md`（工作提交 `505c8a61`）。
+
+### 怎么验证的
+
+- `py Tools/replica_map_convert.py --map 19 --verify-inputs` → `INPUT_HASH_MISMATCH: 0 / INPUTS: PASS`；`--map 19 --convert` → 上列计数行 + `CONVERT: PASS`；`--map 19 --verify` → 上列三行 + `MAP_CONVERT_VERIFY: PASS`（`RERUN_CHANGED: 0`）。
+- `py Tools/replica_map_convert.py --verify-inputs`（默认 17）→ `INPUT_HASH_MISMATCH: 1 / INPUTS: FAIL`（仅 manifest，既有 BLK-001）；`py Tools/replica_map_convert.py --map 99 --verify-inputs` → `PROBLEM: unsupported map id '99' (supported: 17, 19)`。
+- `py Tools/replica_coverage.py --write && --check` → `REPLICA_COVERAGE: PASS units=38 m0=8 m1=10 m2=2 m3=7 x=11 unverified_claims=0`（`STATUS: not_started=4 extracted=4 implemented=8 readback_verified=20 original_verified=0 blocked=2`）。
+- `py Tools/audit_original_client_plan.py` → `ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading`；`py Tools/audit_data.py` → `inputs 10/11 match`、`outputs 115/115 hashes match`、末行 `skill doc : matches FIXED_PAYLOAD_17`（既有 BLK-001 仍在，17 账未动）；`py Tools/retro.py check` → `RESULT: OK`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/c03_tables_2026_diff.py --check` / `unit_baseline_reconcile.py --check` / `ui_data_2026_diff.py --check` 均 PASS。
+
+### 盲区
+
+- 19 图只做**数据侧**（glTF + 账）：无 UE 导入、无 `L_ReplicaMap19` 关卡、无画面/运行时/碰撞验证（下一卡）。
+- `GX_OBJECT` 20 个 `.chr` 摆放模型与「9 只怪」未转换/未导入；材质/贴图只记录不绑定身份；`19.lm` 0 B、无 `19.am2`；aux（LM/AM2/TTB/BMHM/LFG/OFG/PAL/TST）不消费。
+- `GX_ZONE` 缺失只记「文件无该段 → 0 行」，不推断是否有等价数据；研究区 `Docs/replica-manifest.json` 漂移（BLK-001）未修，19 台账按当前哈希冻结。
+- 本轮未动编辑器（仍 running pid 6088，`L_Character` 默认视角未变）。
+
+### 下一步（候选）
+
+1. **map19_ue_import**：把 `Saved/ReplicaMap/19/` 的 29 个 glTF 经官方 Interchange 导入并搭 `L_ReplicaMap19`（参照 LXJ-466..486 的 17 图链路；19 无灯、无区、28 材质槽、GX_OBJECT 20 个 `.chr`）。
+2. **runtime_observation_owner_review**：owner 按 `Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图。
+3. **research_unblock_supply**：研究区 dispatch blocked 的 effect_content / ui_layout_events / data_tables / network_protocol 排解阻计划。
+4. **ui_atlas_2026_reextract_apply**：决定并执行 1.tif/6.tif/text 是否按 2026 重取（涉及 T_CharMakeAtlas、T_LoginCheckbox、image_msg）。
+5. **c03_tables_2026_downstream**：22 张 2026 表接入下游目录/玩法（按 2026 重接，待 B/观察）。
