@@ -24234,3 +24234,43 @@ Select-String -Path Docs\reports\LXJ-743-2026-supplement-policy.md -Pattern '^##
   3. `2026_supplement_other_paks`：2026 专属条目（Character +386 / monster +23 / Pet +17 / Map xmas* +117）用途鉴定与是否作为 2026 补充项导入，待 owner 指定，不得冒充固定源。
   4. `research_dispatch_ready`：研究区 dispatch 中尚未建卡的 ready scope：texture_import（LXJ-454）、wav_pcm_import（LXJ-455）、mp3_playback（LXJ-462）、video_playback（LXJ-463）。
 - **台账**：`next_task` 置空，`current.json.status=done`；`fix-color` 已在时间线树（tree-d0cbae79d7dcaf8d）标 retired。
+
+## 802. LXJ-746 完成：L_Login 去掉参考图拟合项，改按逆向提取几何推导 + 道具 Unlit（2026-12-31；原资产修改：否）
+
+### 做到哪
+
+- 按 owner 2026-12-31 m00580「请严格按逆向提取依据来复刻，不要依赖参考图」，完成 LXJ-746：审计 `L_Login` 构建器里的「参考截图拟合」新客户端自定义项并全部改掉（详见 `Docs/reports/LXJ-746-login-reverse-evidence-audit.md`）。
+- `Tools/build_creation_scene.py`：
+  - 登录相机从截图 6 点拟合（eye 19621.267,-896.823,419.001 / yaw -98.946 / pitch 5.916 / FOV 50.648）改为**提取几何推导**的固定值：`LOGIN_CAMERA_EYE=(18972.0,712.0,170.0)`、`LOGIN_CAMERA_YAW=-90.0`、`LOGIN_CAMERA_PITCH=0.0`、`LOGIN_CAMERA_FOV=40.0`（yaw −90 沿 −Y 看向天空 quad；x=18972 为 sky quad 中心与主门中心；y=712 为最靠前提取放置点 y=−388.46 前方 1100 cm；z=170 为地面 z=0 之上 1.7 m；竖直 FOV 40 按 1.6 宽高比在 `103_house00` 近平面覆盖其宽/高推导，公式写在源码注释）。
+  - 删除登录相机三个参考图拟合 PP override（−0.65 EV / 7600 K / 饱和 1.15），保留 `ACameraActor` 默认后处理。
+  - 删除 `LOGIN_SUN_YAW=-55`；`--login` 分支不再调用 `build_daylight`（固定源 `103.map` GX_LIGHT 记录数 = 0，无任何光照数据）；`L_CharMake`/`L_CharSelect` 仍走 `build_daylight(35.0)`。
+  - 删除 `sky_creation00` 的 ×1.25 拉伸/位移，还原提取 transform（x 15549.3..22394.61，y −7846.9，z −199.5..4418.8）。
+  - `prop_material_for` 改为所有 103 道具优先 Unlit 母材质（`M_LZ_103_PROP_UNLIT`，masked → `M_LZ_103_PROP_UNLIT_MASKED`），已有 MIC 不符则 reparent+update+save；新建 `M_LZ_103_PROP_UNLIT_MASKED`（Blend Masked、BaseTex.A→OpacityMask、clip 0.5、two_sided）；不改共享 `M_Moxiang_Building*`。
+- `Tools/login_scene_check.py`：同步新相机常量/PP 期望（无 override）/`EXPECTED_LIGHTS={}`/actor 计数 58/文档字符串。
+- `Tools/build_login_scene.py`：docstring 同步（不再写「front-lit sun (yaw -55)」「no post-process」旧述）。
+
+### 怎么验证的
+
+- 重建：`bash Tools/uepy.sh Tools/build_login_scene.py` → `LOGIN_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True camera=1 saved=True problems=0)`；日志 `cleared 62 actor(s)`、`M_LZ_103_PROP_UNLIT_MASKED created`、6 个 MIC reparented（第 7 个 `103_FLOWER00` 原已是 `M_LZ_103_PROP_UNLIT`）、`login camera LoginSceneCamera at (18972, 712, 170) yaw -90.0 pitch 0.0 fov 40 auto_activate=True`、`saved /Game/Maps/L_Login (saved=True)`。
+- 回读：`bash Tools/uepy.sh Tools/login_scene_check.py` → `LOGIN_SCENE: PASS failures=0 | level=L_Login mode=LXJLoginGameMode arch=20/20 props=36/36 lights=0 camera=LoginSceneCamera(PLAYER0) actors=58`。
+- 回归：`bash Tools/uepy.sh Tools/select_scene_check.py` → `SELECT_SCENE: PASS failures=0 | ... lights=4 camera=SelectSceneCamera(PLAYER0) actors=62`（`L_CharSelect` 未受影响）。
+- PIE 截图：`Saved/AgentScratch/lxj746_pie_run.py` → `SHOT OK 2499557 bytes` → `Saved/Screenshots/LXJ746_pie_login_1440.png`（1440×900）；随后 `LXJ745 RESTORE_L_CHARACTER True`、编辑器相机 `(8950,-6200,3900) yaw 0.00 pitch -2.00`、`game_world=None`（PIE 已停）。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → 末行 `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`。
+- 打包新鲜度：`py Tools/check_package_freshness.py` → `PACKAGE STALE: an input is 41.3 min newer than the cooked paks`（`Content/Maps/L_Login.umap` 11:47:36 vs Shipping 11:06:17）——本卡不重烤 Shipping，启动器仍是旧副本。
+
+### 画面观察（仅结构，不声称与原版像素一致）
+
+新相机正对天安楼中轴、门洞/匾额居中、前景双轨对称收拢；36 道具全部贴图直出（树/花为提取贴图原色，明亮偏白）、无人造暖光与调色；天空 quad 还原原始范围后顶部两侧露出引擎背景。这些均属「提取几何 + 消费端 Unlit 选择」的预期结果。
+
+### 盲区
+
+- 原版登录界面真实相机/视场/曝光/后处理在固定源**查不到**（`camera.cfg` 在 CN2025 与 2026 都不存在，2026 `Ini/*.opt`/`MHCN.ini`/`GameDesc.bin` 为加密或二进制）——当前是「按提取几何推导的新客户端相机」，不是原版相机数值。
+- 固定源天空只有一块 6846×4618 cm 的 quad，宽视场两侧看到的是 quad 之外的引擎背景（不再拉伸提取几何）。
+- 道具 Unlit 是消费端选择（固定源无光照/合成记录），与 2025 renderer 的真实着色路径是否一致**未查明**。
+
+### 下一步
+
+1. **Shipping 重烤验证**（`PACKAGE STALE`）：关编辑器重烤（`Tools/Package.ps1 -Config Shipping`）→ 重启编辑器 + `Tools/SetupLayout.ps1` → 载 `L_Login` 复位相机 → 真启动启动器截 UMG 登录画面（`LXJ797` 的 PIE 与 Shipping 同状态对比流程可复用），并记录新登录画面。
+2. 登录 UI 流程（服务器列表/连接/登录/选角）按逆向提取数据推进；UI 资源与窗口布局仍以研究区提取为据，不用参考图拟合参数。
+3. `login_scene_runtime_owner_decision`：若仍要核对 2025 原客户端真实登录相机/运行时花瓣，须 owner 批准运行原客户端；不批准则维持当前提取几何基线并如实记录差异。
+4. 其余待 owner 指定：2026 专属 pak 补充项盘点（`2026_supplement_other_paks`）、研究区 dispatch 未建卡 ready scope（`research_dispatch_ready`）。
