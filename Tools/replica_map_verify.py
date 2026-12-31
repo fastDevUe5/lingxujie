@@ -99,7 +99,8 @@ MAP_CONFIGS = {
         "level_lighting_classes": ("DirectionalLight", "SkyLight", "SkyAtmosphere"),
         "expected_level_lighting": {"DirectionalLight": 1, "SkyLight": 1, "SkyAtmosphere": 1},
         "expected_level_lighting_actors": 3,
-        "expected_level_prop_actors": 0,
+        # LXJ-760: 20 MX_OBJ_* StaticMeshActors from the 20 GX_OBJECT .chr rows (4 models).
+        "expected_level_prop_actors": 20,
         "prop_label_prefix": "MX_OBJ_",
         "prop_mesh_root": "/Game/Replica/Map/19_Objects/Meshes",
         "expected_level_fx_actors": 0,

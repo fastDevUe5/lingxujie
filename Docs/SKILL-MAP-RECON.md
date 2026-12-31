@@ -259,6 +259,33 @@ py Tools\replica_map_scatter.py --verify           # RERUN_CHANGED: 0 / SCATTER_
 & 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_scatter.py   # SCATTER_SHADOW_OFF: 4 / SHADOW_MISMATCH: 0 / SCATTER_VERIFY: PASS（RERUN_CHANGED: 0）
 ```
 
+**19 号图 GX_OBJECT `.chr` 摆件（LXJ-760，2026-12-31）**：`Tools/replica_map19_objects.py`（`--map 19` 专用，17 工具不动）。
+19.map 的 20 条 `GX_OBJECT` 全是 `.chr`：`hwalo01.chr`×4（`hwalo01.mod` 火盆 `okmunkwan_wharo01` + 火焰卡 `pf00` / `skull_flame01`）、
+`19_water.chr`×3（40 m 水面）、`b_grass_01.chr`×1（7 草片）、`bandi.chr`×12（`bandi-light02.mod` 2 荧光片）。固定输入 16 个
+（4 chr + 4 mod + 4 anm + `19.map` + `19.hfl` + `map_objects.jsonl` + `assets.jsonl`）。MOD 解码用 `replica_model_gltf.parse_mod`
+（b_grass_01/bandi 是 billboard 面片 `mesh_flag&0xF0=0x30` 无 normals，`export_mod_gltf.parse` 读不了）；glTF 自建但约定同 17
+（`glTF=(-clientX,y,z)×0.01`、X 镜像三角 `a,c,b`、TIF `1-v` / TGA raw、按 `dwMtlIndex` 对材质），**不套 NODE_TM、不 bake base**
+（顶点已是模型空间 bind 姿态；`export_mod_gltf.needs_chunk_transform` 对 b_grass Plane16 会误判重套，本工具不调用）；
+与 `export_mod_gltf.build_gltf(bake_base=False)` 对 hwalo01/19_water 输出逐字节等价（`EXPORTER_EQUIVALENCE: PASS`）。
+**摆放用客户端规则**（`GXObject.cpp:390`）：`flags & 0x4 (APPLY_HFIELD)`（5 行）→ z=HFL，否则表 y（15 行）；yaw=`(180−deg(angle))%360`；
+`cast_shadow = not (flags & 0x2 EFFECT)`（12 关 / 8 开）；标签 `MX_OBJ_<chr stem>_<row:03d>`。贴图身份同客户端 TIF 规则
+（`.tif`→`__tif`+masked：`n_grass_001/002`；`.tga`→dds+base）；`skull_flame01` 绑 `M_Map19_Fire`（17 `M_Map17_Fire` 配方 +
+LXJ-530 的 `(uv−min)/span` 原 UV 子区重映射，因 MOD 卡的 UV 只覆盖 4×2 图集一格）。10 资产（4 mesh + 5 MIC + 1 材质）≤12 在运行中编辑器建；
+`M1.MAP19.SCENE` 关卡 29 mesh + 3 scaffold + 20 props = **52 actor**（`replica_map_verify.py` `MAP_CONFIGS["19"]["expected_level_prop_actors"]=20`）。
+ANM（hwalo01 UV 16 帧 / b_grass_01 UV 80 帧 / 19_water 顶点 100 帧 / bandi 位置 450 帧）只在 plan `anim_research` 记录，**未复刻**。
+
+```powershell
+py Tools\replica_map19_objects.py --verify-inputs   # INPUTS: PASS / OBJECT_ROWS: 20 / MODELS: 4 / TEXTURES: 6 (MIC=5 MATERIAL=1) / APPLY_HFIELD_ROWS: 5
+py Tools\replica_map19_objects.py --convert         # CONVERT: PASS / EXPORTER_EQUIVALENCE: PASS
+py Tools\replica_map19_objects.py --verify          # OBJECTS_PLAN_VERIFY: PASS（RERUN_CHANGED: 0）
+'{"mode":"build-assets"}' | Set-Content Saved\ReplicaMapObjects\19\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map19_objects.py   # ASSETS_BUILD: PASS（10 资产）
+'{"mode":"build"}' | Set-Content Saved\ReplicaMapObjects\19\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map19_objects.py   # OBJECTS_BUILD: PASS / LEVEL_TOTAL_ACTORS: 52
+'{"mode":"verify"}' | Set-Content Saved\ReplicaMapObjects\19\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map19_objects.py   # OBJECTS_VERIFY: PASS
+```
+
 **重跑 `replica_map_import.py` 的 `mode_level` 会清空关卡 actor**（只剩 106 mesh + 3 scaffold），之后必须再跑
 `replica_map_lighting.py` + `replica_map_objects.py` + `replica_map_fx.py` + `replica_map_scatter.py` 的 `{"mode":"build"}`，
 **最后必须再跑 `replica_map_collision.py` 的 `{"mode":"build"}`**（补 PlayerStart + complex collision）；
