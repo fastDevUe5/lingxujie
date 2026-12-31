@@ -1,0 +1,1233 @@
+{
+  "schema_version": 1,
+  "tool": "Tools/ui_atlas_2026_apply.py",
+  "scope": "D41 2026 UI data applied to the front-end: T_CharMakeAtlas re-taken from 2026 1.tif; 6.tif crop / image_msg used ids / image_path index 201 verified unchanged",
+  "evidence_level": "static_extract",
+  "sources": {
+    "dir_2025": "C:\\Users\\tk\\Desktop\\moxiang-study\\client",
+    "dir_2026": "C:\\MoyoI\\新墨香",
+    "diff_ledger": "Assets/OriginalClient/manifests/ui-data-2026-diff.json (LXJ-756)",
+    "decoder": "moxiang-study/Tools/mhfile_codec.py (read-only import via ui_data_2026_diff)"
+  },
+  "atlas_1tif": {
+    "file": "Image/2D/1.tif",
+    "sha256_2025": "5b560d791dc7b76d40bbfd9f10c75d95e6801b67242c15b3f765c64d6b7bf04d",
+    "sha256_2026": "ab650b69b58819e7e03ae12d4faa488800705f8b55c92d04fb79d5ef0f8610c8",
+    "size_2025": 4234708,
+    "size_2026": 4236772,
+    "pixels_differing_total": 154778,
+    "rgb_diff_px_total": 4043,
+    "output": "Assets/UI/char_make/T_CharMakeAtlas.png",
+    "png_sha256_2025": "d6d21c8f2a923460748ef7406c3f3097e537ea9a18e43460d47c8319350930fa",
+    "png_sha256_2026": "d3ee52fa2d8f623cc2026b248653f90c7d576191f0595499937db4f112e4a3f3",
+    "png_bytes_2026": 294913,
+    "rgba_sha256_2025": "b2553e8222e03db9d2fbf33d8227d70692a67884d18522eb783c176505b0e804",
+    "rgba_sha256_2026": "6b1c7e29f6ebb525cd0d8c389669ba99487aa5db67d074f4914110925731d3fb",
+    "rgb_diff_px_used_rects": 0,
+    "diff_px_used_rects": 185179,
+    "used_rects_sum_note": "diff_px_used_rects / rgb_diff_px_used_rects are sums over the listed rects; the rects overlap (e.g. pwd_plate_top/bottom sit inside select_plate), so the sums can exceed pixels_differing_total",
+    "used_rects": [
+      {
+        "name": "dialog_plate_creation_serverlist",
+        "rect": [
+          253,
+          0,
+          504,
+          389
+        ],
+        "pixels": 97639,
+        "diff_px": 89431,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 89431,
+        "alpha_delta_top": [
+          [
+            16,
+            86625
+          ],
+          [
+            15,
+            988
+          ],
+          [
+            1,
+            503
+          ],
+          [
+            9,
+            274
+          ]
+        ],
+        "alpha_delta_min": -150,
+        "alpha_delta_max": 16,
+        "mean_abs_channel_diff": 3.96
+      },
+      {
+        "name": "creation_value_box",
+        "rect": [
+          882,
+          174,
+          983,
+          195
+        ],
+        "pixels": 2121,
+        "diff_px": 0,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 0,
+        "alpha_delta_top": [],
+        "alpha_delta_min": 0,
+        "alpha_delta_max": 0,
+        "mean_abs_channel_diff": 0.0
+      },
+      {
+        "name": "creation_name_box",
+        "rect": [
+          852,
+          195,
+          972,
+          216
+        ],
+        "pixels": 2520,
+        "diff_px": 0,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 0,
+        "alpha_delta_top": [],
+        "alpha_delta_min": 0,
+        "alpha_delta_max": 0,
+        "mean_abs_channel_diff": 0.0
+      },
+      {
+        "name": "button_n",
+        "rect": [
+          791,
+          152,
+          847,
+          171
+        ],
+        "pixels": 1064,
+        "diff_px": 8,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 8,
+        "alpha_delta_top": [
+          [
+            -48,
+            4
+          ],
+          [
+            -42,
+            2
+          ],
+          [
+            -6,
+            2
+          ]
+        ],
+        "alpha_delta_min": -48,
+        "alpha_delta_max": -6,
+        "mean_abs_channel_diff": 9.0
+      },
+      {
+        "name": "button_h",
+        "rect": [
+          791,
+          171,
+          847,
+          190
+        ],
+        "pixels": 1064,
+        "diff_px": 8,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 8,
+        "alpha_delta_top": [
+          [
+            -48,
+            4
+          ],
+          [
+            -42,
+            2
+          ],
+          [
+            -6,
+            2
+          ]
+        ],
+        "alpha_delta_min": -48,
+        "alpha_delta_max": -6,
+        "mean_abs_channel_diff": 9.0
+      },
+      {
+        "name": "button_p",
+        "rect": [
+          791,
+          191,
+          847,
+          209
+        ],
+        "pixels": 1008,
+        "diff_px": 6,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 6,
+        "alpha_delta_top": [
+          [
+            -48,
+            4
+          ],
+          [
+            -42,
+            2
+          ]
+        ],
+        "alpha_delta_min": -48,
+        "alpha_delta_max": -42,
+        "mean_abs_channel_diff": 11.5
+      },
+      {
+        "name": "arrow_left_n",
+        "rect": [
+          604,
+          612,
+          626,
+          631
+        ],
+        "pixels": 418,
+        "diff_px": 0,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 0,
+        "alpha_delta_top": [],
+        "alpha_delta_min": 0,
+        "alpha_delta_max": 0,
+        "mean_abs_channel_diff": 0.0
+      },
+      {
+        "name": "arrow_left_h",
+        "rect": [
+          604,
+          631,
+          626,
+          650
+        ],
+        "pixels": 418,
+        "diff_px": 0,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 0,
+        "alpha_delta_top": [],
+        "alpha_delta_min": 0,
+        "alpha_delta_max": 0,
+        "mean_abs_channel_diff": 0.0
+      },
+      {
+        "name": "arrow_left_p",
+        "rect": [
+          604,
+          650,
+          626,
+          669
+        ],
+        "pixels": 418,
+        "diff_px": 0,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 0,
+        "alpha_delta_top": [],
+        "alpha_delta_min": 0,
+        "alpha_delta_max": 0,
+        "mean_abs_channel_diff": 0.0
+      },
+      {
+        "name": "arrow_right_n",
+        "rect": [
+          627,
+          612,
+          649,
+          631
+        ],
+        "pixels": 418,
+        "diff_px": 0,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 0,
+        "alpha_delta_top": [],
+        "alpha_delta_min": 0,
+        "alpha_delta_max": 0,
+        "mean_abs_channel_diff": 0.0
+      },
+      {
+        "name": "arrow_right_h",
+        "rect": [
+          627,
+          631,
+          649,
+          650
+        ],
+        "pixels": 418,
+        "diff_px": 0,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 0,
+        "alpha_delta_top": [],
+        "alpha_delta_min": 0,
+        "alpha_delta_max": 0,
+        "mean_abs_channel_diff": 0.0
+      },
+      {
+        "name": "arrow_right_p",
+        "rect": [
+          627,
+          650,
+          649,
+          669
+        ],
+        "pixels": 418,
+        "diff_px": 0,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 0,
+        "alpha_delta_top": [],
+        "alpha_delta_min": 0,
+        "alpha_delta_max": 0,
+        "mean_abs_channel_diff": 0.0
+      },
+      {
+        "name": "gauge_bar",
+        "rect": [
+          706,
+          327,
+          813,
+          342
+        ],
+        "pixels": 1605,
+        "diff_px": 0,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 0,
+        "alpha_delta_top": [],
+        "alpha_delta_min": 0,
+        "alpha_delta_max": 0,
+        "mean_abs_channel_diff": 0.0
+      },
+      {
+        "name": "gauge_knob",
+        "rect": [
+          816,
+          330,
+          828,
+          342
+        ],
+        "pixels": 144,
+        "diff_px": 0,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 0,
+        "alpha_delta_top": [],
+        "alpha_delta_min": 0,
+        "alpha_delta_max": 0,
+        "mean_abs_channel_diff": 0.0
+      },
+      {
+        "name": "helper_balloon_tail",
+        "rect": [
+          579,
+          393,
+          594,
+          409
+        ],
+        "pixels": 240,
+        "diff_px": 0,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 0,
+        "alpha_delta_top": [],
+        "alpha_delta_min": 0,
+        "alpha_delta_max": 0,
+        "mean_abs_channel_diff": 0.0
+      },
+      {
+        "name": "helper_exit_n",
+        "rect": [
+          925,
+          11,
+          938,
+          24
+        ],
+        "pixels": 169,
+        "diff_px": 4,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 4,
+        "alpha_delta_top": [
+          [
+            -90,
+            4
+          ]
+        ],
+        "alpha_delta_min": -90,
+        "alpha_delta_max": -90,
+        "mean_abs_channel_diff": 22.5
+      },
+      {
+        "name": "helper_exit_h",
+        "rect": [
+          925,
+          24,
+          938,
+          37
+        ],
+        "pixels": 169,
+        "diff_px": 4,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 4,
+        "alpha_delta_top": [
+          [
+            -90,
+            4
+          ]
+        ],
+        "alpha_delta_min": -90,
+        "alpha_delta_max": -90,
+        "mean_abs_channel_diff": 22.5
+      },
+      {
+        "name": "helper_exit_p",
+        "rect": [
+          925,
+          37,
+          938,
+          50
+        ],
+        "pixels": 169,
+        "diff_px": 4,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 4,
+        "alpha_delta_top": [
+          [
+            -90,
+            4
+          ]
+        ],
+        "alpha_delta_min": -90,
+        "alpha_delta_max": -90,
+        "mean_abs_channel_diff": 22.5
+      },
+      {
+        "name": "server_header",
+        "rect": [
+          484,
+          580,
+          684,
+          600
+        ],
+        "pixels": 4000,
+        "diff_px": 0,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 0,
+        "alpha_delta_top": [],
+        "alpha_delta_min": 0,
+        "alpha_delta_max": 0,
+        "mean_abs_channel_diff": 0.0
+      },
+      {
+        "name": "server_row_hover",
+        "rect": [
+          1016,
+          257,
+          1017,
+          267
+        ],
+        "pixels": 10,
+        "diff_px": 0,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 0,
+        "alpha_delta_top": [],
+        "alpha_delta_min": 0,
+        "alpha_delta_max": 0,
+        "mean_abs_channel_diff": 0.0
+      },
+      {
+        "name": "login_dialog_plate",
+        "rect": [
+          702,
+          0,
+          898,
+          150
+        ],
+        "pixels": 29400,
+        "diff_px": 6,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 6,
+        "alpha_delta_top": [
+          [
+            -150,
+            2
+          ],
+          [
+            -43,
+            2
+          ],
+          [
+            -38,
+            2
+          ]
+        ],
+        "alpha_delta_min": -150,
+        "alpha_delta_max": -38,
+        "mean_abs_channel_diff": 19.25
+      },
+      {
+        "name": "top_button_n",
+        "rect": [
+          700,
+          692,
+          770,
+          713
+        ],
+        "pixels": 1470,
+        "diff_px": 0,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 0,
+        "alpha_delta_top": [],
+        "alpha_delta_min": 0,
+        "alpha_delta_max": 0,
+        "mean_abs_channel_diff": 0.0
+      },
+      {
+        "name": "top_button_p",
+        "rect": [
+          700,
+          734,
+          770,
+          755
+        ],
+        "pixels": 1470,
+        "diff_px": 0,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 0,
+        "alpha_delta_top": [],
+        "alpha_delta_min": 0,
+        "alpha_delta_max": 0,
+        "mean_abs_channel_diff": 0.0
+      },
+      {
+        "name": "numpad_digit_n",
+        "rect": [
+          702,
+          152,
+          739,
+          171
+        ],
+        "pixels": 703,
+        "diff_px": 9,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 9,
+        "alpha_delta_top": [
+          [
+            -48,
+            4
+          ],
+          [
+            -42,
+            2
+          ],
+          [
+            -6,
+            2
+          ],
+          [
+            -255,
+            1
+          ]
+        ],
+        "alpha_delta_min": -255,
+        "alpha_delta_max": -6,
+        "mean_abs_channel_diff": 15.08
+      },
+      {
+        "name": "numpad_digit_h",
+        "rect": [
+          702,
+          171,
+          739,
+          190
+        ],
+        "pixels": 703,
+        "diff_px": 8,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 8,
+        "alpha_delta_top": [
+          [
+            -48,
+            4
+          ],
+          [
+            -42,
+            2
+          ],
+          [
+            -6,
+            2
+          ]
+        ],
+        "alpha_delta_min": -48,
+        "alpha_delta_max": -6,
+        "mean_abs_channel_diff": 9.0
+      },
+      {
+        "name": "numpad_digit_p",
+        "rect": [
+          702,
+          190,
+          739,
+          209
+        ],
+        "pixels": 703,
+        "diff_px": 8,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 8,
+        "alpha_delta_top": [
+          [
+            -48,
+            4
+          ],
+          [
+            -42,
+            2
+          ],
+          [
+            -6,
+            2
+          ]
+        ],
+        "alpha_delta_min": -48,
+        "alpha_delta_max": -6,
+        "mean_abs_channel_diff": 9.0
+      },
+      {
+        "name": "wide_button_n",
+        "rect": [
+          702,
+          209,
+          777,
+          227
+        ],
+        "pixels": 1350,
+        "diff_px": 8,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 8,
+        "alpha_delta_top": [
+          [
+            -48,
+            4
+          ],
+          [
+            -42,
+            2
+          ],
+          [
+            -6,
+            2
+          ]
+        ],
+        "alpha_delta_min": -48,
+        "alpha_delta_max": -6,
+        "mean_abs_channel_diff": 9.0
+      },
+      {
+        "name": "wide_button_h",
+        "rect": [
+          702,
+          228,
+          777,
+          246
+        ],
+        "pixels": 1350,
+        "diff_px": 8,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 8,
+        "alpha_delta_top": [
+          [
+            -48,
+            4
+          ],
+          [
+            -42,
+            2
+          ],
+          [
+            -6,
+            2
+          ]
+        ],
+        "alpha_delta_min": -48,
+        "alpha_delta_max": -6,
+        "mean_abs_channel_diff": 9.0
+      },
+      {
+        "name": "wide_button_p",
+        "rect": [
+          702,
+          249,
+          777,
+          267
+        ],
+        "pixels": 1350,
+        "diff_px": 9,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 9,
+        "alpha_delta_top": [
+          [
+            -48,
+            4
+          ],
+          [
+            -42,
+            2
+          ],
+          [
+            -6,
+            2
+          ],
+          [
+            -255,
+            1
+          ]
+        ],
+        "alpha_delta_min": -255,
+        "alpha_delta_max": -6,
+        "mean_abs_channel_diff": 15.08
+      },
+      {
+        "name": "close_h",
+        "rect": [
+          899,
+          113,
+          920,
+          132
+        ],
+        "pixels": 399,
+        "diff_px": 0,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 0,
+        "alpha_delta_top": [],
+        "alpha_delta_min": 0,
+        "alpha_delta_max": 0,
+        "mean_abs_channel_diff": 0.0
+      },
+      {
+        "name": "close_n",
+        "rect": [
+          899,
+          133,
+          920,
+          152
+        ],
+        "pixels": 399,
+        "diff_px": 0,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 0,
+        "alpha_delta_top": [],
+        "alpha_delta_min": 0,
+        "alpha_delta_max": 0,
+        "mean_abs_channel_diff": 0.0
+      },
+      {
+        "name": "close_p",
+        "rect": [
+          920,
+          113,
+          941,
+          132
+        ],
+        "pixels": 399,
+        "diff_px": 0,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 0,
+        "alpha_delta_top": [],
+        "alpha_delta_min": 0,
+        "alpha_delta_max": 0,
+        "mean_abs_channel_diff": 0.0
+      },
+      {
+        "name": "pwd_plate_top",
+        "rect": [
+          505,
+          0,
+          701,
+          110
+        ],
+        "pixels": 21560,
+        "diff_px": 16823,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 16823,
+        "alpha_delta_top": [
+          [
+            16,
+            15895
+          ],
+          [
+            -24,
+            188
+          ],
+          [
+            9,
+            188
+          ],
+          [
+            -2,
+            187
+          ]
+        ],
+        "alpha_delta_min": -150,
+        "alpha_delta_max": 16,
+        "mean_abs_channel_diff": 3.95
+      },
+      {
+        "name": "pwd_plate_bottom",
+        "rect": [
+          505,
+          244,
+          701,
+          344
+        ],
+        "pixels": 19600,
+        "diff_px": 18337,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 18337,
+        "alpha_delta_top": [
+          [
+            16,
+            17083
+          ],
+          [
+            1,
+            499
+          ],
+          [
+            15,
+            419
+          ],
+          [
+            3,
+            40
+          ]
+        ],
+        "alpha_delta_min": -43,
+        "alpha_delta_max": 16,
+        "mean_abs_channel_diff": 3.86
+      },
+      {
+        "name": "select_plate",
+        "rect": [
+          505,
+          0,
+          701,
+          345
+        ],
+        "pixels": 67620,
+        "diff_px": 60486,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 60486,
+        "alpha_delta_top": [
+          [
+            16,
+            58036
+          ],
+          [
+            15,
+            859
+          ],
+          [
+            1,
+            499
+          ],
+          [
+            9,
+            216
+          ]
+        ],
+        "alpha_delta_min": -150,
+        "alpha_delta_max": 16,
+        "mean_abs_channel_diff": 3.94
+      },
+      {
+        "name": "select_button_n",
+        "rect": [
+          702,
+          267,
+          848,
+          286
+        ],
+        "pixels": 2774,
+        "diff_px": 4,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 4,
+        "alpha_delta_top": [
+          [
+            -90,
+            4
+          ]
+        ],
+        "alpha_delta_min": -90,
+        "alpha_delta_max": -90,
+        "mean_abs_channel_diff": 22.5
+      },
+      {
+        "name": "select_button_h",
+        "rect": [
+          702,
+          286,
+          848,
+          305
+        ],
+        "pixels": 2774,
+        "diff_px": 4,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 4,
+        "alpha_delta_top": [
+          [
+            -90,
+            4
+          ]
+        ],
+        "alpha_delta_min": -90,
+        "alpha_delta_max": -90,
+        "mean_abs_channel_diff": 22.5
+      },
+      {
+        "name": "select_button_p",
+        "rect": [
+          702,
+          305,
+          848,
+          324
+        ],
+        "pixels": 2774,
+        "diff_px": 4,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 4,
+        "alpha_delta_top": [
+          [
+            -90,
+            4
+          ]
+        ],
+        "alpha_delta_min": -90,
+        "alpha_delta_max": -90,
+        "mean_abs_channel_diff": 22.5
+      },
+      {
+        "name": "select_header_left",
+        "rect": [
+          928,
+          88,
+          974,
+          107
+        ],
+        "pixels": 874,
+        "diff_px": 0,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 0,
+        "alpha_delta_top": [],
+        "alpha_delta_min": 0,
+        "alpha_delta_max": 0,
+        "mean_abs_channel_diff": 0.0
+      },
+      {
+        "name": "select_header_right",
+        "rect": [
+          943,
+          128,
+          989,
+          147
+        ],
+        "pixels": 874,
+        "diff_px": 0,
+        "rgb_diff_px": 0,
+        "alpha_only_px": 0,
+        "alpha_delta_top": [],
+        "alpha_delta_min": 0,
+        "alpha_delta_max": 0,
+        "mean_abs_channel_diff": 0.0
+      }
+    ],
+    "decision": "applied",
+    "decision_note": "2026 1.tif re-taken for T_CharMakeAtlas: used-rect differences are alpha-only (dialog plates alpha 179->195, a few corner pixels ->0); RGB identical. The whole atlas is updated as one texture."
+  },
+  "atlas_6tif": {
+    "file": "Image/2D/6.tif",
+    "sha256_2025": "47d0bd0f81214e5b1cd9a7557e89bb968a9dc02f917495b066225a509901ae6a",
+    "sha256_2026": "83565e963c738965e9bffc7fb41126c1dc68d03e966a35ec1156cddd15ddd44c",
+    "crop_rect": [
+      751,
+      0,
+      769,
+      36
+    ],
+    "crop_rgba_sha256_2025": "5918043ec4754a4565ee955490663840da36ffca5c72c1a9d84aed0ff8227ef1",
+    "crop_rgba_sha256_2026": "5918043ec4754a4565ee955490663840da36ffca5c72c1a9d84aed0ff8227ef1",
+    "crop_identical_2025_2026": true,
+    "png": "Assets/UI/login_ui/T_LoginCheckbox.png",
+    "png_sha256": "3cf6b69d6afd14156e0a6a1ae8d0cdcd4fb5123b2b9d7991bab0f3458d74a0fa",
+    "disk_png_matches_2026_crop": true,
+    "decision": "unchanged",
+    "decision_note": "the used cell (751,0)-(769,36) is byte-identical in 2025 and 2026; the 6.tif diffs are in other rows (64-191, 832-1023), not used by the implementation -> T_LoginCheckbox is not changed"
+  },
+  "image_msg": {
+    "file": "Image/image_msg.bin",
+    "sha256_2025": "bf81d0d098c7255231dd1969cbc91e6934059752c1a32cc24c62ca7b424a9af8",
+    "sha256_2026": "4ff1aab0ff2b848913526fc7515c96270c67971658a5ece907bc7b12af24fe3c",
+    "ids_2025": 1422,
+    "ids_2026": 1939,
+    "changed_ids": [
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      292,
+      867,
+      1204,
+      1354,
+      1355,
+      1356,
+      1357,
+      1358,
+      1359,
+      1360,
+      1361,
+      1362
+    ],
+    "only_in_2026_count": 517,
+    "used_ids": [
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      33,
+      38,
+      41,
+      42,
+      44,
+      50,
+      51,
+      52,
+      53,
+      97,
+      170,
+      171,
+      173,
+      221,
+      224,
+      267,
+      471,
+      472,
+      473,
+      475,
+      1020,
+      1198,
+      1199,
+      1266,
+      1267,
+      1698
+    ],
+    "used_count": 35,
+    "used_same": 34,
+    "used_only_2026": [
+      1698
+    ],
+    "used_changed_or_missing": [],
+    "used_rows": [
+      {
+        "id": 22,
+        "text_2026": "^e",
+        "status": "same"
+      },
+      {
+        "id": 23,
+        "text_2026": "账号",
+        "status": "same"
+      },
+      {
+        "id": 24,
+        "text_2026": "密码",
+        "status": "same"
+      },
+      {
+        "id": 25,
+        "text_2026": "登录",
+        "status": "same"
+      },
+      {
+        "id": 26,
+        "text_2026": "创建角色",
+        "status": "same"
+      },
+      {
+        "id": 27,
+        "text_2026": "选择角色",
+        "status": "same"
+      },
+      {
+        "id": 28,
+        "text_2026": "删除角色",
+        "status": "same"
+      },
+      {
+        "id": 29,
+        "text_2026": "连接",
+        "status": "same"
+      },
+      {
+        "id": 30,
+        "text_2026": "注销",
+        "status": "same"
+      },
+      {
+        "id": 33,
+        "text_2026": "检测",
+        "status": "same"
+      },
+      {
+        "id": 38,
+        "text_2026": "名称",
+        "status": "same"
+      },
+      {
+        "id": 41,
+        "text_2026": "发型",
+        "status": "same"
+      },
+      {
+        "id": 42,
+        "text_2026": "脸型",
+        "status": "same"
+      },
+      {
+        "id": 44,
+        "text_2026": "武器",
+        "status": "same"
+      },
+      {
+        "id": 50,
+        "text_2026": "创建",
+        "status": "same"
+      },
+      {
+        "id": 51,
+        "text_2026": "性别",
+        "status": "same"
+      },
+      {
+        "id": 52,
+        "text_2026": "身高",
+        "status": "same"
+      },
+      {
+        "id": 53,
+        "text_2026": "体型",
+        "status": "same"
+      },
+      {
+        "id": 97,
+        "text_2026": "0",
+        "status": "same"
+      },
+      {
+        "id": 170,
+        "text_2026": "连接",
+        "status": "same"
+      },
+      {
+        "id": 171,
+        "text_2026": "选择角色",
+        "status": "same"
+      },
+      {
+        "id": 173,
+        "text_2026": "创建角色",
+        "status": "same"
+      },
+      {
+        "id": 221,
+        "text_2026": "确认",
+        "status": "same"
+      },
+      {
+        "id": 224,
+        "text_2026": "取消",
+        "status": "same"
+      },
+      {
+        "id": 267,
+        "text_2026": "删除",
+        "status": "same"
+      },
+      {
+        "id": 471,
+        "text_2026": "服务器列表",
+        "status": "same"
+      },
+      {
+        "id": 472,
+        "text_2026": "连接",
+        "status": "same"
+      },
+      {
+        "id": 473,
+        "text_2026": "退出",
+        "status": "same"
+      },
+      {
+        "id": 475,
+        "text_2026": "服务器名称",
+        "status": "same"
+      },
+      {
+        "id": 1020,
+        "text_2026": "二级密码",
+        "status": "same"
+      },
+      {
+        "id": 1198,
+        "text_2026": "游戏官网",
+        "status": "same"
+      },
+      {
+        "id": 1199,
+        "text_2026": "账号注册",
+        "status": "same"
+      },
+      {
+        "id": 1266,
+        "text_2026": "二级密码仅用于游戏内，",
+        "status": "same"
+      },
+      {
+        "id": 1267,
+        "text_2026": "官方不会以任何形式要求玩家在“任何网页”中输入二级密码！",
+        "status": "same"
+      },
+      {
+        "id": 1698,
+        "text_2026": "保存账号",
+        "status": "only_2026"
+      }
+    ],
+    "decision": "no_change_needed",
+    "decision_note": "every text id the implemented panels use is identical in 2025 and 2026 (1698 is only_2026 and already taken from the 2026 file by prepare_login_ui_n3.py); the 18 changed ids and the other 2026-only ids are not referenced by the implementation"
+  },
+  "image_path": {
+    "file": "Image/image_path.bin",
+    "sha256_2025": "a1209a94a9600dd55956b46969ddd6201a6af4c7edfb9053366f397333fd9d7c",
+    "sha256_2026": "cd337ad7740f2e7f3815ad244d4f79f31ae332eb31b278dab6ca510a0d0c62f1",
+    "index_201_line_2025": "./image/2D/6.tif\t1024\t1024\t202",
+    "index_201_line_2026": "./image/2D/6.tif\t1024\t1024\t202",
+    "index_201_same": true,
+    "changed_ids": [
+      138,
+      141,
+      239,
+      240,
+      241,
+      242
+    ],
+    "decision": "no_change_needed",
+    "decision_note": "index 201 (page 201 -> ./image/2D/6.tif) is the same line on both sides; the 6 changed rows (138/141/239-242, mall/title images) are not referenced by the implementation"
+  }
+}

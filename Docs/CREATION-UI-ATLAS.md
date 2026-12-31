@@ -23,13 +23,16 @@
   `$CHARMAKEDLG` 的 `#BASICIMAGE ( 0 253 0 504 389 )` = page 0、矩形 `(253,0)-(504,389)`，正好 251×389。
 - 所以 `#BASICIMAGE ( 0 882 174 983 195 )` = 同页 `(882,174)-(983,195)` = 101×21 的值框底图。
 - 8 张编号页都是 1024×1024；TIF 实际是**每像素 4 个 8-bit 样本**（`SamplesPerPixel=4`、`BitsPerSample=(8,8,8,8)`、`ExtraSamples=0`、未压缩）。Pillow 会把第 4 通道丢掉（显示为 RGB），必须按原始条带读成 RGBA。
-  第 4 通道是透明度**实测**：对话框主体 `(76,76,76,179)`、标题栏 `(53,81,102,255)`、叶形箭头外侧 alpha 0；叠在品红上可看到主体透明、标题栏/边框/角饰不透明。
+  第 4 通道是透明度**实测**：对话框主体 `(76,76,76,179)`（2025 1.tif；**2026 1.tif 为 `(76,76,76,195)`**，见下）、标题栏 `(53,81,102,255)`、叶形箭头外侧 alpha 0；叠在品红上可看到主体透明、标题栏/边框/角饰不透明。
+- **2026 重取（LXJ-764，D41 验收基准）**：`Tools/prepare_charmake_atlas.py` 默认源已改为 2026 已装客户端 `C:\MoyoI\新墨香\Image\2D\1.tif`（sha256 `ab650b69…`；2025 固定源 `5b560d79…` 可用 argv[1] 显式传入复现旧 PNG `d6d21c8f…`）。2025→2026 整图差 154,778 px；实现用到的 rect 内**只差 alpha**（RGB 0 差）：对话框底（创建/服务器列表）`(253,0)-(504,389)` 89,431/97,639 px（86,625 px α+16：179→195）、选角/二级密码底 `(505,0)-(701,345)` 60,486/67,620 px（同样 α+16）、按钮/关闭/数字键/退出角 6–9 px α→0、四角 α→0；用到 rect 外另有 4,043 px 含 RGB 差（未用 art）。台账 `Assets/OriginalClient/manifests/ui-atlas-2026-apply.json`（`py Tools/ui_atlas_2026_apply.py --check`）；UE 重导 `Tools/build_charmake_atlas.py` 后导出回读 == 2026 PNG 1,048,576/1,048,576 像素（`X.APPLY.UI_2026`）。
 - 复现提取（项目内工具，纯标准库，不依赖 Pillow）：
   ```bash
   py Tools/prepare_charmake_atlas.py
   # 期望：TIFF 1024x1024 samples=4 extra=0
-  #       wrote Assets\UI\char_make\T_CharMakeAtlas.png ... sha256=d6d21c8f2a923460748ef7406c3f3097e537ea9a18e43460d47c8319350930fa
-  #       alpha sample: dialog body=179 titlebar=255
+  #       wrote Assets\UI\char_make\T_CharMakeAtlas.png (294913 bytes) sha256=d3ee52fa2d8f623cc2026b248653f90c7d576191f0595499937db4f112e4a3f3
+  #       RGBA sha256=6b1c7e29f6ebb525cd0d8c389669ba99487aa5db67d074f4914110925731d3fb
+  #       alpha sample: dialog body=195 titlebar=255
+  # 2025 固定源复现（旧 PNG）：py Tools/prepare_charmake_atlas.py C:\Users\tk\Desktop\moxiang-study\client\Image\2D\1.tif <out.png> -> sha256=d6d21c8f…
   ```
   输出是导入源（`Assets/` 的二进制不入库）。
 
@@ -37,7 +40,7 @@
 
 | 元件 | 矩形 (x1,y1)-(x2,y2) | 尺寸 | 备注 |
 | --- | --- | --- | --- |
-| 对话框底图 | (253,0)-(504,389) | 251×389 | 主体 alpha 179（场景透出） |
+| 对话框底图 | (253,0)-(504,389) | 251×389 | 主体 alpha 179（2025 1.tif）/ 195（2026 1.tif，LXJ-764 已按 2026 重取；场景透出） |
 | 值框底图 | (882,174)-(983,195) | 101×21 | `$STATIC` 在值文字上方 5 px |
 | 名字输入框底图 | (852,195)-(972,216) | 120×21 | `#EDITSIZE 100 16`，文字 `#TEXTXY 10 0` |
 | 按钮（normal） | (791,152)-(847,171) | 56×19 | 重名检查 / 创建 / 取消共用 |
