@@ -116,3 +116,65 @@ py Tools\read_2026_pak.py --pak "C:\MoyoI\新墨香\Map.pak" --match "103.*" --o
 - 路缘无需补缺、无需改几何/材质：固定源 `103.stm` 的 `58_event_wall01` 早已在 `L_CharSelect` 正常显示（hide-test 已证）；D40 维持，D39 撤销。
 - 2026 `Map.pak` 只读比对仍 blocked（`MHClient-Connect.exe` pid 19040 持有文件；关闭原客户端进程/退出登录器需 owner 决定，不绕过）。
 - 地面：文档 stale 行（LXJ-741 L102/L105）待改；UNLIT 是否与原客户端一致需 owner 授权运行原客户端或提供同视角参考截图（`needs_owner`）。不改共享 master、不改原资产。
+
+## 9. 2026 Map.pak 解阻后只读全量比对（2026-12-31 11:10，owner「继续」，原资产修改：否）
+
+- **解阻**：`py Saved\AgentScratch\check_lock.py` → `MHClient-Connect.exe` / `MHExecuter.exe` / `MHAutoPatch.exe` 都不再运行，2026 安装根 7 个 `.pak` 全部 `OPEN OK`（Map.pak 676,286,092，head `0100000092110000`）。本卡 blocked 解除；全程只读，不复制、不改包、未启动原客户端。
+- **版本**：`C:\MoyoI\新墨香\MHVerInfo.ver`（21 B）文本 `CNMX26122301 15090101`。Map.pak 容器内**没有** `MHVerInfo.ver` 条目（探针 `version_entry=None`）——原卡验收里“打印 VERSION: …”来自独立文件，不是 pak 条目。
+
+### 9.1 两版 Map.pak 容器事实（只读，`Tools/read_2026_pak.py`）
+
+| 项 | 固定源 CN2025 | 2026 已装版 |
+| --- | --- | --- |
+| 路径 | `C:\Users\tk\Desktop\moxiang-study\client\Map.pak` | `C:\MoyoI\新墨香\Map.pak` |
+| size | 637,009,180 | 676,286,092 |
+| sha256 | `35ef6454d64eaa1c1edd3362e9571ca209327793d5e64c18a3d10ba4942d6899` | `586198911242f72fe7b5d7a647c1b7210d84023eb4d7ca2ce55a1c7038501602` |
+| entries | 4381 | 4498 |
+| 容器 | 92 B 头 / 32 B 记录头 / 精确到 EOF | 同布局，解析通过（exit 0） |
+
+报告文件：`Saved/AgentScratch/lxj743_probe_2026_map.json`、`lxj743_probe_2025_map.json`（14 条匹配项含 payload sha256）；全条目 payload 哈希 `lxj743_fulled_2026_map.json`、`lxj743_fulled_2025_map.json`；diff `lxj743_inventory_diff.json`、`lxj743_inventory_diff_full.json`。
+
+### 9.2 103.* / 路缘 / 登录相关 14 条：两版 payload SHA-256 全一致
+
+| 条目 | 大小 | payload sha256 | 2026 idx | 2025 idx |
+| --- | --- | --- | --- | --- |
+| 103.hfl | 1,184,392 | `60333632dc3326728014b61d4a530d6f3d6c53ac62601606b706b35b236e45c9` | 247 | 283 |
+| 103.lm | 0 | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` | 248 | 284 |
+| 103.map | 5,577 | `dd71cb72fc44b202ad341f7565cc09fb4cd06ce7690b6c8ccb49a7de856aa4ab` | 249 | 285 |
+| 103.stm | 1,963,870 | `44206aa07b1887058344a6cc481348eb3087a53225606c33393e08ef572bd074` | 250 | 286 |
+| 103.vch | 1,115,136 | `95a7a6d549d5cd07f5c9e0ce4b127d231ca8270fa2162fd2fec4f52482beed06` | 251 | 287 |
+| 103.vcl | 189,420 | `3549ce54e45284d782f6988ede8eee79c5dffe64d447f09750ad3e359768cf4e` | 252 | 288 |
+| 58_event_wall01.dds | 43,816 | `bfc019f32f99549ad6aae86d8420b112610c8d935158467119c278daf70d96a8` | 1118 | 1154 |
+| flower00.dds | 11,048 | `6ce55100d73f1c1c9b28885aaab339b592f61fb4007e4857fb54712e4768555c` | 1599 | 1635 |
+| login.hfl | 1,100,636 | `5ca405c360049f02df2ac0330ccdeefc4a15ad8a497d9ab1bd757fe1011475e5` | 1892 | 1928 |
+| login.lm | 0 | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` | 1893 | 1929 |
+| login.map | 247 | `266a9e93a920dadf8b8b668831702f515982ad59b80e96a33a8086048da45f1c` | 1894 | 1930 |
+| login.stm | 842,142 | `d78dac820c6d032aafeec61d3753574cddde7e1b851b8bebea9f5d6479a35d49` | 1895 | 1931 |
+| login.vch | 1,115,136 | `96767e7b73576ae5e41f9297d82106673c45c011e737732de5e6bc33cdea68f3` | 1896 | 1932 |
+| login.vcl | 80,524 | `3f49ed45deaad7de6ed298ac460c15cf7f6f8225121a7e75026c618f71524854` | 1897 | 1933 |
+
+### 9.3 全量 inventory diff（`Saved/AgentScratch/lxj743_diff_full.py`）
+
+- 共享 4381 条：payload SHA-256 全量逐条比对 **4381/4381 一致，mismatch 0**。
+- 2026 独有 117 条（2025 独有 0 条），合计 39,270,477 B，**全部是圣诞活动资源**：`xmas*` 72、`xmas17_*` 39、`xmas01_*` 4，另有 `1_xmas_roof_warm.map`、`17_xmas_roof_warm.map`；无 103/登录相关条目。
+- 结论：2026 Map.pak = 固定源 Map.pak + 117 条 xmas 圣诞活动资产（共享条目字节级相同）；**103 与 login 均无版本差异**。
+
+### 9.4 结论（本卡收口）
+
+- **103 路缘**：2026 `103.stm` 与固定源完全相同，同样只有 `58_event_wall01` 路缘几何（早已导入为 `MX_LZ_58_EVENT_WALL01` 并在 `L_CharSelect` 可见，见 §8）。不存在“2026 补充几何”需要导入；D38 补缺机制保留但无适用项，D40 维持（路缘 = 固定源 `103.stm` 的 `58_event_wall01`）。
+- **登录资源**：`login.hfl/lm/map/stm/vch/vcl`、`flower00.dds` 2026 与固定源逐字节相同；2026 参考图与固定源 103 登录呈现的差异（浅灰光滑石板、密集亮粉飘落花瓣）**不在 Map.pak 的 103/登录条目里**。可能来自其它 PAK（Effect 等）或运行时/活动（2026 独有 xmas 资产）差异，**未查明**，不写成已验证。
+- **归属**：原版事实（两版 Map.pak 只读条目哈希）；只读消费，未改任何原资产。
+- **盲区**：Character/Effect/monster/Pet/NPC/Titan.pak 未比对；117 条 xmas 资产只记录名称/大小/哈希，未解析语义、未导入；未启动原客户端。
+
+### 9.5 复现命令与期望
+
+```powershell
+py Saved\AgentScratch\check_lock.py
+# 期望：7 个 pak 全 OPEN OK（Map.pak len 676286092 head 0100000092110000）
+py Tools\read_2026_pak.py --pak "C:\MoyoI\新墨香\Map.pak" --match "103.*" --match "login.*" --match "flower00*" --match "58_event_wall01*" --out Saved\AgentScratch\lxj743_probe_2026_map.json
+# 期望：exit 0；SHA256: 586198911242f72fe7b5d7a647c1b7210d84023eb4d7ca2ce55a1c7038501602 size=676286092
+#       ENTRIES: declared=4498 matched=14 matched_bytes=7651944；14 条 payload sha256 与 lxj743_probe_2025_map.json 一一相同
+py Saved\AgentScratch\lxj743_diff_full.py
+# 期望：shared_entries 4381；shared_payload_hash_equal 4381；shared_payload_hash_mismatch 0；
+#       only_in_2026 117；only_in_2025 0；only2026_all_xmas true
+```
