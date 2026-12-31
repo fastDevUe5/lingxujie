@@ -2,6 +2,8 @@
 
 > 原资产修改：否（本文只读核查；未改任何原版资产/新客户端资产）
 
+> **更正（2026-12-31 10:40，后续复核）**：下方“我方现状与缺口 / 下一步”中“缺奇偶 -1 平移、MIRROR 采样、dir 旋转未对应”的结论不成立。原式 `u=x/200-parity_x-rect.x/200`、`v=z/200-parity_z-rect.z/200`，再乘 `R(dir)` 并经 MIRROR 三角波后，当 `rect.x/rect.z` 为 400 的整数倍时，数学上恒等于当前材质的“格内 `frac` + swap/flip”。`103.hfl` rect=`0/0/51200/51200`、65536 格 direction 全 0，所以当前 `Tools/replica_map_materials.py:1237` 的格内局部 UV 已是原版结果；把奇偶 `-1`/镜像放在全局坐标才会造成历史上的每格乱拼（见 `Docs/sessions/NEXT-SESSION-117-166.md` 第 137 节、`Docs/UE5-Gotchas.md` #130）。回归审计 `py Tools/audit_ground_sampling.py` 实测 26825 个 103 采样与四方向全网格最大误差 `< 1e-16`。本次**未改材质/资产**；当前画面与 2026 参考地面内容不同属于固定源 2025 atlas（粉红 cobble）与 2026 参考（浅灰石板）的版本/资源差异，2026 `Map.pak` 仍 blocked，不能据此归因为采样公式。
+
 ## 结论（原版事实，measured = Ghidra 反编译 + 字节常量实测）
 
 原版地面不是「把整张 tile 贴图拉伸铺满一个 200×200 格」这么简单。原版在

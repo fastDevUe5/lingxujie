@@ -24116,3 +24116,12 @@ owner 2026-12-31 00:46 指令（m00001）：目标改为复刻本机已装 2026 
 - 改了什么：仅文档 `Docs/reports/LXJ-743-2026-supplement-policy.md` 追加 §8、`Docs/reports/LXJ-741-login-ground-and-sign.md` 追加更正、`Docs/DECISIONS.md` D40 证据补 hide-test/哈希/地面 UNLIT；未改资产/C++/Content/原客户端。
 - 盲区：2026 Map.pak 完全 blocked 未比；UNLIT/DefaultLit 视觉对错未做原客户端同视角逐像素对比；路缘几何逐连通块解析来自既有 glTF 证据未重跑（本轮用 hide-test 独立复证归属）。
 - 下一步：等 owner 关闭 MHClient-Connect / 提供 2026 Map.pak 只读副本后做 LXJ-743 差异比对；地面 UNLIT 如要裁决需 owner 授权运行原客户端或给同视角参考截图；路缘不再处理。
+
+## 797. 地面采样公式复核：当前格内 frac+swap/flip 已与原版 parity+MIRROR+R(dir) 等价（2026-12-31 10:45；原资产修改：否）
+
+- 接手任务与目标：在只改新客户端消费端、不改任何原版/新客户端原资产的前提下，按原版 2025 `SS3DRendererForMuk.dll` 修正 103 地面采样，再做花瓣透明；本轮先收口地面采样。
+- 结论（measured）：`Docs/reports/LXJ-741-ground-sampling-2026-12-31.md` 原称当前缺“奇偶 -1、MIRROR、dir 旋转未对应”不成立。原式 `u=x/200-parity_x-rect.x/200`、`v=z/200-parity_z-rect.z/200`，乘 `R(dir)` 后经 MIRROR 三角波；`rect.x/rect.z` 为 400 整数倍时恒等于当前 `Tools/replica_map_materials.py:1237` 的格内 `frac`+swap/flip。`103.hfl` rect=`0/0/51200/51200`、65536 格 direction 全 0，故无视觉变化（并非修正失败；把 parity/MIRROR 放全局坐标才是历史上每格乱拼的错误，见 `Docs/sessions/NEXT-SESSION-117-166.md` 第 137 节、`Docs/UE5-Gotchas.md` #130）。
+- 改动：新增纯数学回归审计 `Tools/audit_ground_sampling.py`；`Docs/reports/LXJ-741-ground-sampling-2026-12-31.md` 顶部加更正（指向审计与历史证据）。**未改材质、导入器、Content、原版或 2026 原资产**。
+- 验证命令与期望输出：`py Tools/audit_ground_sampling.py` → `HFL rect ... 0.000/0.000/51200.000/51200.000; directions={0: 65536}`、`103 dir=0 ... max_abs_diff=5.551e-17`、`all dirs ... 2.776e-17`、`GROUND_SAMPLING_AUDIT: PASS (current local frac+swap/flip == original parity+MIRROR+R)`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/log_scan.sh` → `RESULT: 0`。
+- 归因与盲区：固定源 2025 atlas（slot1 粉红 cobble）与 2026 参考底带（浅灰光滑石板+稀疏粉花瓣）内容不同，属于版本/资源差异；2026 `Map.pak` 仍被 `MHClient-Connect.exe` 独占锁 blocked，未绕过、未改、未写成 2026 已核实。本次未启动编辑器、未重建资产。
+- 下一步（同一目标第三步）：查清花 `dwFlag&1=TRANSP_TYPE_FILTER`、黑底粉色花瓣、`flower00.dds` 无 alpha 的真实混合/颜色键/纹理标志，在消费端新建独立花瓣材质验证，不改共享 `M_Moxiang_Building`；之后再做 L_Login 场景整体与参考的视觉对照。
