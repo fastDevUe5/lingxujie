@@ -3,16 +3,20 @@
   "project": "LingXuJie",
   "updated": "2026-12-31",
   "status": "done",
-  "phase": "登录场景数据源调查完成：固定源 login.* 不含花瓣/花树，登录参考截图对应 103.*；2025/2026 pak 无新增登录几何；客户端选择逻辑与飘落花瓣来源未查明。",
+  "phase": "C1 撤销：登录场景 PIE vs Shipping 无渲染色差（跨状态误判）；待按地标对齐参考后复核整体色调/酒旗/门板",
   "last_completed": {
-    "id": "LXJ-744",
-    "file": "Docs/tasks/LXJ-744.md",
-    "commit": "9312a91d",
-    "summary": "只读调查（不改资产/场景/材质/源码）：固定源 login.map → login.stm 84 节点/11 材质全为 b_j_*/man_*/59_bosswall*/body*/stone*/천정*，login.hfl 108 张全为 t10/t30/t31 地形瓦片，均无花瓣/花树对象；登录参考截图的天安楼场景对应 103.map（20 组 36 个 GX_OBJECT：login_flower00..03、login_tree00、login_light00、20_horse_01/02 等），LXJ-554 按 103 重建 L_Login 方向正确。2025 vs 2026：Map.pak login*/94* 31 条逐条 SHA-256 一致；Effect.pak 1729/1729、NPC.pak 422/422、Titan.pak 264/264 两侧 0 差异；monster +23、Character +386、Pet +17 是 2026 补充项、与登录无关；Effect.pak 里 flower/leaf 名称条目两侧相同。客户端 Ini/Data/ServerSet/Resource 与 3 个 exe 严格扫描无明文 login/103 引用，MHCN.ini 不透明、主客户端 Themida 保护不绕过 → 登录地图选择逻辑未查明；参考图密集飘落花瓣来源未查明（不补替身、不造粒子）。",
-    "verified": "py Saved\\AgentScratch\\lxj744_probe_stm.py → login.stm materials=11 nodes=84 pos_sum=17530 / login.hfl textures=108 / 103.stm materials=20 nodes=361 pos_sum=47355 / 103.hfl textures=4；py Tools\\read_2026_pak.py --pak Effect.pak exit 0；py Saved\\AgentScratch\\compare_pak.py 两侧清单 → Effect 1729 entries only_in_A 0 only_in_B 0 sha_diff 0、Map login* 31/0/0/0、NPC 0、Titan 0；py Saved\\AgentScratch\\lxj744_ini_strings.py → Data files=4 strict_hits=0、ServerSet files=12 strict_hits=0、Resource files=3688 strict_hits=0；py Tools\\preflight.py → PREFLIGHT: ready；工作提交 9312a91d。"
+    "id": "LXJ-745",
+    "file": "Docs/tasks/LXJ-745.md",
+    "commit": "dcc131e3",
+    "summary": "归因并实测关闭 LXJ-741 closeout 候选 C1「Shipping 比 PIE 暗 15–25」：round6 的 PIE 截图 lxj781（00:13:41）拍在回退 Lit、M_LZ_103_GroundTile.uasset 重存（00:17:57）、tile PNG 重做（00:32:54）、f552e467 UNLIT 定稿（00:33:58）之前，而 Shipping 截图（00:35:06）在其后，属跨状态对比。用当前状态（LXJ-797 之后）在 PIE 内重拍 1440×900 HighResShot（无 UMG）存 Saved/Screenshots/LXJ745_pie_login_1440.png，与真 Shipping Saved/Screenshots/LXJ797_packaged_login.png 同尺寸逐区域/逐点/逐行比对：地面带（x520..920,y790..824）PIE (123.0,95.4,59.7) vs SHIP (123.0,95.3,59.7) 差 (0.0,-0.1,0.0)，逐行差 ≤0.4/255、逐点差 ≤2/255，天空/屋顶/木门/墙/匾额差 ≤1/255；有差项全部落在 Shipping 的 UMG 覆盖区（16+ 标、服务器列表、底部黑条）。结论：不存在 PIE/Shipping 渲染色差，fix-color 撤销无需修复；未改任何资产/材质/配置/源码。编辑器已还原 L_Character 默认视角（8950,-6200,3900 yaw 0 pitch -2），PIE 已停。新增报告 Docs/reports/LXJ-745-pie-vs-shipping-attribution.md、卡 Docs/tasks/LXJ-745.md、一条 enforced 教训（两图对比前先核对拍摄时间与期间内容变更）。",
+    "verified": "py Saved/AgentScratch/lxj745_fresh_cmp.py -> sizes PIE 1440x900 ch4 | SHIP 1440x900 ch4 | REF 1441x921 ch4; ground_band_c diff (0.0,-0.1,0.0); sky_left/door_wood/wall_left diff ≤0.1; 有差项只落在 UMG 覆盖区；PIE 运行 lxj745_pie_run.py -> LXJ731 LOAD_LOGIN True / StartPIE None / SHOT OK 2682693 bytes / LXJ745 RESTORE_L_CHARACTER True / camera (8950,-6200,3900) yaw 0 pitch -2；py Tools/preflight.py -> PREFLIGHT: ready；py Tools/retro.py check -> RESULT: OK；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> 末行 skill doc : matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> up to date。"
   },
   "next_task": null,
   "next_candidates": [
+    {
+      "scope": "login_reference_alignment_recheck",
+      "reason": "参考图 Docs/reference/login_flow/01_server_list.png 为 1441×921 且含 Windows 标题栏（内容区相对截图约 +21px 垂直偏移），先按场景地标对齐参考与 1440×900 截图几何，再量化并归因整体偏暗/低饱和、酒旗（酒牌）偏移、门板宽 282 vs 270；round6 旧数值未经对齐不得当已验证事实。"
+    },
     {
       "scope": "login_scene_runtime_owner_decision",
       "reason": "参考图密集飘落花瓣/相机差异的运行时归因需要运行 2026 原客户端实拍，按硬规则须 owner 批准；不批准则维持固定源 103 + LXJ-797 Unlit 花瓣材质基线，差异如实记录，不补替身。"

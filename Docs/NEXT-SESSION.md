@@ -24217,3 +24217,20 @@ Select-String -Path Docs\reports\LXJ-743-2026-supplement-policy.md -Pattern '^##
 - A（需 owner 批准）：若允许运行 2026 客户端并实拍登录过程，可进一步归因飘落花瓣/相机差异；这是唯一能证明该来源的路径。
 - B（不批准则维持）：固定源 103 + LXJ-797 Unlit 花瓣材质为已验证基线，飘落花瓣数量/尺寸记为已知差异（不补替身），等 2026 实拍证据再归因。
 - 其余候选：按 `current.json.next_candidates`（research dispatch ready：texture_import LXJ-454、wav_pcm_import LXJ-455、mp3_playback LXJ-462、video_playback LXJ-463；或 2026 补充项候选 `Character +386 / monster +23 / Pet +17 / Map +117 xmas*`，待 owner 指定）。
+
+## 801. LXJ-745 完成：C1（Shipping vs PIE 色差）撤销，同状态实测无差（2026-12-31）
+
+- **本块做了什么**：接 LXJ-741 closeout 候选 C1「Shipping 比 PIE 暗 15–25 未查明」，先溯因、再用当前内容状态重拍 PIE 做同状态像素对比来判定是否存在渲染色差。**未改任何资产/材质/配置/源码**（`原资产修改：否`）。
+- **结论（measured）**：C1 是**跨内容状态的对比误判**，同状态同位置 PIE 与 Shipping 无渲染色差，**无需修复**。
+  - 时间线（git + mtime）：旧 PIE 图 `Saved/AgentScratch/lxj781_pie_ground_unlit.png` 写于 **00:13:41**；其后 00:15 回退 Lit → `Content/Moxiang/M_LZ_103_GroundTile.uasset` 重存 **00:17:57** → tile PNG 重做 **00:32:54** → `f552e467` UNLIT 定稿 **00:33:58**；Shipping 截图 `Saved/Screenshots/LXJ741_packaged_connect_dialog.png` 写于 **00:35:06**。两张图分属不同材质状态。
+  - 同状态重拍：`Saved/Screenshots/LXJ745_pie_login_1440.png`（PIE HighResShot 1440×900，纯场景无 UMG，sha256 `de36121e35f781d60c6a096770b334c1675418ee753ad1d446859e4107cf5abf`，2,682,693 bytes）vs `Saved/Screenshots/LXJ797_packaged_login.png`（真 Shipping 1440×900，含 UMG）。
+  - 对比（`Saved/AgentScratch/lxj745_fresh_cmp.py`，纯 stdlib 解码）：地面带（x520..920,y790..824）PIE `(123.0,95.4,59.7)` vs SHIP `(123.0,95.3,59.7)`，差 `(0.0,-0.1,0.0)`；地面逐行（y792..822）差 ≤0.4/255；中心列逐点差 ≤2/255；天空/屋顶/木门/左右墙/匾额差 ≤1/255。有差项全部落在 Shipping 的 UMG 覆盖区（右上 16+ 标、服务器列表对话框、底部黑条 y≥824）。
+- **怎么验证的**：`"C:\Program Files\Git\bin\bash.exe" -lc 'cd /c/Users/tk/Desktop/lingxujie && source Tools/env.sh && py Saved/AgentScratch/lxj745_pie_run.py'` → `load: LXJ731 LOAD_LOGIN True` / `StartPIE: None` / `SHOT OK 2682693 bytes` / `restore-level: LXJ745 RESTORE_L_CHARACTER True` / `state: world=/Game/Maps/L_Character... camera loc=(8950,-6200,3900) yaw=0.00 pitch=-2.00`（PIE 已停、编辑器已还原默认视角）。再跑 `py Saved/AgentScratch/lxj745_fresh_cmp.py` → 上述数值。`py Tools/preflight.py` → `PREFLIGHT: ready`；`py Tools/retro.py check` → `RESULT: OK`。
+- **证据与文档**：报告 `Docs/reports/LXJ-745-pie-vs-shipping-attribution.md`（分节：时间线、复拍流程、对比数据、覆盖与盲区）；任务卡 `Docs/tasks/LXJ-745.md`（done）；教训 `Docs/workflow/lessons.json` L183（两图对比前先核对拍摄时间与期间内容变更，enforced/measured）；`Docs/WORKFLOW-CORE.md` 由 `retro.py report` 重生成。
+- **盲区**：只比登录初始单帧 + 1440×900 一个分辨率；PIE 图无 UMG 故 UMG 区不可比；未重烤 Shipping、内容未变（不打乱 `check_package_freshness` 结论）；`Saved/AgentScratch/*` 与截图不入库。
+- **下一步候选（按序）**：
+  1. `login_reference_alignment_recheck`：参考图 `Docs/reference/login_flow/01_server_list.png` 是 1441×921 且含 Windows 标题栏（内容区相对截图约 +21px 偏移），先把参考与 1440×900 截图按场景地标对齐几何，再量化并归因「整体偏暗/低饱和、酒旗（酒牌）偏移、门板宽 282 vs 270」；旧 round6 数值未经对齐不得当已验证事实。
+  2. `login_scene_runtime_owner_decision`：参考图密集飘落花瓣/相机差异的运行时归因需运行 2026 原客户端实拍，须 owner 批准；否则维持固定源 103 + LXJ-797 Unlit 花瓣材质基线，不补替身。
+  3. `2026_supplement_other_paks`：2026 专属条目（Character +386 / monster +23 / Pet +17 / Map xmas* +117）用途鉴定与是否作为 2026 补充项导入，待 owner 指定，不得冒充固定源。
+  4. `research_dispatch_ready`：研究区 dispatch 中尚未建卡的 ready scope：texture_import（LXJ-454）、wav_pcm_import（LXJ-455）、mp3_playback（LXJ-462）、video_playback（LXJ-463）。
+- **台账**：`next_task` 置空，`current.json.status=done`；`fix-color` 已在时间线树（tree-d0cbae79d7dcaf8d）标 retired。
