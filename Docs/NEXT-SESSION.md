@@ -24525,3 +24525,36 @@ Select-String -Path Docs\reports\LXJ-743-2026-supplement-policy.md -Pattern '^##
 3. **runtime_observation_owner_review**：owner 按 `Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图。
 4. **map19_rebuild**：M1.MAP19.SCENE not_started；LXJ-748 探针 19.* 共享一致 → 用 17 图流程开始 19 图（玉门关）。
 5. **research_unblock_supply**：研究区 dispatch blocked 的 effect_content / ui_layout_events / data_tables / network_protocol 排解阻计划。
+
+## 810. LXJ-754 完成：逐单元 baseline_2026 核对——9 单元探针 identical 2 / differs 7；矩阵 10 单元更新（2026-12-31；原资产修改：否）
+
+### 做到哪
+
+- LXJ-754 完成（owner「ok, 继续」；next_candidates[0] per_unit_baseline_reconcile）：新增 `Tools/unit_baseline_reconcile.py`（`--write/--check`）+ 台账 `Assets/OriginalClient/manifests/unit-baseline-2026.json` —— 对 9 个 `pending_diff` 单元声明 `PROBES`（其工具实据引用的散文件），在 LXJ-752 loose 台账上判 `differs/only_2026/only_2025`，不在 diff 清单则读两侧 `stat` 判 `equal`；单元 verdict：全 equal→identical、任一差异→differs、否则 unverified。
+- 结果 `UNIT_BASELINE_2026: PASS units=9 identical=2 differs=7 unverified=0`：
+  - **identical 2**：`M3.VIDEO.INTRO`（`Image/Movie/Intro.avi` 两侧一致）、`X.IMPORT.AUDIO`（12 MP3 + 4 WAV 探针一致；2026 另有新增 `Sound/bgm/Christmas_Town.mp3` 仅 2026 未导入）。
+  - **differs 7**：`M0.FRONT.PANELS`（`image_msg.bin`/`image_path.bin`/`2D/6.tif` 不同 + `IDDlg_N3.bin` 仅 2026）、`M0.FLOW.STATE_MACHINE`（`IDDlg_N3.bin` 仅 2026）、`M2.UI.WINDOWS`（InterfaceScript 6 不同 + 2 仅 2026）、`M3.NPC.SHOPS`（Npc_Script/Npc_Msg/Npc_HyperText/StaticNpc 不同 + Resource/Npc_Script 仅 2026）、`M3.PET.TITAN`（PetList/PetMergeList/PetDetail/PetInven/PetMerge 不同）、`M3.CHARACTERS.ALL`（ModList_M/W、AvatarEquip、WearedHatListIncludeHair、PhysiqueHairList、Tooltipinfo 不同 + Character.pak 386 仅 2026）、`X.IMPORT.TEXTURES`（image census 含散图：Image/2D 18 张 tif 2026 不同）。
+  - `M0.FLOW.ENTER_WORLD` 离线适配无原版散文件探针 → `baseline_2026` 改 **`n/a`**；5 个 M1 原型单元（`COMBAT`/`MONSTERS`/`LOOT_INVENTORY`/`PROGRESSION`/`HUD`）仍 `pending_diff`，notes 补注 2026 对应表差异（SkillList/ItemList/MonsterList/ItemMixList/ItemRandomboxCeiling/Dealitem/InterfaceScript 等）。
+- 覆盖矩阵：`baseline.unit_baseline` + `replica_coverage.py` 渲染行；新增单元 `X.BASELINE.RECONCILE`（readback_verified，verify `py Tools/unit_baseline_reconcile.py --check`）；10 单元 `baseline_2026` 更新 → `REPLICA_COVERAGE: PASS units=36 m0=8 m1=10 m2=2 m3=7 x=9 unverified_claims=0` / `STATUS: not_started=5 extracted=3 implemented=8 readback_verified=18 original_verified=0 blocked=2`；`baseline_2026` 分布 identical 13 / differs 9 / n/a 9 / pending_diff 5。计划 §1/§7 同步。报告 `Docs/reports/LXJ-754-unit-baseline-reconcile.md`、卡 `Docs/tasks/LXJ-754.md`。
+
+### 怎么验证的
+
+- `py Tools/unit_baseline_reconcile.py --write` → `WROTE ...` + `UNIT_BASELINE_2026: PASS units=9 identical=2 differs=7 unverified=0`；`--check` → 同一 PASS 行。
+- `py Tools/replica_coverage.py --write && --check` → `REPLICA_COVERAGE: PASS units=36 m0=8 m1=10 m2=2 m3=7 x=9 unverified_claims=0`（`STATUS: not_started=5 extracted=3 implemented=8 readback_verified=18 original_verified=0 blocked=2`）。
+- `py Tools/triage_diff_2026.py --check` → `DIFF_TRIAGE_2026: PASS entries=861 pak_only=543 loose_only=235 loose_diff=83 uncategorized=0`；`py Tools/baseline_diff_2026_loose.py --check` → `BASELINE_DIFF_2026_LOOSE: PASS files_2025=5024 files_2026=5255 shared=5020 shared_equal=4937 shared_diff=83 only_2025=4 only_2026=235`。
+- `py Tools/audit_original_client_plan.py` → `ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading`；`py Tools/retro.py check` → `RESULT: OK`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/audit_data.py` → 末行 `skill doc : matches FIXED_PAYLOAD_17`（既有 BLK-001 仍在，非本卡引入）。
+
+### 盲区
+
+- 探针是工具实据引用的**代表集**，不是穷尽全部依赖（UI atlas 与全部文字表未逐条列出）。
+- `differs` 只说明「所用原版文件 2026 与 2025 不同」，**不表示已按 2026 重取**（重取是后续工作）。
+- 5 个原型单元仍未取原版数据 → 留 `pending_diff`；未运行客户端、未解析文件内容语义。
+- 本轮未动编辑器（仍 running pid 6088，`L_Character` 默认视角 `default view: yes`）。
+
+### 下一步（候选）
+
+1. **c03_tables_2026_reextract**：22 张 2026 不同的 C03 表按 2026 重取/字段级差异（大小/行数），决定下游单元按 2026 重接。
+2. **runtime_observation_owner_review**：owner 按 `Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图。
+3. **map19_rebuild**：M1.MAP19.SCENE not_started；LXJ-748 探针 19.* 共享一致 → 用 17 图流程开始 19 图（玉门关）。
+4. **research_unblock_supply**：研究区 dispatch blocked 的 effect_content / ui_layout_events / data_tables / network_protocol 排解阻计划。
+5. **ui_text_atlas_2026_reextract**：前端面板/UI 用到的 `image_msg.bin`/`image_path.bin`/`6.tif` 等 2026 版本重取或核对。
