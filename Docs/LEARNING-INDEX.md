@@ -14,6 +14,7 @@
 
 | 你要做什么 | 读哪个 | 关键结论 |
 | --- | --- | --- |
+| **要知道复刻做到哪了／下一步按什么路线** | **[`Docs/REPLICA-COVERAGE.md`](REPLICA-COVERAGE.md)**（计划 [`Docs/plans/replica-global-plan.md`](plans/replica-global-plan.md)） | **2026 已装版验收基准（D41）；33 个功能单元覆盖矩阵；M0–M3 里程碑；门禁 `py Tools/replica_coverage.py --check`** |
 | **DeepSeek 要执行 UE5 任务／复核一个实现是否走官方机制** | **[`Docs/UE5-Knowledge/deepseek-agent-handbook.md`](UE5-Knowledge/deepseek-agent-handbook.md)** | **UMG/Enhanced Input/DataTable、MCP、资产证据、PIE/整包门禁、反模式与止损** |
 | **要编译 C++ / 编辑器工具链出怪事** | **[`Docs/UE5-Knowledge/live-coding-and-toolchain.md`](UE5-Knowledge/live-coding-and-toolchain.md)** | **Ctrl+Alt+F11 是 RawInput（合成键无效）→ 用异步 `LiveCoding.Compile`；失败信息只在 Live Coding 控制台窗口；「日志戛然而止」≠ 崩溃** |
 | **判断某篇旧笔记还成不成立** | **`Tools/kb_status.py`** | **每篇 H1 下的 `> **状态：…**`；`--changed` 查刚改的，`--list` 看欠账** |

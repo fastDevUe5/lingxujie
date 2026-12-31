@@ -1,0 +1,172 @@
+# 灵虚界复刻全局规划（2026 已装版基准）
+
+> 状态：现行（2026-12-31，LXJ-747）；取代 `Docs/plans/original-client-replica-plan.md`（P0–P4 样张阶段）成为**全局路线与进度口径**；旧计划及其台账保留为历史证据与契约引用，不再作为全局进度真源。  
+> owner 决策：2026-12-31 会话指令「要，基准选2026已装版」→ `Docs/DECISIONS.md` **D41**（修订 D38）。  
+> 机器真源：`Docs/plans/replica-coverage.json`；人看：`Docs/REPLICA-COVERAGE.md`（由 `Tools/replica_coverage.py --write` 生成）。  
+> 运行时观察申请：`Docs/plans/runtime-observation-checklist.md`。
+
+## 0. 一句话
+
+**以本机已装 2026 版客户端为唯一验收基准，用一张覆盖矩阵（单元 = 客户端功能单元）记录"复刻到哪了"，按玩家真实流程分 M0–M3 里程碑推进；证据优先用原版静态提取数据（m00580），静态查不到的进 owner 批准的运行时观察批次，批量资产走确定性导入管线。**
+
+---
+
+## 1. 基准：2026 已装版（D41）
+
+- **验收基准**：本机已装 2026 版客户端 `C:\MoyoI\新墨香`，`MHVerInfo.ver` = `CNMX26122301 15090101`。以后说「跟原作一样」= 跟这个客户端一样。
+- **等价解码证据源**：研究区固定源 CN2025（`C:\Users\tk\Desktop\mx\MXCN_241028.exe`，SHA-256 `e4435753…335b`）。已证与 2026 逐字节相同的条目，直接沿用研究区已落盘的解码/提取证据；逐字节不同的条目不得沿用 2025 载荷冒充 2026。
+- **已证差异（`Docs/reports/LXJ-743-2026-supplement-policy.md` §9、`LXJ-744-login-scene-source.md`）**：
+  - `Map.pak`：4,381 条共享条目载荷 SHA-256 **全部一致**；2026 仅新增 117 条 `xmas*`（约 39.3 MB）；103 / login / 97 等关键条目两侧一致。
+  - `Effect.pak` 1,729/1,729、`NPC.pak` 422/422、`Titan.pak` 264/264：零差异。
+  - `Character.pak` +386、`monster.pak` +23、`Pet.pak` +17：**仅计数级，未逐条鉴定** → 待建 `baseline-diff` 台账（首批卡 LXJ-748）。
+- **证据使用规则**：
+  - 覆盖矩阵的 `baseline_2026` 只有已证逐字节相同的条目才能写 `identical`；其余写 `pending_diff`，不得写成「2026 一致」。
+  - 2026 独有条目单独登记为「**2026 差异条目**」，只读从已装 2026 包提取并记录 来源 PAK / 条目 / 大小 / SHA-256 / 版本，不得写成固定源 verified。
+  - 原版资产只读；不改原版、不造替身、不绕过锁、不跨版本移植原包；**运行原客户端 / 联网 / 绕过保护 → 停下等 owner 批准**（D41 未放松这一条）。
+  - 静态提取依据优先（owner 2026-12-31 m00580：「严格按逆向提取依据来复刻，不要依赖参考图」）；提取数据不足时写推导公式并标「新客户端推导」，不拟合参考图像素。
+
+---
+
+## 2. 覆盖矩阵：唯一进度真源
+
+| 项 | 位置 |
+| --- | --- |
+| 机器台账 | `Docs/plans/replica-coverage.json`（schema_version 1） |
+| 人看视图 | `Docs/REPLICA-COVERAGE.md`（由工具生成，不要手改） |
+| 门禁/生成器 | `py Tools/replica_coverage.py --write`（渲染）/ `--check`（校验 + MD 一致） |
+
+**单元 = 客户端功能单元（不是任务卡）**，每个单元一行：
+
+```
+id / milestone / name / status / evidence_level / baseline_2026
+source（原版依据） / implementation（UE 实现位置） / verify（可复制命令） / expect（期望输出）
+evidence（卡号 + 日期） / notes（缺口/盲区）
+```
+
+**状态机**（只能升不能跳，`original_verified` 必须 owner 批准的运行时观察）：
+
+| 状态 | 含义 | 必备 |
+| --- | --- | --- |
+| `not_started` | 未开始 | — |
+| `extracted` | 数据已提取（有原版数据/规格证据） | evidence |
+| `implemented` | 有代码/资产，未通过当前静态验收或验收未重跑 | evidence |
+| `readback_verified` | 有可复现命令 PASS | verify + expect + evidence |
+| `original_verified` | 与原版一致（`evidence_level=runtime_observed`） | 上述 + 观察证据 |
+| `blocked` | 有据阻塞 | evidence/notes |
+
+**规则**：
+1. 新工作必须落进某个单元，或新增单元；单元状态跟着证据走，不跟着「做过一张卡」走。
+2. `current.json` 只做「当前卡指针」；「全局到哪了」只看覆盖矩阵。
+3. 每个里程碑/每次收尾跑 `py Tools/replica_coverage.py --check`（期望 `REPLICA_COVERAGE: PASS units=N ... unverified_claims=0`）。
+4. 证书**到期**：既有卡/报告的 PASS 是证据但带日期；对已变更的代码/资产要重跑才能维持 `readback_verified`（v0 中 `implemented` 的已漂移单元见各自 notes）。
+
+**v0 现状（2026-12-31 回填）**：33 单元 = `not_started` 5 / `extracted` 4 / `implemented` 14 / `readback_verified` 8 / `original_verified` 0 / `blocked` 2。  
+盲区：v0 状态来自既有卡/报告/检查输出（日期写明），LXJ-747 本卡**没有重跑**需要编辑器的检查；`implemented` 里有一批是**旧原型**（战斗/怪物/掉落/成长/HUD），不是原版实现。
+
+---
+
+## 3. 里程碑（按玩家真实流程排序；先贯通，再铺量）
+
+| 里程碑 | 目标 | 退出条件（过门才进下一层） |
+| --- | --- | --- |
+| **M0 启动链路与前端** | 启动 → 登录（服务器列表/连接/登录/二级密码）→ 选角 → 建角 → 进入 17 图 | 该层单元全部 `readback_verified` 及以上，或明确登记缺口/待观察；无未解释的 blocked |
+| **M1 17/19 图可玩闭环** | 17、19 图：角色/动画/操作/战斗/怪物/掉落/背包/成长闭环，数值与行为按原版数据或已批准观察 | 该层单元全部 verified 或明确登记 needs_owner 观察项；**不得用原型数值冒充原版** |
+| **M2 主流程界面 UI** | 按原作窗口表复刻主流程窗口（背包/装备/技能/角色/地图/聊天/设置/退出…） | 每个窗口单元有原版 UI 数据依据 + UMG 实现 + 回读或对齐账 |
+| **M3 全量内容** | 其余 73 张图、NPC/商店/任务、宠物/泰坦、特效、音频事件、全角色库 | 全部单元 verified 或 blocked 有据 |
+| **X 横向底座** | 基准差异台账、批量导入管线、研究供给、打包/启动器、自动化测试 | 支撑 M0–M3，对应门禁全绿 |
+
+**M0 当前（矩阵）**：登录场景、前端 5 块 UMG 面板、选角场景、建角场景 4 项 `readback_verified`；建角预览、前端状态机、进世界、离线存档 4 项 `implemented`（其中 3 个旧静态门已漂移，见 §6 候选卡）。  
+**M1 当前**：17 图场景 1 项 `readback_verified`；玩家/动画/操作/战斗/怪物/掉落/成长/HUD 8 项是旧原型 `implemented`；19 图 `not_started`。  
+**M2**：只有 shape-only 目录浏览（110 表）；窗口系统未开始。**M3**：除音频资产导入/素材证据外未开始；特效、开场视频 blocked。
+
+**工作原则**：
+- 先把 M0 收口（登录→选角→建角→进世界的完整流程与验收），再 M1；M1 的「原型单元」按原版数据/已批准观察逐个升级，不能靠原型数值过关。
+- 不在单点上无限打磨（反例：LXJ-741 地面色差七轮——基准与证据都没定就开始对齐像素）。
+- owner 截图/反馈统一进覆盖矩阵对应单元，按里程碑批次处理，不随机插队。
+
+---
+
+## 4. 证据三级与运行时观察批次
+
+| 级别 | 用途 | 规则 |
+| --- | --- | --- |
+| **L1 静态提取**（默认，m00580） | 原版文件字段/字节/公式 → 规格 JSON → 实现 → 回读校验 | 必须能追到原版记录（文件 + 哈希 + 提取文档） |
+| **L2 提取推导** | 静态数据不足时按提取几何/数据推导（如登录相机） | 写推导公式、标「新客户端推导」，不冒充原版运行时值 |
+| **L3 运行时观察** | 静态查不到、只能看已装客户端实际运行 | **必须 owner 批准**；按清单批量录屏/截图/输入时间戳；观察记录只写现象，不写推测 |
+
+- 运行时观察**集中化**：所有 B01–B10 与散落的「查不到」（登录相机/后处理/UI 行为/键位/攻击节奏/AI/掉落…）汇入 `Docs/plans/runtime-observation-checklist.md`，**一个里程碑一批**向 owner 申请，不再一卡一问。
+- owner 不批时：相关单元按 L1/L2 完成并如实写「运行时未观察」；不阻塞其他单元，也不得写 `original_verified`。
+
+---
+
+## 5. 批量供给管线
+
+- **研究 → 工程单向**：研究区 `Docs/replica-manifest.json` dispatch（2026-12-31 实测 `ready=7 blocked=4`）。
+  - 已做完（工程侧）：`texture_import`（7,135 贴图）、`wav_pcm_import`（467 WAV）、`mp3_playback`（12）、`character_model_animation`（样张）、`map_rebuild`（17 图各卡）、`audio_event_mapping`（研究）。
+  - 搁置：`video_playback`（LXJ-463 探针完成，owner 2026-12-15 搁置）。
+  - blocked（需研究解阻）：`effect_content`、`ui_layout_events`、`data_tables`、`network_protocol`。
+  - dispatch 未同步工程已完成项：以覆盖矩阵为准。
+- **导入管线**：把 P1 pilot（`Tools/original_import/`：convert → headless 官方导入 → 只读读回 → provenance 门禁）扩为按里程碑需求的批量供给；每条导入记录来源路径 + 哈希 + 导入器版本 + 目标资产，fail-closed（缺证据不导入）。
+- **按需倒推**：只导入当前里程碑需要的资产/数据；不做与当前层无关的全量导入。
+- 2026 差异条目（Character +386 / monster +23 / Pet +17 / Map +117 xmas*）先鉴定用途再决定是否进入供给。
+
+---
+
+## 6. 执行协议
+
+1. 每卡按 `Docs/tasks/TEMPLATE.md`：唯一目标 / 允许修改 / 禁止 / 执行步骤 / 验收命令与期望 / 覆盖与盲区 / 止损 / 交接；卡头必须有 `> 原资产修改：`否``（或 `是` + `owner 批准：…`）。
+2. 开工先 `py Tools/preflight.py`（期望 `PREFLIGHT: ready`）；收尾 `log_scan.sh`（`RESULT: 0`）、`audit_tooling.sh`（`RESULT: clean`）、`replica_coverage.py --check`。
+3. 里程碑内可开「阶段 goal」连续执行（P0–P4 已验证可行）；完成后不停顿，直接取下一张可执行卡；只有阶段门通过或真正 blocked 才停。
+4. 每块收尾：工作提交 → `py Tools/handoff.py --spec Saved/scratch/handoff.json`（写 NEXT-SESSION 新节 + `current.json` 指针提交）。
+5. 改了覆盖矩阵的单元状态 → 同步跑 `replica_coverage.py --write` 再提交。
+6. **保留的纪律**：任务卡合同、证据分级、只读边界、不改原资产、不造替身、官方 UE 机制（硬规则 0）、来源哈希与回读、两轮止损、不擅自关编辑器。
+7. **明确退役/降级**：旧 P0–P4 静态阶段门不再当全局进度（其源钉已漂移：`p3_frontend`、`p3_catalog`、`p4_save` 实测 FAIL）；要么重钉、要么把相应检查迁到覆盖矩阵单元，不再新增钉死源码 sha256 的长期台账。
+
+---
+
+## 7. 首批任务卡（按序）
+
+1. **LXJ-748 `baseline_diff_2026`**：2026 已装版 vs CN2025 全 7 包只读逐条 diff 台账（补齐 `Character +386` / `monster +23` / `Pet +17` 的条目级清单与 SHA-256；Map.pak 已有）；产出 `baseline-diff.json` + 审计；把覆盖矩阵 `pending_diff → identical` 的依据补齐。
+2. **LXJ-749 `coverage_repin_stale_gates`**：处理 3 个漂移的旧静态门（`p3_frontend` / `p3_catalog` / `p4_save`）：重钉或把检查迁为覆盖矩阵单元的验收命令；不得靠改阈值/删断言。
+3. **LXJ-750 `m0_frontend_verify`**：对 M0 的 `implemented` 单元补 `verify + expect`（建角预览、进世界、离线存档、状态机）；需要编辑器的检查按序重跑并更新矩阵日期。
+4. **LXJ-751 `login_shipping_repack_verify`**：Shipping 重烤 + 启动器真启动截 UMG 登录画面（当前 `PACKAGE STALE`）。
+5. **owner 批次**：审阅 `Docs/plans/runtime-observation-checklist.md` 批次 A（登录/前端运行时观察），批准后按表记录。
+6. 之后按矩阵推进 M0 剩余 → M1（19 图准备、原型单元升级）。
+
+---
+
+## 8. 与旧计划/旧台账的关系
+
+| 旧产物 | 现在怎么用 |
+| --- | --- |
+| `Docs/plans/original-client-replica-plan.md`（P0–P4） | **历史路线**；P0–P4 台账/契约/证据继续引用；不再当全局进度真源。`audit_original_client_plan.py` 仍须 PASS（台账结构门）。 |
+| `Docs/plans/original-client-replica-gaps.json`（8 维 26 缺口） | 缺口分类字典保留（C/A/B、B01–B10 needs_owner）。 |
+| `Docs/recon/b-needs-owner.json` + `b-runtime-observations.md` | B 类申请/观察表保留；汇总进运行时观察清单。 |
+| `Tools/audit_original_import.py --phase P1` | 仍为导入管线回归门（PASS）。 |
+| `Tools/audit_original_replica.py --phase P2` | PASS 保留为 P2 样张回归。 |
+| `--phase P3/P4` 静态总门 | 已漂移（源钉过期），见 §6；由 LXJ-749 处理。 |
+
+---
+
+## 9. 验收命令（本计划的机器门）
+
+```bash
+py Tools/replica_coverage.py --check
+# 期望：REPLICA_COVERAGE: PASS units=33 m0=8 m1=10 m2=2 m3=7 x=6 unverified_claims=0
+py Tools/audit_original_client_plan.py
+# 期望：ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11
+py Tools/audit_b_needs_owner.py
+# 期望：B_NEEDS_OWNER: PASS (B01-B10 needs_owner; no runtime observation; non_blocking)
+py Tools/audit_original_import.py --phase P1
+# 期望：ORIGINAL_IMPORT_P1: PASS sources=21 imported=7 deterministic=2/2 unproven_formal_assets=0 placeholder_refs=0
+```
+
+## 10. 依据文件索引
+
+- `Docs/DECISIONS.md` D41（基准）、D37–D40（历史）、D19/D23/D24（范围）
+- `Docs/reports/LXJ-742-installed-2026-baseline.md`、`Docs/reports/LXJ-743-2026-supplement-policy.md`（§9 Map.pak 全量 diff）、`Docs/reports/LXJ-744-login-scene-source.md`（各包差异计数）
+- `Docs/reports/LXJ-746-login-reverse-evidence-audit.md`（m00580 去参考图拟合）
+- `Docs/plans/replica-coverage.json` / `Docs/REPLICA-COVERAGE.md`
+- `Docs/plans/runtime-observation-checklist.md`
+- `Docs/recon/b-runtime-observations.md`、`Docs/recon/b-needs-owner.json`
+- `Docs/plans/original-client-replica-plan.md`（旧 P0–P4）

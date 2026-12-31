@@ -4,7 +4,9 @@
 
 ## ⛔ 原作资产唯一真源与归因约束（2026-12-31 owner，最高优先；每张任务卡开工前先读）
 
-**复刻主基准 = 研究区固定源 CN2025；本机已装 2026 版客户端 `C:\MoyoI\新墨香` 仅在固定源缺失时按需补缺（owner 2026-12-31 m00148，修订 D37；见 DECISIONS D38）。原版资产（`.mod`/`.anm`/`.tga`/`.chx`/`.bin`/`.pak`/地图/材质/贴图）是唯一真源；新客户端只做只读消费／确定性导入。跨版本不得混用：2026 版载荷只能作“2026 补充项”单列，不得写成固定源 verified。**
+**复刻主基准 = 本机已装 2026 版客户端 `C:\MoyoI\新墨香`（`CNMX26122301 15090101`；owner 2026-12-31 会话指令「要，基准选2026已装版」，见 DECISIONS D41，修订 D38）。研究区固定源 CN2025 降为“等价解码证据源”：与 2026 逐字节相同的条目（已证 `Map.pak` 4,381 条共享、`Effect/NPC/Titan` 全量零差异）可沿用其解码/提取证据；2026 独有条目（`Character +386` / `monster +23` / `Pet +17` / `Map +117 xmas*`）必须只读从 2026 包提取并单列“2026 差异条目”（记录 来源 PAK／条目／大小／SHA-256／版本），不得用 2025 载荷冒充。原版资产（`.mod`/`.anm`/`.tga`/`.chx`/`.bin`/`.pak`/地图/材质/贴图）是唯一真源；新客户端只做只读消费／确定性导入。跨版本不得混用：不得用 CN2025 载荷冒充 2026 版，也不得用 2026 版载荷冒充固定源；2026 独有条目不得写成固定源 verified。**
+
+**全局路线与进度：`Docs/plans/replica-global-plan.md`（M0–M3 里程碑 + 证据三级 + 运行时观察协议）；唯一覆盖矩阵 `Docs/REPLICA-COVERAGE.md`（机器台账 `Docs/plans/replica-coverage.json`，门禁 `py Tools/replica_coverage.py --check`）；运行时观察申请 `Docs/plans/runtime-observation-checklist.md`。**
 
 1. **禁止修改／替换原资产**：不得改原版载荷，不得造替身，不得冒充版本/基线。**允许只读消费 2026 版 `Map.pak` 等资产并记录来源 PAK／条目／大小／SHA-256／版本**（证据见 `Docs/reports/LXJ-742-installed-2026-baseline.md`）；固定源缺失项的补充必须在报告中单独列为“2026 补充项”。
 2. **先归因再动手**：画面／行为／坐标／动画／UI 与参考不一致时，先归因到**导入器／消费端／坐标系／相机／光照／材质绑定／色彩空间／版本差异**，不得通过改原资产或换资产来“对齐画面”。
@@ -32,6 +34,7 @@
    完成提交时卡可以先改 `done`，随后 `handoff.py` 的指针提交把 `current.json` 改成 `done`）。
 3. **`Docs/NEXT-SESSION.md` 最新一节**：先 `Select-String '^## '` 定位标题，再按行范围 read。
 4. 任务卡点名的源码／文档，只读相关范围。
+5. **全局进度**：`Docs/REPLICA-COVERAGE.md`（覆盖矩阵唯一进度真源；`py Tools/replica_coverage.py --check` 期望 `REPLICA_COVERAGE: PASS ...`）；路线以 `Docs/plans/replica-global-plan.md` 为准（M0–M3 里程碑 + 证据三级 + 观察协议）。
 
 **规矩不变**：下面的硬规则、验收纪律、每块收尾写 NEXT-SESSION + `git commit` 全部照旧；
 `current.json` 只是指针，不复制历史，**未提交的指针不算状态**。

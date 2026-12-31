@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-31",
-  "status": "done",
-  "phase": "L_Login 已按逆向提取依据重建（道具 Unlit、提取几何推导相机、无自造日光/PP/拉伸）；待 Shipping 重烤验证与后续登录 UI 流程",
+  "status": "in_progress",
+  "phase": "全局规划：以 2026 已装版为验收基准，落盘覆盖矩阵与运行时观察清单（LXJ-747）",
   "last_completed": {
     "id": "LXJ-746",
     "file": "Docs/tasks/LXJ-746.md",
@@ -11,29 +11,12 @@
     "summary": "按 owner 2026-12-31 m00580「请严格按逆向提取依据来复刻，不要依赖参考图」完成 LXJ-746：审计并移除 L_Login 构建器中所有参考截图拟合的新客户端自定义项——相机改为由固定源提取几何推导（eye 18972,712,170 / yaw -90 / pitch 0 / 竖直 FOV 40），删除 -0.65EV/7600K/饱和 1.15 三个后处理 override，删除 LOGIN_SUN_YAW=-55 且 --login 不再自造日光（103.map GX_LIGHT=0），天空 quad 还原提取 transform（删 ×1.25），36 个道具统一走 Unlit 母材质（新建 M_LZ_103_PROP_UNLIT_MASKED，7 个 MIC reparent），同步 login_scene_check.py 与 build_login_scene.py docstring。重建 L_Login 与回读、回归 L_CharSelect、PIE 1440×900 截图（Saved/Screenshots/LXJ746_pie_login_1440.png）均通过，编辑器已还原 L_Character 默认视角（8950,-6200,3900 yaw 0 pitch -2）且 PIE 已停。新增 Docs/reports/LXJ-746-login-reverse-evidence-audit.md 与 Docs/tasks/LXJ-746.md，一条 enforced 教训（参考图拟合项须改为提取数据推导或删除），WORKFLOW-CORE 已重生成。Shipping 未重烤：check_package_freshness 如实报 PACKAGE STALE。",
     "verified": "bash Tools/uepy.sh Tools/build_login_scene.py -> LOGIN_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True camera=1 saved=True problems=0); bash Tools/uepy.sh Tools/login_scene_check.py -> LOGIN_SCENE: PASS failures=0 | level=L_Login mode=LXJLoginGameMode arch=20/20 props=36/36 lights=0 camera=LoginSceneCamera(PLAYER0) actors=58; bash Tools/uepy.sh Tools/select_scene_check.py -> SELECT_SCENE: PASS failures=0 | ... lights=4 camera=SelectSceneCamera(PLAYER0) actors=62; Saved/AgentScratch/lxj746_pie_run.py -> SHOT OK 2499557 bytes / LXJ745 RESTORE_L_CHARACTER True / camera (8950,-6200,3900) yaw 0.00 pitch -2.00 / game_world=None; bash Tools/log_scan.sh -> RESULT: 0; py Tools/preflight.py -> PREFLIGHT: ready; bash Tools/audit_tooling.sh -> RESULT: clean; py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17; py Tools/harvest_skill.py --check -> class register is up to date; py Tools/retro.py check -> RESULT: OK; py Tools/check_package_freshness.py -> PACKAGE STALE (L_Login.umap 11:47:36 vs paks 11:06:17)。"
   },
-  "next_task": null,
-  "next_candidates": [
-    {
-      "scope": "login_shipping_repack_verify",
-      "reason": "LXJ-746 改了 Content/Maps/L_Login 与 M_LZ_103_PROP_UNLIT_MASKED 等资产，check_package_freshness 报 PACKAGE STALE（41.3 min）；需关编辑器重烤 Shipping、重启+SetupLayout、载 L_Login 复位相机、真启动启动器截 UMG 登录画面并对比同状态 PIE 截图。"
-    },
-    {
-      "scope": "login_ui_flow_reverse",
-      "reason": "登录 UI 流程（服务器列表/连接/登录/选角）后续按研究区逆向提取数据与提取资源推进；owner m00580 明确不以参考图像素拟合参数。"
-    },
-    {
-      "scope": "login_scene_runtime_owner_decision",
-      "reason": "原版登录界面真实相机/曝光/运行时花瓣行为在固定源查不到（camera.cfg 不存在、2026 Ini 加密）；核对 2025 原客户端运行时须 owner 批准，不批准则维持当前提取几何 + Unlit 基线并如实记录差异。"
-    },
-    {
-      "scope": "2026_supplement_other_paks",
-      "reason": "2026 专属条目已盘点但未逐条鉴定用途（Character +386、monster +23、Pet +17、Map +117 xmas*）；是否作为 2026 补充项导入待 owner 指定，不得冒充固定源。"
-    },
-    {
-      "scope": "research_dispatch_ready",
-      "reason": "研究区 dispatch 中本工程尚未建卡的 ready scope：texture_import（LXJ-454）、wav_pcm_import（LXJ-455）、mp3_playback（LXJ-462）、video_playback（LXJ-463）。"
-    }
-  ],
+  "next_task": {
+    "id": "LXJ-747",
+    "file": "Docs/tasks/LXJ-747.md",
+    "objective": "全局规划：2026 已装版验收基准（D41）+ 覆盖矩阵 v0 + 运行时观察清单 + 新计划落盘"
+  },
+  "next_candidates": [],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-31 m00580：严格按逆向提取依据来复刻，不要依赖参考图。保持固定基准 CN2025；2026 仅固定源缺失时只读补缺并单列（D38）；103 灰石路缘=固定源 103.stm 58_event_wall01（D40 撤销误判）；查不到写未查明，不得用替身；运行原客户端/联网/绕过保护/改原资产必须停下等 owner 批准。"
+  "owner_instruction": "owner 2026-12-31 会话指令「要，基准选2026已装版」：验收基准 = 本机已装 2026 版客户端（C:\\MoyoI\\新墨香，CNMX26122301 15090101）；CN2025 固定源作等价解码证据源（已证逐字节相同的条目沿用其解码/提取证据）；2026 独有条目单独登记为 2026 差异条目，不得冒充固定源。原资产只读不改；运行原客户端/联网/绕过保护必须停下等 owner 批准（DECISIONS D41）。"
 }
