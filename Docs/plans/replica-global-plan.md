@@ -24,6 +24,7 @@
   - 后果：凡以 CN2025 散文件（数据表/UI 脚本/贴图）为依据的单元，`baseline_2026` 记 `differs`（已证不同）或 `pending_diff`（未逐项核对），**不得当 2026 一致**；需按 2026 重取/核对后再升级。
 - **差异用途鉴定（LXJ-753，`Assets/OriginalClient/manifests/diff-triage-2026.json`，`py Tools/triage_diff_2026.py --check`）**：861 条差异 100% 归类 30 类（名称/目录/结构证据；未运行客户端）——pak：Map 117 xmas 活动、Character 317 costume_parts + 35 wings + 12 set_equip + 15 slime + 7 bluesnake、monster 23、Pet 17；仅 2026 散文件：InterfaceScript 42、MonsterScript 65、GameGuard 32、ServerSet 12、MunpaMark 31、UnionMark 12、Image 2D 22（含 4 张 `*_soft_atlas.tga`）、Resource 数据表 6、EffectScript 5、Data 4、Ini 3、圣诞 BGM 1；不同共享散文件：C03 表 22、Image 2D 18、InterfaceScript 14、Image/*.bin 13、root 二进制 9、Resource 其他 4、SoundList、ServerList.bin、GameGuard.ini。用途是命名推断，不是已验证的运行时行为。
 - **逐单元基线核对（LXJ-754，`Assets/OriginalClient/manifests/unit-baseline-2026.json`，`py Tools/unit_baseline_reconcile.py --check`）**：9 个 pending_diff 单元的散文件探针——`identical` 2（M3.VIDEO.INTRO：`Image/Movie/Intro.avi` 两侧一致；X.IMPORT.AUDIO：12 MP3 + 4 WAV 探针一致）、`differs` 7（M0.FRONT.PANELS〔`image_msg.bin`/`image_path.bin`/`2D/6.tif` 不同 + `IDDlg_N3` 仅 2026〕、M0.FLOW.STATE_MACHINE〔`IDDlg_N3` 仅 2026〕、M2.UI.WINDOWS、M3.NPC.SHOPS、M3.PET.TITAN、M3.CHARACTERS.ALL、X.IMPORT.TEXTURES〔18 张 tif〕）、M0.FLOW.ENTER_WORLD → `n/a`（离线适配）；5 个 M1 原型单元（COMBAT/MONSTERS/LOOT_INVENTORY/PROGRESSION/HUD）仍 `pending_diff` 并补注 2026 对应表差异。`differs` 只说明原版文件不同，**尚未按 2026 重取**。
+- **22 张不同 C03 表的 2026 重新解码对照（LXJ-755，`Assets/OriginalClient/manifests/c03-tables-2026-diff.json`，`py Tools/c03_tables_2026_diff.py --check`）**：两侧解码 shape 对照——行数合计 140,878→145,997、共同行 107,515（only25 33,363 / only26 38,482）；行数增 18 / 减 2 / 同 2；`version_base` 15042016→20230131 6 张；列数变 2 张（`ItemList` 61→63、`AutoHuntingInfo` None→5）；行内容几乎全变 `TCImgList`、`ItemList`（common=0）。只做 shape 级对照，不命名列/不解释字段语义。
 - **证据使用规则**：
   - 覆盖矩阵的 `baseline_2026` 只有已证逐字节相同的条目才能写 `identical`；已证不同的写 `differs`（需按 2026 重取/核对）；未逐项核对的写 `pending_diff`；不得写成「2026 一致」。
   - 2026 独有条目单独登记为「**2026 差异条目**」，只读从已装 2026 包提取并记录 来源 PAK / 条目 / 大小 / SHA-256 / 版本，不得写成固定源 verified。
@@ -138,8 +139,9 @@ evidence（卡号 + 日期） / notes（缺口/盲区）
 5. ~~**LXJ-752 `loose_files_diff_2026`**~~ ✅ 2026-12-31 完成：`Tools/baseline_diff_2026_loose.py` + `Assets/OriginalClient/manifests/baseline-diff-2026-loose.json`；两侧散文件（除 `*.pak`）逐字节：共享 5,020（一致 4,937 / 不同 83）、仅 2025 = 4、仅 2026 = 235；覆盖矩阵新增 `X.BASELINE.LOOSE`（readback_verified）与 `differs` 取值（`M2.CATALOG.TABLES` 22/110 表不同、`M3.AUDIO.EVENTS` SoundList.bin 不同）。
 6. ~~**LXJ-753 `diff_entries_2026_triage`**~~ ✅ 2026-12-31 完成：`Tools/triage_diff_2026.py` + `Assets/OriginalClient/manifests/diff-triage-2026.json`；861 条差异 100% 归类 30 类（pak 543 / 散文件仅 2026 235 / 散文件不同 83）；覆盖矩阵新增 `X.DIFF.TRIAGE`（readback_verified）；更正 `IDDlg_N2/N3` 为 2026 独有。
 7. ~~**LXJ-754 `per_unit_baseline_reconcile`**~~ ✅ 2026-12-31 完成：`Tools/unit_baseline_reconcile.py` + `Assets/OriginalClient/manifests/unit-baseline-2026.json`；9 单元探针 identical 2 / differs 7 / unverified 0；矩阵 10 单元更新（7 differs、2 identical、ENTER_WORLD n/a）+ 5 个 M1 原型单元补注 2026 对应表差异；新增 `X.BASELINE.RECONCILE`（readback_verified）。
-8. **owner 批次**：审阅 `Docs/plans/runtime-observation-checklist.md` 批次 A（登录/前端运行时观察），批准后按表记录。
-9. 之后按矩阵推进 M1（19 图准备、原型单元升级）与 2026 散文件重取（`differs` 单元：C03 22 表、UI 脚本/文字表、18 tif 等；`pending_diff` 5 个原型单元）。
+8. ~~**LXJ-755 `c03_tables_2026_reextract`**~~ ✅ 2026-12-31 完成：`Tools/c03_tables_2026_diff.py` + `Assets/OriginalClient/manifests/c03-tables-2026-diff.json`；22 表两侧解码对照 rows 140,878→145,997、common 107,515、blocked 0；新增 `X.DIFF.TABLES`（readback_verified）。
+9. **owner 批次**：审阅 `Docs/plans/runtime-observation-checklist.md` 批次 A（登录/前端运行时观察），批准后按表记录。
+10. 之后按矩阵推进 M1（19 图准备、原型单元升级）与 2026 散文件重取（`differs` 单元：UI 脚本/文字表、18 tif 等；`pending_diff` 5 个原型单元）。
 
 ---
 

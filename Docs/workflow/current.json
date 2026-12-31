@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-31",
-  "status": "done",
-  "phase": "逐单元 baseline_2026 核对完成（LXJ-754）：9 单元探针 identical 2 / differs 7；矩阵 10 单元更新 + 5 原型补注；baseline 分布 identical 13 / differs 9 / n/a 9 / pending_diff 5；下一候选 c03_tables_2026_reextract / ui_text_atlas_2026_reextract / map19_rebuild",
+  "status": "in_progress",
+  "phase": "LXJ-755：22 张 2026 不同的 C03 表按 2026 重新解码 + shape 级对照（rows/columns/行 multiset 交集）",
   "last_completed": {
     "id": "LXJ-754",
     "file": "Docs/tasks/LXJ-754.md",
@@ -11,7 +11,11 @@
     "summary": "按 owner「ok, 继续」完成 LXJ-754（per_unit_baseline_reconcile，next_candidates[0]）：新增 Tools/unit_baseline_reconcile.py（--write/--check）与台账 Assets/OriginalClient/manifests/unit-baseline-2026.json——对 9 个 pending_diff 单元声明 PROBES（其工具实据引用的散文件：prepare_login_ui*/prepare_char_select_ui/prepare_login_bars 等 source 常量、image census 18 tif、12 MP3+4 WAV），在 LXJ-752 loose 台账上判 differs/only_2026/only_2025，不在 diff 清单则读两侧 stat 判 equal。结果 UNIT_BASELINE_2026: PASS units=9 identical=2 differs=7 unverified=0。identical 2：M3.VIDEO.INTRO（Image/Movie/Intro.avi 两侧一致）、X.IMPORT.AUDIO（12 MP3+4 WAV 一致；2026 另有新增 Sound/bgm/Christmas_Town.mp3 未导入）。differs 7：M0.FRONT.PANELS（image_msg.bin/image_path.bin/2D/6.tif 不同 + IDDlg_N3 仅 2026）、M0.FLOW.STATE_MACHINE（IDDlg_N3 仅 2026）、M2.UI.WINDOWS（InterfaceScript 6 不同 + 2 仅 2026）、M3.NPC.SHOPS、M3.PET.TITAN、M3.CHARACTERS.ALL、X.IMPORT.TEXTURES（Image/2D 18 tif 不同）。M0.FLOW.ENTER_WORLD 离线适配 → baseline_2026 改 n/a；5 个 M1 原型单元（COMBAT/MONSTERS/LOOT_INVENTORY/PROGRESSION/HUD）仍 pending_diff 并补注 2026 对应表差异。覆盖矩阵：baseline.unit_baseline + replica_coverage.py 渲染行；新增单元 X.BASELINE.RECONCILE（readback_verified，verify py Tools/unit_baseline_reconcile.py --check）；REPLICA-COVERAGE.md 重生成（units=36 m0=8 m1=10 m2=2 m3=7 x=9；not_started=5 extracted=3 implemented=8 readback_verified=18 original_verified=0 blocked=2）；baseline_2026 分布 identical 13/differs 9/n/a 9/pending_diff 5。计划 §1/§7 同步；报告 Docs/reports/LXJ-754-unit-baseline-reconcile.md 与任务卡。",
     "verified": "py Tools/unit_baseline_reconcile.py --write -> WROTE Assets/OriginalClient/manifests/unit-baseline-2026.json + UNIT_BASELINE_2026: PASS units=9 identical=2 differs=7 unverified=0; --check -> same PASS line; py Tools/replica_coverage.py --write && --check -> REPLICA_COVERAGE: PASS units=36 m0=8 m1=10 m2=2 m3=7 x=9 unverified_claims=0 (STATUS: not_started=5 extracted=3 implemented=8 readback_verified=18 original_verified=0 blocked=2); py Tools/triage_diff_2026.py --check -> DIFF_TRIAGE_2026: PASS entries=861 pak_only=543 loose_only=235 loose_diff=83 uncategorized=0; py Tools/baseline_diff_2026_loose.py --check -> BASELINE_DIFF_2026_LOOSE: PASS files_2025=5024 files_2026=5255 shared=5020 shared_equal=4937 shared_diff=83 only_2025=4 only_2026=235; py Tools/audit_original_client_plan.py -> ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11; py Tools/preflight.py -> PREFLIGHT: ready; bash Tools/audit_tooling.sh -> RESULT: clean; bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading; py Tools/retro.py check -> RESULT: OK; py Tools/harvest_skill.py --check -> class register is up to date; py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17（既有 BLK-001 仍在，非本卡引入）。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-755",
+    "file": "Docs/tasks/LXJ-755.md",
+    "objective": "22 张 2026 不同的 C03 表按 2026 重新解码 + shape 级对照：Tools/c03_tables_2026_diff.py + c03-tables-2026-diff.json（rows/columns/sha/行 multiset 交集），新增 X.DIFF.TABLES"
+  },
   "next_candidates": [
     {
       "scope": "c03_tables_2026_reextract",
