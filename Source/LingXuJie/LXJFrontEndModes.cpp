@@ -30,7 +30,10 @@
 #include "TimerManager.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/FileHelper.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "UnrealClient.h"
 
 namespace
 {
@@ -866,6 +869,22 @@ void ALXJLoginGameMode::Tick(float DeltaSeconds)
 		{
 			LoginPrompt->AddToPlayerScreen(10);
 		}
+	}
+
+	// Shipping has no ExecCmds console. A dormant command-line hook lets packaging
+	// verification capture the real login viewport without relying on desktop screen grabs.
+	static bool bAutoShotScheduled = false;
+	FString AutoShotPath;
+	if (LoginPrompt && !bAutoShotScheduled &&
+		FParse::Value(FCommandLine::Get(), TEXT("LXJAutoShot="), AutoShotPath))
+	{
+		bAutoShotScheduled = true;
+		FTimerHandle AutoShotTimer;
+		World->GetTimerManager().SetTimer(AutoShotTimer, FTimerDelegate::CreateLambda([AutoShotPath]()
+		{
+			FScreenshotRequest::RequestScreenshot(AutoShotPath, true, false);
+			UE_LOG(LogTemp, Display, TEXT("[LingXuJie] AUTOSHOT requested %s"), *AutoShotPath);
+		}), 2.5f, false);
 	}
 }
 

@@ -24125,3 +24125,37 @@ owner 2026-12-31 00:46 指令（m00001）：目标改为复刻本机已装 2026 
 - 验证命令与期望输出：`py Tools/audit_ground_sampling.py` → `HFL rect ... 0.000/0.000/51200.000/51200.000; directions={0: 65536}`、`103 dir=0 ... max_abs_diff=5.551e-17`、`all dirs ... 2.776e-17`、`GROUND_SAMPLING_AUDIT: PASS (current local frac+swap/flip == original parity+MIRROR+R)`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/log_scan.sh` → `RESULT: 0`。
 - 归因与盲区：固定源 2025 atlas（slot1 粉红 cobble）与 2026 参考底带（浅灰光滑石板+稀疏粉花瓣）内容不同，属于版本/资源差异；2026 `Map.pak` 仍被 `MHClient-Connect.exe` 独占锁 blocked，未绕过、未改、未写成 2026 已核实。本次未启动编辑器、未重建资产。
 - 下一步（同一目标第三步）：查清花 `dwFlag&1=TRANSP_TYPE_FILTER`、黑底粉色花瓣、`flower00.dds` 无 alpha 的真实混合/颜色键/纹理标志，在消费端新建独立花瓣材质验证，不改共享 `M_Moxiang_Building`；之后再做 L_Login 场景整体与参考的视觉对照。
+
+## 798. LXJ-797：花瓣不是缺 alpha，而是 DefaultLit 压暗；消费端独立 Unlit 材质并真启动 Shipping 验证（2026-12-31 11:06；原资产修改：否）
+
+### 做到哪
+
+- **地面采样（承接 797）**：复核 2025 `SS3DRendererForMuk.dll` 的 `FUN_64011f80`（材质组装）、`FUN_6400ac40`（alpha 状态）、材质/纹理标志与 `103.hfl`；`103` 全部 direction=0、rect=0/0/51200/51200，原式与当前格内 `frac`+swap/flip 等价已由审计固定。**未改地面材质和贴图**；2026 参考底带与固定源 103 贴图内容差异属于版本/资源差异，`2026 Map.pak` 仍 blocked。
+- **花瓣结论（measured）**：固定源 `Map/flower00.dds` 是 128×128 DXT1、alpha 全 255；`103.stm` 的 `flower00.TGA` 为 `dwFlag=1`、`fTransparency=0.0`，`FUN_64011f80` 的 FILTER 分支在低字节 255 时把 `dwAlpha` 归回 0xff；`FUN_6400ac40` 只按全局 alpha 混合，没有颜色键/亮度转 alpha 分支。`login_flower03.gltf` 的 1150 顶点在正确 V 方向下全部落在贴图粉色区（0 顶点采到黑底；翻 V 才有 150 顶点/2.38% 面积落入黑区），UE 导入后的 UV 与 glTF 一致。**所以黑底不是要透明的背景，看到的黑紫花瓣是 `M_LZ_103_PROP_FLOWER00` 挂在共享 DefaultLit 母材质 `M_Moxiang_Building` 上被受光/法线压暗，不是缺 alpha。**
+- **消费端修正（新客户端自定义）**：在 `Tools/build_creation_scene.py` 新增独立母材质 `M_LZ_103_PROP_UNLIT`（`TextureSampleParameter2D BaseTex` → `EmissiveColor`，`MSM_UNLIT`、`BLEND_OPAQUE`、two-sided，并启用 skeletal usage）；`prop_material_for()` 把使用 `flower00` 的材质实例 `M_LZ_103_PROP_FLOWER00` 重新 parent 到该独立母材质。**没有改共享 `M_Moxiang_Building`、原版/新客户端原贴图或几何**。该材质实例被 7 个 skeletal + 25 个 static flower 共用，32 个一起修正（同根因全量）。
+- **真启动 Shipping 验证入口**：`L_Login` 实测用的是 `ALXJLoginGameMode`（不是 `ALXJGameMode`）；在其 `Tick` 创建 UMG `ULXJLoginWidget` 后增加仅带命令行参数 `-LXJAutoShot=<绝对PNG路径>` 才生效的 dormant 钩子，2.5 秒后调用 `FScreenshotRequest::RequestScreenshot(path,true,false)`。不带该参数无行为变化。Shipping `Config/DefaultEngine.ini:56` 是 `bLogFiles=False`，`-log/-abslog` 都不落日志，所以验收以进程/退出码/PNG 为准。此前误加在 `LXJGameMode.cpp` 的改动已全部回退。
+- **最终产物**：`Saved/Package/Shipping` 重烤成功；`Saved/Screenshots/LXJ797_packaged_login.png`（1440×900，含 UMG 登录界面）来自真启动 `LingXuJie-Win64-Shipping.exe`，不是桌面抓图。修复后花瓣近景在 `Saved/AgentScratch/petals_close_unlit.png`，修复前黑紫对照 `petals_close_current.png`；PIE HighResShot 无 UI 版 `Saved/Screenshots/LXJ797_pie_login_petals.png`。
+- **编辑器收尾**：Shipping 验证后已重新启动编辑器并应用 `SetupLayout.ps1`；`EditorGuard -Action check` = `editor=running`、`mcp=True`、`healthy`。当前世界是 `/Game/Maps/L_Character`，相机为默认兰州广场观察位 `(8950,-6200,3900) yaw 0 pitch -2`，未留临时视角。
+
+### 改动文件
+
+- `Tools/build_creation_scene.py`（本轮修改，已重建/重烤）
+- `Source/LingXuJie/LXJFrontEndModes.cpp`（本轮修改，仅验证用命令行钩子）
+- `Docs/reports/LXJ-797-login-petals-unlit-2026-12-31.md`（完整证据与盲区）
+- 797 已提交的地面审计：`Tools/audit_ground_sampling.py` + 地面报告更正（commit `f5c4245f`）
+
+### 验证命令与期望输出
+
+- `py Tools/audit_ground_sampling.py` → `GROUND_SAMPLING_AUDIT: PASS (current local frac+swap/flip == original parity+MIRROR+R)`
+- `bash Tools/uepy.sh Saved/AgentScratch/lxj750_rebuild_login.py` → `LOGIN_SCENE_BUILD: PASS (...)`，保存 `L_Login.umap`、`M_LZ_103_PROP_UNLIT`、重挂的 `M_LZ_103_PROP_FLOWER00`
+- `bash Tools/log_scan.sh` → `RESULT: 0`
+- `py Tools/preflight.py` → `PREFLIGHT: ready`
+- `powershell -ExecutionPolicy Bypass -File Tools\Package.ps1 -Config Shipping` → exit 0；随后 `py Tools/check_package_freshness.py` → `PACKAGE FRESH: the Shipping paks are newer than all scanned inputs (by 1.7 min)`
+- `powershell -ExecutionPolicy Bypass -File Saved/AgentScratch/lxj797_ship_autoshot.ps1` → `SHIP pid=22412`、`SHOT ok bytes=2361530 path=...LXJ797_packaged_login.png`、`exit=0`
+- 画面对照：`petals_close_unlit.png` 中所有花瓣亮粉，无黑紫；`LXJ797_packaged_login.png` 含 UMG、场景正常（固定源 103 粉色地面仍在，属固定源贴图内容）
+
+### 归因、盲区与下一步
+
+- **归因**：2025 二进制、DDS 头、stm 与 UV 采样证据均为 measured；Unlit 呈现是**新客户端自定义**（基于固定源不透明贴图 + UV 不采黑底的事实），没有写成“原版 Unlit/原版有 alpha”。
+- **盲区**：2026 登录参考图里的大量亮粉飘落花瓣在尺寸/数量/动态上明显多于固定源 103 的稀疏 flower 道具；Unlit 只解决“亮粉变黑紫”，**不能补出参考里的飘落粒子**。这更像 2026 登录专用场景/特效或 `login.stm` 数据差异，而不是 `flower00.dds` alpha 问题；2026 `Map.pak` 仍被 `MHClient-Connect.exe` 占用 blocked，不绕过、不改包。固定源 `login.stm`/`login.hfl` 是否才是登录画面真源尚未实证，仅列为后续候选调查，不在本轮改场景。
+- **下一步**：owner 解阻 `2026 Map.pak` 后只读比对 2026 `103.*`/登录资源差异；或用固定源 `login.stm`/`login.hfl` 与 103 对照，确认登录场景是否应换数据源（需先查清、不猜替身、不跨版本混用）。现有 `current.json` 仍指 LXJ-743 blocked，本轮未改它的指针。

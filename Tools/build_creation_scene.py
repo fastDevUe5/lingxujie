@@ -21,6 +21,9 @@ Reproducible and placement-safe:
   * M_LZ_103_* material instances and SM_LZ_103_* meshes are created only when missing;
   * login props reuse the existing /Game/Replica/Textures/Map/* textures from the map-17 texture
     import and create M_LZ_103_PROP_* MICs + SM_LZ_103_PROP_* meshes only when missing;
+  * the flower00 texture is opaque (DXT1 has no alpha, and raw MOD UVs only cover the painted
+    petals); its props use an independent Unlit material so petals do not turn dark under the
+    shared lit building master, which stays untouched;
   * re-running after the first build is placement-only and never deletes unrelated assets.
 """
 
@@ -172,6 +175,9 @@ if TOOLS not in sys.path:
 import build_moxiang_map as bm  # noqa: E402 - import only; build() does not run on import
 import prepare_103_props as props_data  # noqa: E402 - pure Python data side (glTF + plan)
 import prepare_103_prop_anim as prop_anim  # noqa: E402 - LXJ-507 animated prop data side
+
+FLOWER_PETAL_TEXTURES = {"flower00.tga"}
+FLOWER_PETAL_MASTER = "M_LZ_103_PROP_UNLIT"
 
 
 def log(text):
@@ -502,6 +508,15 @@ def ensure_skeletal_usage(material, name):
     if material is None:
         return
     try:
+        if isinstance(material, unreal.Material):
+            # A material asset stores usage on itself; SetMaterialUsageOverride only accepts a
+            # MaterialInstanceConstant (passing a Material raises a nativize TypeError).
+            if material.get_editor_property("used_with_skeletal_mesh"):
+                return
+            material.set_editor_property("used_with_skeletal_mesh", True)
+            unreal.EditorAssetLibrary.save_loaded_asset(material)
+            log("material %s: enabled SkeletalMesh usage" % name)
+            return
         library = unreal.MaterialEditingLibrary
         usage = unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH
         if library.has_material_usage(material, usage):
@@ -820,9 +835,17 @@ def mesh_slots(mesh):
 
 
 def prop_material_for(asset_entry, masters):
+    is_petal = os.path.basename(asset_entry.get("source_texture", "")).lower() in FLOWER_PETAL_TEXTURES
     name = asset_entry["name"]
+    wanted_master = masters["petal_unlit" if is_petal else
+                            ("masked" if asset_entry.get("masked") else "opaque")]
     material = load_existing(name, unreal.MaterialInstanceConstant)
     if material is not None:
+        if is_petal and wanted_master is not None and material.get_editor_property("parent") != wanted_master:
+            unreal.MaterialEditingLibrary.set_material_instance_parent(material, wanted_master)
+            unreal.MaterialEditingLibrary.update_material_instance(material)
+            unreal.EditorAssetLibrary.save_loaded_asset(material)
+            log("%-30s reparented MIC <- %s" % (name, wanted_master.get_name()))
         ensure_skeletal_usage(material, name)
         return material, False
     if unreal.EditorAssetLibrary.does_asset_exist(asset_path(name)):
@@ -832,7 +855,7 @@ def prop_material_for(asset_entry, masters):
     if texture is None or not isinstance(texture, unreal.Texture2D):
         log("%-30s MISSING texture %s" % (name, asset_entry["texture_asset"]))
         return None, False
-    master = masters["masked" if asset_entry.get("masked") else "opaque"]
+    master = wanted_master
     if master is None:
         return None, False
     material = bm.make_texture_instance(name, master, texture)
@@ -841,6 +864,45 @@ def prop_material_for(asset_entry, masters):
         log("%-30s created MIC <- %s%s" % (name, asset_entry["texture_asset"],
                                           " (masked)" if asset_entry.get("masked") else ""))
     return material, True
+
+
+def flower_petal_master():
+    """Independent Unlit master for the fixed-source opaque petal texture.
+
+    The 2025 renderer's FILTER material with fTransparency=0 degrades to opaque, flower00.dds is
+    DXT1 with no alpha, and the raw MOD UVs never touch its black padding.  The remaining visual
+    error is shading: the shared lit building master turns back-facing petals dark violet.  This
+    new consumer-side material shows the painted colour unlit.  It never edits or replaces
+    M_Moxiang_Building.
+    """
+    material = load_existing(FLOWER_PETAL_MASTER, unreal.Material)
+    if material is not None:
+        ensure_skeletal_usage(material, FLOWER_PETAL_MASTER)
+        return material
+    if unreal.EditorAssetLibrary.does_asset_exist(asset_path(FLOWER_PETAL_MASTER)):
+        log("%-30s exists but is not a Material; leaving it alone" % FLOWER_PETAL_MASTER)
+        return None
+    tools = unreal.AssetToolsHelpers.get_asset_tools()
+    material = tools.create_asset(FLOWER_PETAL_MASTER, "/Game/Moxiang", unreal.Material,
+                                  unreal.MaterialFactoryNew())
+    if material is None:
+        log("%-30s could not create petal material" % FLOWER_PETAL_MASTER)
+        return None
+    library = unreal.MaterialEditingLibrary
+    sample = library.create_material_expression(
+        material, unreal.MaterialExpressionTextureSampleParameter2D, -520, 0)
+    sample.set_editor_property("parameter_name", "BaseTex")
+    library.connect_material_property(
+        sample, "RGB", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+    material.set_editor_property("two_sided", True)
+    library.layout_material_expressions(material)
+    library.recompile_material(material)
+    ensure_skeletal_usage(material, FLOWER_PETAL_MASTER)
+    unreal.EditorAssetLibrary.save_loaded_asset(material)
+    log("%-30s created independent Unlit petal master" % FLOWER_PETAL_MASTER)
+    return material
 
 
 def import_prop_mesh(model):
@@ -1054,6 +1116,7 @@ def build_props():
     masters = {
         "opaque": master_material("M_Moxiang_Building", False),
         "masked": master_material("M_Moxiang_Building_Masked", True),
+        "petal_unlit": flower_petal_master(),
     }
     mic_by_name = {}
     created_mics = 0
