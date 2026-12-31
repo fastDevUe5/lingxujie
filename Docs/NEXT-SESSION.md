@@ -24274,3 +24274,49 @@ Select-String -Path Docs\reports\LXJ-743-2026-supplement-policy.md -Pattern '^##
 2. 登录 UI 流程（服务器列表/连接/登录/选角）按逆向提取数据推进；UI 资源与窗口布局仍以研究区提取为据，不用参考图拟合参数。
 3. `login_scene_runtime_owner_decision`：若仍要核对 2025 原客户端真实登录相机/运行时花瓣，须 owner 批准运行原客户端；不批准则维持当前提取几何基线并如实记录差异。
 4. 其余待 owner 指定：2026 专属 pak 补充项盘点（`2026_supplement_other_paks`）、研究区 dispatch 未建卡 ready scope（`research_dispatch_ready`）。
+
+## 803. LXJ-747 完成：全局规划改版——2026 已装版验收基准（D41）+ 覆盖矩阵 v0 + 运行时观察清单（2026-12-31；原资产修改：否）
+
+### 做到哪
+
+- owner 2026-12-31 会话指令「要，基准选2026已装版」落地为 **DECISIONS D41**：验收基准 = 本机已装 2026 版 `C:\MoyoI\新墨香`（`CNMX26122301 15090101`）；CN2025 固定源降为「等价解码证据源」（已证逐字节相同的条目沿用其解码/提取证据）；2026 独有条目单列「2026 差异条目」；未逐条比对写 `pending_diff`；原资产只读，运行原客户端/联网仍待 owner 批准。
+- 新全局计划 `Docs/plans/replica-global-plan.md`：覆盖矩阵真源、M0–M3 里程碑（启动链路与前端 / 17·19 图可玩闭环 / 主流程界面 UI / 全量内容）+ X 横向底座、证据三级（L1 静态提取 = 默认 m00580；L2 提取推导；L3 owner 批准的运行时观察）、批量供给、执行协议、首批卡 LXJ-748..751。
+- 覆盖矩阵 v0：`Docs/plans/replica-coverage.json`（33 个功能单元）→ `Docs/REPLICA-COVERAGE.md`（生成）；门禁 `Tools/replica_coverage.py --write/--check`（schema、状态规则、verified 需命令+期望、original_verified 需 runtime_observed、MD 与 JSON 一致）。
+- 运行时观察清单 `Docs/plans/runtime-observation-checklist.md`（A 前端 / B 世界与操作 / C 界面与系统；全部待 owner 批准，未执行任何观察）。
+- `AGENTS.md` 顶部基准段改为 D41 口径 + 接续入口第 5 条（覆盖矩阵入口）；`Docs/LEARNING-INDEX.md` 总览表加「要知道复刻做到哪了」行；旧计划 `Docs/plans/original-client-replica-plan.md` 顶部加「已被新计划取代为全局进度真源」提示（正文保留）。
+- 报告 `Docs/reports/LXJ-747-global-plan.md`；任务卡 `Docs/tasks/LXJ-747.md`。
+
+### 矩阵 v0 现状（33 单元）
+
+- 状态分布：not_started 5 / extracted 4 / implemented 14 / readback_verified 8 / original_verified 0 / blocked 2。
+- M0 8 单元：登录场景、前端 5 块 UMG 面板、选角场景、建角场景 = readback_verified；建角预览、前端状态机、进世界、离线存档 = implemented。
+- M1 10 单元：17 图场景 = readback_verified；玩家/动画/操作/战斗/怪物/掉落/背包/成长/HUD = implemented（旧原型，非原版）；19 图 = not_started。
+- M2 2 单元：目录表 shape-only = implemented；窗口系统 = not_started。
+- M3 7 单元：音频事件/全角色库 = extracted；特效/开场视频 = blocked；其余 73 图/NPC/宠物 = not_started。
+- X 6 单元：贴图/音频导入 + P1 管线 = readback_verified；基准差异台账/研究供给 = extracted；Shipping 打包 = implemented（PACKAGE STALE）。
+
+### 怎么验证的
+
+- `py Tools/replica_coverage.py --write` → 写出 `Docs/REPLICA-COVERAGE.md`；`--check` → `REPLICA_COVERAGE: PASS units=33 m0=8 m1=10 m2=2 m3=7 x=6 unverified_claims=0`（`STATUS: not_started=5 extracted=4 implemented=14 readback_verified=8 original_verified=0 blocked=2`）。
+- `py Tools/audit_original_client_plan.py` → `ORIGINAL_CLIENT_PLAN: PASS dims=8 gaps=26 phases=5 p0_static=16 needs_owner=10 p0_tasks=11`。
+- `py Tools/audit_b_needs_owner.py` → `B_NEEDS_OWNER: PASS (B01-B10 needs_owner; no runtime observation; non_blocking)`。
+- `py Tools/audit_recon_evidence.py` → `RESULT: OK (16 files; A verified=10 hypothesis_only=2; C partial=4)`。
+- `py Tools/original_import/p4_ui_alignment.py --check` → `ORIGINAL_REPLICA_P4_UI_ALIGNMENT: PASS panels=5 elements=100 matched=97 ... deviation_registered=3 strict=not-requested`。
+- `py Tools/audit_original_import.py --phase P1` → `ORIGINAL_IMPORT_P1: PASS sources=21 imported=7 deterministic=2/2 unproven_formal_assets=0 placeholder_refs=0`。
+- 既有漂移实测：`py Tools/original_import/p3_frontend.py --check`、`p3_catalog.py --check`、`p4_save.py --check` 均 FAIL（ledger 源码 sha256 钉死值在 LXJ-72x/746 改源码后过期；矩阵对应单元记 implemented，未掩盖）；`py Tools/check_package_freshness.py` → `PACKAGE STALE`；`py Tools/audit_original_replica.py --phase P2` PASS。
+- 门禁：`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading`；`py Tools/retro.py check` → `RESULT: OK`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/audit_data.py` → 末行 `skill doc : matches FIXED_PAYLOAD_17`（既有 BLK-001 研究区输入 hash 漂移仍在，非本卡引入）。
+
+### 盲区
+
+- 矩阵 v0 状态来自既有卡/报告/检查输出（带日期），本卡未重跑需要编辑器的检查（login/select/charmake scene check、audit_scene、replica_assets_audit）。
+- 2026 逐条差异仅 Map.pak 已证（Effect/NPC/Titan 计数级零差异；Character +386 / monster +23 / Pet +17 仅计数级）；UI 数据源与 2026 已装 Resource 目录未 diff。
+- 覆盖矩阵 33 单元是 v0 顶层单元，不是客户端全部功能项的穷尽清单。
+- 运行时观察清单只是申请：未批准前不运行原客户端、不录屏、不写原版事实。
+
+### 下一步（候选）
+
+1. **LXJ-748 baseline_diff_2026**：2026 vs CN2025 全 7 包只读逐条 diff（Character +386 / monster +23 / Pet +17 条目清单 + SHA-256），产出 `baseline-diff` 台账 + 审计。
+2. **LXJ-749 coverage_repin_stale_gates**：处理漂移旧静态门 p3_frontend / p3_catalog / p4_save（重钉或迁为矩阵验收命令）。
+3. **LXJ-750 m0_frontend_verify**：给 M0 的 implemented 单元补 verify+expect，重跑需编辑器的检查并更新矩阵日期。
+4. **LXJ-751 login_shipping_repack_verify**：Shipping 重烤 + 真启动启动器截 UMG 登录画面（当前 PACKAGE STALE）。
+5. **owner 审阅** `Docs/plans/runtime-observation-checklist.md`，批准批次 A（前端运行时观察）。
