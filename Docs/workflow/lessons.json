@@ -2644,5 +2644,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L190",
+    "date": "2027-01-01",
+    "area": "workflow",
+    "title": "多轮'未查明'连着出现时，把相邻症状合并成一个整体假设并用可证伪的量化测量去检验；验收必须带像素级指标，不只看粗几何对齐",
+    "evidence": "LXJ-772/775 把'石台沿带'和'地面'分别归因为固定源缺资产(未查明)并各自打转；LXJ-777 的前景带只验收了行/断口/石墩位置等粗指标(ok)就收工，没量像素差(对参考 01 meanabs 26.8、粉色相关 0.057)。LXJ-778 把 rows 786..823 当整体前景层：三张参考静态(0.54/0.78)+遮挡关系(射线求交 103.stm)+竖剖面+逐列顶边；地面全尺度拟合<=0.36、无 200cm 周期(我们地面 0.886) -> 一次否证'地面是 hfl'与'带是单条'；重做后真 Shipping rows 786..823 对参考 01 meanabs 5.16、粉色相关 0.928。",
+    "rule": "同一屏幕区域连续两轮'未查明'就停下来换假设：把关联症状合成一个整体层/整体假设，先用可证伪的量化测量(参考三张静态中值、遮挡射线、全尺度拟合、自相关周期、逐列剖面)排除或确认；每块验收写像素级对照指标(meanabs/相关)，粗几何对齐不算完成。",
+    "check": "numpy compare: rows 786..823 vs ref01 meanabs 5.16 / pink corr 0.928 (LXJ-777: 26.80 / 0.057)",
+    "repro": "py Tools/prepare_login_foreground.py -> LOGIN_FOREGROUND_PREP: PASS strip=1440x140; bash Tools/uepy.sh Tools/login_scene_check.py -> LOGIN_SCENE: PASS ... actors=60",
+    "second_check": "真 Shipping LXJ778_packaged_login.png rows 786..823 对参考中值 3.12(与 PIE 3.37 独立路径一致)",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]
