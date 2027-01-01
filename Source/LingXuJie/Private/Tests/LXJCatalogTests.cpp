@@ -57,10 +57,10 @@ bool FLXJCatalogStagingShapeTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("holdout C03-H4"), Doc.HoldoutIds.Contains(TEXT("C03-H4")));
 	TestEqual(TEXT("display field count"), Doc.DisplayFields.Num(), 7);
 	TestEqual(TEXT("table count"), Doc.Entries.Num(), 110);
-	TestEqual(TEXT("uniform width tables"), Doc.UniformWidthCount, 86);
-	TestEqual(TEXT("varying width tables"), Doc.VaryingWidthCount, 24);
+	TestEqual(TEXT("uniform width tables"), Doc.UniformWidthCount, 87);
+	TestEqual(TEXT("varying width tables"), Doc.VaryingWidthCount, 23);
 
-	// Group census from Docs/recon/c-c03.json.
+	// Group census from c03-shape-source-2026.json (same 4 groups as the 2025 recon).
 	TestEqual(TEXT("Resource tables"), Doc.GroupCounts.FindRef(TEXT("Resource")), 66);
 	TestEqual(TEXT("Resource/Client tables"), Doc.GroupCounts.FindRef(TEXT("Resource/Client")), 32);
 	TestEqual(TEXT("Resource/InsDungeonScript tables"), Doc.GroupCounts.FindRef(TEXT("Resource/InsDungeonScript")), 6);
@@ -121,7 +121,7 @@ bool FLXJCatalogGroupingTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("logical_path field"), LXJCatalog::FormatField(Entry, 0) == TEXT("logical_path=") + Entry.LogicalPath);
 		TestTrue(TEXT("rows field numeric"), LXJCatalog::FormatField(Entry, 3).StartsWith(TEXT("rows=")));
 	}
-	TestEqual(TEXT("null columns count"), NullShown, 24);
+	TestEqual(TEXT("null columns count"), NullShown, 23);
 
 	// Groups sorted with "" first then lexicographic, counts sum to 110.
 	int32 GroupSum = 0;

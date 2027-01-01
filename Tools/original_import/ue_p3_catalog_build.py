@@ -3,7 +3,8 @@
 Creates the official UMG asset /Game/OriginalClient/P3/ui/WBP_P3Catalog
 (UWidgetBlueprint whose parent class is the existing native ULXJOriginalPanelWidget).
 The catalog tree itself is built by native C++ with official UMG APIs from
-Assets/OriginalClient/staging/c03-shape-catalog.json; no DataTable or DataAsset is created.
+LXJCatalog::StagingRelPath (Assets/OriginalClient/staging/c03-shape-catalog-2026.json; LXJ-767);
+no DataTable or DataAsset is created.
 
 Run with: UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=<this file> ...
 Spec: Saved/OriginalClient/p3-02/build/run-spec.json -> Output: import-output.json

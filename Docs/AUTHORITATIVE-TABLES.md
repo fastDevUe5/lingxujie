@@ -400,7 +400,7 @@ bash Tools/run_tests.sh
 > 本页其余各节仍是 **CN2025 固定源** 的实测（2026-12-28）。按 D41（验收基准 = 2026 已装客户端）的下游核对见 `Assets/OriginalClient/manifests/c03-catalog-2026-apply.json`（门禁 `py Tools/c03_tables_2026_downstream.py --check`）：
 
 - 110 张 C03 表里 **22 张** 2026 与 2025 字节不同（LXJ-752/755）：其中 **16 张** 对应的 `/Game/Data/DT_*` 仍由本页的 CN2025 源产出，**未重接**（`not_retaken_needs_owner`；门 `B02/B03/B04/B05` 全为 `needs_owner`）；**6 张**（`Client/MonsterSpeechList.bin`、`Client/WearedHatListIncludeHair.bin`、`Dealitem.bin`、`QuestScript/QuestString.bin`、`SpecialFeatureItem.bin`、`StaticNpc.bin`）在 2025 inventory 里是 `blocked`（`unknown_aes_key_version_15042016`，无 DT），2026 `version_base` 改为 `20230131`（零密钥）可解。
-- 22 张表的 2026 shape（rows/uniform_columns/version_base/type/encoding，不命名列）：`c03-catalog-2026-apply.json` 的 `changed_tables`；2026 重接的 shape-only 目录 staging：`Assets/OriginalClient/staging/c03-shape-catalog-2026.json`（`catalog_id: p3-c03-shape-catalog-2026-v1`；WBP_P3Catalog 默认仍读 2025 staging，见覆盖矩阵 `X.APPLY.CATALOG_2026`）。
+- 22 张表的 2026 shape（rows/uniform_columns/version_base/type/encoding，不命名列）：`c03-catalog-2026-apply.json` 的 `changed_tables`；2026 重接的 shape-only 目录 staging：`Assets/OriginalClient/staging/c03-shape-catalog-2026.json`（`catalog_id: p3-c03-shape-catalog-2026-v1`；**LXJ-767 起 WBP_P3Catalog 默认读此 2026 staging（`wired=true`）**，见覆盖矩阵 `X.APPLY.CATALOG_2026`/`M2.CATALOG.TABLES`；2025 staging `c03-shape-catalog.json` 原样冻结）。
 - 影响例子：`ItemList` 61→63 列、18,075→18,951 行（行内容 common=0）；`SkillList` 1,907→1,911；`MonsterList` 659→663；`PetList` 138→148；`PetMergeList` 114→120；`AvatarEquip` 1,745→2,187；`DealCashItem_N` 402→402（7 个 shape 字段全同但字节不同）。
 - 重接这些 DT 需要 owner 决策（B02/B03/B04/B05）与单独任务卡；本页 2025 数值保持为既有实测记录。
 

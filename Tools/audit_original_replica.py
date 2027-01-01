@@ -183,8 +183,8 @@ P3_CATALOG_COUNTS = (
     ("datatable_assets", 0),
     ("b_needs_owner", 10),
     ("unapproved_b_claims", 0),
-    ("uniform_width_tables", 86),
-    ("varying_width_tables", 24),
+    ("uniform_width_tables", 87),
+    ("varying_width_tables", 23),
     ("groups", 4),
 )
 
@@ -1257,8 +1257,8 @@ def audit_p3_catalog(errors: list, cat: dict, facts: dict) -> bool:
         ("tables", 110),
         ("decoded", 110),
         ("blocked", 0),
-        ("uniform_width_tables", 86),
-        ("varying_width_tables", 24),
+        ("uniform_width_tables", 87),
+        ("varying_width_tables", 23),
     ):
         eq(errors, tag + ".source_checks." + key, source_checks.get(key), expected)
 

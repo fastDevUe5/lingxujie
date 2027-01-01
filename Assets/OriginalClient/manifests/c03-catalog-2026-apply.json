@@ -1370,7 +1370,7 @@
   "downstream": {
     "catalog": {
       "widget_asset": "/Game/OriginalClient/P3/ui/WBP_P3Catalog",
-      "widget_reads": "Assets/OriginalClient/staging/c03-shape-catalog.json",
+      "widget_reads": "Assets/OriginalClient/staging/c03-shape-catalog-2026.json",
       "p3_02_staging_2025": {
         "path": "Assets/OriginalClient/staging/c03-shape-catalog.json",
         "sha256": "d08edfed8e7e8b1b7ac73de5a9640b1971aecf3485ac1455f36b6d42fe365699",
@@ -1385,8 +1385,8 @@
         "path": "Assets/OriginalClient/manifests/c03-shape-source-2026.json",
         "sha256": "7ead3fc29e452e539d4c837762ad1df031b9ac9484eff1ec8ae86b7b1e88ad76"
       },
-      "wired": false,
-      "note": "2026-rebased shape-only catalog staged (same contract as the LXJ-719 staging, catalog_id p3-c03-shape-catalog-2026-v1). WBP_P3Catalog still loads the frozen LXJ-719 staging (LXJCatalog::StagingRelPath) so the LXJ-719 evidence chain stays valid; switching the widget to the 2026 staging needs a headless UE rebuild/readback of p3_catalog.py (GUI editor closed -> owner approval) and the C++ test constants 86/24 -> 87/23."
+      "wired": true,
+      "note": "LXJ-767: WBP_P3Catalog now loads the 2026 staging (LXJCatalog::StagingRelPath = Assets/OriginalClient/staging/c03-shape-catalog-2026.json; Tools/original_import/p3_catalog.py rebased onto SOURCE_2026_REL with plan/ledger/build/readback evidence re-derived; C++ catalog tests 87/23). The frozen LXJ-719 2025 staging stays at Assets/OriginalClient/staging/c03-shape-catalog.json (pinned above, unchanged)."
     },
     "authoritative_tables": {
       "manifest": "Assets/Data/authoritative_manifest.json",

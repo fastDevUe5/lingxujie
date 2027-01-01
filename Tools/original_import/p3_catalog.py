@@ -1,16 +1,20 @@
-"""P3-02 offline shape-only catalog (LXJ-719).
+"""P3-02 offline shape-only catalog (LXJ-719; 2026 rebase LXJ-767).
 
-Source of truth: Docs/recon/c-c03.json (110 tables, shape statistics only).
+Source of truth: Assets/OriginalClient/manifests/c03-shape-source-2026.json (110 tables,
+shape statistics only; derived by LXJ-765 from Docs/recon/c-c03.json for the 88 byte-identical
+tables and from the installed 2026 client decode for the 22 changed tables).
 Outputs (all staging_only):
-  Assets/OriginalClient/staging/c03-shape-catalog.json
+  Assets/OriginalClient/staging/c03-shape-catalog-2026.json  (read by WBP_P3Catalog)
   Assets/OriginalClient/manifests/p3-catalog-plan.json (+ .schema.json)
   Assets/OriginalClient/manifests/p3-catalog-ledger.json (+ .schema.json)
   Saved/OriginalClient/p3-02/build/build-evidence.json
   Saved/OriginalClient/p3-02/readback/readback-evidence.json
+The frozen LXJ-719 2025 staging (Assets/OriginalClient/staging/c03-shape-catalog.json,
+sha256 d08edfed...) is kept unchanged as the 2026 downstream tool's pinned input (LXJ-765).
 
 Shown fields are the 7 proven shape fields only:
   logical_path, type, version_base, rows, uniform_columns, status, encoding_heuristic
-uniform_columns stays null when the recon source says null. No column names, column
+uniform_columns stays null when the source says null. No column names, column
 semantics, gameplay values or DataTable rows are admitted (column_semantics=0,
 datatable_imports=0, datatable_assets=0). B01-B10 stay needs_owner.
 """
@@ -36,9 +40,10 @@ PLAN_REL = MANIFEST_DIR + "/p3-catalog-plan.json"
 PLAN_SCHEMA_REL = MANIFEST_DIR + "/p3-catalog-plan.schema.json"
 LEDGER_REL = MANIFEST_DIR + "/p3-catalog-ledger.json"
 LEDGER_SCHEMA_REL = MANIFEST_DIR + "/p3-catalog-ledger.schema.json"
-STAGING_REL = "Assets/OriginalClient/staging/c03-shape-catalog.json"
+STAGING_REL = "Assets/OriginalClient/staging/c03-shape-catalog-2026.json"
 
-SOURCE_REL = "Docs/recon/c-c03.json"
+SOURCE_REL = "Assets/OriginalClient/manifests/c03-shape-source-2026.json"
+CATALOG_ID = "p3-c03-shape-catalog-2026-v1"
 B_REL = "Docs/recon/b-needs-owner.json"
 CONTRACTS_REL = "Docs/recon/consumer-contracts.json"
 FRONTEND_LEDGER_REL = MANIFEST_DIR + "/p3-frontend-ledger.json"
@@ -77,8 +82,8 @@ B_IDS = ["B%02d" % i for i in range(1, 11)]
 EXPECTED_TABLES = 110
 EXPECTED_CATALOG_REFS = 110
 EXPECTED_SHOWN_FIELDS = 7
-EXPECTED_UNIFORM = 86
-EXPECTED_VARYING = 24
+EXPECTED_UNIFORM = 87
+EXPECTED_VARYING = 23
 EXPECTED_GROUPS = {"Resource": 66, "Resource/Client": 32, "Resource/InsDungeonScript": 6, "Resource/QuestScript": 6}
 EXPECTED_GROUP_COUNT = 4
 EXPECTED_B_NEEDS_OWNER = 10
@@ -92,14 +97,14 @@ EXPECTED_CLASS_COUNTS = {"CanvasPanel": 1, "ScrollBox": 1, "VerticalBox": 1, "Ho
 EXPECTED_SOURCE_CHECKS = {
     "blocked": 0,
     "decoded": 110,
-    "decoded_bytes": 12112047,
+    "decoded_bytes": 12558476,
     "decoded_encoding_heuristic": {"binary": 20, "cp949": 31, "utf-8": 59},
-    "profiled_columns": 1073,
-    "profiled_rows": 137413,
+    "profiled_columns": 1080,
+    "profiled_rows": 142228,
     "tables": 110,
-    "uniform_width_tables": 86,
-    "varying_width_tables": 24,
-    "version_bases": {"15042016": 35, "20040308": 42, "20150413": 12, "20230131": 21},
+    "uniform_width_tables": 87,
+    "varying_width_tables": 23,
+    "version_bases": {"15042016": 29, "20040308": 42, "20150413": 12, "20230131": 27},
 }
 
 TITLE_TEXT = "P3 原版表形状目录（110 表，仅 7 个已证字段）"
@@ -162,7 +167,7 @@ STAGING_SCHEMA = {
     ],
     "properties": {
         "schema_version": {"const": 1},
-        "catalog_id": {"const": "p3-c03-shape-catalog-v1"},
+        "catalog_id": {"const": CATALOG_ID},
         "staging_only": {"const": True},
         "column_identity_proven": {"const": False},
         "source_path": {"const": SOURCE_REL},
@@ -447,7 +452,7 @@ def build_staging(source, source_sha):
     must(uniform == EXPECTED_UNIFORM and varying == EXPECTED_VARYING, "uniform/varying counts differ from contract")
     staging = {
         "schema_version": 1,
-        "catalog_id": "p3-c03-shape-catalog-v1",
+        "catalog_id": CATALOG_ID,
         "staging_only": True,
         "column_identity_proven": False,
         "source_path": SOURCE_REL,
@@ -566,7 +571,8 @@ def verify_staging_against_source(source, staging, source_sha):
     must(staging["groups"] == groups, "staging groups differ from computed groups")
     uniform = sum(1 for s in staging["tables"] if s["uniform_columns"] is not None)
     varying = sum(1 for s in staging["tables"] if s["uniform_columns"] is None)
-    must(uniform == EXPECTED_UNIFORM and varying == EXPECTED_VARYING, "uniform/varying != 86/24")
+    must(uniform == EXPECTED_UNIFORM and varying == EXPECTED_VARYING,
+         "uniform/varying != %d/%d" % (EXPECTED_UNIFORM, EXPECTED_VARYING))
     return staging
 
 
@@ -602,7 +608,7 @@ def compute_baseline():
         "p2_manifests": _glob_refs([MANIFEST_DIR + "/p2-ui-*.json"]),
         "p3_frontend_manifests": _glob_refs([MANIFEST_DIR + "/p3-frontend-*.json"]),
         "recon_frozen": _refs_for_paths([
-            SOURCE_REL, B_REL, CONTRACTS_REL,
+            SOURCE_REL, "Docs/recon/c-c03.json", B_REL, CONTRACTS_REL,
             "Docs/recon/consumer-contracts.schema.json",
             "Docs/recon/ui-tree-contracts.json",
             "Docs/recon/ui-tree-contracts.schema.json",
