@@ -25087,3 +25087,37 @@ Select-String -Path Docs\reports\LXJ-743-2026-supplement-policy.md -Pattern '^##
 2. **research_unblock_static**（研究区离线只读候选，不需 owner）：`U-EFF-1` / `U-UI-1` / `U-TAB-1`（见 `Docs/plans/research-unblock-plan.md`）。
 3. **map17_prototype_upgrade**：17 原型单元升级（`differs` / `pending_diff` 单元）——依赖 B02/B03/B04/B05 与 U-* 候选。
 4. **gameplay_dt_2026_retake**：16 张受影响 `DT_*` 的 2026 重接——待 owner 对 `B02/B03/B04/B05` 决策后的单独卡。
+
+## 824. LXJ-768 完成：研究区 U-EFF-1 —— BEFF/BEFL 文本语法、指令字典与引用闭合普查（块 4AG；研究区提交 338df7d；45 键指令字典、21,228 单位、未识别 87 行/引用未解析 41+29+945 名清单；独立 OpenSSL 校验 + 负例 7/7；X.RESEARCH.SUPPLY notes）（2027-01-01；原资产修改：否）
+
+### 做到哪
+
+- LXJ-768 完成（owner 2027-01-01「继续」；next_candidates 第 2 项 `research_unblock_static` —— 不需 owner）：在研究区（`C:\Users\tk\Desktop\moxiang-study`，研究区 git 提交 `338df7d`，块 4AG）执行静态只读候选 **U-EFF-1**：固定 CN2025 的 3,264 BEFF + 3 BEFL 已解码文本的**语法、指令字典与资源引用闭合普查**（只到语法/引用层；工程工作提交 `5c7faf48`；卡 `Docs/tasks/LXJ-768.md`；报告 `Docs/reports/LXJ-768-research-unblock-effect-eff1.md`）。
+- 研究区新增：`Tools/effect_script_census.py`（`--check`）→ `Reports/effect-script-census.json`（165,066 B，sha `a1e74d8c…`）；`Tools/validate_effect_script_census.py`（`--check`，OpenSSL CLI 独立 AES 按版本基批量 + 简单层重实现 + 独立解析重算 + 负例 7/7 全拒，OpenSSL 3.5.9）→ `Reports/effect-script-census-validation.json`（4,358 B，sha `fc9a77bb…`）；`Tests/test_effect_script_census.py`（19 条 OK）；研究区文档 `Docs/NEXT-SESSION.md` 第 35 节（块 4AG）、`Docs/capability-report.md` 块 4AG 节 + 特效行（已证明/未证明）。
+- 数字（原版事实，固定 CN2025 解码文本）：BEFF 3,264/3,264 + BEFL 3/3 decoded；行 229,814 = blank 48,508 + comment 21,142 + section 5,858 + brace 46,523 + directive 107,696 + **unrecognized 87**（48 个脚本，逐行列清单；多为 `TRIGGER …` 缺 `#` 78 行、段头残片 `EFFECTUNIT]`/`a[EFFECTUNIT]`、孤立 `NEXTEFFECT …` 2 行、孤立 `.chx` 名 2 行、`Effect` 1、cp949 乱码 2）；段 `[EFFECTUNIT]` 2,963（2,955 脚本）/`[TRIGGER]` 2,895（2,895 脚本）；`#NEWEFFECTUNIT i KIND n` 21,228 单位 = OBJECT 5,696 / SOUND 5,828 / ANIMATION 3,414 / MOVE 2,510 / DAMAGE 2,276 / LIGHT 1,504；`{…}` 块 NEWEFFECTUNIT 21,227（OBJECT 5,695 = 缺 1 个 `{`）+ TRIGGER 2,034；段外指令 153 行（NEWEFFECTUNIT 137 / MAXEFFECTUNIT 16）。
+- 指令字典：45 个 `#` 键（频次/脚本数/上下文/原始拼写/参数个数/逐参数 distinct/kinds/int 范围/top5）；如 `#SOUNDNUM` 5,828（2,490 脚本，全在 SOUND 块）、`#OBJECTNAME` 5,696、`#TRIGGER` 20,200（arg2 模式 11 种：ON 16,865 / CAMERASHAKE 752 / LINK 701 / OFF 610 / SETBASEMOTION 606 / MOVE 380 / FADEOUT 104 / ANIMATE 64 / FADEIN 52 / GRAVITYMOVE 36 / ATTACH 30；arg0 `f<N>` 18,822 或 int 1,378）、`#POSITION` 11,293、`#COORDINATE` 7,978、`#DURATION` 5,353、`#MOTION` 3,478（38 行带 `;` 内联 token `;78`/`;233`）、`#DAMAGEKIND` 2,261（FRONT 1,438 / RIGHT 417 / LEFT 406）、`#SHAKE` 749 等；源拼写变体原样入账：`SHAKeE`（=SHAKEE 12）、`DURATION\`、`APPLTHEIGHTFIELD`、`COLORINDE7`、`EFFECTENDTI`、`ANGEL`（不重命名、不解释）。
+- 结构一致性：`#MAXEFFECTUNIT` 与 `#NEWEFFECTUNIT` 数 0 不符；索引 0..n-1 0 缺口；`#MAXTRIGGER` 与 `#TRIGGER` 0 不符；花括号失衡 1 脚本（`t_ba_031.beff` final_depth −1：`#NEWEFFECTUNIT 6 OBJECT 1` 缺 `{` 却有 `}`）；`#TRIGGER` 单位索引越界 6 行/5 脚本（Boss001_turn `f25 3`；Jin04_Start `f0 6`、`f30 7`；chunwoo_attack1 `f28 5`；m_mu08_006 `f36 8`；w_mu08_006 `f36 8`）；非整数单位 0。
+- 引用闭包（大小写不敏感 basename 命中固定清单；exact/case_variant 分计；只是名称命中、非 loader 证据）：`#OBJECTNAME`+`#OBJECTNAMECRITICAL` 5,743 次（另 1 行 OBJECTNAME 无参）/ 536 名 → 解析 5,130 次/495 名（exact 300 名、case_variant 195 名；目标 `.chx` 5,056 / `.mod` 66 / `.chr` 8）、**未解析 613 次/41 名**（`eff_ex_critical1.chx` 326、`effc099.chx` 84、`OPERATOR` 64、`eff_ex_chain1.chx` 24…，全清单 `references.object_names.unresolved`）；`#NEXTEFFECT` 255 次/230 值（219 文件名 + 11 数字值 18 次）→ 文件解析 207 次/190 名（exact 173 / case_variant 17）、**未解析 30 次/29 名**；BEFL 9,193 行（ListMon 751 / List_M 5,202 / List_W 3,240；声明==行==索引连续；`null.beff` 331 行）→ 解析 3,924 行、**未解析 5,269 行/945 名**（List_M 845、List_W 101）；`#SOUNDNUM` 5,828 次（int 5,804 / distinct 399；复合 `a;b` 24 次/12 值如 `46;390` 6 次；missing/other 0）→ 对 `Reports/audio-soundlist-records.jsonl` 1,675 SNDIDX 查 400 id 未解析 0；另有 16 个 `#SOUNDNUM` 在 `;` 注释行内 —— 与 4AD `audio-event-map.json` 5,844 对账：5,804 + 24（复合首数字）+ 16（注释行）= 5,844。
+- 工程侧：`Docs/plans/research-unblock-plan.md` §2.1 U-EFF-1 下加执行记录行（只记事实，不改 `research-unblock-plan.json` 闭形，不写解阻）；`X.RESEARCH.SUPPLY` evidence/notes 追加（状态保持 `extracted`）；`Docs/REPLICA-COVERAGE.md` 重生成；报告 `Docs/reports/LXJ-768-research-unblock-effect-eff1.md`。
+
+### 怎么验证的
+
+- 研究区（`cd C:\Users\tk\Desktop\moxiang-study`，`$python` = 研究区 runtime Python，`PYTHONPATH=Tools`）：
+  - `py Tools/effect_script_census.py` → `EFFECT_SCRIPT_CENSUS: beff=3264 decoded=3264 befl=3 decoded=3 directives=45 units=21228 unrecognized=87 unresolved_refs=1015` / `PASS`；`--check` → `CHECK_PASS`（另一 Python 3.12.10 下 `--check` 亦 PASS，输出逐字节一致）。
+  - `py Tools/validate_effect_script_census.py` → `EFFECT_SCRIPT_CENSUS_VALIDATION: beff=3264 befl=3 negative_cases=7` / `PASS`；`--check` → `CHECK_PASS`。
+  - `py Tests/test_effect_script_census.py` → `Ran 19 tests OK`；`py -m unittest discover -s Tests` → `Ran 226 tests`，1 error = `test_scene_native_evidence` 缺 `capstone`（既有环境项）。
+  - `validate_replica_package.py --check` → `REPLICA_PACKAGE_VALIDATION: CHECK_PASS`；`build_replica_package.py --check` → `REPLICA_PACKAGE: CHECK_PASS`（manifest sha 仍 `883c4cfb…`，dispatch 仍 7 ready / 4 blocked）。
+- 工程：`py Tools/audit_research_unblock_plan.py` → `RESEARCH_UNBLOCK_PLAN: PASS scopes=4 blockers=6 candidates=7 static=3 owner=4 gated_units=5`；`--self-test` → `PASS 10/10`；`py Tools/replica_coverage.py --check` → `REPLICA_COVERAGE: PASS units=40 m0=8 m1=10 m2=2 m3=7 x=13 unverified_claims=0`；`audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`（inputs 10/11 = 既有 BLK-001）；`audit_original_client_plan.py` PASS；`audit_tooling.sh` → `RESULT: clean`；`log_scan.sh` → `RESULT: 0`；`retro.py check` → `RESULT: OK`；`harvest_skill.py --check` → up to date；`preflight.py` → `PREFLIGHT: ready`。
+
+### 盲区
+
+- **只到语法/引用层**：不解释任何指令语义、不写时间轴/粒子/网格/材质/播放语义、不写运行时加载/执行规则（BEFF 无静态 reader 证据）；引用闭合是大小写不敏感 basename 名称命中（固定清单 22,783 payload），不是运行时 loader 证据；未解析名（41 + 29 + 945）如实列清单、未造替身。
+- 研究区 manifest/dispatch 未改：`effect_content`、`ui_layout_events`、`data_tables`、`network_protocol` 仍 blocked（未宣称解阻；`build_replica_package.py` 未重跑，`--check` 仍 PASS）。
+- `unrecognized` 87 行与源拼写变体（`SHAKeE`、`DURATION\`、`APPLTHEIGHTFIELD`、`COLORINDE7`、`EFFECTENDTI`、`ANGEL`）只按原文登记，未改名/未修原数据；16 个注释行内 `#SOUNDNUM` 与 24 个复合参数 `a;b` 只统计、不重分类 4AD 台账。
+- 未运行原客户端、未联网、未碰 UE/编辑器；工程未重烤 Shipping（`PACKAGE STALE` 预期）；U-UI-1 / U-TAB-1 与 4 个 owner_* 候选未执行。
+
+### 下一步（候选）
+
+1. **research_unblock_static（余项）**：研究区 `U-UI-1`（220 InterfaceScript 窗口/控件树/属性/文本与图像引用机器账本，对 D23 253 窗口表）与 `U-TAB-1`（110 表列候选语义/跨表引用，hypothesis 级）——静态只读，不需 owner。
+2. **runtime_observation_owner_review**（需 owner）：`Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图；直接证据还影响 `research-unblock-plan.md` 的 owner_* 候选（U-EFF-2 / U-UI-2 / U-TAB-2）。
+3. **map17_prototype_upgrade**（`differs` / `pending_diff` 单元）——依赖 B02/B03/B04/B05 与 U-* 候选；**gameplay_dt_2026_retake**（16 张受影响 DT_* 的 2026 重接）——待 owner 对 B02/B03/B04/B05 决策后的单独卡。
