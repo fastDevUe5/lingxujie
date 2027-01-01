@@ -25528,3 +25528,45 @@ py Tools/replica_coverage.py --check      # REPLICA_COVERAGE: PASS units=40
 
 - 盲区：本轮只修检查 + 审计，未改外观/场景/取景；PIE 截图带窗口标题栏（非 1440×900 客户区帧）；未真启动 Shipping 进选角/创建画面目视；参考 05/07 含 owner 真实角色/装备/UI 状态，整幅相关只作方向性。
 - 下一步（按优先级）：`charmake_default_outfit_kinrin`（创建预览默认外观按参考 07/08 换 KINRIN 红金甲+靴：核 ModelIndex 152/210 ↔ mod 文件与男女版 → 官方导入 → 换预览 base 衣/鞋槽 → 复验）；`charmake_select_scene_light`（选角/创建场景偏暗+取景残差归因）；`select_roster_outfit_preview`（选角名册装备外观数据驱动）；其余 next_candidates 沿用 `current.json`。
+
+## 836. LXJ-780 完成：创建预览默认装改回创建表 dwData 的 KINRIN 红金甲（23250_lod2 + 27250，女 w 版）（2027-01-01；原资产修改：否）
+
+## LXJ-780 完成：创建预览默认装改回创建表 dwData 的 KINRIN 红金甲（23250_lod2 + 27250，女 w 版）（2027-01-01；原资产修改：否）
+
+### 做到哪
+
+- 触发：owner 2027-01-01「非常好。那创建角色，多个角色相磁的功能再认真复刻下看，希望能精准」；LXJ-779 审计发现创建预览默认外观为蓝袍 23000/27000，与 2026 基准参考 07/08 的红金甲+靴不符。报告 `Docs/reports/LXJ-780-charmake-default-outfit-kinrin.md`，卡 `Docs/tasks/LXJ-780.md`，gotcha #174，retro L192。工作提交 `8f34e0c8`。
+- **根因链**：① 创建表隐藏衣/鞋行 `dwData=24250/28250` 才是所穿物品（标签「轻罗衣/土布鞋」只是显示文本）→ `ItemList.col32` 152/210 → `ModList_M[152]='23250_lod2.mod'`、`[210]='27250.mod'`；女 `w23250_lod2.mod`/`w27250.mod`。② `23250_lod2.mod` 有**两个**网格对象：文件序在前 `m_kirin2`（70v/68t 代理，只绑大腿）→ 主甲 `M_Kinrin`（1100v/1012t，2 材质组，`M_kinrin.tif` 红金云纹甲，12 根裙甲链骨）；`w23250_lod2.mod`：`w_kirin2`（72v/68t）+ `w_kirin`（1015v/1024t，`w_kirin.tif`，15 链骨）。`Tools/mod_inspect.py::report()` 只取 `meshes[0]`（代理）是历史「23250 只是裤子/短上衣」误判根源；裸 `23250.mod`（325v/482t，`sm_dress01`）是另一件旧袍，ModList 的 `_lod2` 不能剥。③ 女 `w_kirin.tif`/`w_kirin_s.tif` 原先不在项目 store（`extract_character_sources.py` PACK_PATTERNS 缺 `w23250*`/`w27250*`）→ `lxj_sources.find("tif",…)` None → legacy 直接导未翻行 `.tif`（违 LXJ-518 规则）。
+- **改动**：`creation_part_lists.py`（`resolve_option_item` 信任 dwData；`model_for` 返回 ModList 条目原名并校验存在）→ `--write` 重新生成 `Assets/UI/character_creation_parts.json`（男 base=`23250_lod2,m_hand01,27250`；女 `w23250_lod2,w_hand01,w27250`）；`build_character.py` `TEXTURE_OVERRIDES={}`、`WEARABLE_PARTS` 加 `23250_lod2/w23250_lod2/27250/w27250`；`extract_character_sources.py` PACK_PATTERNS 加 `w23250*.mod`/`w27250*.mod` 重跑（store 写 5 mod + `w_kirin*.tif`）；`creation_motions_check.py` `BASE_MODS=23250_lod2/w23250_lod2`、`cloth_bones_used` 取全部 mesh 并集；`charmake_scene_check.py` `BASE_SLOT_PLAN` 更新（`23250_lod2_mat→M_Char_m_kinrin_push`、`m_hand01_mat→M_Char_m_hands`、`27250_mat→M_Char_M_kinrin_s_push`）+ 新增女 base 槽位检查（`FEMALE_BASE_SLOT_PLAN`→`M_Char_w_kirin_push`/`M_Char_W_handfoot`/`M_Char_w_kirin_s_push`，stale `23000_/27000_/w23000_/w27000_`）。两性 base 重导出（`export_creation_parts.py --library male --only creation_base` / `--library female --only creation_base_w`）+ 编辑器内重导入（`import_creation_base.py`、`Saved/scratch/lxj780_import_female_base.py`），各 5 槽；贴图 `T_m_kinrin`/`T_M_kinrin_s`/`T_w_kirin`/`T_w_kirin_s` 走 `.tif` 翻行；材质读回采样正确（push 0.4、used_with_skeletal_mesh）。文档 CHARACTER-ASSETS/CREATION-PLAN/coverage（M0.CHARMAKE.PREVIEW expect 改 `cloth_bones=12/15 … 54.6`）。
+- **实测**：`CREATION_PART_LISTS: PASS`（男 base=23250_lod2,m_hand01,27250；女 base=w23250_lod2,w_hand01,w27250）；`CREATION_MOTIONS: PASS sources=20 slots=20 cloth_bones=12/15 male_cloth_max=54.6 female_cloth_max=48.4 gltf_clips=20 gltf_cloth_max=54.6`；`CHARMAKE_SCENE: PASS failures=0 … base_slots=5 female_base_slots=5`；`CHARMAKE_PANEL: PASS failures=0`；`SELECT_PANEL: PASS failures=0`；`CREATION_PARTS_LIBRARIES PASS slots_ok=24`；`CREATION_TEXTURES PASS faces=15 hair=16 skipped=1`；`export_creation_parts --check` 34 glTF；`run_tests 185/0`；`log_scan RESULT 0`；`preflight ready`；`replica_coverage PASS units=40`；`audit_tooling clean`。PIE 截图 `LXJ780_pie_charmake_male.png`（真 UMG 侠士/啡色短发1/鹰眼1/剑）、`LXJ780_pie_charmake_female_ui.png`（SlateInspector Click 性别右箭头 → 真 UMG 侠女/双办甜甜1/可爱1/剑，与参考 08 面板逐项一致）、`LXJ780_pie_select_ui.png`；对照参考 07/08 图案（护肩/胸甲龙纹/腰带扣/红格护臂/白金裙摆/裙甲/护胫靴）逐项一致。角色区（对齐后）红像素占比 男 0.432→0.482（参考 0.640）、女 0.528（参考 0.666）；角色区灰度相关 男 0.146→0.192、女 0.294；整幅去面板 男 0.2475→0.2660、女 0.2957。
+- **连带**：L_CharSelect 与 L_CharMake 共用 `SK_CreationBase/W`（`LXJCharacter.cpp:54-55`），重导后选角 4 席也换红金甲（参考 05 四席是各自装备：左后红金甲/中后蓝袍/中前黄绿甲/右棕皮甲）→ `select_roster_outfit_preview`。剩余差距（角色区均值≈参考 0.66 倍，整幅 0.85；最佳平移 dy≈12–14,dx≈20）归光照/后处理/取景 → `charmake_select_scene_light`。Content 已改 → Shipping 包 STALE，未重烤/未真启动目视。
+
+### 怎么验证的
+
+```bash
+py Tools/creation_part_lists.py --check
+# CREATION_PART_LISTS: PASS (42 .mod source(s), both libraries) | male base=23250_lod2,m_hand01,27250 ; female base=w23250_lod2,w_hand01,w27250
+py Tools/creation_motions_check.py
+# CREATION_MOTIONS: PASS sources=20 slots=20 cloth_bones=12/15 male_cloth_max=54.6 female_cloth_max=48.4 gltf_clips=20 gltf_cloth_max=54.6
+bash Tools/uepy.sh Tools/charmake_scene_check.py
+# CHARMAKE_SCENE: PASS failures=0 | ... base_slots=5 female_base_slots=5 preview=True mode=LXJCharMakeGameMode
+bash Tools/uepy.sh Tools/creation_textures_check.py
+# CREATION_TEXTURES: PASS faces=15 hair=16 skipped=1 problems=0
+bash Tools/uepy.sh Saved/scratch/check_creation_parts_libraries.py
+# CREATION_PARTS_LIBRARIES: PASS female_parts=17 female_base_anims=10 hair=8 face=8 male_hair=3 slots_ok=24 failures=0
+py Tools/export_creation_parts.py --library all --check
+# 34 part glTF(s) present in ...Assets/Moxiang/ue_import/batch/creation
+py Saved/scratch/lxj780_ui_shot.py           # SELECT_PANEL PASS / CHARMAKE_PANEL PASS failures=0 → LXJ780_pie_select_ui.png / LXJ780_pie_charmake_ui.png
+py Saved/scratch/lxj780_pie_shots.py         # → LXJ780_pie_charmake_male.png（真 UMG 男）
+py Saved/scratch/lxj780_pie_open_snap.py; py Saved/scratch/lxj780_female_click.py   # Click 性别右箭头 → LXJ780_pie_charmake_female_ui.png（侠女）
+bash Tools/uepy.sh Saved/scratch/lxj780_mat_readback.py   # 4 材质采样 T_m_kinrin / T_M_kinrin_s / T_w_kirin / T_w_kirin_s + VertexNormalWS push + skeletal=True
+bash Tools/run_tests.sh                      # completed=185 failed=0 / ALL TESTS PASSED
+bash Tools/log_scan.sh                       # RESULT: 0
+py Tools/preflight.py                        # PREFLIGHT: ready
+py Tools/replica_coverage.py --check         # REPLICA_COVERAGE: PASS units=40
+```
+
+### 盲区与下一步
+
+- 盲区：未重烤 Shipping、未真启动器进建角/选角画面目视（Content 改动后 `check_package_freshness.py` 为 STALE，做 Shipping 验证前先按硬规则 0d 重烤）；光照/取景残差未归因未修；除默认发型/脸型外其它 7 发型/脸型/6 武器组合未重拍；`M_Char_W_MooMyung_push` 等旧材质保留未删。
+- 下一步（按优先级）：`charmake_select_scene_light`（场景偏暗偏冷+取景残差回归因/修）；`select_roster_outfit_preview`（选角名册逐人装备数据驱动）；`shipping_charmake_verify`（重烤 Shipping + 真启动器建角/选角目视）；其余 next_candidates 沿用 `current.json`。

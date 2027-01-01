@@ -3,35 +3,31 @@
   "project": "LingXuJie",
   "updated": "2027-01-01",
   "status": "done",
-  "phase": "LXJ-779 完成（charmake_select_precision_audit）：创建角色/多角色（选角）精度审计 + CHARMAKE_PANEL 检查对齐 LXJ-724 取消语义（三处 Button_Cancel 广播改 ResetSelection，末尾新增取消按钮流状态断言 CharacterCreation(4)→CharacterSelect(5)）；CHARMAKE_PANEL 由 FAIL failures=13 恢复 PASS failures=0；PIE 真 UMG 截图两张；参考 05–08 对齐与量化差距（场景相关选角 0.15/创建 0.28、亮度 p90 68/69 vs 83/88、创建默认外观蓝袍 23000 vs 参考红金甲 KINRIN）；retro L191。",
+  "phase": "LXJ-780 完成（charmake_default_outfit_kinrin）：创建预览两性默认装改回创建表 dwData 的 24250/28250（男 23250_lod2 主网格 M_Kinrin 红金甲 + 27250 靴；女 w23250_lod2/w27250，w_kirin*.tif）；根因= dwData 是所穿物品、23250_lod2.mod 含 68t 代理+1012t 主甲两个 mesh（mod_inspect 只读 meshes[0]）、_lodN 不能剥、女 tif 未进 store 未翻行；gotcha #174、retro L192。",
   "last_completed": {
-    "id": "LXJ-779",
-    "file": "Docs/tasks/LXJ-779.md",
-    "commit": "e727fb20",
-    "summary": "按 owner 2027-01-01 指令（「非常好。那创建角色，多个角色相磁的功能再认真复刻下看，希望能精准」）完成 LXJ-779 第一步（工作提交 e727fb20；报告 Docs/reports/LXJ-779-charmake-select-precision-audit.md；卡 Docs/tasks/LXJ-779.md；retro L191）。① 门禁回归修复：LingXuJie.CharMakePanelCheck 实测 FAIL failures=13（检查仍按 LXJ-724 之前语义：检查序列里广播 Button_Cancel 并断言取消后重置；LXJ-724 已把取消改为 Flow->CancelCharMake() 直接回选角）→ Source/LingXuJie/LXJCreationWidget.cpp CreationRunCharMakePanelCheck 三处 Button_Cancel 广播改 Panel->ResetSelection()，函数末尾（Panel 分支内 Report 写入前）新增取消按钮流断言：广播 Button_Cancel->OnClicked 后断言 Flow 状态 CharacterCreation→CharacterSelect，Report 打 INFO cancel button: flow state %d -> %d。Live Coding succeeded → CHARMAKE_PANEL: PASS failures=0（INFO cancel button: flow state 4 -> 5）。② PIE 真 UMG 截图（SlateInspector）：Saved/Screenshots/LXJ779_pie_select_ui.png、LXJ779_pie_charmake_ui.png；结构/面板与参考 05/07 一致。③ 量化审计（未修，留列下一块）：参考 05/06/07/08 客户区盒对齐 1440×900（05↔06 静态区差 0.00–1.23、仅选中角色站起区 7.26）；场景灰度相关选角 ~0.15（±20px 平移后 0.20）、创建 ~0.28（平移后 0.35–0.37 @ dy≈+14,dx≈+20）；亮度 p90 选角 68 vs 83、创建 69 vs 88（我们偏暗）；创建预览默认外观：参考 07/08 男/女均为红金云纹甲（固定源 m_kinrin.tif 套装）+蓝白大剑，当前为蓝袍 23000 轻罗衣（LXJ-511 按显示标签）+青蓝剑；证据线 CharMake_SelectOption 衣/鞋 dwData=24250/28250 → Item.csv 24250 衡山云雾衣 ModelIndex 152 / 28250 衡山云雾靴 210 → 研究区 23250_lod0/1/2.mod 材质块 M_KINRIN.TIF（红金甲），23250.mod 本体 sm_dress01（蓝袍）。归属：原版事实=参考 05–08、固定源 CSV/Item/mod 材质名；导入器推断=默认外观走 dwData 物品路径；新客户端自定义=检查改法与新增断言；盲区=未改外观/场景/取景、未真启动 Shipping 目视选角/创建画面、参考 05/07 含 owner 真实角色装备故整幅相关只作方向性。",
-    "verified": "powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1 -> Live coding succeeded; py Saved/scratch/lxj779_ui_shot.py -> SELECT_PANEL: PASS failures=0 + Saved/Screenshots/LXJ779_pie_select_ui.png; py Saved/scratch/lxj779_ui_shot_mk.py -> CHARMAKE_PANEL: PASS failures=0 | INFO cancel button: flow state 4 -> 5; py Saved/scratch/lxj779_ui_shot_mk_only.py -> Saved/Screenshots/LXJ779_pie_charmake_ui.png; bash Tools/run_tests.sh -> completed=185 failed=0 / ALL TESTS PASSED; bash Tools/log_scan.sh -> RESULT: 0; py Tools/preflight.py -> PREFLIGHT: ready; py Tools/replica_coverage.py --check -> REPLICA_COVERAGE: PASS units=40; bash Tools/audit_tooling.sh -> RESULT: clean; py Tools/audit_data.py -> skill doc: matches FIXED_PAYLOAD_17 (ledger 1 input pre-existing research replica-manifest 2026-12-29)."
+    "id": "LXJ-780",
+    "file": "Docs/tasks/LXJ-780.md",
+    "commit": "8f34e0c8",
+    "summary": "按 owner 2027-01-01 指令（「非常好。那创建角色，多个角色相磁的功能再认真复刻下看，希望能精准」）完成 LXJ-780（工作提交 8f34e0c8；报告 Docs/reports/LXJ-780-charmake-default-outfit-kinrin.md；gotcha #174；retro L192）。① 根因：固定源创建表隐藏衣/鞋行 dwData=24250/28250 是在穿物品（ItemList.col32 152/210 → ModList_M[152]='23250_lod2.mod'、[210]='27250.mod'；女 w23250_lod2.mod/w27250.mod）；23250_lod2.mod 文件序含代理 m_kirin2(70v/68t)+主甲 M_Kinrin(1100v/1012t,2 材质组,M_kinrin.tif 红金甲,12 链骨)；w23250_lod2 含 w_kirin2(72v/68t)+w_kirin(1015v/1024t,w_kirin.tif,15 链骨)；裸 23250.mod(325v/482t sm_dress01) 是旧袍；mod_inspect.report 只读 meshes[0] 是历史误判根源；女 w_kirin*.tif 不在 store（extract_character_sources PACK_PATTERNS 缺 w23250*/w27250*）曾 legacy 未翻行导入。② 改动：creation_part_lists（resolve_option_item 信任 dwData；model_for 保留 ModList 原名并校验存在）→ character_creation_parts.json 男 base=23250_lod2,m_hand01,27250 / 女 w23250_lod2,w_hand01,w27250；build_character TEXTURE_OVERRIDES 清空、WEARABLE_PARTS 加新件；extract_character_sources PACK_PATTERNS 加 w23250*/w27250* 并重跑（写 5 mod + w_kirin*.tif）；creation_motions_check BASE_MODS=23250_lod2/w23250_lod2 + cloth_bones_used 全 mesh 并集；charmake_scene_check BASE_SLOT_PLAN 更新 + 新增女 base 检查；两性 base glTF 重导出 + 编辑器内重导入（各 5 槽；T_m_kinrin/T_M_kinrin_s/T_w_kirin/T_w_kirin_s 翻行；M_Char_m_kinrin_push/M_Char_M_kinrin_s_push/M_Char_w_kirin_push/M_Char_w_kirin_s_push 读回采样+push 0.4+skeletal）。③ 实测：CREATION_PART_LISTS PASS；CREATION_MOTIONS PASS cloth_bones=12/15 male_cloth_max=54.6 female=48.4 gltf_clips=20；CHARMAKE_SCENE PASS failures=0 base_slots=5 female_base_slots=5；CHARMAKE_PANEL/SELECT_PANEL PASS failures=0；CREATION_PARTS_LIBRARIES PASS slots_ok=24；CREATION_TEXTURES PASS；export_creation_parts --check 34 glTF；run_tests 185/0；log_scan 0；preflight ready；replica_coverage PASS units=40。④ PIE 截图 LXJ780_pie_charmake_male.png（真 UMG 侠士/啡色短发1/鹰眼1/剑）、LXJ780_pie_charmake_female_ui.png（SlateInspector Click 性别右箭头 → 侠女/双办甜甜1/可爱1/剑，与参考 08 面板一致）、LXJ780_pie_select_ui.png；对照参考 07/08 图案逐项一致；角色区红像素占比 男 0.432→0.482（参考 0.640）、女 0.528（参考 0.666），角色区灰度相关 男 0.146→0.192、女 0.294，整幅去面板 男 0.2475→0.2660、女 0.2957。⑤ 连带：选角与建角共用 SK_CreationBase/W → 选角 4 席也换红金甲（参考 05 四席为各自装备，候选 select_roster_outfit_preview）；角色区均值≈参考 0.66 倍/整幅 0.85、最佳平移 dy≈12–14,dx≈20 → 光照/取景候选 charmake_select_scene_light。归属：原版事实=创建表 dwData、ItemList/ModList、mod 网格/材质、2026 Character.pak shared_equal=7102、参考 07/08；导入器推断=tif 翻行+push；新客户端自定义=工具改法与检查。盲区=未重烤 Shipping/未真启动目视、光照取景未修、其余发型脸型武器组合未重拍。",
+    "verified": "py Tools/creation_part_lists.py --check -> CREATION_PART_LISTS: PASS (42 .mod source(s), both libraries) male base=23250_lod2,m_hand01,27250 female base=w23250_lod2,w_hand01,w27250; py Tools/creation_motions_check.py -> CREATION_MOTIONS: PASS sources=20 slots=20 cloth_bones=12/15 male_cloth_max=54.6 female_cloth_max=48.4 gltf_clips=20 gltf_cloth_max=54.6; bash Tools/uepy.sh Tools/charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0 ... base_slots=5 female_base_slots=5 preview=True mode=LXJCharMakeGameMode; bash Tools/uepy.sh Tools/creation_textures_check.py -> CREATION_TEXTURES: PASS faces=15 hair=16 skipped=1 problems=0; bash Tools/uepy.sh Saved/scratch/check_creation_parts_libraries.py -> CREATION_PARTS_LIBRARIES: PASS female_parts=17 female_base_anims=10 hair=8 face=8 male_hair=3 slots_ok=24 failures=0; py Tools/export_creation_parts.py --library all --check -> 34 part glTF(s) present; py Saved/scratch/lxj780_ui_shot.py -> SELECT_PANEL: PASS failures=0 ; CHARMAKE_PANEL: PASS failures=0 ... INFO cancel button: flow state 4 -> 5; py Saved/scratch/lxj780_pie_shots.py -> LXJ780_pie_charmake_male.png; py Saved/scratch/lxj780_pie_open_snap.py + lxj780_female_click.py -> Click b164 -> 侠女 in UMG -> LXJ780_pie_charmake_female_ui.png; bash Tools/uepy.sh Saved/scratch/lxj780_mat_readback.py -> 4 materials sample T_m_kinrin/T_M_kinrin_s/T_w_kirin/T_w_kirin_s with VertexNormalWS push skeletal=True; bash Tools/run_tests.sh -> completed=185 failed=0 / ALL TESTS PASSED; bash Tools/log_scan.sh -> RESULT: 0; py Tools/preflight.py -> PREFLIGHT: ready; py Tools/replica_coverage.py --check -> REPLICA_COVERAGE: PASS units=40; bash Tools/audit_tooling.sh -> RESULT: clean; py Tools/audit_data.py -> skill doc: matches FIXED_PAYLOAD_17 (1 ledger input pre-existing)."
   },
   "next_task": null,
   "next_candidates": [
     {
-      "scope": "charmake_default_outfit_kinrin",
-      "reason": "创建预览默认外观按参考 07/08 换 KINRIN 红金甲+靴：先核定 Item ModelIndex 152/210 → mod 文件与男女贴图（23250_lod0/1/2.mod 材质 M_KINRIN.TIF；查 28250/210 对应鞋 mod），官方导入 → 替换预览 base 衣/鞋槽（现 23000/27000 蓝袍）→ PIE/Shipping 复验 07/08。证据见 Docs/reports/LXJ-779-charmake-select-precision-audit.md §1.4。"
-    },
-    {
       "scope": "charmake_select_scene_light",
-      "reason": "选角/创建场景偏暗（p90 68/69 vs 参考 83/88，均值选角 (62.3,37.9,21.5) vs (72.0,42.8,18.5)）+ 取景残差（±20px 平移后相关仍 0.20/0.37）→ 归因到光照/后处理/相机并修。"
+      "reason": "选角/建角场景偏暗偏冷 + 取景残差：角色区均值≈参考 0.66 倍（整幅 0.85）、最佳平移 dy≈12–14,dx≈20；参考 07/08 区域均值 RGB (96.8,65.5,41.2) vs 我方 (64.4,42.6,28.5)。归因到光照/后处理/材质粗糙度高光/相机并修；改后与参考 07/08 比整幅与角色区指标。"
     },
     {
       "scope": "select_roster_outfit_preview",
-      "reason": "选角名册角色服装（现在全默认蓝袍）与参考 05 差异属名册数据；数据驱动按名册装备换装。"
+      "reason": "选角名册逐人装备：参考 05 四席四套（左后红金甲/中后蓝袍/中前黄绿甲/右棕皮甲）；当前 4 席共用 SK_CreationBase/W 红金甲（LXJ-780 后）。数据驱动按名册装备换装。"
+    },
+    {
+      "scope": "shipping_charmake_verify",
+      "reason": "Content 已改（SK_CreationBase/W），Shipping 包 STALE；重烤后真启动器进建角/选角画面目视（硬规则 0d）。"
     },
     {
       "scope": "login_foreground_aspect_ratio",
       "reason": "前景条带按 1440×900 / HFOV 44.09 的相机局部 NDC 对齐；其它宽高比未验证。"
-    },
-    {
-      "scope": "select_scene_owner_visual_check",
-      "reason": "owner 看选角/创建画面真 Shipping 目视。"
     },
     {
       "scope": "runtime_observation_owner_review",
@@ -51,5 +47,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2027-01-01：「非常好。那创建角色，多个角色相磁的功能再认真复刻下看，希望能精准」→ LXJ-779 完成第一步（CHARMAKE_PANEL 检查修复 + 创建/选角精度审计）；下一步按优先级做 charmake_default_outfit_kinrin（创建预览默认外观换 KINRIN 红金甲，参考 07/08）、charmake_select_scene_light。D41/D43–D48 不变：验收基准=2026 已装版（C:\\\\MoyoI\\\\新墨香），CN2025 固定源=等价解码证据源；原资产只读不改、不造替身、不改原包；运行原客户端/联网/绕过保护须停等 owner 批准（2026 Map.pak 只读探测 PermissionError → blocked，不绕过）。编辑器 pid 9252 保持运行（L_Character 默认视角、SetupLayout 已套）。"
+  "owner_instruction": "owner 2027-01-01：「非常好。那创建角色，多个角色相磁的功能再认真复刻下看，希望能精准」→ LXJ-779（审计+CHARMAKE_PANEL 修复）、LXJ-780（创建预览默认装改回创建表 dwData 的 KINRIN 红金甲+靴）完成；下一步按优先级 charmake_select_scene_light（场景偏暗+取景）、select_roster_outfit_preview（名册逐人装备）、shipping_charmake_verify。D41/D43–D48 不变：验收基准=2026 已装版（C:\\MoyoI\\新墨香），CN2025 固定源=等价解码证据源（Character.pak shared_equal=7102/7102）；原资产只读不改、不造替身、不改原包；运行原客户端/联网/绕过保护须停等 owner 批准。编辑器 pid 9252 保持运行（L_Character 默认视角 8950,-6200,3900 yaw 0 pitch -2、SetupLayout 已套）。"
 }
