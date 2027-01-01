@@ -25335,3 +25335,48 @@ powershell -ExecutionPolicy Bypass -File Saved/AgentScratch/lxj797_ship_autoshot
 
 - 盲区：原版 `flower.chx` 挂载点/跟随方式/相位不可读；花瓣偏白属全局偏亮未查明问题；未逐帧对齐参考相位；仅 1440×900 取景。
 - 下一步候选：`login_ground_mip_and_plinth`（地面掠射 mip/过滤、整幅偏亮根因只读排查、全宽石台沿带来源）；`select_scene_owner_visual_check`；`runtime_observation_owner_review`（需 owner）；`research_unblock_static`（U-TAB-1）；`map17_prototype_upgrade`；`gameplay_dt_2026_retake`（需 owner）。
+
+## 831. LXJ-775 完成：登录场景整幅偏亮收口（相机 6 个后处理身份开关）+ 地面材质复位 + 石台沿带只读归因（D45；2027-01-01；原资产修改：否）
+
+## LXJ-775 完成：登录场景整幅偏亮收口（相机后处理身份开关）+ 地面材质复位 + 石台沿带只读归因（2027-01-01；原资产修改：否）
+
+### 做到哪
+
+- 触发：owner 2027-01-01「感觉不够精准，地面和花瓣动画相关的地方好像不对」剩余项（LXJ-772 §5 第 3 步；current.json next_candidates 第 1 项 `login_ground_mip_and_plinth`）。报告 `Docs/reports/LXJ-775-login-ground-tonecurve-plinth.md`，卡 `Docs/tasks/LXJ-775.md`，决策 D45。
+- **根因（归因到消费端后处理）**：`L_Login` 全部是 Unlit 自发光、emissive 已带固定源颜色；UE 默认后处理再套 Filmic 曲线（Scene.cpp 默认 FilmSlope 0.88 / FilmToe 0.55 / FilmShoulder 0.26、ExpandGamut 1.0、BlueCorrection 0.6、Bloom 0.675、Vignette 0.4）+ 固定曝光上默认 `AutoExposureBias 1.0`（`2^bias` = ×2 曝光）→ 整幅提亮、去饱和（旧渲染 ≈ `tex^(1/2.2)`）。参考 01 像素 ≈ 固定源 `tex×vcl` 字节（射线投 103.stm + registry UV 采样：门木 (650,650) 参考 (132,20,8)=贴图；墙 (150,700) 参考 (236,219,188)≈贴图 (230,219,181)；窗格 (151,76,24)≈(151,77,27)）。
+- 场景侧：`Tools/build_creation_scene.py` 新增 `LOGIN_CAMERA_PP_IDENTITY`（6 组身份开关：`ToneCurveAmount=0`、`ExpandGamut=0`、`BlueCorrection=0`、`AutoExposureBias=0.0`、`BloomIntensity=0`、`VignetteIntensity=0`），`build_login_camera()` 写入相机 `PostProcessSettings`（`Scene.h:1592` 官方“ToneCurveAmount+ExpandGamut=0 完全关闭 tone curve”）；LXJ-589 拟合 override（white temp / color saturation）仍 False。`Tools/login_scene_check.py` 断言同步（2 拟合 override False + 6 身份开关 True/0，`pp=6/6`），新增 `ground_emissive=MaterialExpressionMultiply`。
+- 地面材质复位：`Content/Moxiang/M_LZ_103_GroundTile.uasset` 曾被 16:40 未提交实验改成 `Emissive←Power(colour,2.2)`（`ground_shading_ok` 只查 UNLIT 放过了）；修 `Tools/replica_map_materials.py` `ground_shading_ok`（want_unlit 要求 emissive 节点类 `MaterialExpressionMultiply`）+ `Tools/build_charmake_ground.py` reload 缓存模块；重建 `material created=1`（`FIX_GROUND_MATERIAL` + `CREATED_GROUND_MATERIAL`），回读 `ground_emissive=MaterialExpressionMultiply`。
+- 实测（PIE `LXJ775_pie_login_1440.png` 2,653,245 B；真 Shipping `LXJ775_packaged_login.png` 2,417,716 B）：门木 (700,700) 新 (173,90,24) vs 参考 (173,89,24)（改前 (227,138,31)）；门木2 (132,23,8) vs (132,20,8)；墙 (233,215,181) vs (236,219,188)；地面带均值 rows 830–880 (180.0,155.5,146.7) vs 参考带 (183.9,156.4,147.3)；空中花瓣粉 (221,173,184) vs (222,174,179)；UMG-free 区灰度相关 0.7301（改前 0.7166）、平均 abs RGB 差 30.5（改前 41.8）；真 Shipping 0.7321 / 30.4（改前 0.7172 / 41.8）。
+- 掠射角地面 mip/过滤：**不调**。改后地面 = 固定源 floor01（64×64/200cm 格）按显式导数 mip（砖缝成横纹、花瓣成软斑），均值与参考带一致；参考的清晰 10–40px 花瓣与 floor01 平铺相关 ≈0（2026 美术差异，2026 只读 Image/2D 新增 `flower_soft_atlas.tga` 等 22 项）。
+- 全宽石台沿带：**固定源无此浅灰石台**（射线同像素命中 `103_pillar01` 低平台 Object2225/2361 = 深棕木贴图 (90,45,16)、`store_02` 低盒 (49,49,33)、草卡；参考为浅暖灰石 (184,177,150)..(209,202,181)）；2026 `Map.pak` 仍 blocked（MHClient-Connect 独占锁）→ 未查明，不造替身；2026 只读 `Image/2D`/`InterfaceScript` 新增 22+42 项检查无石台条带图。
+
+### 怎么验证的
+
+```bash
+bash Tools/uepy.sh Tools/build_charmake_ground.py
+# GROUND_BUILD: PASS（首次经 reload 重建 created=1；此后 created=0 幂等）
+bash Tools/uepy.sh Tools/build_login_scene.py
+# LOGIN_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True camera=1 weather=1 saved=True problems=0)
+bash Tools/uepy.sh Tools/login_scene_check.py
+# LOGIN_SCENE: PASS failures=0 | ... actors=59 ; INFO ... weather=LoginWeatherFlower(attached,loop) pp=6/6 ground_emissive=MaterialExpressionMultiply
+bash Tools/uepy.sh Tools/select_scene_check.py      # SELECT_SCENE: PASS failures=0 ... actors=62
+bash Tools/uepy.sh Tools/charmake_scene_check.py    # CHARMAKE_SCENE: PASS failures=0
+py Saved/scratch/lxj775_pie_driver.py               # SHOT OK 2653245 bytes -> Saved/Screenshots/LXJ775_pie_login_1440.png
+PYTHONPATH=Saved/scratch/pylibs "/c/Program Files/Epic Games/UE_5.8/Engine/Binaries/ThirdParty/Python3/Win64/python.exe" Saved/scratch/lxj775/compare_ref.py
+# gray corr vs ref: new 0.7301 old 0.7166 ; mean abs RGB diff vs ref: new 30.5 old 41.8
+bash Tools/run_tests.sh                             # completed=185 failed=0 / ALL TESTS PASSED
+powershell -ExecutionPolicy Bypass -File Tools/Package.ps1 -Config Shipping   # exit 0
+py Tools/check_package_freshness.py                 # PACKAGE FRESH ... (by 2.4 min) + INTEGRITY ok
+powershell -ExecutionPolicy Bypass -File Saved/AgentScratch/lxj797_ship_autoshot.ps1 -Shot .../LXJ775_packaged_login.png
+# SHOT ok bytes=2417716 ; exit=0
+PYTHONPATH=Saved/scratch/pylibs "/c/Program Files/Epic Games/UE_5.8/Engine/Binaries/ThirdParty/Python3/Win64/python.exe" Saved/scratch/lxj775/compare_pkg.py
+# packaged NEW vs ref: corr 0.7321 meanabs 30.4 ; packaged OLD: corr 0.7172 meanabs 41.8
+```
+- 编辑器收尾：`lxj745_restore.py` + `reset_view.py` → Status：`level /Game/Maps/L_Character | camera 8950,-6200,3900 yaw 0 pitch -2.0 | default view: yes`；编辑器 pid 7304。
+- 门禁：`log_scan.sh` RESULT: 0；`audit_tooling.sh` RESULT: clean；`audit_data.py` skill doc matches FIXED_PAYLOAD_17（inputs 10/11 = 既有 BLK-001）；`harvest_skill.py --check` up to date；`replica_coverage.py --write/--check` PASS units=40；`preflight.py` PREFLIGHT: ready；retro L187（observed/documented）。
+- 发现并清掉：2027-01-01 16:40 上轮未提交实验留在 `M_LZ_103_GroundTile.uasset` 的 `Power(2.2)`（并加断言防回归）。
+
+### 盲区与下一步
+
+- 盲区：2026 `Map.pak` blocked → 石台沿带/清晰花瓣是否 2026 新增不可核对；固定源无对应几何/贴图；`L_CharMake`/`L_CharSelect` 两台相机仍走默认 filmic（同类同源偏亮未改）；地面 `shade<1` 区域（室内）gamma 约定未动；仅 1440×900；PIE 为 HighResShot（无 UMG）、真 Shipping 含 UMG。
+- 下一步候选：`unlit_tonemap_other_scenes`（L_CharMake/L_CharSelect 同源偏亮，各自参考核对后改）；`select_scene_owner_visual_check`；`runtime_observation_owner_review`（需 owner）；`research_unblock_static`；`map17_prototype_upgrade`；`gameplay_dt_2026_retake`（需 owner）。
