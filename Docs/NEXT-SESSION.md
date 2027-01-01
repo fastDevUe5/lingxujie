@@ -25612,3 +25612,47 @@ PYTHONPATH=Saved/scratch/pylibs312 py Saved/scratch/lxj781_ship_drive.py  # 5 sh
 
 - 盲区：**名册仍是 compact 索引**（席号=紧凑行号）；原版是 `StandingArrayNum[i]` 稀疏 standpoint 槽位（5 固定槽，参考 05 行4 空、席3 柱位空、席4 中央有人；本工程 4 人时占席0..3→柱位有人、中央空；5 人时一致）。未逐席重拟合 yaw/站位（沿用 LXJ-606：183.5/−175.0/192.0/127.6/197.0，fit RMS 6.6–20px）；未改选角名册装备（各角色仍同穿默认红金甲）；原版点击时 If 旧选中仍在 After 的叠层混合细节无法静态验证。
 - 下一步（按优先级）：`select_roster_standpoint_slots`（名册 5 固定槽位+空缺保留原版 standpoint；含存档迁移/UI/检查）；`charmake_select_scene_light`（场景偏暗偏冷+取景残差）；`select_roster_outfit_preview`（名册逐人装备）；其余 next_candidates 沿用 `current.json`。
+
+## 838. LXJ-782 完成：选角稀疏站位槽 + 场景骨骼拾取/双击进入（引擎 IE_DoubleClick 锁存）+ seat3/4 朝向（2027-01-01；原资产修改：否）
+
+### 做到哪
+
+- 触发：owner 2027-01-01「那你按原作增精准复刻对齐呀，别一味找借口和理由」（承接「只是感觉穿着外观变化了，动作上感觉不太对，是不是漏掉了一些细节」）。报告 `Docs/reports/LXJ-782-select-standpoint-picking.md`，卡 `Docs/tasks/LXJ-782.md`，retro L194/L195。工作提交 `586c2442`（精修 + Shipping 追加 `7f1acb5c`）。
+- **① 稀疏站位槽（原版 `StandingArrayNum[i]` → `m_pPlayer[standpoint]` / `MT_FIRSTCHOSEBTN+standpoint`）**：`FLXJCharacterDef::Standpoint`（uint8 0..4，UPROPERTY；roster schema `CurrentVersion` 1→2）；`MigrateRoster` v0/v1 按序赋 0..n-1、v2 只修重复/越界；`CommitCharacter` 取第一个空站位；删除留洞不挤位；`ULXJFlowSubsystem::GetCharacterAtStandpoint/FindRosterIndexAtStandpoint`；`LXJSelectWidget` 行=站位（空站位行空且禁用、选中高亮按选中角色站位、`SelectSlot(站位)` 映射 roster 索引、`SelectStandpointFromScene`）；`SpawnSelectCharacter` 生成 `SeatRuntimes[0..4]`（空席 Base=null）；`RunSelectCharCheck` 按站位（Expected=占用数、names 按席位序）；`SelectRosterSignature` 含站位。
+- **② 场景骨骼拾取 + 双击进入（原版 `CCharSelect::Process` + `GetSelectedObjectBoneCheck`/`PICK_TYPE_PER_BONE_OBJECT`）**：`PickSelectSeat` 投影每席全部骨骼、最近且 ≤34px；单击 → `SelectStandpointFromScene`（=行点击路径，原版 `SelectPlayer(i)`）。双击判定用**引擎官方 `IE_DoubleClick` 事件**（`PlayerInput->GetKeyState(LeftMouseButton)->EventCounts[IE_DoubleClick]`：`SceneViewport.cpp:996` 由 OS `WM_LBUTTONDBLCLK` 转入，`PlayerInput.cpp:461-464` 记录、`445-452` 在 `UInputSettings::DoubleClickTime`(0.2s) 内合成，引擎窗口类 `CS_DBLCLKS` `WindowsApplication.cpp:1450`）——与原版 `MOUSE->LButtonDoubleClick()` 同源。命中当前 motion 选中席 → 锁存 `PendingEnterSeat`（原版 `m_pDoublcClickedPlayer` + `SetDisablePick(TRUE)`：锁存期间忽略拾取、行点击与面板全部按钮）；`Tick` 在该席到达 `AfterStop` 时 `Flow->EnterWorld()`（原版 `Motion_SelAfterstop`→`SendMsgGetChannelInfo`）；双击其他席忽略。
+- **精修发现（同日 Shipping 真启动验证暴露）**：首版用手写 0.35s 计时判双击且要求点击时已 AfterStop；真启动脚本两击间隔 0.39s，而本机 OS `GetDoubleClickTime()`=480 ms → 第二击已以 `WM_LBUTTONDBLCLK` 送达（原版会进世界），我们却当单击 → 停住；且 After 播放中双击会被丢弃。改用引擎 `IE_DoubleClick` + 锁存到 AfterStop 后，同一 0.39s 间隔与「After 中双击」在打包客户端都正确进入世界。
+- **③ seat3/seat4 朝向**：seat3 offsets 271/25→275.4/29.4（yaw 132.0），seat4 0/0→-9.5/-9.5（yaw 187.5）——LXJ-606 2D 与 LXJ-782 3D 两次独立拟合一致。
+- **顺带只读核过**：UE 动画 94 轨（含布链/马尾）t=0/中/末与固定源 raw ANM 按 `q_UE=(x,z,y,−w)` 全等；原版引擎 30fps、非循环动作结束硬切无混合；`man.chi/woman.chi` 无 SelN 区间条目（全段播放）；Sel1–4 四段循环衔接 0.00°，Sel5 固定源数据本身首尾不连续（男 After→AfterStop 头 60.6°、女腿 43.1°；Back→Before 男手 90.5°、女手 174.2°）——原版引擎同样硬切。
+- **类布局变化**：`editor_restart.py --action close --reason "LXJ-782 class layout change ..."`（21:24）→ `bash Tools/build_all.sh --skip-level`（Succeeded）→ 精修后再 `build_all.sh --skip-level`（Succeeded）。
+
+### 怎么验证的
+
+```bash
+bash Tools/build_all.sh --skip-level                                          # Result: Succeeded
+bash Tools/run_tests.sh                                                       # completed=185 failed=0 / ALL TESTS PASSED
+PYTHONPATH=Saved/scratch/pylibs312 py Saved/scratch/lxj782_pie_slots.py
+# arrival_char : SELECT_CHAR: PASS seats=4 roster=4 actors=12 names=云娘,甲士,青衫客,陈掌柜 materials=28/28
+# （点行2 甲士 → 删除 ×2）sparse_char : SELECT_CHAR: PASS seats=3 roster=3 actors=9 names=云娘,青衫客,陈掌柜（席 0/2/3，站位 1 空；seat3 yaw=132.0）
+# sparse_panel : SELECT_PANEL: PASS failures=0 → Saved/Screenshots/LXJ782_pie_sparse3.png
+PYTHONPATH=Saved/scratch/pylibs312 py Saved/scratch/lxj782_pie_pick.py
+# s1 单击 seat2 → After m299 → AfterStop m300；站定后双击 → pending enter (state=2) → reached AfterStop -> enter world → UEDPIE_0_L_ReplicaMap17
+# s2 到达后 After 播放中双击 → pending enter (state=1) → 仍在 L_CharSelect → AfterStop 后 reached AfterStop -> enter world → UEDPIE_0_L_ReplicaMap17
+bash Tools/log_scan.sh                                                        # RESULT: 0 problem(s) worth reading
+py Tools/preflight.py                                                         # PREFLIGHT: ready
+py Tools/replica_coverage.py --check                                          # REPLICA_COVERAGE: PASS units=40
+bash Tools/audit_tooling.sh                                                   # RESULT: clean
+# Shipping:
+powershell -ExecutionPolicy Bypass -File Tools/Package.ps1 -Config Shipping   # exit 0（精修前 21:35、精修后各一次）
+py Tools/check_package_freshness.py                                           # PACKAGE FRESH ... + INTEGRITY ok
+PYTHONPATH=Saved/scratch/pylibs312 py Saved/scratch/lxj782_ship_verify.py     # A：到达/行1/行5/骨骼单击 seat2/0.39s 双击 → LXJ782_ship_world.png（世界）
+PYTHONPATH=Saved/scratch/pylibs312 py Saved/scratch/lxj782_ship_verify_b.py   # B：到达后 0.34s 双击 seat2 → After 中锁存 → AfterStop 后 LXJ782_ship_b_world.png（世界）
+```
+
+- PIE 截图：`Saved/Screenshots/LXJ782_pie_arrival4.png`、`LXJ782_pie_sparse3.png`；打包截图：`LXJ782_ship_arrival.png`、`_row1_mid/_done.png`、`_row5_mid/_done.png`、`_pick2_mid/_done.png`、`_world.png`、`_b_arrival.png`、`_b_after.png`、`_b_world.png`（打包存档 v1 3751 B 备份 `Saved/scratch/lxj782/ship_save_before/`，运行后迁移为 v2 3961 B、站位 0..4；工程开发存档测试前后备份 `Saved/scratch/lxj782/pre_slots2/` 并已还原）。
+- 编辑器：`EditorGuard -Action restart`（pid 19996）+ `SetupLayout.ps1` + `lxj745_restore.py` + `reset_view.py` → Status: L_Character / camera 8950,-6200,3900 yaw 0 pitch -2 / default view yes / windows none。
+
+### 盲区与下一步
+
+- 归属：原版事实=参考源码（`StandingArrayNum`、`Process()` 双击锁存、`SetDisablePick`、`Mouse.cpp` `WM_LBUTTONDBLCLK`）、参考 05 空行 4、拟合 132.0/187.5、引擎 30fps/硬切/CHI；新客户端自定义=拾取半径 34px（原版阈值在引擎内无源码数值）、离线双击入口=`EnterWorld`（原版 `SendMsgGetChannelInfo` 开频道对话框）、v0/v1 存档按序迁移、`Standpoint` 字段/schema v2。
+- 盲区：座位世界坐标仍是家具推导（原版 `camera.cfg` 站位表在墨香包内未找到）；未改名册装备外观（各角色仍同穿 KINRIN 红金甲）；原版截图各角色 Height/Build 为真实滑条值未烘焙；拾取手感需人手体验（一次点击是否容易点中）；双击进入在联网原版里是走频道选择对话框（离线直接进世界）。
+- 下一步（按优先级）：`charmake_select_scene_light`（选角/建角场景偏暗偏冷+取景残差）；`select_roster_outfit_preview`（名册逐人装备）；`select_seat_yaw_refit`（seat0/1/2 尚为 LXJ-606 拟合值 183.5/−175.0/192.0，seat3/4 已按两次拟合成 132.0/187.5）；`runtime_observation_owner_review`（需 owner 本人核对双击进入流程/过渡混合等静态图无法验证的细节）；其余 next_candidates 沿用 `current.json`。
