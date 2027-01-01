@@ -98,3 +98,15 @@ py Tools/audit_data.py                    # skill doc: matches FIXED_PAYLOAD_17�
 2. `select_roster_outfit_preview`：选角名册逐人装备（参考 05 四席四套：KINRIN/蓝袍/黄绿甲/棕皮甲）数据驱动换装。
 3. `shipping_charmake_verify`：重烤 Shipping + 真启动器进建角/选角画面目视（硬规则 0d）。
 4. `runtime_observation_owner_review`（需 owner）。
+
+
+## 7. Shipping 复烤与真启动验证（2027-01-01 追加，owner 反馈「启动后不是调试时的外观」）
+
+- 原因：启动器拉起的是 `Saved/Package/Shipping` 旧烤包（`PACKAGE STALE: an input is 41.4 min newer than the cooked paks`），Content 改动不会自动进包（硬规则 0d）。
+- 步骤：`py Tools/editor_restart.py --action close --reason "package Shipping after LXJ-780 creation outfit rebuild"` → `powershell -ExecutionPolicy Bypass -File Tools/Package.ps1 -Config Shipping`（exit 0，Executable 165.3 MB）→ `py Tools/check_package_freshness.py` → `PACKAGE FRESH ... (by 13.5 min)` + `INTEGRITY ... ok` → `powershell -File Tools/EditorGuard.ps1 -Action restart` → `Tools/SetupLayout.ps1` → `Saved/AgentScratch/lxj745_restore.py` + `Tools/reset_view.py`（编辑器 pid 14136，L_Character 默认视角 8950,-6200,3900 yaw 0 pitch -2）。
+- 真启动打包客户端（`Saved/Package/Shipping/Windows/LingXuJie.exe -windowed -ResX=1440 -ResY=900 -NoSplash`，`Saved/scratch/lxj770_ship_step.py` 分步点击；坐标以 1440×900 客户区为准）：
+  - 登录自动截图 `Saved/Screenshots/LXJ780_packaged_login.png`（2,378,070 B，`lxj797_ship_autoshot.ps1`）；
+  - 服务器列表「连接」中心 ≈ (673,566)（不是 588）→ 连接对话框「登录」≈ (688,470) → 二级密码数字键盘 1234（778,423 / 717,392 / 772,392 / 676,392）→「确认」(755,501) → 选角：`LXJ780_packaged_select.png`（4 席均穿 KINRIN 红金甲/靴 = 新包已生效）；
+  - 选角面板「创建角色」≈ (1322,134) → 建角：`LXJ780_packaged_charmake.png`（真 UMG 侠士/啡色短发1/鹰眼1/剑 + 红金甲+靴）；
+  - 建角「性别」右箭头 ≈ (1385,207) → `LXJ780_packaged_charmake_female.png`（真 UMG 侠女/双办甜甜1/可爱1/剑 + 女性红金甲+靴）。
+- 结论：启动器现在显示的就是调试时的红金甲外观；PIE 与打包客户端一致。`lxj780_ship_drive.py` 里旧坐标 (673,588) 系沿用 LXJ-770 脚本的近似值，实际点不中「连接」，已按上面实测坐标更正。

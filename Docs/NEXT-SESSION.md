@@ -25570,3 +25570,9 @@ py Tools/replica_coverage.py --check         # REPLICA_COVERAGE: PASS units=40
 
 - 盲区：未重烤 Shipping、未真启动器进建角/选角画面目视（Content 改动后 `check_package_freshness.py` 为 STALE，做 Shipping 验证前先按硬规则 0d 重烤）；光照/取景残差未归因未修；除默认发型/脸型外其它 7 发型/脸型/6 武器组合未重拍；`M_Char_W_MooMyung_push` 等旧材质保留未删。
 - 下一步（按优先级）：`charmake_select_scene_light`（场景偏暗偏冷+取景残差回归因/修）；`select_roster_outfit_preview`（选角名册逐人装备数据驱动）；`shipping_charmake_verify`（重烤 Shipping + 真启动器建角/选角目视）；其余 next_candidates 沿用 `current.json`。
+
+
+### 追加（2027-01-01，owner 反馈启动后不是调试外观）：Shipping 复烤 + 真启动验证
+
+- `PACKAGE STALE`（输入新 41.4 min）→ `editor_restart.py --action close --reason "package Shipping after LXJ-780 creation outfit rebuild"` → `Tools/Package.ps1 -Config Shipping`（exit 0）→ `check_package_freshness.py` → `PACKAGE FRESH (by 13.5 min)` + `INTEGRITY ok` → `EditorGuard -Action restart`（编辑器 pid 14136）+ `SetupLayout` + `lxj745_restore.py` + `reset_view.py`（L_Character 默认视角 8950,-6200,3900）。
+- 真启动打包客户端（`Saved/scratch/lxj770_ship_step.py` 分步点击，1440×900 客户区）：`LXJ780_packaged_login.png`（autoshot 2,378,070 B）；服务器列表「连接」(673,566)→「登录」(688,470)→二级密码 1234（778,423/717,392/772,392/676,392）→「确认」(755,501)→ `LXJ780_packaged_select.png`（4 席 KINRIN 甲）；「创建角色」(1322,134)→ `LXJ780_packaged_charmake.png`（侠士…）；「性别」右箭头 (1385,207)→ `LXJ780_packaged_charmake_female.png`（侠女/双办甜甜1/可爱1/剑）。结论：启动器已显示调试时的红金甲。注意 LXJ-770 脚本坐标 (673,588) 点不中「连接」，实际为 (673,566)。报告 §7 已补。
