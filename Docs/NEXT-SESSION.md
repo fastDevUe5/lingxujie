@@ -25576,3 +25576,39 @@ py Tools/replica_coverage.py --check         # REPLICA_COVERAGE: PASS units=40
 
 - `PACKAGE STALE`（输入新 41.4 min）→ `editor_restart.py --action close --reason "package Shipping after LXJ-780 creation outfit rebuild"` → `Tools/Package.ps1 -Config Shipping`（exit 0）→ `check_package_freshness.py` → `PACKAGE FRESH (by 13.5 min)` + `INTEGRITY ok` → `EditorGuard -Action restart`（编辑器 pid 14136）+ `SetupLayout` + `lxj745_restore.py` + `reset_view.py`（L_Character 默认视角 8950,-6200,3900）。
 - 真启动打包客户端（`Saved/scratch/lxj770_ship_step.py` 分步点击，1440×900 客户区）：`LXJ780_packaged_login.png`（autoshot 2,378,070 B）；服务器列表「连接」(673,566)→「登录」(688,470)→二级密码 1234（778,423/717,392/772,392/676,392）→「确认」(755,501)→ `LXJ780_packaged_select.png`（4 席 KINRIN 甲）；「创建角色」(1322,134)→ `LXJ780_packaged_charmake.png`（侠士…）；「性别」右箭头 (1385,207)→ `LXJ780_packaged_charmake_female.png`（侠女/双办甜甜1/可爱1/剑）。结论：启动器已显示调试时的红金甲。注意 LXJ-770 脚本坐标 (673,588) 点不中「连接」，实际为 (673,566)。报告 §7 已补。
+
+## 837. LXJ-781 完成：选角五席姿势/动画状态机对齐原版——到达全员 SelNBefore，仅行点击驱动 After/AfterStop/Back（2027-01-01；原资产修改：否）
+
+## LXJ-781 完成：选角五席姿势/动画状态机对齐原版——到达全员 SelNBefore，仅行点击驱动 After/AfterStop/Back（2027-01-01；原资产修改：否）
+
+### 做到哪
+
+- 触发：owner 2027-01-01「然后就是创建后的五个角色的姿势动画相关的好像明显还不够精准」。报告 `Docs/reports/LXJ-781-select-seat-pose-arrival-state.md`，卡 `Docs/tasks/LXJ-781.md`，retro L193。工作提交 `50aeb237`（+ Shipping 追加 `b2d74fe8`）。
+- **证据（只读）**：同引擎参考源码 luna-plus `CharSelect.cpp`：`UserConn_CharacterList_Ack` 进选角时 `m_CurSelectedPlayer = UINT_MAX` 且每位 `ChangeBaseMotion(Motion_SelBefore); ChangeMotion(Motion_SelBefore,0)`；`PlaySelectedMotion`（`SelAfter`→基态 `SelAfterStop`）/`PlayDeselectedMotion`（`SelBack`→基态 `SelBefore`）**只在行点击 `SelectPlayer(num)` 里调用**（`num == m_CurSelectedPlayer` 直接 return）。参考截图互证：参考 05 行1 黄字高亮仍坐姿 m290(Before)；owner 原版五角色图 `LXJ604_orig5_full.png` 行5 高亮仍五席全 Before（中央 m037 盘腿、柱前 m302 抱胸站）；参考 06 点击行5 后中央才站起（m002 AfterStop）。
+- **动画数据无问题（实测）**：`unreal.AnimationLibrary.get_bone_pose_for_time` 采样 `SeatedMalem290/294/302` 13 骨 t=0 局部 quat，与固定源 ANM 导出 `Saved/scratch/seat_anim/all_male.gltf` 对应通道按 UE glTF 换算 `q_UE=(x,z,y,−w)` 逐项相等；play length 5.033 s = 151 帧@30fps（`Saved/scratch/lxj781_anim_samples.txt`）。之前“姿势不对”的观感 = 到达态错席（LXJ-770 把存档选中席直接 spawn 成 AfterStop），而非动画坏。
+- **改动**：`LXJFrontEndModes.h` 加 `ALXJSelectGameMode::NotifySelectRowClicked(int32)` / `GetMotionSelectedIndex()`（无新数据成员，Live Coding）；`LXJFrontEndModes.cpp`：`SpawnSelectCharacter` 全员 `Before`、`ShownSelectedIndex=INDEX_NONE`；Tick 去掉 Flow 选中索引驱动（仅 roster 内容签名变化才重建）；`NotifySelectRowClicked`：旧 motion 选中 Back→Before、新选中 After→AfterStop、点已选中 no-op；`RunSelectCharCheck` 期望 clip 按 motion 选中态（到达全 Before）并断言 game mode/越界；`LXJSelectWidget.cpp` `SelectSlot` 在 `Flow->SelectCharacter` 之后无条件 `NotifySelectRowClicked`（修点高亮行被 Flow 早退吞掉）。`Tools/select_char_check.py` docstring、`Docs/SKILL-MAP-RECON.md` 选角段、coverage M0.SELECT.SCENE evidence。
+- **PIE 实测**（`py Saved/scratch/lxj781_pie_state.py`，`Saved/scratch/lxj781/check_*.txt`）：到达 `SELECT_CHAR: PASS` 全 Before（seat0 云娘 w290 / seat1 甲士 m294 / seat2 青衫客 m298 / seat3 陈掌柜 m302）；点「云娘」0.35 s → seat0 `w291`(After) → 3 s 后 `w292`(AfterStop)，其余不变；再点云娘 → no-op 仍 w292；点「甲士」→ seat0 `w293`(Back)→`w290`、seat1 `m295`(After)→`m296`(AfterStop)。截图 `LXJ781_pie_select_arrival.png` / `_row1.png` / `_row2.png`。`SELECT_PANEL PASS failures=0`、`CHARMAKE_PANEL PASS failures=0`、`run_tests 185/0`、`log_scan RESULT 0`、`preflight ready`、`replica_coverage PASS units=40`、`audit_tooling clean`。
+- **Shipping 重烤 + 真启动**（`b2d74fe8`）：`Package.ps1 -Config Shipping` exit 0 → `PACKAGE FRESH (by 5.8 min)` + `INTEGRITY ok` → 编辑器 pid 15036 + SetupLayout + L_Character 默认视角。打包客户端 5 人名册：`LXJ781_ship_select_arrival.png` **五席全 Before**（三席坐姿 m290/m294/m298、柱前 m302 抱胸站、**中央席 m037 盘腿坐地**，不再直接站起；与 owner 原版五角色图席位-姿态对应一致）；`LXJ781_ship_select_row1_done.png` 点行1→左后席 m292 单脚踩凳站；`LXJ781_ship_select_row5_done.png` 点行5→左后回 m290、中央站起 m002。
+- **操作事故（如实记录）**：① 清理打包窗口时 `lxj781_close_ship.py` 的 WM_CLOSE 过滤把编辑器窗口也匹配并关闭了 → 立即 `EditorGuard -Action restart` + `SetupLayout` + `lxj745_restore.py` + `reset_view.py` 还原（无未保存改动丢失，无崩溃）；② 打包窗口被 owner 桌面上另一游戏窗口覆盖时，一次测试点击可能落到了该窗口上（随后停止屏幕点击，改用每次点击前校验 `GetForegroundWindow()==hwnd` 的 `lxj781_ship_drive.py`）。
+
+### 怎么验证的
+
+```bash
+powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1            # Live coding succeeded
+py Saved/scratch/lxj781_pie_state.py                                      # 六步 SELECT_CHAR: PASS（见上）
+py Saved/scratch/lxj780_ui_shot.py                                        # SELECT_PANEL PASS / CHARMAKE_PANEL PASS failures=0
+bash Tools/run_tests.sh                                                   # completed=185 failed=0 / ALL TESTS PASSED
+bash Tools/log_scan.sh                                                    # RESULT: 0 problem(s) worth reading
+py Tools/preflight.py                                                     # PREFLIGHT: ready
+py Tools/replica_coverage.py --check                                      # REPLICA_COVERAGE: PASS units=40
+bash Tools/audit_tooling.sh                                               # RESULT: clean
+# Shipping:
+powershell -ExecutionPolicy Bypass -File Tools/Package.ps1 -Config Shipping   # exit 0
+py Tools/check_package_freshness.py                                       # PACKAGE FRESH ... (by 5.8 min) + INTEGRITY ok
+PYTHONPATH=Saved/scratch/pylibs312 py Saved/scratch/lxj781_ship_drive.py  # 5 shots -> LXJ781_ship_select_*.png
+```
+
+### 盲区与下一步
+
+- 盲区：**名册仍是 compact 索引**（席号=紧凑行号）；原版是 `StandingArrayNum[i]` 稀疏 standpoint 槽位（5 固定槽，参考 05 行4 空、席3 柱位空、席4 中央有人；本工程 4 人时占席0..3→柱位有人、中央空；5 人时一致）。未逐席重拟合 yaw/站位（沿用 LXJ-606：183.5/−175.0/192.0/127.6/197.0，fit RMS 6.6–20px）；未改选角名册装备（各角色仍同穿默认红金甲）；原版点击时 If 旧选中仍在 After 的叠层混合细节无法静态验证。
+- 下一步（按优先级）：`select_roster_standpoint_slots`（名册 5 固定槽位+空缺保留原版 standpoint；含存档迁移/UI/检查）；`charmake_select_scene_light`（场景偏暗偏冷+取景残差）；`select_roster_outfit_preview`（名册逐人装备）；其余 next_candidates 沿用 `current.json`。

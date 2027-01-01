@@ -3,35 +3,39 @@
   "project": "LingXuJie",
   "updated": "2027-01-01",
   "status": "done",
-  "phase": "LXJ-780 完成（charmake_default_outfit_kinrin）：创建预览两性默认装改回创建表 dwData 的 24250/28250（男 23250_lod2 主网格 M_Kinrin 红金甲 + 27250 靴；女 w23250_lod2/w27250，w_kirin*.tif）；根因= dwData 是所穿物品、23250_lod2.mod 含 68t 代理+1012t 主甲两个 mesh（mod_inspect 只读 meshes[0]）、_lodN 不能剥、女 tif 未进 store 未翻行；gotcha #174、retro L192。",
+  "phase": "LXJ-781 完成（select_seat_pose_anim_precision）：选角五席 SelN 状态机对齐原版——到达全员 SelNBefore（参考 CharSelect.cpp UserConn_CharacterList_Ack：m_CurSelectedPlayer=UINT_MAX + 每席 ChangeBaseMotion(SelBefore)），仅行点击驱动 After→AfterStop / Back→Before（NotifySelectRowClicked；点已 motion 选中行 no-op）；修 LXJ-770 两处偏差（存档选中席到达即 AfterStop；点高亮行被 Flow 早退吞掉）；UE 采样=raw ANM 数据核对；Shipping 重烤真启动验证。",
   "last_completed": {
-    "id": "LXJ-780",
-    "file": "Docs/tasks/LXJ-780.md",
-    "commit": "8f34e0c8",
-    "summary": "按 owner 2027-01-01 指令（「非常好。那创建角色，多个角色相磁的功能再认真复刻下看，希望能精准」）完成 LXJ-780（工作提交 8f34e0c8；报告 Docs/reports/LXJ-780-charmake-default-outfit-kinrin.md；gotcha #174；retro L192）。① 根因：固定源创建表隐藏衣/鞋行 dwData=24250/28250 是在穿物品（ItemList.col32 152/210 → ModList_M[152]='23250_lod2.mod'、[210]='27250.mod'；女 w23250_lod2.mod/w27250.mod）；23250_lod2.mod 文件序含代理 m_kirin2(70v/68t)+主甲 M_Kinrin(1100v/1012t,2 材质组,M_kinrin.tif 红金甲,12 链骨)；w23250_lod2 含 w_kirin2(72v/68t)+w_kirin(1015v/1024t,w_kirin.tif,15 链骨)；裸 23250.mod(325v/482t sm_dress01) 是旧袍；mod_inspect.report 只读 meshes[0] 是历史误判根源；女 w_kirin*.tif 不在 store（extract_character_sources PACK_PATTERNS 缺 w23250*/w27250*）曾 legacy 未翻行导入。② 改动：creation_part_lists（resolve_option_item 信任 dwData；model_for 保留 ModList 原名并校验存在）→ character_creation_parts.json 男 base=23250_lod2,m_hand01,27250 / 女 w23250_lod2,w_hand01,w27250；build_character TEXTURE_OVERRIDES 清空、WEARABLE_PARTS 加新件；extract_character_sources PACK_PATTERNS 加 w23250*/w27250* 并重跑（写 5 mod + w_kirin*.tif）；creation_motions_check BASE_MODS=23250_lod2/w23250_lod2 + cloth_bones_used 全 mesh 并集；charmake_scene_check BASE_SLOT_PLAN 更新 + 新增女 base 检查；两性 base glTF 重导出 + 编辑器内重导入（各 5 槽；T_m_kinrin/T_M_kinrin_s/T_w_kirin/T_w_kirin_s 翻行；M_Char_m_kinrin_push/M_Char_M_kinrin_s_push/M_Char_w_kirin_push/M_Char_w_kirin_s_push 读回采样+push 0.4+skeletal）。③ 实测：CREATION_PART_LISTS PASS；CREATION_MOTIONS PASS cloth_bones=12/15 male_cloth_max=54.6 female=48.4 gltf_clips=20；CHARMAKE_SCENE PASS failures=0 base_slots=5 female_base_slots=5；CHARMAKE_PANEL/SELECT_PANEL PASS failures=0；CREATION_PARTS_LIBRARIES PASS slots_ok=24；CREATION_TEXTURES PASS；export_creation_parts --check 34 glTF；run_tests 185/0；log_scan 0；preflight ready；replica_coverage PASS units=40。④ PIE 截图 LXJ780_pie_charmake_male.png（真 UMG 侠士/啡色短发1/鹰眼1/剑）、LXJ780_pie_charmake_female_ui.png（SlateInspector Click 性别右箭头 → 侠女/双办甜甜1/可爱1/剑，与参考 08 面板一致）、LXJ780_pie_select_ui.png；对照参考 07/08 图案逐项一致；角色区红像素占比 男 0.432→0.482（参考 0.640）、女 0.528（参考 0.666），角色区灰度相关 男 0.146→0.192、女 0.294，整幅去面板 男 0.2475→0.2660、女 0.2957。⑤ 连带：选角与建角共用 SK_CreationBase/W → 选角 4 席也换红金甲（参考 05 四席为各自装备，候选 select_roster_outfit_preview）；角色区均值≈参考 0.66 倍/整幅 0.85、最佳平移 dy≈12–14,dx≈20 → 光照/取景候选 charmake_select_scene_light。归属：原版事实=创建表 dwData、ItemList/ModList、mod 网格/材质、2026 Character.pak shared_equal=7102、参考 07/08；导入器推断=tif 翻行+push；新客户端自定义=工具改法与检查。盲区=未重烤 Shipping/未真启动目视、光照取景未修、其余发型脸型武器组合未重拍。",
-    "verified": "py Tools/creation_part_lists.py --check -> CREATION_PART_LISTS: PASS (42 .mod source(s), both libraries) male base=23250_lod2,m_hand01,27250 female base=w23250_lod2,w_hand01,w27250; py Tools/creation_motions_check.py -> CREATION_MOTIONS: PASS sources=20 slots=20 cloth_bones=12/15 male_cloth_max=54.6 female_cloth_max=48.4 gltf_clips=20 gltf_cloth_max=54.6; bash Tools/uepy.sh Tools/charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0 ... base_slots=5 female_base_slots=5 preview=True mode=LXJCharMakeGameMode; bash Tools/uepy.sh Tools/creation_textures_check.py -> CREATION_TEXTURES: PASS faces=15 hair=16 skipped=1 problems=0; bash Tools/uepy.sh Saved/scratch/check_creation_parts_libraries.py -> CREATION_PARTS_LIBRARIES: PASS female_parts=17 female_base_anims=10 hair=8 face=8 male_hair=3 slots_ok=24 failures=0; py Tools/export_creation_parts.py --library all --check -> 34 part glTF(s) present; py Saved/scratch/lxj780_ui_shot.py -> SELECT_PANEL: PASS failures=0 ; CHARMAKE_PANEL: PASS failures=0 ... INFO cancel button: flow state 4 -> 5; py Saved/scratch/lxj780_pie_shots.py -> LXJ780_pie_charmake_male.png; py Saved/scratch/lxj780_pie_open_snap.py + lxj780_female_click.py -> Click b164 -> 侠女 in UMG -> LXJ780_pie_charmake_female_ui.png; bash Tools/uepy.sh Saved/scratch/lxj780_mat_readback.py -> 4 materials sample T_m_kinrin/T_M_kinrin_s/T_w_kirin/T_w_kirin_s with VertexNormalWS push skeletal=True; bash Tools/run_tests.sh -> completed=185 failed=0 / ALL TESTS PASSED; bash Tools/log_scan.sh -> RESULT: 0; py Tools/preflight.py -> PREFLIGHT: ready; py Tools/replica_coverage.py --check -> REPLICA_COVERAGE: PASS units=40; bash Tools/audit_tooling.sh -> RESULT: clean; py Tools/audit_data.py -> skill doc: matches FIXED_PAYLOAD_17 (1 ledger input pre-existing)."
+    "id": "LXJ-781",
+    "file": "Docs/tasks/LXJ-781.md",
+    "commit": "50aeb237",
+    "summary": "按 owner 2027-01-01 指令（「然后就是创建后的五个角色的姿势动画相关的好像明显还不够精准」）完成 LXJ-781（工作提交 50aeb237；Shipping 追加 b2d74fe8；报告 Docs/reports/LXJ-781-select-seat-pose-arrival-state.md；retro L193）。① 证据：luna-plus CharSelect.cpp UserConn_CharacterList_Ack 进选角 m_CurSelectedPlayer=UINT_MAX 且每席 ChangeBaseMotion(SelBefore)+ChangeMotion(SelBefore,0)；PlaySelectedMotion/PlayDeselectedMotion 只在 SelectPlayer(num) 行点击调用（num==当前选中直接 return）；参考 05 行1 高亮仍 m290 坐姿、owner 原版五角色图 LXJ604_orig5_full 行5 高亮仍全 Before（中央 m037 盘腿、柱前 m302 抱胸站）、参考 06 点击后中央才站起 m002。② 动画数据核对：unreal.AnimationLibrary.get_bone_pose_for_time 采样 SeatedMalem290/294/302 13 骨 t=0 quat 与固定源 raw ANM 导出 all_male.gltf 按 (x,z,y,-w) 全等，play length 5.033s=151 帧@30fps → 数据无问题。③ 改动：LXJFrontEndModes.h 加 NotifySelectRowClicked/GetMotionSelectedIndex（无新数据成员，Live Coding）；cpp SpawnSelectCharacter 全员 Before、ShownSelectedIndex=INDEX_NONE、Tick 去掉 Flow 选中驱动、NotifySelectRowClicked 实现旧 Back→Before/新 After→AfterStop/重点 no-op、RunSelectCharCheck 按 motion 选中态取期望并断言；LXJSelectWidget.cpp SelectSlot 无条件调 NotifySelectRowClicked；select_char_check.py docstring、SKILL-MAP-RECON 选角段、coverage M0.SELECT.SCENE。④ PIE 六步 SELECT_CHAR PASS：arrival w290/m294/m298/m302 全 Before；点云娘 w291→w292；重点仍 w292；点甲士 seat0 w293→w290、seat1 m295→m296；SELECT_PANEL/CHARMAKE_PANEL PASS；run_tests 185/0；log_scan 0；preflight ready；replica_coverage PASS units=40；audit_tooling clean。⑤ Shipping：Package.ps1 -Config Shipping exit 0 → PACKAGE FRESH by 5.8 min + INTEGRITY ok → 真启动打包客户端 5 人名册 LXJ781_ship_select_arrival.png（五席全 Before：三席坐姿、柱前 m302 抱胸站、中央 m037 盘腿坐地）、row1_done（点行1→左后 m292 单脚踩凳站）、row5_done（点行5→左后回 m290、中央站起 m002）。归属：原版事实=参考源码/固定源槽位与 anm/参考 05/06 与 orig5；导入器推断=quat 换算；新客户端自定义=Flow 持久选中仅作 UI 高亮与连接、动作由行点击 Notify 驱动、检查口径。盲区=名册 compact 索引 vs 原版 StandingArrayNum 稀疏站位（4 人时席3/席4 分配不同，5 人一致，候选 select_roster_standpoint_slots）；未重拟合 yaw；未改名册装备。操作事故：清理打包窗口时 WM_CLOSE 误把编辑器也关了→已重启(pid 15036)+SetupLayout+还原默认视角；一次测试点击可能落到 owner 桌面另一游戏窗口（后改每次点击前校验前台窗口）。",
+    "verified": "Tools/live_compile.ps1 -> Live coding succeeded; py Saved/scratch/lxj781_pie_state.py -> 六步 SELECT_CHAR: PASS (arrival seat0 w290 seat1 m294 seat2 m298 seat3 m302; after_click_row1_mid seat0 w291 base w292; done w292; reclick_same w292; after_click_row2_mid seat0 w293 base w290 seat1 m295 base m296; done seat0 w290 seat1 m296); py Saved/scratch/lxj780_ui_shot.py -> SELECT_PANEL: PASS failures=0 ; CHARMAKE_PANEL: PASS failures=0; bash Tools/run_tests.sh -> completed=185 failed=0 / ALL TESTS PASSED; bash Tools/log_scan.sh -> RESULT: 0; py Tools/preflight.py -> PREFLIGHT: ready; py Tools/replica_coverage.py --check -> REPLICA_COVERAGE: PASS units=40; bash Tools/audit_tooling.sh -> RESULT: clean; Tools/Package.ps1 -Config Shipping -> exit 0 (165.3 MB); py Tools/check_package_freshness.py -> PACKAGE FRESH (by 5.8 min) + INTEGRITY ok; PYTHONPATH=Saved/scratch/pylibs312 py Saved/scratch/lxj781_ship_drive.py -> LXJ781_ship_select_arrival.png / _row1_mid/_row1_done/_row5_mid/_row5_done.png; EditorGuard restart pid 15036 + SetupLayout + lxj745_restore + reset_view -> L_Character default view 8950,-6200,3900 yaw 0 pitch -2, windows none."
   },
   "next_task": null,
   "next_candidates": [
     {
+      "scope": "select_roster_standpoint_slots",
+      "reason": "名册 compact 索引 → 原版 StandingArrayNum 稀疏 standpoint 槽位（5 固定槽，删人留空行/空席；参考 05 行4 空、席3 柱位空、席4 中央盘腿有人；当前 4 人名册占席0..3→柱位有人、中央空；5 人时一致）。需改 FLXJCharacterDef/存档迁移/Flow/SelectWidget/Spawn 映射/检查与测试。"
+    },
+    {
       "scope": "charmake_select_scene_light",
-      "reason": "选角/建角场景偏暗偏冷 + 取景残差：角色区均值≈参考 0.66 倍（整幅 0.85）、最佳平移 dy≈12–14,dx≈20；参考 07/08 区域均值 RGB (96.8,65.5,41.2) vs 我方 (64.4,42.6,28.5)。归因到光照/后处理/材质粗糙度高光/相机并修；改后与参考 07/08 比整幅与角色区指标。"
+      "reason": "选角/建角场景偏暗偏冷 + 取景残差：角色区均值≈参考 0.66 倍（整幅 0.85）、最佳平移 dy≈12–14,dx≈20；归因到角色受光/后处理/相机并修。"
     },
     {
       "scope": "select_roster_outfit_preview",
-      "reason": "选角名册逐人装备：参考 05 四席四套（左后红金甲/中后蓝袍/中前黄绿甲/右棕皮甲）；当前 4 席共用 SK_CreationBase/W 红金甲（LXJ-780 后）。数据驱动按名册装备换装。"
+      "reason": "选角名册逐人装备（参考 05 四席四套；orig5 各角色不同服装）；当前全穿默认红金甲（SK_CreationBase/W 共用），数据驱动按名册装备换装。"
     },
     {
-      "scope": "shipping_charmake_verify",
-      "reason": "Content 已改（SK_CreationBase/W），Shipping 包 STALE；重烤后真启动器进建角/选角画面目视（硬规则 0d）。"
+      "scope": "select_seat_yaw_refit",
+      "reason": "LXJ-606 拟合 RMS seat0 6.6 / seat1 15.4 / seat2 12.0 / seat3 19.6 / seat4 10.7 px，seat3 受手臂模型失配；可进一步用更多参考帧/全身关节或找原版站位配置细化每席站位/朝向。"
+    },
+    {
+      "scope": "runtime_observation_owner_review",
+      "reason": "需 owner 本人启动已装 2026 客户端核对（选中过渡的混合时长/双击进入流程等静态图无法验证的细节）。"
     },
     {
       "scope": "login_foreground_aspect_ratio",
       "reason": "前景条带按 1440×900 / HFOV 44.09 的相机局部 NDC 对齐；其它宽高比未验证。"
-    },
-    {
-      "scope": "runtime_observation_owner_review",
-      "reason": "需 owner 本人启动已装 2026 客户端核对（Docs/plans/runtime-observation-checklist.md）。"
     },
     {
       "scope": "research_unblock_static",
@@ -47,5 +51,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2027-01-01：「非常好。那创建角色，多个角色相磁的功能再认真复刻下看，希望能精准」→ LXJ-779（审计+CHARMAKE_PANEL 修复）、LXJ-780（创建预览默认装改回创建表 dwData 的 KINRIN 红金甲+靴）完成；下一步按优先级 charmake_select_scene_light（场景偏暗+取景）、select_roster_outfit_preview（名册逐人装备）、shipping_charmake_verify。D41/D43–D48 不变：验收基准=2026 已装版（C:\\MoyoI\\新墨香），CN2025 固定源=等价解码证据源（Character.pak shared_equal=7102/7102）；原资产只读不改、不造替身、不改原包；运行原客户端/联网/绕过保护须停等 owner 批准。编辑器 pid 9252 保持运行（L_Character 默认视角 8950,-6200,3900 yaw 0 pitch -2、SetupLayout 已套）。"
+  "owner_instruction": "owner 2027-01-01：「然后就是创建后的五个角色的姿势动画相关的好像明显还不够精准」→ LXJ-781 完成：到达选角五席全 Before（不再让存档选中席直接站起）、仅行点击驱动 After→AfterStop / Back→Before；Shipping 已重烤并真启动验证（启动器现在到达=五席全 Before，与原版五角色图一致）。下一步按优先级 select_roster_standpoint_slots（名册稀疏站位槽）、charmake_select_scene_light、select_roster_outfit_preview。D41/D43–D48 不变：验收基准=2026 已装版（C:\\MoyoI\\新墨香），CN2025 固定源=等价解码证据源；原资产只读不改、不造替身、不改原包；运行原客户端/联网/绕过保护须停等 owner 批准。编辑器 pid 15036 保持运行（L_Character 默认视角 8950,-6200,3900 yaw 0 pitch -2、SetupLayout 已套）。"
 }
