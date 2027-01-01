@@ -2574,5 +2574,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L185",
+    "date": "2027-01-01",
+    "area": "map",
+    "title": "选角五席姿势/动画须按同引擎状态机+原包SelN族+ANM实测复刻(不只一段待机clip)",
+    "evidence": "luna-plus CharSelect.cpp PlaySelectedMotion(ChangeMotion SelAfter->ChangeBaseMotion SelAfterstop)/PlayDeselectedMotion(SelBack->SelBefore); man.chx/woman.chx slot 290-305+37/42/2/40; native ANM: Before 150f/5.03s loops, AfterStop 全站姿且首尾相接; PIE 日志 SELECT: seat 1 selected -> After SeatedMalem295 (1.77s) -> base loop AfterStop SeatedMalem296; select_char_check mid clip=SeatedMalem295/SeatedFemalew040",
+    "rule": "选角这类带选中态的场景，动画依据按 同引擎源码状态机(ChangeBaseMotion/ChangeMotion) -> chx 槽位到 anm 文件 -> 原生ANM解码(帧数/首尾姿态/包围盒) -> 参考截图可见状态 取用；不能把单一待机循环当成全部，要接 选中After->AfterStop / 取消Back->Before 的一次性过渡到基态循环",
+    "check": "bash Tools/build_seated_anims.sh -> SEATED_IMPORT: PASS expected=43 missing=[] wrong_skeleton=[]",
+    "repro": "py Tools/prepare_seated_anims.py && bash Tools/build_seated_anims.sh",
+    "second_check": "python Saved/scratch/lxj_sel_clip_bounds.py -> m290 end 0.939 vs m292 end 0.426 / m296 0.935 / m300 0.434 / m304 0.941 / m002 1.003 (AfterStop 全站姿, 与 Before 末帧=After 首帧=AfterStop 首帧 相接)",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

@@ -62,6 +62,27 @@ private:
 	void SpawnCreationPanel(AActor* CharacterActor);
 };
 
+/** LXJ-770: select-stage motion state of one seat, mirroring the same-engine reference client
+ *  (luna-plus CharSelect.cpp ChangeBaseMotion / ChangeMotion SelBefore / SelAfter / SelAfterstop / SelBack
+ *  and the old Motion.h numbering 290/294/298/302 + 37/42/2/40). */
+enum class ELXJSelectSeatAnim : uint8
+{
+	Before,     // idle loop on the standpoint (SelNBefore)
+	After,      // one-shot transition when this character is selected (SelNAfter)
+	AfterStop,  // selected base loop (SelNAfterstop, a standing pose)
+	Back,       // one-shot transition when deselected (SelNBack) -> Before
+};
+
+/** LXJ-770: per-seat runtime state: the spawned base actor and the SelN motion driving its clip. */
+struct FLXJSelectSeatRuntime
+{
+	TWeakObjectPtr<AActor> Base;
+	ELXJSelectSeatAnim State = ELXJSelectSeatAnim::Before;
+	/** Seconds left on the one-shot SelNAfter / SelNBack clip before the base loop takes over. */
+	float TransitionRemaining = 0.f;
+	int32 Sex = 0;
+};
+
 /** Character select: stand-ins for the client's character slots; no pawn yet. */
 UCLASS()
 class LINGXUJIE_API ALXJSelectGameMode : public AGameModeBase
@@ -85,6 +106,16 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<ULXJSelectWidget> SelectPrompt;
 
-	/** LXJ-566: roster revision currently shown on the stage (-1 = nothing spawned yet). */
-	int32 ShownRosterRevision = -1;
+	/** LXJ-770: roster content signature currently shown on the stage (selection excluded). The actors
+	 *  are rebuilt only when this changes (create / delete / commit / load). */
+	FString ShownRosterSignature;
+
+	/** LXJ-770: selected slot the stage was last driven to (INDEX_NONE = nothing selected). */
+	int32 ShownSelectedIndex = INDEX_NONE;
+
+	/** LXJ-770: false until the first spawn ran (the first tick spawns even an empty roster). */
+	bool bSelectStageSpawned = false;
+
+	/** LXJ-770: one entry per spawned seat, index = seat / standpoint index. */
+	TArray<FLXJSelectSeatRuntime> SeatRuntimes;
 };

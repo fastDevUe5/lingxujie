@@ -179,22 +179,34 @@ CN2025 数字动作库里可用的坐凳稳态循环只有 `m290/w290`（直立�
 `m294/w294`（前倾、双肘外张、双手下垂）、`m298/w298`（一手搭桌一手放腿，5.03 s 循环，低头相位像趴在桌上）；
 `m302/w302` 是**站姿**（抱胸低头，脚底在 root 下 94.1/95.9 cm）、`m288/w288` 的 pelvis 在 root 上方 1.2 m、
 `m292/w292` 约 0.5 m（套坐凳 Z 公式会悬空，m288 实测飘在书架前），都**不能**当凳位坐姿。
-`FSelectSeatSpec` 按 compact 名册序：坐标/LookAt/SeatTopZ/bFaceCamera/bStanding/男 clip/女 clip/男 offset/女 offset。
+`FSelectSeatSpec` 按 compact 名册序：坐标/LookAt/SeatTopZ/bFaceCamera/bStanding/SelN 四动作编号（Before/After/AfterStop/Back，男女子共用编号、路径由 `SelectSeatClipPath` 生成）/男 offset/女 offset。
 **LXJ-598**：坐姿 clip 的 posed forward 不等于站姿 forward（`FacingYawToward` 按站姿 local -Y 计算）。
 在 PIE 活体骨架上取 `Bip01-L-Clavicle - Bip01-R-Clavicle` 的肩线实测；离线 glTF 可按 posed 脚尖水平向量 f 标定
 δ≈(atan2(fx,fy)−180°) mod 360（与 PIE 实测 +90/+30/+180/0 在 ±18° 内一致）。每席 `MaleYawOffset/FemaleYawOffset` 由
 `FSelectSeatSpec` 提供，spawn 与 `RunSelectCharCheck` 都使用 `BaseYaw + offset`。
 **改 static const 表/结构布局后不要靠 Live Coding 热补，也不要在 PIE 运行中热编译；关闭编辑器走磁盘
 `build_all.sh --skip-level`，重启一次再验。**
-动画必须用 `py Tools/prepare_seated_anims.py`（CN2025 创建骨架 `m_body01`/`w_hair01`）导出，再由
-`bash Tools/uepy.sh Tools/build_seated_anims.py` 导入 `/Game/Moxiang/Skeletal/Seated/AnimCN`（`AlwaysCook`，
-当前 7 男 6 女 = 13 条：m288/m290/m294/m298/m136/m037/m302 + w288/w290/w294/w298/w037/w302，期望
-`SEATED_IMPORT: PASS expected=13 missing=[] wrong_skeleton=[]`）。legacy `23000,m_hand01,27000` 导出的同名坐姿绑定到
-`SK_CreationBase` 会扭曲；`m037/w037` 同样必须用新 tracked 导出。
+**LXJ-770 选中/取消状态机（逆向证据）**：同引擎参考源码 luna-plus `CharSelect.cpp`：
+收到角色列表时每位 `ChangeBaseMotion/ChangeMotion(SelBefore, 0)` 循环；`PlaySelectedMotion` = `SelAfter`（一次性）→ 基态 `SelAfterStop`；
+`PlayDeselectedMotion` = `SelBack`（一次性）→ 基态 `SelBefore`；双击已选中的（当前 motion 已是 SelAfterStop）才请求进游戏。
+墨香 `man.chx`/`woman.chx` 槽位 290–305 + 37/42/2/40 就是 5 个 standpoint 的 SelN 家族（男 `m290→291→292/293`、
+`m294→295→296/297`、`m298→299→300/301`、`m302→303→304/305`、`m037→042→002/040`；女同号 w 前缀；slot 121 是 null.anm）。
+原生 ANM 解码实测：Before=150 帧 30fps（5.03s）循环（Sel5=60 帧 2.0s）、After 1.0–1.9s、AfterStop 1.7s（Sel5 0.8s）、
+Back 0.83–1.57s；每段末帧=下一段首帧（姿态连续）；AfterStop 全是站姿（选中站起；原作截图 06 选中第 5 行后中央盘腿者站起 = Sel5AfterStop m002）。
+`FSelectSeatSpec` 存 `BeforeMotion/AfterMotion/AfterStopMotion/BackMotion` 四个编号，`SelectSeatClipPath(Sex, Motion)`
+生成 `Seated{Male,Female}{m,w}<N>` 路径；`ALXJSelectGameMode` 维护 `SeatRuntimes`/`ShownRosterSignature`/`ShownSelectedIndex`：
+roster 内容签名变化（建/删/提交/载入）才重建 actor（选中席初始 AfterStop 循环，其余 Before）；仅选中索引变化时旧选中
+Back 一次性→Before、新选中 After 一次性→AfterStop（过渡剩余秒数 = `AnimSequence::GetPlayLength()`）。日志
+`SELECT: seat N selected -> After ...`/`deselected -> Back ...`/`-> base loop AfterStop|Before`。
+动画用 `py Tools/prepare_seated_anims.py`（CN2025 创建骨架 `m_body01`/`w_hair01`）导出 43 clip（男 22 / 女 21），
+关闭 GUI 编辑器后用 `bash Tools/build_seated_anims.sh`（官方 `UnrealEditor-Cmd -run=pythonscript`）导入
+`/Game/Moxiang/Skeletal/Seated/AnimCN`（`AlwaysCook`），期望 `SEATED_IMPORT: PASS expected=43 missing=[] wrong_skeleton=[]`
+（≤12 条 pilot 可用 `bash Tools/uepy.sh Saved/scratch/lxj770_pilot_import.py` 在运行中编辑器先验）。legacy
+`23000,m_hand01,27000` 导出的同名坐姿绑定到 `SK_CreationBase` 会扭曲；`m037/w037` 同样必须用新 tracked 导出。
 验收 `bash Tools/uepy.sh Tools/select_char_check.py`：空名册 `PASS seats=0 roster=0 actors=0`，5 名册
-`SELECT_CHAR: PASS seats=5 roster=5 actors=15 names=女甲,男乙,男丙,男丁,女戊 materials=40/40`；证据
-`Saved/Screenshots/LXJ601_603_seats5_final.png`（混合 5 人）与真实 Shipping `LXJ603_ship_select5.png`
-（用户 5 个默认蓝袍男角色：左桌远/近、中央盘腿、右下搭桌、右后搭桌）。
+`SELECT_CHAR: PASS seats=5 roster=5 actors=15 names=女甲,男乙,男丙,男丁,女戊 materials=40/40`（每席 INFO 行 `clip=` 实际播放 / `expected=` 该状态基态循环）；
+PIE 证据 `Saved/Screenshots/LXJ770_pie_initial.png`（选中行 4 女戊站起 w002）/`LXJ770_pie_row1_selected.png`（点男乙→m295→m296，女戊 w040→w037）/
+`LXJ770_pie_row0_selected.png`（点女甲→w291→w292，男乙 m297→m294）；真实 Shipping `LXJ770_ship_4_select.png`（用户 4 人名册选中第 4 行：其余 3 席 Before、选中席 AfterStop 站姿）。
 
 **TIF alpha / TGA-DDS（LXJ-484..486）**：固定 renderer 的 TIF alpha flag `0x10000000` 经
 `FUN_6400ac40`（BeginAlphaMeshObject）走 **alpha test + alpha blend**（`ALPHATESTENABLE=1`）；

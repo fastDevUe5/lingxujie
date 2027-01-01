@@ -1,14 +1,21 @@
-"""LXJ-596/602/603: export the seated player motions on the CN2025 creation rig.
+"""LXJ-596/602/603/770: export the select-stage player motions on the CN2025 creation rig.
 
-The select-stage standpoints use the sit clips of man.chx / woman.chx:
-m290/w290, m294/w294, m298/w298 (all 5 s seated loops), m037/w037 (cross-legged floor
-sit) and m302/w302 (standpoint 4, the fifth place).  LXJ-603: the owner compared the
-rendered seats with reference 05/06: the mid-table seat = m294/w294 pose, the
-right-front stool = m298, centre floor = m037; m290/m294 are real stand poses of the
-select stage (they are NOT chair-at-table poses for every seat).  This script extracts those
-clips from the fixed CN2025 Character.pak and exports them with the same parts/rig/centre
-as the creation base, so the resulting glTF skeletons match SK_CreationBase_Skeleton /
-SK_CreationBaseW_Skeleton.
+The select-stage standpoints use the SelN families of man.chx / woman.chx.  luna-plus
+CharSelect.cpp + Motion.h (same engine family) define them per standpoint:
+  Before (idle loop on arrival) -> After (transition when the character is selected)
+  -> AfterStop (selected base loop) ; Back (transition when deselected) -> Before.
+The old Motion.h numbering maps standpoint 1..4 to 290/294/298/302 and standpoint 5 to
+37/42/2/40; the fixed pak carries the same numbers for both sexes (slot i -> mNNN.anm /
+wNNN.anm, slot 121 is null.anm):
+  seat0 m290->m291->m292 / m293 ; seat1 m294->m295->m296 / m297 ;
+  seat2 m298->m299->m300 / m301 ; seat3 m302->m303->m304 / m305 ;
+  seat4 m037->m042->m002 / m040  (female: the same numbers with a w prefix).
+Native ANM decode measured (LXJ-770): Before = 150 frames @30fps (5.03 s) loops
+(Sel5 = 60 frames, 2.0 s), After 1.0-1.9 s, AfterStop 1.7 s (Sel5 0.8 s), Back 0.83-1.57 s;
+the end pose of each clip is the start pose of the next one (a pose-continuous machine).
+This script extracts those clips from the fixed CN2025 Character.pak and exports them
+with the same parts/rig/centre as the creation base, so the resulting glTF skeletons
+match SK_CreationBase_Skeleton / SK_CreationBaseW_Skeleton.
 
     py Tools/prepare_seated_anims.py
     bash Tools/uepy.sh Tools/build_seated_anims.py     # imports onto the existing skeletons
@@ -26,8 +33,24 @@ import extract_character_sources as ecs  # noqa: E402
 import lxj_sources  # noqa: E402
 
 OUT = os.path.join(ROOT, "Saved", "scratch", "seat_anim")
-MALE_CLIPS = ["m288", "m290", "m294", "m298", "m136", "m037", "m302"]
-FEMALE_CLIPS = ["w288", "w290", "w294", "w298", "w037", "w302"]
+# LXJ-770: the five SelN families (Before/After/AfterStop/Back) + the earlier candidates
+# (m288/m136/w288) kept so the already imported assets stay listed.
+MALE_CLIPS = [
+    "m288", "m136",
+    "m290", "m291", "m292", "m293",
+    "m294", "m295", "m296", "m297",
+    "m298", "m299", "m300", "m301",
+    "m302", "m303", "m304", "m305",
+    "m037", "m042", "m002", "m040",
+]
+FEMALE_CLIPS = [
+    "w288",
+    "w290", "w291", "w292", "w293",
+    "w294", "w295", "w296", "w297",
+    "w298", "w299", "w300", "w301",
+    "w302", "w303", "w304", "w305",
+    "w037", "w042", "w002", "w040",
+]
 
 
 def extract_clips():

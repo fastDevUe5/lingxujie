@@ -622,11 +622,27 @@ namespace
 		float SeatTopZ;     // 50.85 for the blue-cloth stools; 0 for the centre floor seat
 		bool bFaceCamera;   // centre blue-clad guest faces the selection camera
 		bool bStanding;     // LXJ-603: the fifth standpoint is a standing place (m302/w302)
-		const TCHAR* MaleClip;
-		const TCHAR* FemaleClip;
+		// LXJ-770: the client's SelN family for this standpoint, as man.chx / woman.chx slot numbers
+		// (slot i -> mNNN.anm / wNNN.anm; slot 121 is null.anm in the fixed pak).  The same-engine
+		// reference client (luna-plus CharSelect.cpp + old Motion.h) defines per standpoint:
+		// Before = idle loop on arrival, After = one-shot when this character is selected,
+		// AfterStop = selected base loop (a standing pose), Back = one-shot when deselected.
+		// Numbers: standpoints 1..4 = 290/294/298/302, standpoint 5 = 37/42/2/40.
+		const TCHAR* BeforeMotion;
+		const TCHAR* AfterMotion;
+		const TCHAR* AfterStopMotion;
+		const TCHAR* BackMotion;
 		float MaleYawOffset;   // per-clip forward correction measured on the posed skeleton
 		float FemaleYawOffset;
 	};
+
+	/** LXJ-770: asset path of one Sel motion clip on the sex's creation skeleton (SeatedMalem290 ...). */
+	FString SelectSeatClipPath(int32 Sex, const TCHAR* Motion)
+	{
+		const TCHAR* Prefix = Sex == SEX_FEMALE ? TEXT("SeatedFemalew") : TEXT("SeatedMalem");
+		return FString::Printf(TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/%s%s.%s%s"),
+			Prefix, Motion, Prefix, Motion);
+	}
 
 	// LXJ-597/602/603/604: the 103.stm left room contains six blue-cloth stools. Box66685/66680/66677
 	// are the three occupied stools in reference 05, the blue robed man sits in the aisle between
@@ -635,14 +651,21 @@ namespace
 	// families in the research copy of Motion.h (290/294/298/302 and 37/42/2/40) show that the
 	// five standpoints are, in compact roster order (matching the five reference list rows):
 	//   seat0 row1 left-far stool   -> m290/w290 (+98.9) upright sit, one arm reaching to the table (LXJ-606 fit 183.5deg)
-//   seat1 row2 left-near stool  -> m294/w294 (-7.9) elbows out, hands hanging, facing camera turned screen-right (LXJ-606 fit -175.0deg)
+	//   seat1 row2 left-near stool  -> m294/w294 (-7.9) elbows out, hands hanging, facing camera turned screen-right (LXJ-606 fit -175.0deg)
 	//   seat2 row3 right-near stool -> m298/w298 (+168.7) sit with one hand on the table (owner confirmed; LXJ-606 fit 192.0deg)
-//   seat3 row4 far-right pillar -> m302/w302 standing, arms folded at the chest, NO stool, turned ~25deg screen-left (LXJ-605; LXJ-606 fit 132.0deg, delta within noise)
+	//   seat3 row4 far-right pillar -> m302/w302 standing, arms folded at the chest, NO stool, turned ~25deg screen-left (LXJ-605; LXJ-606 fit 132.0deg, delta within noise)
 	//                                 (owner: "最右边的...都没凳子他是怎么能坐的"; original 5-man
 	//                                 shot has him standing in front of the big pillar)
 	//   seat4 row5 centre aisle     -> m037/w037 (0) cross-legged floor sit (owner confirmed)
 	// With fewer than five characters the standing standpoint is not used, matching reference 05/06
 	// where the fourth list row is blank and the centre floor sitter is present.
+	// LXJ-770: the Before motion is only the unselected idle loop.  Selecting a list row plays the
+	// standpoint's After transition (m291/m295/m299/m303/m042) once and then loops the AfterStop
+	// standing pose (m292/m296/m300/m304/m002), deselecting plays Back (m293/m297/m301/m305/m040)
+	// once and returns to Before; reference 06 (row 5 selected) shows the centre floor sitter
+	// standing compared with 05, which is Sel5 AfterStop m002.  Verified on the fixed pak with the
+	// native ANM decoder (LXJ-770): Before = 150-frame 30 fps loops (Sel5 60 frames), After 1.0-1.9 s,
+	// AfterStop 1.7 s (Sel5 0.8 s), Back 0.83-1.57 s; every clip ends on the next clip's start pose.
 	// LXJ-606: yaw offsets for seat0/seat1/seat2 come from a numeric fit of the reference screenshot
 	// (LXJ604_orig5_full.png) against client glTF skeleton frames: absolute yaw 183.5 (seat0),
 	// 185.0/-175.0 (seat1), 192.0 (seat2); the offsets below are those fits minus the code's base yaw.
@@ -655,20 +678,15 @@ namespace
 	// at 1.046 m / 1.067 m below it, and the standing m302/w302 soles are 94.1 cm / 95.9 cm below it.
 	const FSelectSeatSpec SELECT_SEAT_SPECS[] = {
 		{ FVector(1956.f, -1859.f, 0.f), FVector(2180.f, -1880.f, 0.f), 50.85f, false, false,
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem290.SeatedMalem290"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew290.SeatedFemalew290"), 98.9f, 98.9f },
+		TEXT("290"), TEXT("291"), TEXT("292"), TEXT("293"), 98.9f, 98.9f },
 		{ FVector(2079.f, -1707.f, 0.f), FVector(1920.f, -1013.f, 420.f), 50.85f, true, false,
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem294.SeatedMalem294"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew294.SeatedFemalew294"), -7.9f, -7.9f },
+		TEXT("294"), TEXT("295"), TEXT("296"), TEXT("297"), -7.9f, -7.9f },
 		{ FVector(2274.f, -1699.f, 0.f), FVector(2323.f, -1813.f, 0.f), 50.85f, false, false,
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem298.SeatedMalem298"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew298.SeatedFemalew298"), 168.7f, 168.7f },
+		TEXT("298"), TEXT("299"), TEXT("300"), TEXT("301"), 168.7f, 168.7f },
 		{ FVector(2322.f, -1554.f, 0.f), FVector(1920.f, -1013.f, 420.f), 0.f, true, true,
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem302.SeatedMalem302"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew302.SeatedFemalew302"), 271.f, 25.f },
+		TEXT("302"), TEXT("303"), TEXT("304"), TEXT("305"), 271.f, 25.f },
 		{ FVector(2200.f, -1930.f, 0.f), FVector(1920.f, -1013.f, 420.f), 0.f, true, false,
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem037.SeatedMalem037"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew037.SeatedFemalew037"), 0.f, 0.f },
+		TEXT("037"), TEXT("042"), TEXT("002"), TEXT("040"), 0.f, 0.f },
 	};
 
 	/** LXJ-597/602: the stool clips (m298/w298) keep the pelvis about 34.2 cm below the actor
@@ -752,9 +770,134 @@ namespace
 		}
 	}
 
-	/** LXJ-597: spawn every occupied roster slot as a seated person in the 103 inn hall.
-	 *  Called whenever the roster revision changes (first tick, create, slot switch, delete). */
-	void SpawnSelectCharacter(UWorld* World)
+	/** LXJ-770: play one Sel clip on a seat base actor with the single-node animation the rest of this
+	 *  file uses.  bLoop=false plays the one-shot transition once and holds its last pose until the
+	 *  state machine switches to the base loop (the reference client's ChangeBaseMotion). */
+	bool PlaySelectSeatClip(ASkeletalMeshActor* Base, const FString& ClipPath, bool bLoop, float& OutLength)
+	{
+		OutLength = 0.f;
+		USkeletalMeshComponent* Component = Base ? Base->GetSkeletalMeshComponent() : nullptr;
+		if (!Component)
+		{
+			return false;
+		}
+		UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, *ClipPath);
+		if (!Clip)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] SELECT: seat clip missing (%s)"), *ClipPath);
+			return false;
+		}
+		Component->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+		Component->SetAnimation(Clip);
+		Component->Play(bLoop);
+		OutLength = Clip->GetPlayLength();
+		return true;
+	}
+
+	/** LXJ-770: roster content signature (everything except the selected index).  The stage actors are
+	 *  rebuilt only when this changes (create / delete / commit / load); a selection-only change drives
+	 *  the SelN transitions on the existing actors instead. */
+	FString SelectRosterSignature(const ULXJFlowSubsystem* Flow)
+	{
+		if (!Flow)
+		{
+			return FString();
+		}
+		FString Signature = FString::Printf(TEXT("%d"), Flow->GetCharacterCount());
+		for (int32 Index = 0; Index < Flow->GetCharacterCount(); ++Index)
+		{
+			if (const FLXJCharacterDef* Definition = Flow->GetCharacterAt(Index))
+			{
+				Signature += FString::Printf(TEXT("|%s,%d,%d,%d,%d,%.3f,%.3f,%d"), *Definition->Name,
+					static_cast<int32>(Definition->Sex), static_cast<int32>(Definition->Hair),
+					static_cast<int32>(Definition->Face), static_cast<int32>(Definition->Weapon),
+					Definition->Height, Definition->Build, Definition->Level);
+			}
+		}
+		return Signature;
+	}
+
+	/** LXJ-770: same-engine reference client CharSelect.cpp PlaySelectedMotion / PlayDeselectedMotion:
+	 *  the newly selected character plays SelNAfter once and then settles into the SelNAfterstop base
+	 *  loop; the previously selected one plays SelNBack once and returns to the SelNBefore loop. */
+	void ApplySelectSeatTransition(TArray<FLXJSelectSeatRuntime>& Seats, int32 OldIndex, int32 NewIndex)
+	{
+		const int32 SeatCount = UE_ARRAY_COUNT(SELECT_SEAT_SPECS);
+		for (int32 Index = 0; Index < Seats.Num() && Index < SeatCount; ++Index)
+		{
+			FLXJSelectSeatRuntime& Seat = Seats[Index];
+			ASkeletalMeshActor* Base = Cast<ASkeletalMeshActor>(Seat.Base.Get());
+			if (!Base)
+			{
+				continue;
+			}
+			const FSelectSeatSpec& Spec = SELECT_SEAT_SPECS[Index];
+			if (Index == NewIndex && Index != OldIndex)
+			{
+				const FString Path = SelectSeatClipPath(Seat.Sex, Spec.AfterMotion);
+				float Length = 0.f;
+				if (PlaySelectSeatClip(Base, Path, false, Length))
+				{
+					Seat.State = ELXJSelectSeatAnim::After;
+					Seat.TransitionRemaining = Length;
+					UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: seat %d selected -> After %s (%.2fs)"),
+						Index, *Path, Length);
+				}
+			}
+			else if (Index == OldIndex && Index != NewIndex)
+			{
+				const FString Path = SelectSeatClipPath(Seat.Sex, Spec.BackMotion);
+				float Length = 0.f;
+				if (PlaySelectSeatClip(Base, Path, false, Length))
+				{
+					Seat.State = ELXJSelectSeatAnim::Back;
+					Seat.TransitionRemaining = Length;
+					UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: seat %d deselected -> Back %s (%.2fs)"),
+						Index, *Path, Length);
+				}
+			}
+		}
+	}
+
+	/** LXJ-770: finish the one-shot SelNAfter / SelNBack clips and enter their base loop. */
+	void AdvanceSelectSeatTransitions(TArray<FLXJSelectSeatRuntime>& Seats, float DeltaSeconds)
+	{
+		const int32 SeatCount = UE_ARRAY_COUNT(SELECT_SEAT_SPECS);
+		for (int32 Index = 0; Index < Seats.Num() && Index < SeatCount; ++Index)
+		{
+			FLXJSelectSeatRuntime& Seat = Seats[Index];
+			if (Seat.State != ELXJSelectSeatAnim::After && Seat.State != ELXJSelectSeatAnim::Back)
+			{
+				continue;
+			}
+			Seat.TransitionRemaining -= DeltaSeconds;
+			if (Seat.TransitionRemaining > 0.f)
+			{
+				continue;
+			}
+			const bool bWasAfter = Seat.State == ELXJSelectSeatAnim::After;
+			const FSelectSeatSpec& Spec = SELECT_SEAT_SPECS[Index];
+			const FString Path = SelectSeatClipPath(Seat.Sex,
+				bWasAfter ? Spec.AfterStopMotion : Spec.BeforeMotion);
+			float Length = 0.f;
+			if (PlaySelectSeatClip(Cast<ASkeletalMeshActor>(Seat.Base.Get()), Path, true, Length))
+			{
+				Seat.State = bWasAfter ? ELXJSelectSeatAnim::AfterStop : ELXJSelectSeatAnim::Before;
+				UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: seat %d -> base loop %s %s"),
+					Index, bWasAfter ? TEXT("AfterStop") : TEXT("Before"), *Path);
+			}
+			else
+			{
+				Seat.State = bWasAfter ? ELXJSelectSeatAnim::AfterStop : ELXJSelectSeatAnim::Before;
+			}
+		}
+	}
+
+	/** LXJ-597/770: spawn every occupied roster slot as a seated person in the 103 inn hall.
+	 *  Called when the roster content changes (first tick, create, delete, commit, load).  The slot
+	 *  that is already selected on arrival starts directly in the SelNAfterstop base loop; every
+	 *  other slot loops SelNBefore (the reference client plays SelBefore for all until one is picked). */
+	void SpawnSelectCharacter(UWorld* World, int32 SelectedIndex, TArray<FLXJSelectSeatRuntime>& OutSeats)
 	{
 		if (!World)
 		{
@@ -770,6 +913,7 @@ namespace
 		const bool bCameraFound = FindSelectCameraLocation(World, CameraLocation);
 		const int32 SeatCount = UE_ARRAY_COUNT(SELECT_SEAT_SPECS);
 		const int32 CharacterCount = FMath::Min(Flow->GetCharacterCount(), SeatCount);
+		OutSeats.SetNum(CharacterCount);
 		for (int32 Index = 0; Index < CharacterCount; ++Index)
 		{
 			const FLXJCharacterDef* Definition = Flow->GetCharacterAt(Index);
@@ -783,7 +927,9 @@ namespace
 			const int32 Face = FMath::Clamp<int32>(Definition->Face, 0, FACE_STYLE_COUNT - 1);
 			const float HeightScale = Definition->HeightScale();
 			const float BuildScale = Definition->BuildScale();
-			const TCHAR* ClipPath = Sex == SEX_FEMALE ? Spec.FemaleClip : Spec.MaleClip;
+			const bool bSelected = Index == SelectedIndex;
+			const FString ClipPath = SelectSeatClipPath(Sex,
+				bSelected ? Spec.AfterStopMotion : Spec.BeforeMotion);
 			const float BaseYaw = Spec.bFaceCamera ? FacingYawToward(Spec.Seat,
 				bCameraFound ? CameraLocation : Spec.LookAt) : FacingYawToward(Spec.Seat, Spec.LookAt);
 			const float Yaw = BaseYaw + (Sex == SEX_FEMALE ? Spec.FemaleYawOffset : Spec.MaleYawOffset);
@@ -791,11 +937,11 @@ namespace
 			const FVector Location(Spec.Seat.X, Spec.Seat.Y,
 				SelectSeatActorZ(Spec, HeightScale, Sex));
 			ASkeletalMeshActor* Base = SpawnPart(World, PART_BASE_MESHES[Sex], Location,
-				SpawnRotation, nullptr, ClipPath);
+				SpawnRotation, nullptr, *ClipPath);
 			if (!Base || !Base->GetSkeletalMeshComponent())
 			{
 				UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] SELECT: seat %d base missing (sex=%d clip=%s)"),
-					Index, Sex, ClipPath);
+					Index, Sex, *ClipPath);
 				continue;
 			}
 			Base->Tags.Add(FName(SELECT_GUEST_TAG));
@@ -804,6 +950,12 @@ namespace
 			USkeletalMeshComponent* BasePose = Base->GetSkeletalMeshComponent();
 			const FVector PartScale(BuildScale, HeightScale, BuildScale);
 			BasePose->SetRelativeScale3D(PartScale);
+
+			FLXJSelectSeatRuntime& Runtime = OutSeats[Index];
+			Runtime.Base = Base;
+			Runtime.Sex = Sex;
+			Runtime.State = bSelected ? ELXJSelectSeatAnim::AfterStop : ELXJSelectSeatAnim::Before;
+			Runtime.TransitionRemaining = 0.f;
 
 			ASkeletalMeshActor* HairActor = SpawnPart(World, PART_HAIR_MESHES[Sex][Hair],
 				Location, SpawnRotation, BasePose, nullptr);
@@ -828,12 +980,13 @@ namespace
 				}
 			}
 			UE_LOG(LogTemp, Log,
-				TEXT("[LingXuJie] SELECT: seat %d name=%s sex=%d hair=%d face=%d at (%.2f,%.2f,%.2f) yaw=%.1f scale=(%.3f,%.3f,%.3f) clip=%s"),
+				TEXT("[LingXuJie] SELECT: seat %d name=%s sex=%d hair=%d face=%d at (%.2f,%.2f,%.2f) yaw=%.1f scale=(%.3f,%.3f,%.3f) clip=%s state=%s"),
 				Index, *Definition->Name, Sex, Hair, Face, Location.X, Location.Y, Location.Z,
-				Yaw, BuildScale, HeightScale, BuildScale, ClipPath);
+				Yaw, BuildScale, HeightScale, BuildScale, *ClipPath,
+				bSelected ? TEXT("AfterStop") : TEXT("Before"));
 		}
-		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: roster seats=%d characters=%d camera=%s"),
-			SeatCount, CharacterCount, bCameraFound ? TEXT("facing") : TEXT("fallback"));
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: roster seats=%d characters=%d camera=%s selected=%d"),
+			SeatCount, CharacterCount, bCameraFound ? TEXT("facing") : TEXT("fallback"), SelectedIndex);
 	}
 }
 
@@ -1272,17 +1425,30 @@ void ALXJSelectGameMode::Tick(float DeltaSeconds)
 		}
 	}
 
-	// LXJ-566: keep the stage on the selected roster slot. RosterRevision changes on every roster
-	// command (select / delete / commit / load); the initial -1 also forces the first spawn. With an
-	// empty roster SpawnSelectCharacter leaves the stage empty, exactly as before.
+	// LXJ-770: the stage follows the roster content and the selected slot separately.
+	//  * roster content changes (create / delete / commit / load, first tick) rebuild the actors; the
+	//    already-selected slot spawns directly in its SelNAfterstop loop, the rest loop SelNBefore;
+	//  * a selection-only change keeps the actors and runs the reference client's SelN transitions:
+	//    newly selected plays SelNAfter once then SelNAfterstop; the previous one plays SelNBack once
+	//    then SelNBefore (luna-plus CharSelect.cpp PlaySelectedMotion / PlayDeselectedMotion).
 	ULXJFlowSubsystem* RosterFlow = ULXJFlowSubsystem::Get(World);
-	const int32 RosterRevision = RosterFlow ? RosterFlow->GetRosterRevision() : 0;
-	if (RosterRevision != ShownRosterRevision)
+	const FString RosterSignature = SelectRosterSignature(RosterFlow);
+	const int32 SelectedIndex = RosterFlow ? RosterFlow->GetSelectedCharacterIndex() : INDEX_NONE;
+	if (!bSelectStageSpawned || RosterSignature != ShownRosterSignature)
 	{
 		DestroySelectCharacter(World);
-		SpawnSelectCharacter(World);
-		ShownRosterRevision = RosterRevision;
+		SeatRuntimes.Reset();
+		SpawnSelectCharacter(World, SelectedIndex, SeatRuntimes);
+		ShownRosterSignature = RosterSignature;
+		ShownSelectedIndex = SelectedIndex;
+		bSelectStageSpawned = true;
 	}
+	else if (SelectedIndex != ShownSelectedIndex)
+	{
+		ApplySelectSeatTransition(SeatRuntimes, ShownSelectedIndex, SelectedIndex);
+		ShownSelectedIndex = SelectedIndex;
+	}
+	AdvanceSelectSeatTransitions(SeatRuntimes, DeltaSeconds);
 }
 
 // LXJ-539: PIE readback for the selected character standing on the L_CharSelect 103 inn floor
@@ -1347,7 +1513,15 @@ namespace
 			const float HeightScale = Def->HeightScale();
 			const float BuildScale = Def->BuildScale();
 			const FVector ExpectedScale(BuildScale, HeightScale, BuildScale);
-			const TCHAR* ClipPath = Sex == SEX_FEMALE ? Spec.FemaleClip : Spec.MaleClip;
+			// LXJ-770: the expected Sel clip depends on the selection state - the selected slot is in
+			// SelNAfterstop (or its one-shot SelNAfter on the way there), every other slot loops
+			// SelNBefore (or its one-shot SelNBack while returning).
+			const int32 SelectedIndex = Flow ? Flow->GetSelectedCharacterIndex() : INDEX_NONE;
+			const bool bSeatSelected = Index == SelectedIndex;
+			const FString IdleClipPath = SelectSeatClipPath(Sex,
+				bSeatSelected ? Spec.AfterStopMotion : Spec.BeforeMotion);
+			const FString TransitionClipPath = SelectSeatClipPath(Sex,
+				bSeatSelected ? Spec.AfterMotion : Spec.BackMotion);
 			const float ExpectedZ = SelectSeatActorZ(Spec, HeightScale, Sex);
 			const float BaseYaw = Spec.bFaceCamera ? FacingYawToward(Spec.Seat,
 				bCameraFound ? CameraLocation : Spec.LookAt) : FacingYawToward(Spec.Seat, Spec.LookAt);
@@ -1422,12 +1596,13 @@ namespace
 				Check(BasePose->GetSkeletalMeshAsset() == ExpectedBase,
 					FString::Printf(TEXT("seat %d base mesh %s != %s"), Index,
 						*GetNameSafe(BasePose->GetSkeletalMeshAsset()), *GetNameSafe(ExpectedBase)));
-				UAnimSequence* ExpectedClip = LoadObject<UAnimSequence>(nullptr, ClipPath);
+				UAnimSequence* IdleClip = LoadObject<UAnimSequence>(nullptr, *IdleClipPath);
+				UAnimSequence* TransitionClip = LoadObject<UAnimSequence>(nullptr, *TransitionClipPath);
 				UAnimSingleNodeInstance* Node = BasePose->GetSingleNodeInstance();
 				UAnimationAsset* Playing = Node ? Node->GetAnimationAsset() : nullptr;
-				Check(ExpectedClip != nullptr && Playing == ExpectedClip,
-					FString::Printf(TEXT("seat %d clip %s != %s"), Index,
-						*GetNameSafe(Playing), *GetNameSafe(ExpectedClip)));
+				Check(IdleClip != nullptr && TransitionClip != nullptr && (Playing == IdleClip || Playing == TransitionClip),
+					FString::Printf(TEXT("seat %d clip %s != %s (or %s)"), Index,
+						*GetNameSafe(Playing), *IdleClipPath, *TransitionClipPath));
 				Check(BasePose->IsPlaying(), FString::Printf(TEXT("seat %d clip is not playing"), Index));
 				Check(!Base->IsHidden(), FString::Printf(TEXT("seat %d base actor hidden"), Index));
 				CheckScale(TEXT("base"), BasePose);
@@ -1454,9 +1629,9 @@ namespace
 					Check(!FaceActor->IsHidden(), FString::Printf(TEXT("seat %d face actor hidden"), Index));
 					CheckMaterials(Component, TEXT("face"));
 				}
-				OutReport += FString::Printf(TEXT("INFO seat %d name=%s sex=%d hair=%d face=%d at (%.2f,%.2f,%.2f) yaw=%.1f clip=%s\n"),
+				OutReport += FString::Printf(TEXT("INFO seat %d name=%s sex=%d hair=%d face=%d at (%.2f,%.2f,%.2f) yaw=%.1f clip=%s expected=%s\n"),
 					Index, *Def->Name, Sex, Hair, Face, Location.X, Location.Y, Location.Z,
-					Base->GetActorRotation().Yaw, ClipPath);
+					Base->GetActorRotation().Yaw, *GetNameSafe(Playing), *IdleClipPath);
 			}
 		}
 		Check(GuestActors.Num() == Expected * 3,

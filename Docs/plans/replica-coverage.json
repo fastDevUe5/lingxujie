@@ -97,7 +97,7 @@
       "implementation": "Tools/build_select_scene.py → /Game/Maps/L_CharSelect；ALXJSelectGameMode",
       "verify": "bash Tools/uepy.sh Tools/select_scene_check.py",
       "expect": "SELECT_SCENE: PASS failures=0",
-      "evidence": "LXJ-746 回归（2026-12-31）：SELECT_SCENE: PASS failures=0 ... actors=62；LXJ-750（2026-12-31）编辑器复跑 PASS（failures=0 actors=62）",
+      "evidence": "LXJ-746 回归（2026-12-31）：SELECT_SCENE: PASS failures=0 ... actors=62；LXJ-750（2026-12-31）编辑器复跑 PASS（failures=0 actors=62）；LXJ-770（2027-01-01）选角五席选中/取消状态机按逆向证据接入（luna-plus CharSelect.cpp/Motion.h + 墨香 man.chx/woman.chx SelN 家族 290-305 + 037/042/002/040，43 clip 导入）：roster 内容变更才重建（选中席 AfterStop 循环、其余 Before），仅选中变化时旧选中 Back→Before / 新选中 After→AfterStop；PIE 5 人验证（seat1 After m295→m296、seat4 Back w040→w037、seat0 After w291→w292）+ 真 Shipping LXJ770_ship_4_select.png（用户 4 人名册选中第 4 行 → 该席 AfterStop 站姿）；截图 Saved/Screenshots/LXJ770_pie_initial.png / LXJ770_pie_row1_selected.png / LXJ770_pie_row0_selected.png",
       "notes": "LXJ-540 起 L_CharSelect 改用 103 客栈室内（97 场景退役）；LXJ-748 探针 103.* 共享一致"
     },
     {
