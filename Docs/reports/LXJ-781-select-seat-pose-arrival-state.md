@@ -67,3 +67,13 @@ bash Tools/audit_tooling.sh    # RESULT: clean
   - 未逐席重拟合 yaw/站位（沿用 LXJ-606 拟合值：seat0 183.5/seat1 −175.0/seat2 192.0/seat3 127.6/seat4 197.0；fit RMS 6.6–20 px）；未改选角名册装备（各角色仍同穿默认红金甲）。
   - 原版点击选中时若旧选中仍在 After 未到 AfterStop 时的混合细节（`ChangeMotion` 叠层）无法从静态截图验证；本实现为直接切 clip。
   - Shipping 重烤真启动验证见追加节。
+
+
+## 5. Shipping 重烤与真启动验证（2027-01-01 追加）
+
+- C++ 改动后 Shipping 包 STALE → `py Tools/editor_restart.py --action close --reason "package Shipping after LXJ-781 select seat state machine rebuild"` → `powershell -ExecutionPolicy Bypass -File Tools/Package.ps1 -Config Shipping`（exit 0，Executable 165.3 MB）→ `py Tools/check_package_freshness.py` → `PACKAGE FRESH ... (by 5.8 min)` + `INTEGRITY ... ok` → `Tools/EditorGuard.ps1 -Action restart`（编辑器 pid 15036）+ `SetupLayout.ps1` + `lxj745_restore.py` + `reset_view.py`（L_Character 默认视角 8950,-6200,3900）。
+- 真启动打包客户端（`py Saved/scratch/lxj781_ship_drive.py`，1440×900；脚本在每次点击前校验 `GetForegroundWindow()==hwnd`，失败即中止不点击）：登录→服务器列表「连接」(673,566)→「登录」(688,470)→二级密码 1234→「确认」(755,501) → 5 人名册选角（存档 test2,test2,test3,test4,test5；行5 黄字高亮=存档选中索引）：
+  - `Saved/Screenshots/LXJ781_ship_select_arrival.png`：**五席全 Before** —— 左后/中前/右侧三席坐姿（m290/m294/m298）、柱前席抱胸站（m302 Before）、**中央席盘腿坐地（m037 Before，不再直接站起）**；与 owner 原版五角色图 `LXJ604_orig5_full.png` 的席位-姿态对应一致（差异只剩角色外观数据）。
+  - `LXJ781_ship_select_row1_done.png`：点行1 test2 → 行1 高亮，左后席站上凳（m292 AfterStop：单脚踩凳站）。
+  - `LXJ781_ship_select_row5_done.png`：点行5 test5 → 左后席回坐（m290 Before），中央席站起（m002 AfterStop）；`_mid` 两张为过渡中捕获（m291/m042）。
+- 结论：启动器里到达选角=五席全 Before（与原版一致），点行才站起/回坐；文案/门禁同 §3。
