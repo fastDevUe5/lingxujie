@@ -25380,3 +25380,44 @@ PYTHONPATH=Saved/scratch/pylibs "/c/Program Files/Epic Games/UE_5.8/Engine/Binar
 
 - 盲区：2026 `Map.pak` blocked → 石台沿带/清晰花瓣是否 2026 新增不可核对；固定源无对应几何/贴图；`L_CharMake`/`L_CharSelect` 两台相机仍走默认 filmic（同类同源偏亮未改）；地面 `shade<1` 区域（室内）gamma 约定未动；仅 1440×900；PIE 为 HighResShot（无 UMG）、真 Shipping 含 UMG。
 - 下一步候选：`unlit_tonemap_other_scenes`（L_CharMake/L_CharSelect 同源偏亮，各自参考核对后改）；`select_scene_owner_visual_check`；`runtime_observation_owner_review`（需 owner）；`research_unblock_static`；`map17_prototype_upgrade`；`gameplay_dt_2026_retake`（需 owner）。
+
+## 832. LXJ-776 完成：身份开关推广到 L_CharSelect / L_CharMake 相机（SelectSceneCamera 共享 UNLIT_VIEW_PP_IDENTITY + ALXJCharMakePawn::Camera 6 override；D46；2027-01-01；原资产修改：否）
+
+## LXJ-776 完成：身份开关推广到 L_CharSelect / L_CharMake 相机（同源 103 Unlit 场景，D46；2027-01-01；原资产修改：否）
+
+### 做到哪
+
+- 触发：`current.json` next_candidates 第 1 项（LXJ-775 D45 留下的同类同源项 `unlit_tonemap_other_scenes`）。报告 `Docs/reports/LXJ-776-unlit-tonemap-other-scenes.md`，卡 `Docs/tasks/LXJ-776.md`，决策 D46。
+- 场景侧：`Tools/build_creation_scene.py` 把 `LOGIN_CAMERA_PP_IDENTITY` 泛化为共享 `UNLIT_VIEW_PP_IDENTITY`（保留旧名别名）+ `apply_unlit_view_post_process(component)`；`build_login_camera()` 与 `build_select_camera()` 都调用（登录行为不变）；重建 `L_CharSelect`。`Tools/select_scene_check.py` 加 `SelectSceneCamera` 6 开关断言 + INFO `pp=6/6`。
+- C++：`Source/LingXuJie/LXJCharMakePawn.cpp` 构造函数给 `Camera->PostProcessSettings` 写同样 6 个 override（`ToneCurveAmount=0/ExpandGamut=0/BlueCorrection=0/AutoExposureBias=0.0/BloomIntensity=0/VignetteIntensity=0`）；只改构造函数 → `Tools/live_compile.ps1` → `Live coding succeeded`。
+- 实测：`select_scene_check` → `SELECT_SCENE: PASS failures=0 | ... actors=62` + `INFO ... pp=6/6`；PIE 帧内读回 `SELECT_PP: PASS pp=6/6 actor=SelectSceneCamera`、`CHARMAKE_PP: PASS pp=6/6 pawn=LXJCharMakePawn cam=(3432.7,-1376.9,188.3) rot=(-8.72,-69.04) fov=44.39`。
+- 画面：`LXJ776_pie_select.png`（1,981,724 B）vs 改前同机位 `LXJ770_pie_row0_selected.png`：与参考 05 同口径（去 UMG 对话框区）平均 abs RGB 差 34.4 → **29.2**、灰度相关 0.110 → **0.128**；固定源预测对照 `(700,700)` (50,30,6) vs floor00 tex (49,28,0)、`(150,750)` (39,21,6) vs (38,20,4)。`LXJ776_pie_charmake.png`（1,804,198 B）vs 同 PIE 清 override 对照 `LXJ776_pie_charmake_ab.png`（1,896,935 B）：整幅均值 (75.2,45.2,23.7) vs 旧 PP (84.6,45.6,22.8)、平均 abs 差 12.06（旧 PP 中间调偏亮偏黄：柱子 (148,46,1)→(117,46,4)、地板 (162,86,9)→(120,68,14)）。
+- 回归：`LOGIN_SCENE: PASS ... pp=6/6 ground_emissive=MaterialExpressionMultiply`；`CHARMAKE_SCENE: PASS failures=0`；`run_tests` 185/0；Shipping 重烤 `PACKAGE FRESH`（by 4.4 min）+ 真启动 `LXJ776_packaged_login.png`（2,412,395 B；与 LXJ775 打包登录图平均差 0.80 = 花瓣动画相位）。门禁记账：`Assets/Map/log_allowlist.json` Navigation 警告计数 26→30（本编辑器会话保存/PIE 关卡加载各加一行，按先例写明理由）。
+
+### 怎么验证的
+
+```bash
+bash Tools/uepy.sh Tools/build_select_scene.py
+# SELECT_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True camera=1 saved=True problems=0)
+bash Tools/uepy.sh Tools/select_scene_check.py
+# SELECT_SCENE: PASS failures=0 | ... actors=62 ; INFO ... pp=6/6
+bash Tools/uepy.sh Tools/login_scene_check.py      # LOGIN_SCENE: PASS ... pp=6/6 ground_emissive=MaterialExpressionMultiply
+bash Tools/uepy.sh Tools/charmake_scene_check.py   # CHARMAKE_SCENE: PASS failures=0
+powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1   # Live coding succeeded
+py Saved/scratch/lxj776_select_pie.py
+# SELECT_PP: PASS pp=6/6 actor=SelectSceneCamera ... ; SELECT_SHOT OK 1981724 bytes -> LXJ776_pie_select.png
+py Saved/scratch/lxj776_charmake_ab_pie.py
+# CHARMAKE_PP: PASS pp=6/6 ... ; A_SHOT OK 1804198 bytes -> LXJ776_pie_charmake.png ; CHARMAKE_AB_SHOT OK 1896935 bytes -> LXJ776_pie_charmake_ab.png
+bash Tools/run_tests.sh                            # completed=185 failed=0 / ALL TESTS PASSED
+powershell -ExecutionPolicy Bypass -File Tools/Package.ps1 -Config Shipping   # exit 0
+py Tools/check_package_freshness.py                # PACKAGE FRESH ... (by 4.4 min) + INTEGRITY ok
+powershell -ExecutionPolicy Bypass -File Saved/AgentScratch/lxj797_ship_autoshot.ps1 -Shot .../LXJ776_packaged_login.png
+# SHOT ok bytes=2412395 ; exit=0
+```
+- 编辑器收尾：`lxj745_restore.py` + `reset_view.py` → Status：`level /Game/Maps/L_Character | camera 8950,-6200,3900 yaw 0 pitch -2.0 | default view: yes`；编辑器 pid 7304。
+- 门禁：`preflight.py` PREFLIGHT: ready；`log_scan.sh` RESULT: 0（allowlist 26→30 已记账）；`audit_tooling.sh` RESULT: clean；`replica_coverage.py --write/--check` PASS units=40。
+
+### 盲区与下一步
+
+- 盲区：参考 05/07 含不同角色/装备/UI 状态，未做整幅相关；真 Shipping 内进入选角/创建画面未直接目视（沿 LXJ-770/LXJ-595 同口径）；`L_Character` lit 主场景不改；角色预览（lit PBR）在身份管线下的观感仅 PIE 目视确认。
+- 下一步候选：`select_charmake_visual_review`（选角/创建 PIE 与参考 05/07 整幅色彩/角色预览复核）；`select_scene_owner_visual_check`；`runtime_observation_owner_review`（需 owner）；`research_unblock_static`；`map17_prototype_upgrade`；`gameplay_dt_2026_retake`（需 owner）。
