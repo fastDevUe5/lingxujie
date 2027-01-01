@@ -25457,3 +25457,42 @@ powershell -ExecutionPolicy Bypass -File Saved/AgentScratch/lxj797_ship_autoshot
 
 - 盲区：原版挂载逻辑在受保护 exe 内不可读 → 前景层机制为参考像素推断（非原版运行时读数）；参考里石墩 1/2 被 3D 石墩/墙挡、断口两端参考是圆角而本实现为平切；只验证 1440×900；`L_CharMake`/`L_CharSelect` 的登录条只经 PIE 面板断言（未拍照）；厂牌底条为原厂商标（原型期按参考，**发行前必须换**）。
 - 下一步候选：`login_foreground_detail_review`（参考断口圆角/石墩 1-2 细节，可用原客户端实拍核对，需 owner）；`select_charmake_visual_review`；`select_scene_owner_visual_check`；`runtime_observation_owner_review`（需 owner）；`research_unblock_static`；`map17_prototype_upgrade`；`gameplay_dt_2026_retake`（需 owner）。
+
+## 834. LXJ-778 完成：登录底部前景层（石台沿带 + 花瓣地面）按参考 01/02/04 静态中值重建 + 前景带 glTF 轴映射修正（D48；2027-01-01；原资产修改：否）
+
+## LXJ-778 完成：登录底部前景层（石台沿带 + 花瓣地面）按参考 01/02/04 静态中值重建 + 前景带 glTF 轴映射修正（D48；2027-01-01；原资产修改：否）
+
+### 做到哪
+
+- 触发：owner 2027-01-01：「上下登录条这个复刻对了。但是石台沿带好像还是不对，估计是在摆放相关的逻辑上，是不是忽略了UV或其它地方的处理逻辑，还有地面感觉还是没对，估计是材质/贴图/纹理上的方面。」→ 报告 `Docs/reports/LXJ-778-login-foreground-ref-strip.md`，卡 `Docs/tasks/LXJ-778.md`，决策 D48（修订 D47 ②），gotcha #173，retro L189。工作提交 `2625ca86`。
+- **定位（新测量）**：① LXJ-777 的带只是 58_event_wall01 条**顶面**（raw UV v 0.047..0.055 = 贴图 2 行）卷放朝相机 → 均匀细带 rows 786..801，其下 rows 802..823 露出 103.hfl 地面（floor01 每 200cm 平铺 → ~100px 周期粉灰马赛克）；② 参考 01/02/04 rows 786..823 静态（三张 diff 0.54/0.78），**遮住整个世界**（tryD 射线求交 103.stm 逐列核对：木车/草/`Object2361/2225` 棕台/`Object01` 等）仅门洞 px 566..845 断；沿台竖剖面 = 亮台面(788..792, ~200,195,170)→渐变→阴面(799..803, ~168,148,131)→地面；顶边逐列 786..788，凸起块 440..460/540..566/940..948/右角大石板 1392..1439（769..774 起）；③ 参考地面**不是** 103.hfl：反投影对 `tile_103_floor01`/`tile_58_00` 100..6400cm × 8 二面体 × 64 相位拟合粉色相关 ≤0.36，水平自相关无 200cm(~100px) 周期（我们地面材料 0.886）；2026 `Map.pak` 只读仍 `PermissionError`（blocked；2026 清单 4498 条：103/tile_103/58 与固定源同哈希，仅多 117 `xmas*`）；固定源与 2026 可读 `Image/2D` 均无此前景层 → 原版资产不可得。
+- **实现**：`Tools/prepare_login_foreground.py` 重写（纯 Python 无 PIL/numpy）：参考 01（客户区 cols 5..1438 rows 27..920）/02（3..1436, 28..920）/04（2..1433, 23..916）双线性缩 1440×900 → 逐像素中值（去动态花瓣）→ 亮石分类 + 1 行闭运算逐列量沿台顶边（门洞列 566..845 固定 786；缺口中值回填/夹紧/5 列中值）→ `Assets/UI/login_foreground/T_LoginForegroundRef.png` 1440×140 RGBA（sha256 `5969b1ab…`；A=顶边−1 行起 255；rows 824..899 填地面均色 (168,150,138) 不复制花瓣行）+ `Saved/LoginForeground/gltf/login_foreground_quad.gltf`（sha256 `f6f63a9f…`，相机局部四边，深度 800cm，rows 760..900 × px 0..1440，f=1778.8）。`build_creation_scene.py`：`ensure_login_foreground_texture`（AssetImportTask+TextureFactory，TEXTUREGROUP_UI/TMGS_NO_MIPMAPS/TC_EDITOR_ICON/sRGB + `Saved/LoginForeground/imported_texture_sha256.txt` 戳记）、`ensure_login_foreground_mic`（母材质 `M_LZ_103_PROP_UNLIT_MASKED`，BaseTex=贴图）、`import_login_foreground_mesh`（`SM_LZ_LOGIN_FOREGROUND_REF`）、`build_login_foreground` 挂 `LoginSceneCamera` 相对 (0,0,0) 恒等旋转 scale 1 cast_shadow False；深度 800 > 天气花瓣层 235..688cm → 动花瓣仍在前 ✓。`login_scene_check.py`：前景读回改新 mesh/MIC/贴图 + 母材质/尺寸/BaseTex 断言。**glTF 轴映射修正**：首版 `(UE_x,UE_z,−UE_y)/100` 渲染整幅左右镜像（右角大石板跑到 x=20，粉色相关 0.277）；UE glTF 导入 `(x,y,z)→UE(x,z,y)` → 改 `(UE_x,UE_z,UE_Y)/100`，粉色相关 0.98、石板回右（gotcha #173）。
+- 实测：`LOGIN_FOREGROUND_PREP: PASS strip=1440x140 rows 760..899 quad depth=800cm`；`LOGIN_SCENE_BUILD: PASS (… foreground=1 …)`；`LOGIN_SCENE: PASS … actors=60 foreground=LoginForegroundBand(attached)`；`LOGIN_PANEL`/`SELECT_PANEL: PASS`；PIE `LXJ778_pie_login_1440.png`（2,514,216 B）rows 786..823 对贴图 2.50 / 对参考中值 3.37；`run_tests 185/0`；Shipping `PACKAGE FRESH (by 6.8 min)` + 真启动 `LXJ778_packaged_login.png`（2,380,084 B）：rows 786..823 对参考中值 **3.12** / 对参考 01 **5.16** / 粉色相关 **0.928**（LXJ-777 旧带 25.40 / 26.80 / 0.057），整幅灰度相关 **0.8251**（旧 0.8178），顶条 4.83 / 底条 6.87 未变。编辑器已重启（pid 9252）+ `SetupLayout` + `L_Character` 默认视角（8950,−6200,3900 yaw 0 pitch −2.0）。
+- 取舍：前景条带 = **新客户端自定义、参考像素复刻**（原型期按参考，发行前必须替换），与 gotcha #172 的冲突已在 D48 写明。
+
+### 怎么验证的
+
+```bash
+py Tools/prepare_login_foreground.py
+# LOGIN_FOREGROUND_PREP: PASS strip=1440x140 rows 760..899 quad depth=800cm corners=[[8.0, -1.395, -3.24], [8.0, -2.025, 3.24]]
+bash Tools/uepy.sh Tools/build_login_scene.py
+# LOGIN_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True camera=1 weather=1 foreground=1 saved=True problems=0)
+bash Tools/uepy.sh Tools/login_scene_check.py
+# LOGIN_SCENE: PASS failures=0 | ... actors=60
+# INFO ... weather=LoginWeatherFlower(attached,loop) foreground=LoginForegroundBand(attached) pp=6/6 ground_emissive=MaterialExpressionMultiply
+py Saved/scratch/lxj777_panel_checks.py     # LOGIN_PANEL: PASS failures=0 ; SELECT_PANEL: PASS failures=0
+bash Tools/run_tests.sh                     # completed=185 failed=0 / ALL TESTS PASSED
+powershell -ExecutionPolicy Bypass -File Tools/Package.ps1 -Config Shipping   # exit 0
+py Tools/check_package_freshness.py         # PACKAGE FRESH ... (by 6.8 min) + INTEGRITY ok
+powershell -ExecutionPolicy Bypass -File Saved/AgentScratch/lxj797_ship_autoshot.ps1 -Shot .../LXJ778_packaged_login.png
+# SHOT ok bytes=2380084 ; exit=0
+bash Tools/log_scan.sh        # RESULT: 0
+py Tools/preflight.py         # PREFLIGHT: ready
+bash Tools/audit_tooling.sh   # RESULT: clean
+py Tools/replica_coverage.py --check   # REPLICA_COVERAGE: PASS units=40
+```
+
+### 盲区与下一步
+
+- 盲区：前景条带为参考 01/02/04 静态中值导出的新客户端自定义层（2026 `Map.pak` blocked，原版前景层资产不可读；与 gotcha #172「不要照参考图造几何」的取舍见 D48）；按 1440×900 / HFOV 44.09 的相机局部 NDC 对齐，其它宽高比未验证（垂直 FOV 变化会使 NDC 行位偏移）；`audit_data.py` ledger 1 项不符 = 研究区 `Docs/replica-manifest.json` 2026-12-29 改动（早于本卡，无关）。
+- 下一步候选：`login_foreground_aspect_ratio`（其它宽高比下的前景对齐）；`select_charmake_visual_review`；`select_scene_owner_visual_check`；`runtime_observation_owner_review`（需 owner）；`research_unblock_static`；`map17_prototype_upgrade`；`gameplay_dt_2026_retake`（需 owner）。
