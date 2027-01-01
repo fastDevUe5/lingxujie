@@ -13,11 +13,13 @@ which script to run:
        contract (required sections, status matches the pointer, runnable acceptance block),
        and a done pointer lists next_candidates instead of leaving the next step implicit
     5. Tools/kb_status.py --changed - every UE5 note you touched carries a status line
+    6. Tools/audit_stage_contacts.py --frames 3 - staged select characters vs the fixed-source 103
+       geometry (LXJ-785): no rigid penetration, floor / support / stool anchor rules
 
     py Tools/preflight.py            # verdict, exit code = number of problem groups
     py Tools/preflight.py --quiet    # one line, for use inside other scripts
 
-Exit codes: 0 clean, 1 log, 2 workflow, 3 lessons, 4 handoff pointer, 5 knowledge base.
+Exit codes: 0 clean, 1 log, 2 workflow, 3 lessons, 4 handoff pointer, 5 knowledge base, 6 contacts.
 """
 
 import json
@@ -194,13 +196,17 @@ def main(argv):
     if kb_problems is None:
         kb_problems = 1 if kb_code != 0 else 0
 
-    total = log_problems + flow_problems + retro_problems + handoff_problems + kb_problems
+    contacts_code, contacts_out = run("audit_stage_contacts.py", ["--frames", "3"])
+    contacts_ok = contacts_code == 0 and ("STAGE_CONTACTS: PASS" in contacts_out)
+    contacts_problems = 0 if contacts_ok else 1
+
+    total = log_problems + flow_problems + retro_problems + handoff_problems + kb_problems + contacts_problems
     if quiet:
-        print("PREFLIGHT: %s (log %d, workflow %d, retro %d, handoff %d, kb %d)"
+        print("PREFLIGHT: %s (log %d, workflow %d, retro %d, handoff %d, kb %d, contacts %d)"
               % ("ready" if total == 0 else "blocked", log_problems, flow_problems,
-                 retro_problems, handoff_problems, kb_problems))
+                 retro_problems, handoff_problems, kb_problems, contacts_problems))
         return 0 if total == 0 else max(1, log_problems or flow_problems or retro_problems
-                                        or handoff_problems or kb_problems)
+                                        or handoff_problems or kb_problems or contacts_problems)
 
     print("== preflight ==")
     print("  log problems      : %d" % log_problems)
@@ -208,6 +214,7 @@ def main(argv):
     print("  retro problems    : %d" % retro_problems)
     print("  handoff problems  : %d" % handoff_problems)
     print("  kb status problems: %d" % kb_problems)
+    print("  contact problems  : %d" % contacts_problems)
     if log_problems:
         print()
         print("  the log gate is not clean - fix these BEFORE starting new work:")
@@ -240,8 +247,15 @@ def main(argv):
             if "PROBLEM" in line:
                 print("   " + line.rstrip())
         print("  add one line under the H1: > **状态：现行｜YYYY-MM-DD 复核**")
+    if contacts_problems:
+        print()
+        print("  a staged select character penetrates fixed-source 103 geometry (Tools/audit_stage_contacts.py):")
+        for line in contacts_out.splitlines():
+            if line.startswith("VIOLATION") or line.startswith("STAGE_CONTACTS"):
+                print("   " + line.rstrip())
+        print("  fix the placement in SELECT_SEAT_SPECS / SelectSeatActorZ (Tools/fit_select_seats.py), not the gate.")
     print()
-    if not (log_problems or flow_problems or retro_problems or handoff_problems or kb_problems):
+    if not (log_problems or flow_problems or retro_problems or handoff_problems or kb_problems or contacts_problems):
         print("PREFLIGHT: ready")
         return 0
     print("PREFLIGHT: blocked")
@@ -253,7 +267,9 @@ def main(argv):
         return 3
     if handoff_problems:
         return 4
-    return 5
+    if kb_problems:
+        return 5
+    return 6
 
 
 if __name__ == "__main__":

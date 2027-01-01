@@ -699,45 +699,67 @@ namespace
 	// (leave-one-out frame spans cover most of the cycle), so no phase offset is hard-coded.
 	// seat4 world spot: the free 3D fit of m257 under the true camera gives (2240,-1960) (the old
 	// (2200,-1930) sat ~44 px off the reference landmarks at RMS; (2240,-1960) gives RMS 9.5 px).
-	// Root offsets from the skinned mesh bounds (measured on the exported seated_*.gltf): stool
-	// sits m290/m294/m298 bottom out at 0.939-0.941 m below the actor root (ActorZ 50.85+8+34.2 =
-	// 93.05 puts the feet on the floor), the floor sit m257/w257 at 1.013 m (male) / 1.115 m
-	// (female) -> ActorZ 101.3 / 111.5, and the standing m302/w302 soles at 0.941 / 0.963 m.  The
-	// standing AfterStop m001/w001 bottoms are 1.001 m (male) / 1.022 m (female): the male stands
-	// 1.2 cm above the floor, the female 9.3 cm — that root difference is in the fixed-source
-	// clips themselves (w258 end and w001 share the same root), not a placement choice.
+	// LXJ-785 (contact-constrained refit, Tools/fit_select_seats.py): the five seats were checked
+	// against the fixed-source 103 furniture (Tools/audit_stage_contacts.py, preflight gate 6) and
+	// seat1 / seat3 were re-fitted with objective = direct orig5 landmark residual (body scale
+	// 0.85-1.15 free, free-3D-fit metric, NOT similarity-aligned: it cancels position moves) + rigid
+	// penetration penalty + stool-hull constraint, closed on all frames (cutting-plane scan):
+	//  - seat1: actor moved 10.7 cm toward the camera along the view ray, (2079,-1707) ->
+	//    (2079.5,-1696.3): the stool centre placement put the m294 right hand 8.5 cm inside the
+	//    table apron (the LXJ-784 issue) and the w297 sit-down sweep 8.6 cm through it.  Fitted yaws
+	//    male -174.19 (off -10.5) / female -173.79 (off -10.0); direct RMS 16.49 -> 15.11 px;
+	//    stool cushion margin 11.3 cm; all 4 clips x both sexes x every frame clean.
+	//  - seat3: old (2322,-1554) yaw 138.5 put the male knee 6.1 cm and the female (old unfitted
+	//    offset 35.6 = abs yaw -107.5, an LXJ-605/606 leftover) 14.2 cm into the 103 column; new
+	//    (2306.5,-1548.6) yaws male 141.28 (off 285.1) / female 147.88 (off 291.7); direct RMS
+	//    29.98 -> 30.41 px; all frames clean.  seat3 keeps separate male/female yaw offsets (the
+	//    w302 female sweep needs ~6.6 deg more than m302).
+	//  - seat0 / seat2 / seat4 needed no move: the resting hands settle 1.1-2.5 cm into the 87 cm
+	//    tabletop at the soles-root ActorZ (REST_TOL 3.5 cm resting contact, not a crossing).
+	// Root offsets from the skinned mesh bounds (measured on the exported seated_*.gltf): the stool
+	// sits m290/m294/m298 bottom out at 0.939-0.941 m below the actor root (w290/w294/w298 at
+	// 0.962/0.953/0.967 m) and the standing m302/w302 soles at 0.941 / 0.963 m -> the same actor Z,
+	// (Sex == SEX_FEMALE ? 95.9 : 94.1) * HeightScale, puts the sitting feet on the floor plane
+	// (0.046 cm) and stands m302/w302 on it (LXJ-785; the old 50.85+8+34.2H = 93.05 sank the
+	// sitting feet 1.0-3.7 cm below the floor).  The AfterStop standing-on-stool clips m292/m300
+	// (soles 0.425/0.434 m below the root) and w292/w300 (0.453/0.459 m) land on the 103 blue
+	// stool cloth top (50.85, board 50.48) at 50.0-51.6 cm, i.e. resting on the cushion.  The
+	// floor sit m257/w257 bottoms are 1.013 m (male) / 1.115 m (female) -> ActorZ 101.3 / 111.5.
+	// The standing AfterStop m001/w001 bottoms are 1.001 m (male) / 1.022 m (female): the male
+	// stands 1.2-1.5 cm above the floor, the female 9.3 cm — that root difference is in the
+	// fixed-source clips themselves (w258 end and w001 share the same root), not a placement
+	// choice.  Tools/audit_stage_contacts.py checks all of this against the 103 geometry.
 	const FSelectSeatSpec SELECT_SEAT_SPECS[] = {
 		{ FVector(1956.f, -1859.f, 0.f), FVector(2180.f, -1880.f, 0.f), 50.85f, false, false,
 		TEXT("290"), TEXT("291"), TEXT("292"), TEXT("293"), 102.1f, 102.1f },
-		{ FVector(2079.f, -1707.f, 0.f), FVector(1857.5f, -935.3f, 359.9f), 50.85f, true, false,
-		TEXT("294"), TEXT("295"), TEXT("296"), TEXT("297"), -9.8f, -9.8f },
+		{ FVector(2079.5f, -1696.3f, 0.f), FVector(1857.5f, -935.3f, 359.9f), 50.85f, true, false,
+		TEXT("294"), TEXT("295"), TEXT("296"), TEXT("297"), -10.5f, -10.0f },
 		{ FVector(2274.f, -1699.f, 0.f), FVector(2323.f, -1813.f, 0.f), 50.85f, false, false,
 		TEXT("298"), TEXT("299"), TEXT("300"), TEXT("301"), 170.7f, 170.7f },
-		{ FVector(2322.f, -1554.f, 0.f), FVector(1857.5f, -935.3f, 359.9f), 0.f, true, true,
-		TEXT("302"), TEXT("303"), TEXT("304"), TEXT("305"), 281.6f, 35.6f },
+		{ FVector(2306.5f, -1548.6f, 0.f), FVector(1857.5f, -935.3f, 359.9f), 0.f, true, true,
+		TEXT("302"), TEXT("303"), TEXT("304"), TEXT("305"), 285.1f, 291.7f },
 		{ FVector(2240.f, -1960.f, 0.f), FVector(1857.5f, -935.3f, 359.9f), 0.f, true, false,
 		TEXT("257"), TEXT("258"), TEXT("001"), TEXT("256"), -3.4f, -3.4f },
 	};
 
-	/** LXJ-597/602: the stool clips (m298/w298) keep the pelvis about 34.2 cm below the actor
-	 *  root and the feet about 75.7 cm below it. On a 50.85 cm stool the hip joint sits about
-	 *  8 cm above the cushion. The centre floor pose (m257/w257, LXJ-784) is a cross-legged sit:
-	 *  its mesh bottom is 1.047 m (male) / 1.063 m (female) below the actor root, so that distance
-	 *  times HeightScale puts the seated body on the floor. The standing m302/w302 clips put
-	 *  their soles 94.1 cm (male) / 95.9 cm (female) below the root (LXJ-604). Height scaling is
-	 *  limited to 0.9..1.1. */
+	/** LXJ-597/602/785: actor Z so the clip's soles (or floor-sit body) rest on the real surface.
+	 *  - standing m302/w302 and the stool sits m290/m294/m298 (w 同号) both put their soles
+	 *    94.1 cm (male) / 95.9 cm (female) below the actor root (LXJ-604/785) -> ActorZ =
+	 *    (Female ? 95.9 : 94.1) * HeightScale: sitting feet rest on the floor plane, standing
+	 *    feet rest on it, and the AfterStop standing-on-stool clips m292/m300 (w292/w300, soles
+	 *    0.425-0.459 m) land on the 50.85 cm stool cushion.  No per-seat formula is needed.
+	 *  - the centre floor sit m257/w257 (LXJ-784) is cross-legged: mesh bottom 1.013 m (male) /
+	 *    1.115 m (female) below the root -> 101.3 / 111.5.
+	 *  Height scaling is limited to 0.9..1.1. */
 	float SelectSeatActorZ(const FSelectSeatSpec& Spec, float HeightScale, int32 Sex)
 	{
-		if (Spec.bStanding)
-		{
-			return (Sex == SEX_FEMALE ? 95.9f : 94.1f) * HeightScale;
-		}
-		if (Spec.SeatTopZ <= 1.f)
+		if (Spec.SeatTopZ <= 1.f && !Spec.bStanding)
 		{
 			// LXJ-784: floor sit m257/w257 mesh bottom below the actor root (1.013 / 1.115 m).
 			return (Sex == SEX_FEMALE ? 111.5f : 101.3f) * HeightScale;
 		}
-		return Spec.SeatTopZ + 8.f + 34.2f * HeightScale;
+		// LXJ-785: standing on the floor (m302/w302) and sitting on a stool share the sole root.
+		return (Sex == SEX_FEMALE ? 95.9f : 94.1f) * HeightScale;
 	}
 
 	FName SelectSeatTag(int32 SeatIndex, const TCHAR* Part)

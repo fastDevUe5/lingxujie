@@ -165,13 +165,13 @@ LXJ-580 的 flip_v 对账是拿 PIE 同一份 flip_v 资产自证，循环）。
 门禁 `py Tools/audit_arch_uv.py` 期望 `PASS (20/20 recorded; raw=10; verified=12; default_unverified=8)`。
 **L_CharSelect 名册驱动就座（LXJ-597；LXJ-602/603 修正坐姿 clip 与中央地席）**：`LXJFrontEndModes.cpp` 的
 `SELECT_SEAT_SPECS[5]` 按真实 `ULXJFlowSubsystem` 名册逐槽生成 base+hair+face：空名册空场、N 个角色 N 组 actor。
-座位 0/1/2 为蓝布凳 Box66685/66680/66677（座面 z≈50.85，ActorZ = 50.85+8+34.2×HeightScale）；
+座位 0/1/2 为蓝布凳 Box66685/66680/66677（坐面 z 木板 50.48 / 布 50.85，ActorZ = (女 95.9 / 男 94.1)×HeightScale，LXJ-785 统一鞋底根；旧 50.85+8+34.2×H 使坐姿脚陷地 1.0–3.7 cm 已废）；
 座位 3 是右前大柱前的**站姿**位（约 2322,-1554，面向相机，ActorZ = 男 94.1 / 女 95.9 × HeightScale），座位 4 是中央过道地席（LXJ-784 重拟合 2240,-1960，面向相机，ActorZ = 男 101.3 / 女 111.5 × HeightScale：m257 网格底界 1.013/1.115 m）。
 **LXJ-604（owner 2026-12-28 12:31 给出原作 5 角色截图：「左1左2明显不对，最右边的更不对，都没凳子他是怎么能坐的」）**：名册 compact 顺序对应原作的 5 行站位，逐席分配变为：
 - seat0（左桌远侧凳，行 1）：`m290/w290`，offset +102.1，LookAt (2180,-1880)（面向正东略北，纯右侧面如原作黄衣女侧身伸臂搭桌；LXJ-784 在修正相机下重拟 yaw 186.7°，原 LXJ-606 183.5°）；
-- seat1（左桌近侧凳，行 2）：`m294/w294`，offset -9.8，`bFaceCamera=true`（面向镜头后再向画面右转约 20°，如原作金甲男、双肘外张垂手；LXJ-784 修正相机下拟合 yaw 186.2≡-173.8°，原 LXJ-606 185.0）；
+- seat1（左桌近侧凳，行 2）：`m294/w294`，**LXJ-785 接触约束拟合**：站位 (2079.5,-1696.3)（沿相机方向前移 10.7 cm；凳心 (2079,-1707) 处 m294 右手在桌裙里 8.5 cm、w297 下坐衣摆扫进桌下横档 8.6 cm）、offset 男 -10.5 / 女 -10.0，`bFaceCamera=true`（面向镜头后再向画面右转约 20°，如原作金甲男、双肘外张垂手；直接关键点残差 RMS 16.49→15.11 px，凳面余量 11.3 cm，全帧零深穿透）；
 - seat2（右桌近侧凳，行 3）：`m298/w298`，offset 170.7，LookAt (2323,-1813)（owner 确认右下角正确；LXJ-784 修正相机下拟合 yaw 194.0°，原 LXJ-606 192.0）；
-- seat3（大柱前站姿，行 4）：`m302/w302`，offset 男 281.6 / 女 35.6，`bFaceCamera=true`、`bStanding=true`，位置 (2322,-1554)（面向镜头后再向画面左转约 25°，如原作第 5 人站在柱前抱胸低头、**没有凳子**；LXJ-784 在修正相机下重拟 yaw 138.5°（RMS 20 px，标注噪声大 ±数度）；参考 05/06 第四行为空时该位不出现）；
+- seat3（大柱前站姿，行 4）：`m302/w302`，**LXJ-785 接触约束拟合**：站位 (2306.5,-1548.6)（原 (2322,-1554) 处 m302 膝穿大柱西面 6.1 cm、w302 旧女 offset 35.6=绝对 yaw −107.5 入柱 14.2 cm）、offset 男 285.1（yaw 141.3）/ 女 291.7（yaw 147.9；w302 摆动比 m302 多要 ~6.6°，旧 35.6 是 LXJ-605/606 未拟合遗留）、`bFaceCamera=true`、`bStanding=true`，**没有凳子**（面向镜头后再向画面左转约 25°，如原作站在大柱前抱胸低头；直接关键点残差 RMS 29.98→30.41 px，全帧零深穿透；LXJ-784 的 yaw 138.5°/RMS 20 px 是二维相似残差口径）；参考 05/06 第四行为空时该位不出现）；
 - seat4（中央地席，行 5）：**LXJ-784 定为固定源唯一完整连续的 4 段家族** Before `m257/w257`（盘腿直立、双手搭膝循环）→ After `m258/w258`（坐→站）→ AfterStop `m001/w001`（默认站立待机循环）→ Back `m256/w256`（站→坐），offset -3.4，`bFaceCamera=true`，位置 (2240,-1960)：连续性 w257→w258 0.00°、w258→w001 0.02°/0.00cm、w001→w256 0.02°、w256→w257 0.00°（男 0.02/0.29/0.29/0.02°，0.12cm）；姿态拟合（真相机）RMS 9.4 px，参考 05/orig5 双手搭膝（63 cm）直立盘腿；旧选 m037/w037（37/38/39 低头合手家族）、m041/w041（40/41/42 单膝抬起家族）与 m042/m002/m040（LUNA 编号 37/42/2/40，墨香数据里不连续：m258→m002 27.5°、w258→w002 41.7°）都已撤销。
 **LXJ-606 数值拟合（报告 `Docs/reports/LXJ-606-select-stance-fit.md`，脚本只在 `Saved/AgentScratch/lxj606_fit/`）**：研究区 `CharSelect.cpp`/`Motion.h`/pak 清单确认**没有**官方“选角五席→clip/站位/offset”表或 camera.cfg 站位配置。单张参考截图只能约束静态姿态/朝向：2D 手工关节标注 + 客户端 glTF 逐帧骨骼 + 2D 相似投影拟合后，LOO/bootstrap 相位区间覆盖大部分循环（每席 149–151 帧中仅 28–56 帧距最优 <0.5 px），所以**不硬编码相位**；朝向只按残差改善改变 seat0/1/2（RMS 改善 2.0–10.2 px），seat3/4 保留原 offset。改 `SELECT_SEAT_SPECS` 这类 static const 数据后 Live Coding 不可靠：必须关闭编辑器走 `bash Tools/build_all.sh --skip-level`，重启一次再验（LXJ-606 实测 Live Coding 加载了 patch DLL 但旧 offset 仍生效）。
 **LXJ-603 教训保留**：每个站位用**不同**动作，且旧的顺序（seat2=地席、seat4=背右凳）是错的——第五个并不坐凳子。
@@ -209,6 +209,23 @@ owner 原版五角色图行5 高亮仍全 Before、参考 06 点击后才站起�
 **LXJ-782 已实现稀疏站位槽**：`FLXJCharacterDef::Standpoint`（0..4）随存档（schema v2；v0/v1 迁移按序 0..n-1）；`CommitCharacter` 取第一个空站位、删除不动他人站位；`ULXJFlowSubsystem::GetCharacterAtStandpoint/FindRosterIndexAtStandpoint`；UI 行=站位（空站位行空且禁用）、`SelectSlot(站位)` 映射紧凑 roster 索引给 `SelectCharacter`；`SpawnSelectCharacter` 生成 `SeatRuntimes[0..4]` 按站位（空席位 Base=null），`RunSelectCharCheck` 按站位遍历（`Expected`=占用数，names 按席位序）。
 **LXJ-782 场景骨骼拾取 + 双击进入**（参考 `CCharSelect::Process` + `GetSelectedObjectBoneCheck`/`PICK_TYPE_PER_BONE_OBJECT`）：`ALXJSelectGameMode::Tick` 左键 → `HandleSelectStageClick` → `PickSelectSeat`（各席全部骨骼投影屏幕，最近距离 ≤34px）；单击=`SelectStandpointFromScene`→`SelectSlot`→`SelectCharacter`+`NotifySelectRowClicked`。双击判定用引擎官方双击事件（`PlayerInput->GetKeyState(LeftMouseButton)->EventCounts[IE_DoubleClick]`——`SceneViewport::OnMouseButtonDoubleClick` 由 OS `WM_LBUTTONDBLCLK` 转入，与原版 `MOUSE->LButtonDoubleClick()` 同源；`UInputSettings::DoubleClickTime` 内二次按下亦合成）：仅命中当前 motion 选中席 → 锁存 `PendingEnterSeat`（原版 `m_pDoublcClickedPlayer` + `SetDisablePick(TRUE)`：锁存期间忽略拾取与面板按钮），Tick 在该席到达 `AfterStop` 时 `Flow->EnterWorld()`（原版 `Motion_SelAfterstop` → `SendMsgGetChannelInfo`）；双击其他席忽略。日志 `SELECT: bone pick single click seat N` / `double click seat N -> pending enter (state=…)` / `double-clicked seat N reached AfterStop -> enter world`。
 **LXJ-782/LXJ-784 朝向**：LXJ-784 按 orig5 对 103 几何 PnP 反解真相机（eye 1857.5,-935.3,359.9 / yaw -68.33 / pitch -15.00 / 垂直 FOV 28.92° = HFOV 44.84°@16:10，MaintainXFOV；`Tools/build_creation_scene.py` `SELECT_CAMERA_*`、`Tools/select_scene_check.py`），再在真相机下重拟五席 yaw：seat0 186.7（offset 102.1）、seat1 186.2/-173.8（-9.8）、seat2 194.0（170.7）、seat3 138.5（281.6/35.6）、seat4 195.3（-3.4，clip m257），seat4 站位 (2240,-1960)。PIE/Shipping 对 orig5 SIFT 残差中位 0.35 px、scale 0.9932（=1434×894→1440×900 的比例）。
+**LXJ-785 站位接触审计门禁 + 约束拟合（`Tools/stage_contacts.py` / `audit_stage_contacts.py` / `fit_select_seats.py`）**：
+- 审计：默认体型（HeightScale/BuildScale 1.0）蒙皮网格（`Saved/scratch/seat_anim/seated_{male,female}.gltf`）× 固定源 103 几何三角形
+  严格相交（XY 40 cm 网格加速），几何自分类：地面 = `103_floor00` 大水平四边形 z=0.0464；软坐垫 = 103_daco01/103_light00 蓝布凳
+  （板 50.48/布 50.85，10 张凳坐面凸包）；其余全为刚性面（桌面 87.0、桌裙 79.2–87、大柱西面 x≈2334–2346 等）。103 网格是双面壳，法线朝向不参与判定。
+- 规则：**R1** 刚性穿透深度 停留态（Before/AfterStop）> `REST_TOL` 3.5 cm、过渡 After/Back > `REST_TOL_TRANS` 10.0 cm = VIOLATION
+  （水平面取面下方端点竖直深度；其余面取 `min(|到面距离|, 三角顶 z − 端点 z)`）。实测搭桌手掌沉 1.1–2.5 cm、过渡衣摆扫桌下横档 8.9 cm
+  属固定源自带的休息/扫掠接触（记 `rest_edges`）；**R2** 地面：停留态最低顶点 ≥ 地面−1.0 cm（After/Back 过渡穿地 ≤5.2 cm 为固定源动画数据，只 NOTE）；
+  **R3** 支撑：停留态最低顶点在地面+1.5 cm 内或凳布顶 50.85±2.0 cm 内（`KNOWN_FLOAT`=seat4 女 w001/w256 +9.3 cm 固定源根部差）；
+  **R4** 凳锚定：凳席 XY 在 103 凳坐面凸包内（`point_in_poly > 3 cm`）。
+- 门禁：`py Tools/audit_stage_contacts.py --frames 3` 期望 `STAGE_CONTACTS: PASS seats=5 clips=40 frames=120 rigid=0 floor_sunk=0 floating=0 …`；
+  已接 `Tools/preflight.py` 第 6 道门（`contacts`，静默行含 `contacts 0`）；`--all` 全帧证据（2910 帧）；`--info` 逐席逐态。
+- 根高：`SelectSeatActorZ` 凳席与站姿共用鞋底根 `(女 95.9 / 男 94.1)×HeightScale`（坐姿鞋底在根下 0.939–0.967 m → 脚落地面；
+  站凳 AfterStop m292/m300 0.425–0.459 m → 落凳布顶 50.85±0.9 cm），地席仍 101.3/111.5；旧 `50.85+8+34.2H` 已废。
+- 约束拟合：`Tools/fit_select_seats.py --seats <n> [--warm x,y,yawm,yawf]`：目标 = **直接** orig5 关键点残差（体型 scale 0.85–1.15 自由 +
+  最优循环帧；**不要用二维相似残差**——自由平移/缩放会把位置移动抵消掉，LXJ-785 实测会让 seat3 沿相机射线漂 30 cm）+ 8×深穿透边数 +
+  0.8×超出深度和 + 6×凳凸包外 cm + 0.004×(位移+转角)；约束帧 Before 7 相位/After 5/AfterStop 2/Back 7，有界 Powell + 坐标精修 +
+  **切割平面**（`scan_all` 全帧扫描，漏掉的窄峰帧加回约束集再精修）；改完必须 `audit_stage_contacts.py --all` 归零。
 动画用 `py Tools/prepare_seated_anims.py`（CN2025 创建骨架 `m_body01`/`w_hair01`）导出 53 clip（男 27 / 女 26，含 LXJ-784 的 seat4 家族 m257/m258/m001/m256（女 w 同号）+ 保留的候选 m041/m037/w041/w037），
 关闭 GUI 编辑器后用 `bash Tools/build_seated_anims.sh`（官方 `UnrealEditor-Cmd -run=pythonscript`）导入
 `/Game/Moxiang/Skeletal/Seated/AnimCN`（`AlwaysCook`），期望 `SEATED_IMPORT: PASS expected=53 missing=[] wrong_skeleton=[]`

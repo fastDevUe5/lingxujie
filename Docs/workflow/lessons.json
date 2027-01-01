@@ -2756,5 +2756,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L198",
+    "date": "2027-01-02",
+    "area": "character",
+    "title": "选角站位/根高必须过 103 几何接触审计；拟合用直接关键点残差并全帧切割平面收口",
+    "evidence": "LXJ-785：LXJ-784 配置在 103 几何上刚性深穿透 214 对（seat1 m294 手在桌裙下 8.5cm、seat3 m302 膝 6.1cm、w302 旧 yaw -107.5 入柱 14.2cm），旧凳席 ActorZ 50.85+8+34.2H 使坐姿脚陷地 1.0-3.7cm（floor_sunk 5 态/floating 2 态）；统一鞋底根 94.1/95.9 后 floor/floating=0；约束拟合 seat1 (2079.5,-1696.3) yaw -174.19/-173.79、seat3 (2306.5,-1548.6) yaw 141.28/147.88 后 audit --all 2910 帧 rigid=0；相似残差口径曾让 seat3 漂 +30cm（被 scan_all 全帧直接残差否掉）",
+    "rule": "角色摆位：ActorZ 由鞋底到根定（脚踩地/踩凳），站位 XY/yaw 用 orig5 直接关键点残差（scale 自由）+ 刚性零深穿透（REST_TOL 3.5 停留 / 10.0 过渡）+ 凳凸包约束联合求解，并做全帧切割平面收口；改 SELECT_SEAT_SPECS/SelectSeatActorZ 后必跑 Tools/audit_stage_contacts.py",
+    "check": "py Tools/audit_stage_contacts.py --frames 3 -> STAGE_CONTACTS: PASS seats=5 clips=40 frames=120 rigid=0 floor_sunk=0 floating=0 (preflight contacts 0)",
+    "repro": "py Tools/fit_select_seats.py --seats 1 --warm 2078.5,-1696.3,-174.2,-174.2 -> new rms 15.11 rigid 0/0; py Tools/audit_stage_contacts.py --all -> STAGE_CONTACTS: PASS ... frames=2910 rigid=0",
+    "second_check": "Shipping 真启动 LXJ785_ship_arrival.png vs orig5：SIFT 742 内点 0.34px；seat1 手在桌沿前（Saved/scratch/lxj785/cmp_s1_orig_vs_ship785.png）、seat3 不再入柱（cmp_s3_orig_vs_ship785.png）；PIE select_char_check 五席 yaw/z 与新表一致",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]
