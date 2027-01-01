@@ -25156,3 +25156,39 @@ Select-String -Path Docs\reports\LXJ-743-2026-supplement-policy.md -Pattern '^##
 1. **research_unblock_static（余项）**：研究区 `U-TAB-1`（`data_tables`：110 表列统计/候选语义/跨表键连接，hypothesis 级）——静态只读，不需 owner。
 2. **runtime_observation_owner_review**（需 owner）：`Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图；直接证据还影响 `research-unblock-plan.md` 的 owner_* 候选（U-EFF-2 / U-UI-2 / U-TAB-2）。
 3. **map17_prototype_upgrade**（`differs` / `pending_diff` 单元）——依赖 B02/B03/B04/B05 与 U-* 候选；**gameplay_dt_2026_retake**（16 张受影响 DT_* 的 2026 重接）——待 owner 对 B02/B03/B04/B05 决策后的单独卡。
+
+## 826. LXJ-770 完成：选角五席姿势/动画按逆向证据复刻 —— SelN Before/After/AfterStop/Back 选中状态机（43 clip；PIE 5 人 + 真 Shipping；2027-01-01；原资产修改：否）
+
+## LXJ-770 完成：选角五席姿势/动画按逆向证据复刻 —— SelN Before/After/AfterStop/Back 选中状态机（43 clip；PIE 5 人 + 真 Shipping；2027-01-01；原资产修改：否）
+
+### 做到哪
+
+- 触发：owner 2027-01-01「一共最多可以创建5个角色，但5个角色的姿势和动画好像还是有问题，不要靠猜，要有实际逆向信息依据复刻精准」。
+- **根因（measured + 同引擎源码）**：五席此前只循环 `SelNBefore`，点选行只触发 roster 重建（同 clip）。原版语义（luna-plus `CharSelect.cpp` + `Motion.h`，同引擎参考源码）：列表到达每位 `ChangeBaseMotion/ChangeMotion(SelBefore, 0)`；`PlaySelectedMotion` = `ChangeMotion(SelAfter,0)` + `ChangeBaseMotion(SelAfterstop)`；`PlayDeselectedMotion` = `ChangeMotion(SelBack,0)` + `ChangeBaseMotion(SelBefore)`；双击「当前 motion 已是 SelAfterStop」才请求进游戏。
+- **墨香本包证据**：`man.chx`/`woman.chx` 槽 i → `mNNN/wNNN.anm`（槽 121 = `null.anm`）；5 个 standpoint 的 SelN 家族 = `m290→291→292/293`、`m294→295→296/297`、`m298→299→300/301`、`m302→303→304/305`、`m037→042→002/040`（女同号 w 前缀）。原生 ANM 解码：Before 150 帧 30fps 5.03s 循环（Sel5 60 帧 2.0s）、After 1.0–1.9s、AfterStop 1.7s（Sel5 0.8s）、Back 0.83–1.57s；蒙皮包围盒实测段间首尾相接（Before 末=After 首、After 末=AfterStop 首、Back 首=AfterStop、Back 末=Before），AfterStop 全为站姿（m292 单腿踩凳站 / m296 直立 / m300 手扶头 / m304 手托下巴 / m002 站立待机）；原作截图 06 选中第 5 行后中央盘腿者站起 = Sel5 AfterStop m002。
+- **改动**：
+  - `Tools/prepare_seated_anims.py`：MALE_CLIPS 22 / FEMALE_CLIPS 21 = 43 clip（原 13 + 过渡 30）；`Tools/build_seated_anims.py` EXPECTED 13→43。
+  - 新增 `Tools/build_seated_anims.sh`：关 GUI 编辑器后官方 `UnrealEditor-Cmd.exe -run=pythonscript -script=Tools/build_seated_anims.py` 全量导入（`Saved/Logs/seated_anims.log`）；运行中编辑器 2-clip pilot `Saved/scratch/lxj770_pilot_import.py` 先 PASS。
+  - `Source/LingXuJie/LXJFrontEndModes.h/.cpp`：`ELXJSelectSeatAnim {Before,After,AfterStop,Back}` + `FLXJSelectSeatRuntime` + `ALXJSelectGameMode` 成员 `ShownRosterSignature/ShownSelectedIndex/bSelectStageSpawned/SeatRuntimes`（删 `ShownRosterRevision`）；`FSelectSeatSpec` 改存 4 个 SelN 编号 + `SelectSeatClipPath(Sex, Motion)`；`PlaySelectSeatClip`/`SelectRosterSignature`/`ApplySelectSeatTransition`/`AdvanceSelectSeatTransitions`；`SpawnSelectCharacter(World, SelectedIndex, OutSeats)` 选中席初始 AfterStop 循环、其余 Before；Tick 仅 roster 内容签名变化才重建 actor，仅选中索引变化走 After/Back 一次性过渡（`Clip->GetPlayLength()` 倒计时）→ 基态循环；`RunSelectCharCheck` 期望 clip 按选中态更新（INFO 行 `clip=` 实际 / `expected=` 基态）。`Tools/select_char_check.py` docstring、`Docs/SKILL-MAP-RECON.md` 选角段、覆盖矩阵 `M0.SELECT.SCENE` evidence（`replica_coverage.py --write/--check` PASS）、教训 L185（enforced/measured）。
+- 构建/导入：`py Tools/editor_restart.py --action close --reason "LXJ-770 class layout change build + seated anim commandlet import"` → `bash Tools/build_all.sh --skip-level`（Succeeded 15:06:14）→ `bash Tools/build_seated_anims.sh` → `SEATED_IMPORT: PASS expected=43 missing=[] wrong_skeleton=[]` → `EditorGuard restart`（MCP ready 15:06:45）+ `SetupLayout.ps1`。
+
+### 怎么验证的
+
+```bash
+py Tools/prepare_seated_anims.py          # SEATED_ANIMS extracted 43 clip(s) ... SEATED_ANIMS: PASS
+bash Tools/uepy.sh Saved/scratch/lxj770_pilot_import.py   # PILOT_IMPORT: PASS (SeatedMalem291 1.90 / m292 1.70)
+bash Tools/build_seated_anims.sh          # SEATED_IMPORT: PASS expected=43 missing=[] wrong_skeleton=[]
+```
+- PIE（`Saved/scratch/lxj770_pie_driver.py`：清仓库存档 → L_CharSelect PIE → flow `start_char_make`/`commit_character` 提交 5 人混合 女甲12/男乙5/男丙26/男丁45/女戊33 → SlateInspector 真点列表 → HighResShot 1440×900）：
+  - 初始 selected=4：`SELECT_CHAR: PASS seats=5 roster=5 actors=15 ... materials=40/40`；seat0 w290 / seat1 m294 / seat2 m298 / seat3 m302（Before）+ seat4 `SeatedFemalew002`（AfterStop）；`Saved/Screenshots/LXJ770_pie_initial.png`。
+  - 点「[Lv 5] 男乙」：日志 `SELECT: seat 1 selected -> After .../SeatedMalem295 (1.77s)`、`seat 4 deselected -> Back .../SeatedFemalew040 (2.00s)` → `seat 1 -> base loop AfterStop .../SeatedMalem296`、`seat 4 -> base loop Before .../SeatedFemalew037`；0.7s mid check `clip=SeatedMalem295` / `clip=SeatedFemalew040`，done check `SeatedMalem296` / `SeatedFemalew037`；`LXJ770_pie_row1_selected.png`。
+  - 点「[Lv12] 女甲」：`seat 0 selected -> After .../SeatedFemalew291 (2.33s)`、`seat 1 deselected -> Back .../SeatedMalem297 (1.17s)` → `seat 1 -> Before SeatedMalem294`、`seat 0 -> AfterStop SeatedFemalew292`；`LXJ770_pie_row0_selected.png`。
+- 收尾：StopPIE → `lxj745_restore.py` 载回 L_Character + `Tools/reset_view.py`；Status：level `/Game/Maps/L_Character`、camera `8950,-6200,3900 yaw 0 pitch -2.0 default view: yes`、windows none；仓库 `Saved/SaveGames/LXJCharacters*.sav` 还原（sha256 `b4f06544…`）；owner `%LOCALAPPDATA%` 存档未动（mtime 仍 14:51）。
+- Shipping：`Tools/Package.ps1 -Config Shipping`（15:13:52）→ `py Tools/check_package_freshness.py` → `PACKAGE FRESH ... (by 7.4 min)` + INTEGRITY ok；真启动 `LXJ770_ship_step.py`（连接(670,566)→登录(687,469)→二密 1/2/3/4→确认(755,501)）→ `Saved/Screenshots/LXJ770_ship_4_select.png`（用户 4 人名册选中行 `[Lv 1] test4` → 该席以 m304 AfterStop 站姿在柱前；其余 3 席 Before 坐姿）→ 关客户端。
+- 门禁：`bash Tools/run_tests.sh` → `completed=185 failed=0 / ALL TESTS PASSED`；`bash Tools/log_scan.sh` → `RESULT: 0`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`（既有 1 项 BLK-001 漂移仍在）；`py Tools/harvest_skill.py --check` → up to date；`py Tools/retro.py check` → OK（L185）。
+
+### 盲区与下一步
+
+- 盲区：原版 exe（Themida）无法直读状态机，语义来自同引擎源码 + 本包 ANM 实测 + 截图 06；无混合时间（按 clip 长度精确切换）；座位坐标/yaw 仍沿用 LXJ-606；离线存档恢复 SelectedIndex → 进场即有一行高亮并直接 AfterStop（原版进场无选中）；Shipping 只验了初始选中席站姿（未点行，避免写 owner 存档），点行切换的验证在 PIE 完成。
+- 报告：`Docs/reports/LXJ-770-select-seat-anim-state.md`。工作提交 `8d5e09ee`。
+- 下一步候选：`select_scene_owner_visual_check`（owner 用桌面快捷方式看五席选中/取消动作是否符合预期）；`select_selected_on_entry_policy`（进场是否清空高亮/选中态 —— 原版首帧全坐，待 owner 裁决，需改存档/流程语义）；`runtime_observation_owner_review`（观察清单批次 A，需 owner）；`research_unblock_static`（U-TAB-1，不需 owner）；`map17_prototype_upgrade`；`gameplay_dt_2026_retake`（需 owner）。
