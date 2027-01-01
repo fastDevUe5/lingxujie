@@ -24989,3 +24989,62 @@ Select-String -Path Docs\reports\LXJ-743-2026-supplement-policy.md -Pattern '^##
 2. **runtime_observation_owner_review**（需 owner 本人操作，2026-12-31 已选先跳过）：owner 按 `Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图。
 3. C03 目录接线到 2026 staging（需 owner 批关编辑器重跑 LXJ-719 证据链，见 `X.APPLY.CATALOG_2026` notes）；玩法 DT 2026 重接（待 B02/B03/B04/B05 owner 决策）。
 4. `PACKAGE STALE` 需下次打包（关编辑器重烤）时一并处理。
+
+## 822. LXJ-766 完成：19 号图碰撞 / PlayerStart / 最小 PIE（29 资产 complex-as-simple + MX_PLAYERSTART (34938.2,-22914.9,947.0)；PIE 站立 839.263 + 前进 0.3726 cm；LEVEL_MANIFEST 2ddbc90b…；object ledger 60e49e17…；terrain 重复计数修正）（2027-01-01；原资产修改：否）
+
+### 做到哪
+
+- LXJ-766 完成（owner 2027-01-01「继续」；next_candidates[0] `map19_collision_pie`）：**19 号图（玉门关）碰撞 / PlayerStart / 最小 PIE**，照 LXJ-480 的 17 号图先例（工作提交 `3ee6376e`；卡 `Docs/tasks/LXJ-766.md`；报告 `Docs/reports/LXJ-766-map19-collision-pie.md`；说明 `Docs/MAP-COLLISION-19.md`）。
+- 工具：
+  - `Tools/replica_map_collision.py` 参数化 `--map`（`MAP_CONFIGS["17"|"19"]` + `select_map` + `requested_map`；`cli()` 跳过 `--map`；`main()` 先 select；结尾 `__name__ in ("__main__", "__mcp__")`）。19 契约：`stm_rel extracted/Map/19.stm` sha `743b3cb1…`、collision 80,380 B / 590 objects、`hfl_rel extracted/Map/19.hfl`、`level_path /Game/Maps/L_ReplicaMap19`、terrain `/Game/Replica/Map/19/terrain`、PlayerStart `(34938.2, -22914.9, 947.0)` yaw 0、`expected_level_actors 53`。17 数据侧输出不变。
+  - **`collision_assets()` 修正 terrain 重复计入**：`import_plan.json` 已含 terrain（17：105 STM + terrain = 106 项；19：28 STM + terrain = 29 项），原实现无条件 `+[TERRAIN_ASSET]` → 旧 17 把 terrain 计了两次（107）。现只在缺失时 append：19 = 29；17 重跑会打印 `COLLISION_ASSETS: 106`（17 关卡/资产未重跑未改）。`Docs/MAP-COLLISION-17.md` §3 已加更正注。
+  - `mode_verify_ue()`：编辑器当前不是 `LEVEL_PATH` 时先 `load_level(LEVEL_PATH)`、校验后还原原关卡与相机（`RESTORED_LEVEL ... CAMERA_RESTORED: yes/NO`，同 `replica_map_verify.mode_level` 口径）；已在目标关卡时行为不变。
+  - 新 `Tools/replica_map19_collision.py`（编辑器包装，仿 `replica_map19_verify.py`）：`bash Tools/uepy.sh Tools/replica_map19_collision.py` 按 `Saved/ReplicaMapCollision/19/command.json` 的 `build`/`verify`/`pie-check`/`pie-walk`/`status` 调 `select_map("19")` 并恢复 17。
+  - 契约：`replica_map_verify.py` `MAP_CONFIGS["19"]["expected_level_player_start_actors"] 0→1`；`replica_map19_objects.py` `LEVEL_TOTAL_ACTORS 52→53` + `expected_counts` 加 `"PlayerStart": 1`。
+- 数据侧（纯 Python）：`--map 19 --verify-inputs` → `STM_COLLISION_BLOB: 80380 / COLLISION_OBJECTS: 590 / COLLISION_MODEL_DESC: 1 / COLLISION_DESCRIPTOR_BYTES: 136 / COLLISION_COUNT_FIELD: 590 / OBJECT_INDEX_MISMATCH: 0 / COLLISION_BOX_VS_STM_BBOX_MAX_DIFF_CM: 1210.078 / COLLISION_BOX_VS_STM_BBOX_DIFF_OBJECTS: 376 / INPUTS: PASS`；`--convert` → `Saved/ReplicaMapCollision/19/collision.json`（`CONVERT: PASS`）；`--verify` → `COLLISION_VERIFY: PASS`。
+  - blob sha `32eb09ab4461b0f3c809bdcecd62fecfa0335208e7cfd7e3bfdc0fcdb2aaeea7` = 1 model + 590 objects（136 B/项 + 4 B count），无三角；model box `(-31.92,-53.14,245.59)..(50222.60,8793.38,51334.54)`、sphere r 44244.33；590 个 index 全唯一、全对上 STM 590 对象；376/590 个碰撞 box 与渲染 bbox 差 >1 cm（最大 1210.08 cm）。
+  - **2026 基准（只读）**：`py Tools/read_2026_pak.py --pak "C:/MoyoI/新墨香/Map.pak" --match "19.*"` → `ENTRIES: declared=4498 matched=6 matched_bytes=5233642`：`19.hfl` 1,188,942 B `ae440a0f…`、`19.lm` 0 B、`19.map` 3,090 B `f73ae2ba…`、`19.stm` 2,684,138 B `743b3cb1…`、`19.vch` 1,115,136 B `5073234e…`、`19.vcl` 242,336 B `3a14a024…` —— 5 条载荷与 2025 固定源输入 `MAP_INPUTS["19"]` 逐字节一致；**2026 也没有 `19.col`**（同 2025）。
+  - 17 默认回归：`--verify-inputs` 输出与 LXJ-480 一致（212708 / 1563 / …5214.159 / 218 / PASS）；`--verify`（数据）PASS。
+- UE：pilot（运行中编辑器 pid 22864；`Saved/scratch/lxj766_pilot.py`；≤12 资产 = 11 pilot 槽 `(0,1,2,8,9,12,14,17,25,26,27)` + terrain）`12/12 CTF_USE_DEFAULT → CTF_USE_COMPLEX_AS_SIMPLE saved OK / LXJ766_PILOT: PASS` → **owner 2027-01-01 批准关 GUI 编辑器**（`editor_restart.py --action close --owner-approved --reason "LXJ-766 map19 collision build commandlet needs the GUI editor closed (owner approved 2027-01-01)"`）→ 官方 commandlet（`LXJ_REPLICA_MAP=19 UnrealEditor-Cmd.exe LingXuJie.uproject -run=pythonscript -script=Tools/replica_map_collision.py -unattended -nosplash -nop4 -stdout -FullStdOutLogOutput`；command.json `{"mode":"build"}`；日志 `Saved/scratch/lxj766_build19_{1,2}.log`）：
+  - 第 1 次 `COLLISION_ASSETS: 30 / COLLISION_CHANGED: 17 / PLAYERSTART: MX_PLAYERSTART / PLAYERSTART_COUNT: 1 / LEVEL_ACTORS: 53 / COLLISION_BUILD: PASS`（30 = terrain 重复；17 = 29 减 pilot 12）→ 修 `collision_assets()` → 第 2 次 `COLLISION_ASSETS: 29 / COLLISION_CHANGED: 0 / COLLISION_BUILD: PASS`（幂等）。
+  - `Saved/ReplicaMapCollision/19/build_ledger.json`：`assets 29 / changed 0 / failures [] / level_actors 53 / player_start_location [34938.2,-22914.9,947.0] / saved true`。
+  - 重启编辑器：`EditorGuard.ps1 -Action restart` → pid 9244（MCP listening）+ `SetupLayout.ps1` → `Status.ps1` L_Character 默认相机 / windows none / guard healthy。
+- 编辑器 verify 与回归（pid 9244）：`{"mode":"verify"}` → `bash Tools/uepy.sh Tools/replica_map19_collision.py` ×2 → `COLLISION_ASSETS: 29 / COLLISION_TRACE_BAD: 0 / COMPONENT_BAD: 0 / PLAYERSTART_COUNT: 1 / PLAYERSTART_PROBLEMS: 0 / LEVEL_ACTORS: 53 / RESTORED_LEVEL: /Game/Maps/L_Character CAMERA_RESTORED: yes / COLLISION_VERIFY: PASS`。
+  - （首试 `mode_verify_ue` 不载关卡 → 对着 L_Character 报 `PLAYERSTART_COUNT: 0 / LEVEL_ACTORS: 4 / FAIL`；加“非目标关卡自动载入并还原”后两次 PASS。）
+  - `replica_map19_verify.py` mode=verify → `MAP_IMPORT_VERIFY: PASS`（`RERUN_CHANGED: 0`、LEDGER `7b8b066b…`）；mode=level → `LEVEL_ACTORS: 29 LEVEL_PROPS: 20 LEVEL_FX: 0 LEVEL_SCATTER: 0 LEVEL_SCAFFOLD_ACTORS: 3 LEVEL_MESH_MISMATCH: 0 / LEVEL_PLAYERSTART: 1 / LEVEL_EXTRA_ACTORS: 0 / LEVEL_MANIFEST_SHA256: 2ddbc90b436803508a5ec16d4d4eb51cce729a619e8938b5cf16da7734b75211 / RESTORED_LEVEL: L_Character CAMERA_RESTORED: yes / LEVEL_REOPEN: PASS`（LXJ-758 的 `017aa317…` 因 +1 PlayerStart 变 `2ddbc90b…`）。
+  - `replica_map19_objects.py` mode=verify ×2：第 1 次 `RERUN_CHANGED: 1`（`class_counts` 增 `PlayerStart`、`level_actors 52→53`；新账 `60e49e17…`）/ 第 2 次 `RERUN_CHANGED: 0 / OBJECTS_VERIFY: PASS`（`PROP_ACTORS 20 / LEVEL_TOTAL_ACTORS 53 / CLASS_MISMATCH 0 / ANIM_TEXTURES 4/4 / ANIM_MASTERS 3/3 / REGISTRY 17/17`）。
+  - `replica_map19_materials.py` mode=verify → `MATERIAL_BIND: PASS`（`RERUN_CHANGED: 0`、LEDGER `18544b52…`）。
+- 最小 PIE（`Saved/scratch/lxj766_pie.py`：StopPIE → load L_ReplicaMap19 → MCP StartPIE `{"options":{}}` → 读日志 → pie-check → pie-walk → pie-check → CaptureViewport → StopPIE → 恢复 L_Character → reset_view）：
+  - `LXJ766 LOAD_MAP True world=/Game/Maps/L_ReplicaMap19.L_ReplicaMap19 actors=53 playerstarts=MX_PLAYERSTART(34938.20,-22914.90,947.00)yaw0.00`；日志 `[LingXuJie] Player ready at V(X=34938.20, Y=-22914.90, Z=947.00) (level 1)`。
+  - `pie-check`：`PIE_PLAYER_LOC: 34938.200 -22914.900 839.263 / PIE_GROUND: 746.950 / PIE_EXPECTED_CAPSULE_Z: 836.950 / PIE_IS_FALLING: False / PIE_MOVEMENT_MODE: <MovementMode.MOVE_WALKING: 1> / PIE_CAPSULE_HALF: 90.0 / PIE_CHECK: PASS`（差 2.313 cm < 12）。
+  - `pie-walk`：`BEFORE: 34938.200 -22914.900 839.263` → `pie-check`：`PIE_PLAYER_LOC: 34938.572 -22914.900 839.242 / PIE_WALK_MOVED_CM: 0.3726 / PIE_CHECK: PASS`。
+  - 截图 `Saved/Screenshots/ReplicaMap19_collision_pie.png`（PIE 中 CaptureViewport 机位 `(34300,-22915,1220)` yaw 0 pitch −14，只对这一张生效：沙地 + 火盆 + 中心 PlayerStart 图标；只作现场记录，决定性证据是 PIE 读回与位移）。
+  - StopPIE → `LXJ766 RESTORE True world=/Game/Maps/L_Character.L_Character` → `reset_view` → camera `(8950.0,-6200.0,3900.0) yaw=0.00 pitch=-2.00` / game_world=None / Status default view yes、windows none。
+- PlayerStart 选址（**新客户端自定义**，非原版出生点证据）：4 个 `hwalo01` 摆件中心（均值 (34938.2002,-22914.9248)）；HFL 双线性 746.948 + 200 = 947.0；yaw 0；坡 5.12°。几何净空（glTF 米/Y-up → UE = (x·100, z·100, y·100)）：玩家高度带 z≤1300 最近 STM 顶点水平 999.4 cm（`stm_material_009` (33938.8,-22906.6,819.6)）；全图最近顶点 71.6 cm 但在 z=2603.6（地面以上 1,856.6 cm，头顶）；最近 `MX_OBJ_*` 摆件约 1,208 cm。
+- 覆盖/文档：`M1.MAP19.SCENE` evidence/notes 追加（状态保持 `readback_verified`，verify 仍 `bash Tools/uepy.sh Tools/replica_map19_verify.py` → `MAP_IMPORT_VERIFY: PASS`）→ `REPLICA_COVERAGE: PASS units=40 m0=8 m1=10 m2=2 m3=7 x=13 unverified_claims=0`（`STATUS: not_started=4 extracted=3 implemented=8 readback_verified=23 original_verified=0 blocked=2`）；计划 §1/§3/§7（19=LXJ-766、owner 批次→20、之后→21）；`Docs/MAP-COLLISION-19.md` 新增；`Docs/MAP-COLLISION-17.md` §3 更正。
+
+### 怎么验证的
+
+- `py Tools/replica_map_collision.py --map 19 --verify-inputs / --convert / --verify` → `PASS`（见上数字）；`Saved/ReplicaMapCollision/19/{collision.json,ledger.json,build_ledger.json}`。
+- `py Tools/read_2026_pak.py --pak "C:/MoyoI/新墨香/Map.pak" --match "19.*" --out Saved/scratch/lxj766_pak2026_19.json` → `matched=6`，5 条载荷 sha == 2025 输入，无 `19.col`。
+- `bash Tools/uepy.sh Saved/scratch/lxj766_pilot.py` → `LXJ766_PILOT: 12/12 saved, 0 failed / PASS`（证据抄存 `Saved/scratch/lxj766_pilot.txt`）。
+- commandlet：`Saved/scratch/lxj766_build19_1.log`（30/17/PASS）与 `lxj766_build19_2.log`（29/0/PASS）。
+- `bash Tools/uepy.sh Tools/replica_map19_collision.py`（mode=verify ×2）→ `COLLISION_VERIFY: PASS`；`Tools/replica_map19_verify.py`（verify / level）→ `MAP_IMPORT_VERIFY: PASS` / `LEVEL_REOPEN: PASS`；`Tools/replica_map19_objects.py`（verify ×2）→ 第 2 次 `OBJECTS_VERIFY: PASS`；`Tools/replica_map19_materials.py`（verify）→ `MATERIAL_BIND: PASS`。
+- `py Saved/scratch/lxj766_pie.py` → `PIE_CHECK: PASS`（站住 839.263、MOVE_WALKING、capsule 90）/ `PIE_WALK_MOVED_CM: 0.3726` / `PIE_CHECK: PASS`；文本 `Saved/scratch/lxj766_pie_check1.txt`、`lxj766_pie_walk.txt`、`lxj766_pie_check2.txt`。
+- 17 回归：`py Tools/replica_map_collision.py --verify-inputs`（212708 / 1563 / …）与 `--verify` 均 PASS 且输出不变。
+- 门禁：`replica_coverage.py --check` PASS（units=40 m0=8 m1=10 m2=2 m3=7 x=13）；`audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`（inputs 10/11 = 既有 BLK-001）；`audit_original_client_plan.py` PASS；`audit_tooling.sh` → `RESULT: clean`；`log_scan.sh` → `RESULT: 0`；`retro.py check` → `RESULT: OK`；`harvest_skill.py --check` → up to date；`preflight.py` → `PREFLIGHT: ready`；`check_package_freshness.py` → `PACKAGE STALE`（未重烤 Shipping，预期）。
+
+### 盲区
+
+- 不是 `.col` 三角碰撞逐面复刻（2025/2026 均无 `19.col`）；未做长距离持续行走/跳跃/掉落边界；terrain 524,288 三角 complex 碰撞未做性能基准；未做 Nanite/collision cooking。
+- 未与客户端同机位参考帧对照；PlayerStart 位置是**新客户端自定义**（火盆环中心），不是原版出生点证据。
+- 20 个 `MX_OBJ_*` 摆件（`collision=False` 导入、无 simple shapes、离出生点 >1,200 cm）的碰撞未验证；9 只怪/玩法/PvE/交互不在本卡。
+- 17 UE 计数更正（107→106 唯一资产）未重跑 17 UE build/verify（17 关卡/资产/台账未改）；17 数据侧输出不变。
+- 过程：owner 2027-01-01 批准关 GUI 编辑器一次（记录在 `Saved/editor_restarts.json`）；PIE 后再未关编辑器。
+
+### 下一步（候选）
+
+1. **c03_catalog_2026_wire**（需 owner 批准关编辑器）：WBP_P3Catalog 默认路径切换读 2026 staging——改 C++ 源/测试常量（86/24→87/23）+ 关编辑器重跑 headless `p3_catalog.py --assemble/--build/--readback` + `run_tests.sh`；玩法 DT 2026 重接另待 B02/B03/B04/B05 owner 决策。
+2. **runtime_observation_owner_review**（需 owner）：owner 按 `Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图；直接证据还影响 `research-unblock-plan.md` 的 owner_* 候选（U-EFF-2 / U-UI-2 / U-TAB-2）。
+3. **research_unblock_static**（研究区离线只读候选，不需 owner）：`U-EFF-1`（BEFF/BEFL 语法与资源引用普查）/ `U-UI-1`（220 InterfaceScript 窗口控件树模型）/ `U-TAB-1`（110 表候选列语义）；见 `Docs/plans/research-unblock-plan.md`。
+4. **17 原型单元升级**（`differs` / `pending_diff` 单元：UI 脚本/文字表、18 tif、5 个 M1 原型单元）——依赖 B02/B03/B04/B05 与 U-* 候选；研究区接 U-* 并更新 dispatch 后再开 M2/M3 卡。
