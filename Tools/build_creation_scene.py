@@ -79,10 +79,26 @@ LOGIN_CAMERA_LABEL = "LoginSceneCamera"
 #   FOV 40 (vertical): at 16:10 the facade plane 4388 cm ahead spans half-width
 #           tan(20)*1.6*4388 = 2555 cm vs house half-width 2557 cm; top edge 170 + tan(20)*4388 =
 #           1767 cm covers the house top 1699.8 cm; bottom edge still sees the ground.
-LOGIN_CAMERA_EYE = (18972.0, 712.0, 170.0)
+# LXJ-771: that geometry-derived camera (eye y 712, vertical FOV 40) is rejected on extracted-data
+# grounds: (1) it wrote 40 into UCameraComponent::FieldOfView, which is the HORIZONTAL FOV
+# (CameraComponent.h:37-44; projection path CameraStackTypes.cpp:321-341), so under the engine
+# default (BaseEngine.ini [/Script/Engine.LocalPlayer] AspectRatioAxisConstraint=MaintainYFOV +
+# CameraComponent AspectRatio 16:9) the real view was vertical 23.1 deg / horizontal 36.3 deg and
+# cut the Tiananlou roof and wings off the screen (LXJ746_pie_login_1440.png); (2) even applied as
+# vertical 40 deg at 16:10 the view runs past the extracted scene bounds: the 103.hfl terrain
+# covers UE y <= 0 (a camera at y 712 stands over void -> black bottom strip) and the
+# sky_creation00 backdrop quad (x 15549.3..22394.6, z -199.5..4418.8 at y -7846.9) only covers a
+# closer camera (black side strips).  The camera below is the 2026-baseline framing measured from
+# the reference capture (Docs/reference/login_flow/01_server_list.png; LXJ-589 6-landmark solve:
+# height 419 cm, 4079 cm in front of the door plane, pitch +5.92 deg, horizontal FOV 50.65 deg),
+# re-centred on the extracted 103 axis: x 18972 = sky_creation00 quad / main door centre and
+# yaw -90.  The LXJ-589 off-axis solution (x 19621, yaw -98.95) leaves the top-left frame corner
+# outside the restored sky quad; the centred camera keeps the whole frame inside the backdrop and
+# the camera inside the terrain (LXJ-771 PIE renders LXJ771_tryB/C1_*.png).
+LOGIN_CAMERA_EYE = (18972.0, -897.0, 419.0)
 LOGIN_CAMERA_YAW = -90.0
-LOGIN_CAMERA_PITCH = 0.0
-LOGIN_CAMERA_FOV = 40.0
+LOGIN_CAMERA_PITCH = 5.916
+LOGIN_CAMERA_FOV = 50.65  # horizontal FOV (UE FieldOfView); 2026 baseline measurement
 MAP = "103"
 
 # All 20 texture groups of map 103: the A inn/shop cluster (8) plus the Tiananlou exterior B cluster
@@ -1472,12 +1488,15 @@ def build_select_camera():
 
 
 def build_login_camera():
-    """L_Login camera (LXJ-746): derived from extracted 103 geometry/placement bounds only.
+    """L_Login camera (LXJ-771): 2026-baseline framing re-centred on the extracted 103 axis.
 
-    No fixed-source camera record exists for 103; LOGIN_CAMERA_* documents the derivation
-    (quad/door centre x, open plaza y, 1.7 m eye height, facade-filling FOV).  CameraActor
-    auto-activated for PLAYER0 is the same mechanism as SelectSceneCamera.  No post-process
-    override is applied: the ACameraActor defaults are kept.
+    No fixed-source camera record exists for 103.  LXJ-746 tried a geometry-derived camera; LXJ-771
+    showed that camera cuts the Tiananlou (FOV semantics) and, once fixed, runs past the extracted
+    terrain (y <= 0) and sky backdrop quad.  This camera uses the 2026-baseline reference capture
+    measurement (LXJ-589 six-landmark solve) re-centred on x 18972 / yaw -90 (sky quad and main
+    door centre), keeps the whole frame inside the restored sky quad and the camera inside the
+    terrain.  LOGIN_CAMERA_FOV is the horizontal FOV (UE FieldOfView) and is pinned to the X-FOV
+    axis constraint; the ACameraActor default post-process stays (no calibration override).
     """
     subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     existing = find_actor(LOGIN_CAMERA_LABEL)
@@ -1492,7 +1511,14 @@ def build_login_camera():
     actor.set_actor_label(LOGIN_CAMERA_LABEL)
     component = actor.get_component_by_class(unreal.CameraComponent)
     if component is not None:
+        # LXJ-771: LOGIN_CAMERA_FOV is the horizontal FOV (UE FieldOfView semantics).  Pin the
+        # component to the X-FOV axis constraint explicitly so the value does not depend on the
+        # LocalPlayer default (BaseEngine.ini MaintainYFOV) or the camera's 16:9 AspectRatio
+        # default.
         component.set_editor_property("field_of_view", LOGIN_CAMERA_FOV)
+        component.set_editor_property("override_aspect_ratio_axis_constraint", True)
+        component.set_editor_property("aspect_ratio_axis_constraint",
+                                      unreal.AspectRatioAxisConstraint.ASPECT_RATIO_MAINTAIN_XFOV)
         # LXJ-588: same ACameraActor 16:9 constraint as SelectSceneCamera; without this the
         # 1440x900 login screen is letterboxed to 1440x810 (45 px black bars) and its UMG root
         # is shifted down by 45 px.  Disable only the aspect constraint; camera stays fixed.
@@ -1500,9 +1526,10 @@ def build_login_camera():
         # LXJ-746: the LXJ-589 post-process calibration (-0.65 EV / 7600 K / saturation 1.15) was
         # fitted to owner screenshot 01 and is removed; the UE default CameraActor PP stays.
     ok = safe_set(actor, "auto_activate_for_player", unreal.AutoReceiveInput.PLAYER0)
-    log("login camera %s at (%.0f, %.0f, %.0f) yaw %.1f pitch %.1f fov %.0f auto_activate=%s" % (
-        LOGIN_CAMERA_LABEL, eye.x, eye.y, eye.z, LOGIN_CAMERA_YAW, LOGIN_CAMERA_PITCH,
-        LOGIN_CAMERA_FOV, ok))
+    log("login camera %s at (%.0f, %.0f, %.0f) yaw %.1f pitch %.2f hfov %.2f maintain_xfov "
+        "auto_activate=%s" % (
+            LOGIN_CAMERA_LABEL, eye.x, eye.y, eye.z, LOGIN_CAMERA_YAW, LOGIN_CAMERA_PITCH,
+            LOGIN_CAMERA_FOV, ok))
     return actor if ok else None
 
 

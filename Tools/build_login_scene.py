@@ -4,8 +4,10 @@ Owner 2026-12-26 login-pre screenshots show the live client's login background i
 (Tiananlou gate, blossom trees, wine flags, horses), not the 94 golden island LXJ-552 used.
 This wrapper runs the creation-scene builder in `--login` mode: LEVEL=/Game/Maps/L_Login,
 GameMode=LXJLoginGameMode, the full 103 arch + 36 login props + ground tile terrain, no preview
-stand-in, LoginSceneCamera (LXJ-746: eye 18972,712,170 yaw -90 pitch 0 vertical FOV 40, derived
-from the extracted 103 geometry/placement bounds only; no post-process override), all 103 props
+stand-in, LoginSceneCamera (LXJ-771: eye 18972,-897,419 yaw -90 pitch 5.916, horizontal FOV 50.65
+with MaintainXFOV override -- the 2026-baseline framing measured from reference 01, re-centred on
+the extracted 103 axis x 18972 = sky-quad/door centre; whole frame inside the sky_creation00 quad
+and the camera inside the 103.hfl terrain; no post-process override), all 103 props
 through the new-client Unlit masters (M_LZ_103_PROP_UNLIT[_MASKED]) and no self-made daylight
 (fixed 103.map has GX_LIGHT 0).
 

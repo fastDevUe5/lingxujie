@@ -2588,5 +2588,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L186",
+    "date": "2027-01-01",
+    "area": "map",
+    "title": "UE相机FOV是水平FOV(默认MaintainYFOV+16:9会再换算)；几何推导相机落地前须用提取地形/sky quad边界验四角",
+    "evidence": "CameraComponent.h:37-44 (horizontal FOV); BaseEngine.ini LocalPlayer MaintainYFOV + CameraComponent AspectRatio 1.7778 -> FOV=40 实得 VFOV 23.1/HFOV 36.3; LXJ746_pie corr -0.113 裁掉天安楼; 竖直40正确实装(HFOV 60.42 MaintainXFOV) corr 0.114 但相机 y=712 出 103.hfl 地形(UE y<=0) 且超 sky_creation00(x15549..22395 z-199..4419 @y-7847) -> 黑边; 采 2026 基准测量重定心 eye(18972,-897,419) yaw-90 pitch5.916 HFOV50.65 MaintainXFOV -> corr 0.502 四角非黑",
+    "rule": "UE 相机 FOV 一律按水平 FOV 语义写并显式 override_aspect_ratio_axis_constraint=True + MaintainXFOV；『提取几何推导相机』落地前必须用提取场景边界(地形覆盖范围/天空 backdrop quad 范围)验证取景四角不全落在空背景上，冲突就改用 2026 基准观测相机并重定心到提取轴心",
+    "check": "bash Tools/uepy.sh Tools/login_scene_check.py -> LOGIN_SCENE: PASS failures=0 ... lights=0 camera=LoginSceneCamera(PLAYER0) actors=58",
+    "repro": "bash Tools/uepy.sh Tools/build_login_scene.py && bash Tools/uepy.sh Tools/login_scene_check.py",
+    "second_check": "python Saved/scratch/lxj771_corr.py -> tryC1(重定心) 0.502 > tryA 0.448 > tryB(离轴) 0.350 > fixed60 0.114 > pie746 -0.113; Saved/Screenshots/LXJ771_pie_login_1440.png 四角非黑 (左上 (36,144,228)/右下 (188,177,167))",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

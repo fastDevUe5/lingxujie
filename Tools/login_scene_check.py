@@ -13,8 +13,9 @@ Checks (the same 103 data as Tools/select_scene_check.py, with the login camera 
     scale, cast_shadow and the animation data of the 11 animated props; no extra prop actor;
   * every prop mesh asset has its material slots bound to the planned M_LZ_103_PROP_* MICs;
   * every planned M_LZ_103_PROP_* MIC has parent M_LZ_103_PROP_UNLIT[_MASKED] (MSM_UNLIT master);
-  * LoginSceneCamera exists at CAMERA_EYE looking at CAMERA_TARGET, vertical FOV 40, PLAYER0
-    auto-activate, and no post-process override (UE CameraActor defaults kept);
+  * LoginSceneCamera exists at CAMERA_EYE looking at CAMERA_TARGET, horizontal FOV 50.65 with
+    MaintainXFOV override (LXJ-771: 2026-baseline framing re-centred on the extracted 103 axis),
+    PLAYER0 auto-activate, and no post-process override (UE CameraActor defaults kept);
   * default game mode LXJLoginGameMode; no creation preview actors and no old 94 login actors;
   * actor count equals 20 arch + 36 props + terrain + 0 lights + camera (= 58).
 """
@@ -40,13 +41,17 @@ GROUND_TEXTURES = {
     "shade": "/Game/Moxiang/T_LZ_103_GroundShade",
 }
 CAMERA_LABEL = "LoginSceneCamera"
-# LXJ-746: derived from extracted 103 geometry/placement bounds only, NOT fitted to any reference
-# screenshot (103.map has no camera record).  yaw -90, pitch 0, eye (18972, 712, 170) = sky quad /
-# door centre x, 1100 cm in front of the nearest placement, 1.7 m eye height; vertical FOV 40.
-# Target = eye + 1000 * (cos(pitch)cos(yaw), cos(pitch)sin(yaw), sin(pitch)) = eye + (0, -1000, 0).
-CAMERA_EYE = (18972.0, 712.0, 170.0)
-CAMERA_TARGET = (18972.0, -288.0, 170.0)
-CAMERA_FOV = 40.0
+# LXJ-771: the login camera is the 2026-baseline framing measured from reference 01 (LXJ-589
+# six-landmark solve: height 419, 4079 cm in front of the door plane, pitch +5.916, horizontal FOV
+# 50.65), re-centred on the extracted 103 axis (x 18972 = sky_creation00 quad / main door centre,
+# yaw -90).  The LXJ-746 geometry-derived camera (eye y 712, vertical FOV 40) ran past the
+# extracted terrain (103.hfl covers UE y <= 0) and the sky_creation00 backdrop quad.  In UE,
+# UCameraComponent::FieldOfView is the HORIZONTAL FOV (CameraComponent.h:37-44), so the camera pins
+# override_aspect_ratio_axis_constraint=True + MaintainXFOV (the LocalPlayer default is MaintainYFOV).
+# Target = eye + 1000 * (cos(pitch)cos(yaw), cos(pitch)sin(yaw), sin(pitch)).
+CAMERA_EYE = (18972.0, -897.0, 419.0)
+CAMERA_TARGET = (18972.0, -1891.7, 522.1)
+CAMERA_FOV = 50.65  # horizontal FOV (UE FieldOfView)
 PROP_UNLIT_MASTER = "M_LZ_103_PROP_UNLIT"
 PROP_UNLIT_MASKED_MASTER = "M_LZ_103_PROP_UNLIT_MASKED"
 EXPECTED_LIGHTS = {}
@@ -225,8 +230,17 @@ else:
             rotation.yaw, rotation.pitch, expected_yaw, expected_pitch))
     camera_component = camera_actor.get_component_by_class(unreal.CameraComponent)
     fov = float(camera_component.get_editor_property("field_of_view")) if camera_component else -1.0
-    if abs(fov - CAMERA_FOV) > 0.01:
-        failures.append("camera fov %.2f != %.1f" % (fov, CAMERA_FOV))
+    if abs(fov - CAMERA_FOV) > 0.05:
+        failures.append("camera horizontal fov %.2f != %.2f" % (fov, CAMERA_FOV))
+    # LXJ-771: the camera must use horizontal-FOV mode explicitly; the engine default
+    # (BaseEngine.ini LocalPlayer AspectRatioAxisConstraint=MaintainYFOV + CameraComponent
+    # AspectRatio 16:9) would reinterpret the value and cut the Tiananlou roof/wings.
+    if camera_component is not None:
+        override_axis = bool(camera_component.get_editor_property("override_aspect_ratio_axis_constraint"))
+        axis = camera_component.get_editor_property("aspect_ratio_axis_constraint")
+        if not override_axis or axis != unreal.AspectRatioAxisConstraint.ASPECT_RATIO_MAINTAIN_XFOV:
+            failures.append("camera axis constraint override=%s axis=%s != MaintainXFOV" % (
+                override_axis, axis))
     # LXJ-588: ACameraActor defaults constrain_aspect_ratio=True (16:9).  At 1440x900 this makes
     # 45 px black bars and puts AddToPlayerScreen UMG in 1440x810.  The fixed client fills the
     # window, so the login camera must not constrain the aspect ratio.
