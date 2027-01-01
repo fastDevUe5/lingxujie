@@ -48,3 +48,13 @@
 - **导入器推断**：由姿势几何（手距 24.8 vs 71.8 cm、头倾角）与端首帧连续性判定 Sel5 Before=m041/w041；LUNA Motion.h 编号不直接等同 CN2025 man.chx 槽号。
 - **新客户端自定义**：ActorZ 105/107 沿用（m041/w041 网格底 1.047/1.063 m，与原 1.046/1.067 一致）；座位坐标/yaw（2200,-1930,105 / 187.5）未改。
 - **盲区**：m041 与 m037 的自由 3D 关键点拟合 RMS 相近（12.2 vs 10.7 px，标注本身有噪声），未据此改座位位置；`m041` 在参考截图中的循环相位未定；男 `m040→m041` 布料骨 10.7° 差异来自固定源本身；`m037/w037` 已导入资产保留未删（候选）；女 `w042/w040` 时长 2.0 s（男 1.0/0.83 s）为固定源原样。
+
+## 5. Shipping 重烤 + 真启动打包客户端
+
+- 关编辑器：`py Tools/editor_restart.py --action close --force --reason "package Shipping after LXJ-783 seat4 Before clip fix m041/w041 (force: 3rd legit close in hour - class layout, Shipping cook, commandlet import; owner waiting)"`（60 分钟限流已 3 次：21:24/21:33/22:02 均为本小时合法关编辑器，按 `--force` 记录原因）→ `powershell -ExecutionPolicy Bypass -File Tools/Package.ps1 -Config Shipping`（exit 0，165.3 MB）→ `py Tools/check_package_freshness.py` → `PACKAGE FRESH: the Shipping paks are newer than all scanned inputs (by 7.4 min)` + `INTEGRITY … (ok)`。
+- 真启动打包客户端（1440×900；owner 5 人名册存档 v2，站位 0..4，seat4=test5 男）`PYTHONPATH=Saved/scratch/pylibs312 py Saved/scratch/lxj783_ship_center.py`：
+  - `LXJ783_ship_arrival.png`：五席全 Before；**中央席 test5 盘腿直立坐、抬头、双臂外展双手搭膝（m041）**——与参考 05/orig5 姿态一致（同框对照 `Saved/scratch/lxj782_center/cmp_center_m041_ship_vs_ref.png`）。
+  - 点行5 → `LXJ783_ship_row5_mid.png`（m042 起身中）→ `LXJ783_ship_row5_done.png`（中央站起 m002 站立待机，行5 黄字）。
+  - 点行1 → `LXJ783_ship_row1_mid.png`（中央 Back m040 坐下中）→ `LXJ783_ship_row1_done.png`（中央回 m041 盘腿直立）；左后席 m292 站起。
+  - 存档：本次点击后高亮行=行1 test2（v2 存档，5 人站位 0..4 不变，无增删）。
+- 编辑器已重启 `EditorGuard -Action restart`（pid 8236）+ `SetupLayout` + `lxj745_restore` + `reset_view` → Status: L_Character / camera 8950,-6200,3900 yaw 0 pitch -2 / default view yes / windows none。
