@@ -151,6 +151,17 @@ namespace
 		}
 		return Button;
 	}
+
+	// LXJ-782: reference CCharSelect::Process latches m_pDoublcClickedPlayer and calls
+	// SetDisablePick(TRUE), which disables the whole select dialog until the character reaches
+	// Motion_SelAfterstop and the client enters the world. The panel mirrors that: while the game
+	// mode holds the pending enter, every button click is ignored.
+	bool IsSelectEnterPending(const UObject* Context)
+	{
+		const UWorld* World = Context ? Context->GetWorld() : nullptr;
+		const ALXJSelectGameMode* SelectMode = World ? Cast<ALXJSelectGameMode>(World->GetAuthGameMode()) : nullptr;
+		return SelectMode && SelectMode->IsSelectEnterPending();
+	}
 }
 
 TSharedRef<SWidget> ULXJSelectWidget::RebuildWidget()
@@ -394,6 +405,11 @@ void ULXJSelectWidget::OnCreateClicked()
 		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: button create ignored (no flow subsystem)"));
 		return;
 	}
+	if (IsSelectEnterPending(this))
+	{
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: button create ignored (enter pending)"));
+		return;
+	}
 	if (Flow->GetCharacterCount() >= ULXJFlowSubsystem::MaxCharacterSlots)
 	{
 		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: create ignored (roster full %d/%d)"),
@@ -413,6 +429,11 @@ void ULXJSelectWidget::OnConnectClicked()
 		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: connect ignored (no committed character)"));
 		return;
 	}
+	if (IsSelectEnterPending(this))
+	{
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: connect ignored (enter pending)"));
+		return;
+	}
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: connect -> world"));
 	Flow->EnterWorld();
 }
@@ -423,6 +444,11 @@ void ULXJSelectWidget::OnLogoutClicked()
 	if (!Flow)
 	{
 		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: button logout ignored (no flow subsystem)"));
+		return;
+	}
+	if (IsSelectEnterPending(this))
+	{
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: button logout ignored (enter pending)"));
 		return;
 	}
 	PendingDeleteIndex = INDEX_NONE;
@@ -440,6 +466,11 @@ void ULXJSelectWidget::SelectSlot(int32 Index)
 	if (!Flow || !Definition)
 	{
 		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: slot %d clicked ignored (empty standpoint)"), Index);
+		return;
+	}
+	if (IsSelectEnterPending(this))
+	{
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: slot %d clicked ignored (enter pending)"), Index);
 		return;
 	}
 	const int32 RosterIndex = Flow->FindRosterIndexAtStandpoint(Index);
@@ -473,6 +504,11 @@ void ULXJSelectWidget::OnDeleteClicked()
 	if (!Flow || !Flow->HasCharacterDef())
 	{
 		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: delete ignored (no selected character)"));
+		return;
+	}
+	if (IsSelectEnterPending(this))
+	{
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: delete ignored (enter pending)"));
 		return;
 	}
 	const int32 Index = Flow->GetSelectedCharacterIndex();

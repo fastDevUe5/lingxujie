@@ -113,9 +113,16 @@ public:
 	int32 GetMotionSelectedIndex() const { return ShownSelectedIndex; }
 
 	/** LXJ-782: reference CCharSelect::Process mouse handling: a left click on a character model
-	 *  (screen-space bone pick) selects that standpoint; a double click on the already motion-selected
-	 *  seat once it stands in SelNAfterstop enters the world (SendMsgGetChannelInfo -> EnterWorld). */
+	 *  (screen-space bone pick) selects that standpoint; a double click (engine IE_DoubleClick, the
+	 *  same WM_LBUTTONDBLCLK event the reference reads) on the motion-selected seat latches
+	 *  PendingEnterSeat; Tick then enters the world once that seat's motion reaches SelNAfterstop
+	 *  (reference Process(): Motion_SelAfterstop == cur -> SendMsgGetChannelInfo -> EnterWorld). */
 	void HandleSelectStageClick();
+
+	/** LXJ-782: true while a double click has latched the enter (reference m_pDoublcClickedPlayer
+	 *  with SetDisablePick(TRUE) disabling the select dialog until EnterWorld fires). The panel
+	 *  ignores its buttons during this window. */
+	bool IsSelectEnterPending() const { return PendingEnterSeat != INDEX_NONE; }
 
 private:
 	/** Minimal UMG prompt (name + Enter/Esc hints); created on the first Tick that has a player controller. */
@@ -136,7 +143,8 @@ private:
 	/** LXJ-770: one entry per spawned seat, index = seat / standpoint index. */
 	TArray<FLXJSelectSeatRuntime> SeatRuntimes;
 
-	/** LXJ-782: last scene bone-pick click (world seconds) and its standpoint, for double-click. */
-	double LastPickClickTime = -1.0;
-	int32 LastPickSeat = INDEX_NONE;
+	/** LXJ-782: reference m_pDoublcClickedPlayer - a double click on the motion-selected seat latches
+	 *  its standpoint (INDEX_NONE = none). While latched, picking and the select panel are disabled
+	 *  (reference SetDisablePick(TRUE)); Tick enters the world once the seat reaches SelNAfterstop. */
+	int32 PendingEnterSeat = INDEX_NONE;
 };

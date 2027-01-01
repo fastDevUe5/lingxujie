@@ -2714,5 +2714,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L195",
+    "date": "2027-01-01",
+    "area": "character",
+    "title": "Select double click uses engine IE_DoubleClick event and latches until AfterStop like reference m_pDoublcClickedPlayer",
+    "evidence": "LXJ-782: reference CharSelect.cpp Process() reads MOUSE->LButtonDoubleClick() (OS WM_LBUTTONDBLCLK, window class CS_DBLCLKS) and latches m_pDoublcClickedPlayer + SetDisablePick(TRUE); entry fires when that player's motion reaches Motion_SelAfterstop. Our first LXJ-782 build used a hand-rolled 0.35 s timer that also required AfterStop at click time: packaged verification clicks 0.39 s apart (OS GetDoubleClickTime()=480 ms) are a real double click for Windows and the original, but our client ignored them, and a double click during SelNAfter was dropped. UE delivers the same event as IE_DoubleClick (SceneViewport.cpp:996 from WM_LBUTTONDBLCLK; PlayerInput.cpp:461-464 records EventCounts[IE_DoubleClick]; PlayerInput.cpp:445-452 synthesises within UInputSettings::DoubleClickTime=0.2 s).",
+    "rule": "Detect double clicks from PlayerInput->GetKeyState(LeftMouseButton)->EventCounts[IE_DoubleClick], never a hand-rolled timer; latch the double-clicked motion-selected seat and enter the world only when that seat reaches AfterStop; block picking and panel buttons while latched.",
+    "check": "PYTHONPATH=Saved/scratch/pylibs312 py Saved/scratch/lxj782_pie_pick.py -> SELECT: bone pick double click seat 2 -> pending enter (state=1) ; double-clicked seat 2 reached AfterStop -> enter world ; STATE s2_settled_world game_world=UEDPIE_0_L_ReplicaMap17",
+    "repro": "Saved/scratch/lxj782_ship_verify.py + lxj782_ship_verify_b.py in the real Shipping client -> LXJ782_ship_pick2_done.png single pick -> LXJ782_ship_world.png double click 0.39 s apart enters world ; LXJ782_ship_b_after.png After playing latched -> LXJ782_ship_b_world.png",
+    "second_check": "GetDoubleClickTime()=480 ms vs UInputSettings DoubleClickTime 0.2 s (BaseInput.ini:8); WindowsApplication.cpp:1450 CS_DBLCLKS; bash Tools/run_tests.sh -> completed=185 failed=0",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

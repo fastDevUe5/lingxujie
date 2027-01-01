@@ -16,6 +16,7 @@
 #include "EngineUtils.h"
 #include "Materials/MaterialInterface.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerInput.h"
 #include "GameFramework/HUD.h"
 #include "Animation/SkeletalMeshActor.h"
 #include "LXJCharacter.h"
@@ -1502,11 +1503,26 @@ void ALXJSelectGameMode::Tick(float DeltaSeconds)
 		SpawnSelectCharacter(World, SeatRuntimes);
 		ShownRosterSignature = RosterSignature;
 		ShownSelectedIndex = INDEX_NONE;
-		LastPickClickTime = -1.0;
-		LastPickSeat = INDEX_NONE;
+		PendingEnterSeat = INDEX_NONE;
 		bSelectStageSpawned = true;
 	}
 	AdvanceSelectSeatTransitions(SeatRuntimes, DeltaSeconds);
+
+	// LXJ-782: reference CCharSelect::Process top: the latched double-clicked character enters the
+	// world as soon as its motion reaches Motion_SelAfterstop (SendMsgGetChannelInfo -> EnterWorld).
+	if (PendingEnterSeat != INDEX_NONE && SeatRuntimes.IsValidIndex(PendingEnterSeat) &&
+		SeatRuntimes[PendingEnterSeat].Base.IsValid() &&
+		SeatRuntimes[PendingEnterSeat].State == ELXJSelectSeatAnim::AfterStop)
+	{
+		const int32 SeatIndex = PendingEnterSeat;
+		PendingEnterSeat = INDEX_NONE;
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: double-clicked seat %d reached AfterStop -> enter world"), SeatIndex);
+		if (ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(World))
+		{
+			Flow->EnterWorld();
+		}
+	}
+
 	if (PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))
 	{
 		HandleSelectStageClick();
@@ -1521,6 +1537,27 @@ void ALXJSelectGameMode::HandleSelectStageClick()
 	{
 		return;
 	}
+	// LXJ-782: the reference reads the OS double-click message (MOUSE->LButtonDoubleClick(), i.e.
+	// WM_LBUTTONDBLCLK) and else a plain button-down. The engine equivalent is the input event pair
+	// UPlayerInput accumulates for the key: the SceneViewport's OnMouseButtonDoubleClick forwards
+	// WM_LBUTTONDBLCLK as IE_DoubleClick (SceneViewport.cpp:996) and UPlayerInput records it in the
+	// key's EventCounts[IE_DoubleClick] (PlayerInput.cpp:461-464; a second press within
+	// UInputSettings::DoubleClickTime is treated the same, PlayerInput.cpp:445-452). IE_DoubleClick
+	// also counts as an IE_Pressed for WasInputKeyJustPressed, so this handler sees both.
+	bool bDoubleClick = false;
+	if (const UPlayerInput* PlayerInput = PC->PlayerInput)
+	{
+		if (const FKeyState* KeyState = PlayerInput->GetKeyState(EKeys::LeftMouseButton))
+		{
+			bDoubleClick = KeyState->EventCounts[IE_DoubleClick].Num() > 0;
+		}
+	}
+	if (PendingEnterSeat != INDEX_NONE)
+	{
+		// reference Process(): while m_pDoublcClickedPlayer is latched every pick is ignored.
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: bone pick ignored (enter pending on seat %d)"), PendingEnterSeat);
+		return;
+	}
 	float MouseX = 0.f;
 	float MouseY = 0.f;
 	if (!PC->GetMousePosition(MouseX, MouseY))
@@ -1532,31 +1569,22 @@ void ALXJSelectGameMode::HandleSelectStageClick()
 	{
 		return;
 	}
-	const double Now = World->GetTimeSeconds();
-	const bool bDoubleClick = SeatIndex == LastPickSeat && LastPickClickTime >= 0.0 && (Now - LastPickClickTime) <= 0.35;
-	LastPickClickTime = Now;
-	LastPickSeat = SeatIndex;
 	if (bDoubleClick)
 	{
-		// reference Process(): a double click is handled only for the current selected player, and
-		// only once its motion is SelAfterStop (then SendMsgGetChannelInfo -> enter world). A double
-		// click on any other seat does nothing in that frame.
-		LastPickClickTime = -1.0;
-		LastPickSeat = INDEX_NONE;
-		if (SeatRuntimes.IsValidIndex(SeatIndex) && SeatIndex == ShownSelectedIndex &&
-			SeatRuntimes[SeatIndex].State == ELXJSelectSeatAnim::AfterStop)
+		// reference Process(): LButtonDoubleClick -> GetSelectedObjectBoneCheck(x,y); only the currently
+		// selected player latches m_pDoublcClickedPlayer (+ SetDisablePick(TRUE)); the entry itself
+		// happens at the top of a later frame once that player's motion is Motion_SelAfterstop (see
+		// Tick). A double click on any other seat does nothing.
+		if (SeatIndex == ShownSelectedIndex && SeatRuntimes.IsValidIndex(SeatIndex))
 		{
-			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: bone pick double click seat %d -> enter world"), SeatIndex);
-			if (ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(World))
-			{
-				Flow->EnterWorld();
-			}
+			PendingEnterSeat = SeatIndex;
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: bone pick double click seat %d -> pending enter (state=%d)"),
+				SeatIndex, static_cast<int32>(SeatRuntimes[SeatIndex].State));
 		}
 		else
 		{
-			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: bone pick double click seat %d ignored (selected=%d state=%d)"),
-				SeatIndex, ShownSelectedIndex,
-				SeatRuntimes.IsValidIndex(SeatIndex) ? static_cast<int32>(SeatRuntimes[SeatIndex].State) : -1);
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: bone pick double click seat %d ignored (motion-selected=%d)"),
+				SeatIndex, ShownSelectedIndex);
 		}
 		return;
 	}
@@ -1592,6 +1620,12 @@ void ALXJSelectGameMode::NotifySelectRowClicked(int32 Index)
 	}
 	if (!SeatRuntimes[Index].Base.IsValid())
 	{
+		return;
+	}
+	if (PendingEnterSeat != INDEX_NONE)
+	{
+		// LXJ-782: reference SetDisablePick(TRUE) disables the select dialog once the double click latched.
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: row click seat %d ignored (enter pending on seat %d)"), Index, PendingEnterSeat);
 		return;
 	}
 	if (Index == ShownSelectedIndex)
