@@ -25229,3 +25229,37 @@ py Tools/check_package_freshness.py   # PACKAGE FRESH ... (by 1.1 min) + INTEGRI
 - 盲区：原版登录相机数值固定源仍无记录；采用相机 = 2026 基准参考截图测量 + 提取轴心重定心（D42），不是原版运行时读数；与参考残留差异（103 地面贴图粉色 vs 参考浅灰、飘落花瓣缺失、色调）为既有已登记固定源/版本差异，本轮未动；`LXJ-746` 的「无后处理 override / 无自造日光」保持；未验证其他窗口宽高比下的取景（MaintainXFOV 固定水平 50.65°，竖直随宽高比变化，16:10 下约 33.0°）。
 - 工作提交 `2836cbda`；报告 `Docs/reports/LXJ-771-login-tiananlou-fov-fix.md`。
 - 下一步候选：`login_scene_owner_visual_check`（owner 用桌面快捷方式看登录画面是否与参考 01 一致）；`select_scene_owner_visual_check`；`select_selected_on_entry_policy`；`runtime_observation_owner_review`（需 owner）；`research_unblock_static`（U-TAB-1）；`map17_prototype_upgrade`；`gameplay_dt_2026_retake`（需 owner）。
+
+## 828. LXJ-772 完成：登录场景「地面 + 花瓣动画」按逆向事实复核（WeatherEffect flower.chx 缺失 / 地面 pattern+brightness 对不上 / 相机 tryD 残差≤2px 未采纳；2027-01-01；原资产修改：否）
+
+## LXJ-772 完成：登录场景「地面 + 花瓣动画」按逆向事实复核（2027-01-01；原资产修改：否；审计，未改资产）
+
+### 做到哪
+
+- 触发：owner 2027-01-01「感觉不够精准，地面和花瓣动画相关的地方好像不对。」完整证据 `Docs/reports/LXJ-772-login-ground-petals-audit.md`，卡 `Docs/tasks/LXJ-772.md`。
+- **花瓣动画缺失（有固定源依据）**：`Resource/Client/WeatherEffect.bin`（34 B sha `2c3fd28a…`）解码 20 B = `Snow.chx\r\nflower.chx`（客户端天气特效表）；`Effect.pak` `flower.chx` → `flower.mod`（34 片 f01..f36，46 顶点/片，散布 x −264.8..188.1 / y −159.7..440.4 / z −229.2..189.5 cm）+ `flower.anm`（150 键 / 4.97s 循环）。参考 01/02/04 对齐后**地面带 rows 806..845 逐像素差 0.59（静止）**、**空中花瓣位置不同（动画层）** → 原版登录有漂浮花瓣天气层，`L_Login` 完全没有。`103.map` 的 32 个 `login_flower*` 道具全在 y −388..−1251、z≈0（相机脚下/身后，视口下方），不是画面里花瓣的来源。
+- **地面**：`103.hfl`（256×256 格、200cm）可见区（x 84..106 × z 16..26）全 slot1=`Tile_103_floor01`（dir 全 0）；参考地面带均值 (184,157,147)≈floor01 均值 (179,155,147)，pink 19.4% vs 21.4%、pink 均值 (243,176,185) vs (227,161,168)、非粉 (168,151,137) vs (166,153,141) → **槽位/贴图对**。但：① 参考带图案与 floor01 平铺（200cm，8 变换×16 相位）相关 max 0.023 → 参考是「平滑灰紫+水平细纹（掠射 mip 模糊）+ 清晰粉色花瓣形」，我方是清晰粉色小砖格；② 我方渲染偏亮：PIE 地面带 (210,197,192)、Shipping (195,179,167)；实测渲染≈贴图字节^(1/2.2)（PIE(700,880) 世界 (18941,−3306) 贴图 (181,155,146) → 实际 (213,201,197)）。整幅（门木 ref (144,58,19) vs 打包 (213,105,30)、天空/屋瓦）同样偏亮 → 疑全局色调映射/曝光，**未查明，未改**；③ 参考底部贯全宽浅灰石台沿带（rows≈800–813，静止）按新测相机对应地面 y≈−3880..−4160，固定源 103 无此全宽低几何（`103_house00` 低几何只在 x 18123..18465 y −4102..−3676；`103_pillar01` 两块 18.4cm 平台在 y −4993..−4563 投到 rows≈779..787）→ 来源**未查明**（不造替身）。
+- **相机重测（建议采纳，本轮未改）**：参考 01 实测匾 162×55px 中心 (710,404.5)、门 x 576..847 底 row 812、马腿底 row≈807 → 拟合 **tryD**：eye (18983.19,−457.69,215.29) yaw −89.79 pitch 8.01 水平 FOV 44.09；PIE 实拍 `LXJ772_tryD_landmark.png`（2,552,316 B）读回匾 x 627..790、门 572..845、门底 ≈786.5（残差 ≤2px）；全图相关 **0.558**（D42 tryC1 0.514、LXJ-589 tryB 0.350）。当前 D42 相机在匾/门上偏 9–22px。
+
+### 怎么验证的
+
+```bash
+py Saved/scratch/lxj772/dump_hfl.py
+# slot 1 cells x 77..111 z 0..45；z16..26 x84..106 全 01；dir counts {0: 65536}
+py Saved/scratch/lxj772/probe_eff_flower.py
+# mod objects: 34 tracks: 34 ... f36 keys=150 t=0.03..5.00 ... pos extents min [-264.8,-159.7,-229.2] max [188.1,440.4,189.5]
+ls -la Saved/Screenshots/LXJ772_tryD_landmark.png   # 2,552,316 B
+powershell -ExecutionPolicy Bypass -File Tools/Status.ps1
+# level L_Character | camera 8950,-6200,3900 yaw 0 pitch -2.0 default view: yes
+```
+- 编辑器已还原：`lxj745_restore.py` → `LXJ745_STATE world=/Game/Maps/L_Character.L_Character camera loc=(8950,-6200,3900) yaw=0.00 pitch=-2.00 game_world=None`；`reset_view.py` 已跑；`lxj771_testcam.json` 已还原为 tryC1 备份。
+- 三张参考截图对齐：静态区（rows 770..800）mean abs diff 0.25（dx=−2,dy=+1；04 为 −3,−4）；地面带（rows 806..845）01v02 0.59；空中花瓣位置不同。
+- 门/匾像素扫描：参考门木 x 576..847、深色底边 row 812-813、地面自 814 起；参考匾 row 404 左缘 x=629、右缘 x=791。
+- 门禁：`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/log_scan.sh` → `RESULT: 0`；工作提交 `e1105aa7`。
+
+### 下一步候选（详见报告 §5）
+
+1. **login_camera_tryD**：采纳 tryD 相机（`Tools/build_creation_scene.py` 的 `LOGIN_CAMERA_EYE/YAW/PITCH/FOV` + `Tools/login_scene_check.py` 期望），重建 `L_Login`、PIE + 重烤 Shipping 复验、更新 D42 记录。
+2. **login_weather_flower_effect**：导入 `Effect/flower.mod`+`flower.anm`（动画 glTF，object-joint 同 `prepare_103_prop_anim.py`），`L_Login` 下挂到 `LoginSceneCamera` 循环播放（挂载点/偏移为 New-client 自定义）；`login_scene_check.py` 读回；PIE 两帧验证花瓣在动。
+3. **login_ground_mip_and_plinth**：地面掠射 mip/过滤（向参考的平滑灰紫+横纹靠）、整幅偏亮只读排查（L_Login 后处理/自动曝光/色调映射）、全宽石台沿带来源（查 2026 `Resource` UI/前景图与 InterfaceScript 图像引用）。
+4. 其余旧候选不变（select_scene_owner_visual_check / runtime_observation_owner_review / research_unblock_static / map17_prototype_upgrade / gameplay_dt_2026_retake）。
