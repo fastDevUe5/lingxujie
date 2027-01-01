@@ -25656,3 +25656,43 @@ PYTHONPATH=Saved/scratch/pylibs312 py Saved/scratch/lxj782_ship_verify_b.py   # 
 - 归属：原版事实=参考源码（`StandingArrayNum`、`Process()` 双击锁存、`SetDisablePick`、`Mouse.cpp` `WM_LBUTTONDBLCLK`）、参考 05 空行 4、拟合 132.0/187.5、引擎 30fps/硬切/CHI；新客户端自定义=拾取半径 34px（原版阈值在引擎内无源码数值）、离线双击入口=`EnterWorld`（原版 `SendMsgGetChannelInfo` 开频道对话框）、v0/v1 存档按序迁移、`Standpoint` 字段/schema v2。
 - 盲区：座位世界坐标仍是家具推导（原版 `camera.cfg` 站位表在墨香包内未找到）；未改名册装备外观（各角色仍同穿 KINRIN 红金甲）；原版截图各角色 Height/Build 为真实滑条值未烘焙；拾取手感需人手体验（一次点击是否容易点中）；双击进入在联网原版里是走频道选择对话框（离线直接进世界）。
 - 下一步（按优先级）：`charmake_select_scene_light`（选角/建角场景偏暗偏冷+取景残差）；`select_roster_outfit_preview`（名册逐人装备）；`select_seat_yaw_refit`（seat0/1/2 尚为 LXJ-606 拟合值 183.5/−175.0/192.0，seat3/4 已按两次拟合成 132.0/187.5）；`runtime_observation_owner_review`（需 owner 本人核对双击进入流程/过渡混合等静态图无法验证的细节）；其余 next_candidates 沿用 `current.json`。
+
+## 839. LXJ-783 完成：选角中央地席盘腿 Before 更正 m037/w037→m041/w041（直立搭膝，与 042/002/040 连续）（2027-01-01；原资产修改：否）
+
+### 做到哪
+
+- 触发：owner 2027-01-01「这样，你核对下中央盘腿看是否有问题。」报告 `Docs/reports/LXJ-783-center-seat-before-clip.md`，卡 `Docs/tasks/LXJ-783.md`，retro L196。工作提交 `8e7d8ea1`（+ Shipping 追加）。
+- **核对结论：有问题——中央地席（seat4，行 5）的盘腿 Before clip 配错了**：参考 05 与 owner 2026 原版五角色图 `orig5_1440x900.png` 里中央角色**盘腿坐地、上身直立、抬头面向镜头、双臂外展双手搭在两膝上**；本工程到达画面中央席（m037）是**低头俯身、双手合于腹前**（放大对照 `Saved/scratch/lxj782_center/cmp_center_4x.png`）。
+- **根因**：LXJ-770 把 luna-plus `Motion.h` 旧注释的 Sel5 编号 `37/42/2/40` 当作 CN2025 `man.chx` 槽号直用（槽 37→m037.anm）。固定源实测（`all_male/all_female.gltf` 采样，脚本在 `Saved/scratch/lxj782_center/`）：
+  - 端首帧连续性：`m041 末→m042 首` 0.01°（位移 0.11 cm）；女 `w040→w041` 0.04°、`w041→w042` 0.04°；男 `m040 末→m041 首` 仅布料骨 Bone17–20 差 10.7°（身体连续）。对照 `m040 末→m037 首` 46.8°（最大 140° 手）、女 `w040→w037` 61.0°（最大 179°）——m037 接不上 042/002/040；`m037/m038/m039` 是一套独立的 37/38/39 坐→起家族（`m037→m038` 0.22 cm）。
+  - 姿态几何：`m037` 双手间距 24.8 cm、颈→头倾角 22–27°（低头）；`m041` 双手间距 71.8 cm（搭膝）、头 9–15°、60 帧 2.0 s 循环；网格底界 m041/w041 1.047/1.063 m（m037/w037 为 1.046/1.067，ActorZ 105/107 不变）。
+  - 编号：CN2025 `man.chx` 槽 40/41/42/2 = m040/m041/m042/m002 = 坐下(Back)/盘腿待机(Before)/起身(After) + 站立待机(AfterStop)。After/AfterStop/Back 编号本来就对，错的只有 Before。
+- **改动**：`LXJFrontEndModes.cpp` `SELECT_SEAT_SPECS[4]` BeforeMotion `TEXT("037")`→`TEXT("041")`（女 → w041）+ 注释；`Tools/prepare_seated_anims.py` MALE/FEMALE_CLIPS 加 m041/w041（保留 m037/w037 候选）；`Tools/build_seated_anims.py` EXPECTED 43→**45**（+SeatedMalem041/SeatedFemalew041）；`Tools/build_seated_anims.sh` 注释/期望 `expected=45`；SKILL-MAP-RECON 选角段、coverage M0.SELECT.SCENE、报告、卡、retro L196。
+- **导入与构建**：`py Tools/prepare_seated_anims.py` → `SEATED_ANIMS extracted 45 clip(s) … : PASS`；`editor_restart.py --action close --reason "LXJ-783 seat4 Before clip m041/w041: seated anims commandlet import and editor build"` → `bash Tools/build_seated_anims.sh` → `SEATED_IMPORT: PASS expected=45 missing=[] wrong_skeleton=[]`（SeatedMalem041 / SeatedFemalew041 length 2.00）→ `bash Tools/build_all.sh --skip-level` Succeeded。
+- **Shipping**：`editor_restart.py --action close --force --reason "package Shipping after LXJ-783 seat4 Before clip fix m041/w041 (…)"`（限流 3 次已达，按 LXJ-602 先例 `--force` 并写明原因；preflight 在 22:24 前会因 4 次/小时报 blocked，满一小时后自动恢复）→ `Tools/Package.ps1 -Config Shipping` exit 0 → `PACKAGE FRESH (by 7.4 min)` + `INTEGRITY ok` → 真启动打包客户端（1440×900，owner 5 人名册 v2，seat4=test5）：`LXJ783_ship_arrival.png`（中央席 m041 盘腿直立、双手搭膝）→ 点行5 `LXJ783_ship_row5_mid/done.png`（中央站起 m002）→ 点行1 `LXJ783_ship_row1_mid/done.png`（中央 Back m040 回 m041）；同框对照 `Saved/scratch/lxj782_center/cmp_center_m041_ship_vs_ref.png`。编辑器重启 pid 8236 + SetupLayout + lxj745_restore + reset_view（L_Character 默认视角）。
+
+### 怎么验证的
+
+```bash
+py Tools/prepare_seated_anims.py                                    # SEATED_ANIMS extracted 45 clip(s) … SEATED_ANIMS: PASS
+bash Tools/build_seated_anims.sh                                    # SEATED_IMPORT: PASS expected=45 missing=[] wrong_skeleton=[]
+bash Tools/build_all.sh --skip-level                                # Result: Succeeded
+bash Tools/run_tests.sh                                             # completed=185 failed=0 / ALL TESTS PASSED
+PYTHONPATH=Saved/scratch/pylibs312 py Saved/scratch/lxj783_pie_center.py 1   # 女 女戊 站位4：arrival5 seat4 clip=SeatedFemalew041 → after_mid w042 → after_done w002 → back_mid w040 → back_done w041
+PYTHONPATH=Saved/scratch/pylibs312 py Saved/scratch/lxj783_pie_center.py 0   # 男 男戊 站位4：arrival5 seat4 clip=SeatedMalem041 → m042 → m002 → m040 → m041
+# 截图 LXJ783_pie_center_male.png / _female.png / _male_backdone.png / _female_backdone.png；检查快照 Saved/scratch/lxj783/check_*.txt
+powershell -ExecutionPolicy Bypass -File Tools/Package.ps1 -Config Shipping   # exit 0
+py Tools/check_package_freshness.py                                 # PACKAGE FRESH (by 7.4 min) + INTEGRITY ok
+PYTHONPATH=Saved/scratch/pylibs312 py Saved/scratch/lxj783_ship_center.py    # LXJ783_ship_arrival/_row5_mid/_row5_done/_row1_mid/_row1_done.png
+bash Tools/log_scan.sh                                              # RESULT: 0
+py Tools/preflight.py                                               # PREFLIGHT: ready（22:24 限流窗口过后；期间因 4 次/小时 blocked）
+py Tools/replica_coverage.py --check                                # PASS units=40
+bash Tools/audit_tooling.sh                                         # RESULT: clean
+py Tools/retro.py check                                             # RESULT: OK（196）
+```
+
+### 盲区与下一步
+
+- 归属：原版事实=man.chx 槽 40/41/42/2→m040/m041/m042/m002、m041 直立搭膝 60 帧 2.0 s、段间连续 0.01°/0.04°、参考 05/orig5 中央角色直立搭膝、参考 06 选中后站起；导入器推断=由姿态几何+端首帧连续性判定 Sel5 Before=m041/w041（LUNA Motion.h 编号≠CN2025 槽号）；新客户端自定义=ActorZ 105/107 沿用、座位坐标/yaw 未改。
+- 盲区：座位坐标/yaw（2200,-1930,105 / 187.5）未按 m041 重拟合（m041 关键点自由拟合 RMS 12.2 vs m037 10.7 px，标注噪声内）；m041 循环相位未定；男 m040→m041 布料骨 10.7° 为固定源本身；`m037/w037` 已导入资产保留未删；打包存档本次点击后高亮行=行1 test2（5 人站位 0..4 不变）。
+- 下一步（按优先级）：`charmake_select_scene_light`（选角/建角场景偏暗偏冷+取景残差）；`select_roster_outfit_preview`（名册逐人装备）；`select_seat_yaw_refit`（seat0/1/2 仍为 LXJ-606 拟合值；seat4 可顺带按 m041 重拟合位置）；`runtime_observation_owner_review`；其余 next_candidates 沿用 `current.json`。
