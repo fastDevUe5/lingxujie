@@ -46,9 +46,9 @@ DEFAULT_MAP = "17"
 #   "17" = LXJ-466..486 (Lanzhou): 105 STM buckets + terrain; the verification level carries the
 #          full LXJ-469 lighting set, LXJ-470 props, LXJ-471 fx, LXJ-472 scatter and LXJ-480
 #          PlayerStart.  Update that contract together with replica_map_lighting.py.
-#   "19" = LXJ-758 (Yumen): 28 STM buckets + terrain; first UE card = geometry verification level
-#          (29 identity StaticMeshActors + 3 scaffold actors Sun/SkyLight/SkyAtmosphere; 19.map
-#          has GX_LIGHT 0 / no GX_ZONE, no props/fx/scatter/PlayerStart yet).
+#   "19" = LXJ-758 (Yumen): 28 STM buckets + terrain; 29 identity StaticMeshActors + 3 scaffold
+#          actors Sun/SkyLight/SkyAtmosphere + LXJ-760 20 MX_OBJ_* props + LXJ-766 MX_PLAYERSTART
+#          (53 actors; 19.map has GX_LIGHT 0 / no GX_ZONE, no fx/scatter).
 MAP_CONFIGS = {
     "17": {
         "ledger_sha256": "1b03013cd66770fcdb8ee59b224b53333be8d52c7bb2312ab760c87769a6297b",
@@ -109,7 +109,7 @@ MAP_CONFIGS = {
         "expected_level_scatter_actors": 0,
         "scatter_label_prefix": "MX_SCATTER_",
         "scatter_mesh_root": "/Game/Replica/Map/19_Objects/Scatter/Meshes",
-        "expected_level_player_start_actors": 0,
+        "expected_level_player_start_actors": 1,
         "player_start_label": "MX_PLAYERSTART",
         "expected_counts": {
             "STM_OBJECTS": 590, "STM_VERTICES": 60584, "STM_FACES": 58567,

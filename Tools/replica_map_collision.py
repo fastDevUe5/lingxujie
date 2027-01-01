@@ -1,26 +1,33 @@
-"""LXJ-480 map_rebuild: STM collision-blob audit + walkable collision + PlayerStart + minimal PIE.
+"""LXJ-480 / LXJ-766 map collision: STM collision-blob audit + walkable collision + PlayerStart + minimal PIE.
 
-The fixed 17.stm ends with a `COLLISION_MODEL_DESC` blob.  The client reader
+Default map = 17 (LXJ-480, unchanged); `--map 19` / `LXJ_REPLICA_MAP=19` = 19 (LXJ-766, Yumen).
+
+The fixed <map>.stm ends with a `COLLISION_MODEL_DESC` blob.  The client reader
 (`4DyuchiGXGeometry__CoStaticModel.cpp:1046 ReadCollisionMesh`) loads
 `DWORD bytes + sizeof(COLLISION_MODEL_DESC)`; the struct contains a model-level
 COLLISION_MESH_OBJECT_DESC, a count, and one COLLISION_MESH_OBJECT_DESC per STM
 object (bounding box/sphere/cylinder only).  There are NO triangles in the blob.
 The client separately tries `<stm>.col` (CCollisionStaticModel, triangle static
-collision); the fixed 17 payload has no .col.  For UE walkability we therefore use
-the old main-map accepted fix: CTF_USE_COMPLEX_AS_SIMPLE on the 106 STM buckets
-and terrain (triangle collision), NOT the per-object bounding boxes (those would
-reproduce the old main-map convex-hull spawn trap).
+collision); neither the fixed 17 nor the fixed/2026 19 payload has a .col.  For UE
+walkability we therefore use the old main-map accepted fix:
+CTF_USE_COMPLEX_AS_SIMPLE on every STM bucket and the terrain (triangle collision),
+NOT the per-object bounding boxes (those would reproduce the old main-map
+convex-hull spawn trap).
 
 Data-side modes (no UE):
     py Tools\\replica_map_collision.py --verify-inputs
     py Tools\\replica_map_collision.py --convert
     py Tools\\replica_map_collision.py --verify
+    py Tools\\replica_map_collision.py --map 19 --verify-inputs   (or LXJ_REPLICA_MAP=19)
 
 UE modes (inside the editor):
     {"mode":"build"}   apply CTF_USE_COMPLEX_AS_SIMPLE + spawn/update MX_PLAYERSTART
-    {"mode":"verify"}  verify the 107 trace flags, map components, PlayerStart
+    {"mode":"verify"}  verify the trace flags, map components, PlayerStart
     {"mode":"pie-check"}  while PIE runs: player standing / MOVE_WALKING + optional move delta
     {"mode":"pie-walk"}   while PIE runs: add one forward input (call pie-check after a tick)
+    {"mode":"status"}  data-side verify
+Map 19 inside the editor goes through the wrapper Tools/replica_map19_collision.py
+(reads Saved/ReplicaMapCollision/19/command.json); the module default stays 17.
 """
 
 import hashlib
@@ -44,25 +51,91 @@ import replica_map_convert as C  # noqa: E402
 
 RESEARCH_ROOT = os.environ.get("LXJ_RESEARCH_ROOT") or os.path.join(
     os.path.expanduser("~"), "Desktop", "moxiang-study")
-STM_REL = "extracted/Map/17.stm"
-STM_SHA256 = "86b9a29a423b4bbce2a013e20660941014fcafb3fd2ee12d67c853105a383701"
-MAP_ID = "17"
-OUT_DIR = os.path.join(PROJECT_DIR, "Saved", "ReplicaMapCollision", MAP_ID)
-PLAN_PATH = os.path.join(PROJECT_DIR, "Saved", "ReplicaMapImport", MAP_ID, "import_plan.json")
-COLLISION_JSON = os.path.join(OUT_DIR, "collision.json")
-LEDGER = os.path.join(OUT_DIR, "ledger.json")
-BUILD_LEDGER = os.path.join(OUT_DIR, "build_ledger.json")
-PIE_BEFORE = os.path.join(OUT_DIR, "pie_walk_before.json")
-COMMAND_PATH = os.path.join(OUT_DIR, "command.json")
-LEVEL_PATH = "/Game/Maps/L_ReplicaMap17"
-TERRAIN_ASSET = "/Game/Replica/Map/17/terrain"
+DEFAULT_MAP = "17"
+# Per-map contract.
+#   "17" = LXJ-480 (Lanzhou): 105 STM buckets + terrain = 106 assets; blob 212,708 B = 1,563
+#          bounding volumes; PlayerStart (8950,-6200,3875) yaw 0 (old main-map accepted spot);
+#          287 level actors (106 mesh + 23 lighting + 121 props + 32 FX + 4 scatter + PlayerStart).
+#   "19" = LXJ-766 (Yumen): 28 STM buckets + terrain = 29 assets; blob 80,380 B = 590 bounding
+#          volumes; 19.stm SHA-256 == the 2026 Map.pak entry (byte-identical, no 19.col);
+#          PlayerStart = centroid of the four hwalo01 fire pans (34938.2,-22914.9), z =
+#          HFL(746.95) + 200, yaw 0 (new-client choice; nearest STM vertex at player height
+#          999 cm, an overhead vertex sits at z 2604);
+#          53 level actors (29 mesh + 3 scaffold + 20 MX_OBJ_* + PlayerStart).
+MAP_CONFIGS = {
+    "17": {
+        "stm_rel": "extracted/Map/17.stm",
+        "stm_sha256": "86b9a29a423b4bbce2a013e20660941014fcafb3fd2ee12d67c853105a383701",
+        "hfl_rel": "extracted/Map/17.hfl",
+        "expected_collision_bytes": 212708,
+        "expected_object_count": 1563,
+        "level_path": "/Game/Maps/L_ReplicaMap17",
+        "terrain_asset": "/Game/Replica/Map/17/terrain",
+        "player_start_location": (8950.0, -6200.0, 3875.0),
+        "player_start_yaw": 0.0,
+        "expected_level_actors": 287,
+    },
+    "19": {
+        "stm_rel": "extracted/Map/19.stm",
+        "stm_sha256": "743b3cb168f53521abbb1f5b682c8bd03b429a46f9080b2c072bcccd051b9334",
+        "hfl_rel": "extracted/Map/19.hfl",
+        "expected_collision_bytes": 80380,
+        "expected_object_count": 590,
+        "level_path": "/Game/Maps/L_ReplicaMap19",
+        "terrain_asset": "/Game/Replica/Map/19/terrain",
+        "player_start_location": (34938.2, -22914.9, 947.0),
+        "player_start_yaw": 0.0,
+        "expected_level_actors": 53,
+    },
+}
 COLLISION_TRACE = "CTF_USE_COMPLEX_AS_SIMPLE"
 PLAYER_START_LABEL = "MX_PLAYERSTART"
-PLAYER_START_LOCATION = (8950.0, -6200.0, 3875.0)
-PLAYER_START_YAW = 0.0
-EXPECTED_COLLISION_BYTES = 212708
-EXPECTED_OBJECT_COUNT = 1563
 EXPECTED_DESCRIPTOR_BYTES = 136
+
+
+def select_map(map_id):
+    """Switch the module-level map contract; the default map 17 keeps LXJ-480 behaviour."""
+    global MAP_ID, STM_REL, STM_SHA256, HFL_REL, OUT_DIR, PLAN_PATH, COLLISION_JSON
+    global LEDGER, BUILD_LEDGER, PIE_BEFORE, COMMAND_PATH, LEVEL_PATH, TERRAIN_ASSET
+    global PLAYER_START_LOCATION, PLAYER_START_YAW, EXPECTED_COLLISION_BYTES
+    global EXPECTED_OBJECT_COUNT, EXPECTED_LEVEL_ACTORS
+    if map_id not in MAP_CONFIGS:
+        raise ValueError("unsupported map id %r (supported: %s)"
+                         % (map_id, ", ".join(sorted(MAP_CONFIGS))))
+    cfg = MAP_CONFIGS[map_id]
+    MAP_ID = map_id
+    STM_REL = cfg["stm_rel"]
+    STM_SHA256 = cfg["stm_sha256"]
+    HFL_REL = cfg["hfl_rel"]
+    EXPECTED_COLLISION_BYTES = cfg["expected_collision_bytes"]
+    EXPECTED_OBJECT_COUNT = cfg["expected_object_count"]
+    LEVEL_PATH = cfg["level_path"]
+    TERRAIN_ASSET = cfg["terrain_asset"]
+    PLAYER_START_LOCATION = tuple(cfg["player_start_location"])
+    PLAYER_START_YAW = cfg["player_start_yaw"]
+    EXPECTED_LEVEL_ACTORS = cfg["expected_level_actors"]
+    OUT_DIR = os.path.join(PROJECT_DIR, "Saved", "ReplicaMapCollision", MAP_ID)
+    PLAN_PATH = os.path.join(PROJECT_DIR, "Saved", "ReplicaMapImport", MAP_ID, "import_plan.json")
+    COLLISION_JSON = os.path.join(OUT_DIR, "collision.json")
+    LEDGER = os.path.join(OUT_DIR, "ledger.json")
+    BUILD_LEDGER = os.path.join(OUT_DIR, "build_ledger.json")
+    PIE_BEFORE = os.path.join(OUT_DIR, "pie_walk_before.json")
+    COMMAND_PATH = os.path.join(OUT_DIR, "command.json")
+
+
+def requested_map(args=None):
+    """Map id from `--map <id>` / `--map=<id>` (plain-Python argv) or env LXJ_REPLICA_MAP."""
+    if args is None:
+        args = sys.argv[1:] if sys.argv and str(sys.argv[0]).lower().endswith(".py") else []
+    for index, token in enumerate(args):
+        if token == "--map" and index + 1 < len(args):
+            return args[index + 1]
+        if token.startswith("--map="):
+            return token.split("=", 1)[1]
+    return os.environ.get("LXJ_REPLICA_MAP") or DEFAULT_MAP
+
+
+select_map(DEFAULT_MAP)
 
 def log(message):
     print(message, flush=True)
@@ -146,7 +219,7 @@ def prepare_data():
     with open(path, "rb") as handle:
         data = handle.read()
     if sha256_bytes(data) != STM_SHA256:
-        raise ValueError("17.stm SHA-256 mismatch")
+        raise ValueError("%s SHA-256 mismatch" % STM_REL)
     stm = C.parse_stm(data)
     blob = parse_collision_blob(data, stm)
     return {
@@ -309,8 +382,11 @@ def load_plan_assets():
 
 def collision_assets():
     assets, plan = load_plan_assets()
-    # The terrain asset is appended by the map importer, not part of the 106 STM entries.
-    return assets + [TERRAIN_ASSET], plan
+    # Map 17 keeps the terrain asset outside the 106 STM plan entries (the map importer appends
+    # it); the 19 plan already lists it as the 29th asset, so only append when it is missing.
+    if TERRAIN_ASSET not in assets:
+        assets = assets + [TERRAIN_ASSET]
+    return assets, plan
 
 
 def mode_build():
@@ -406,6 +482,15 @@ def mode_verify_ue():
         body = mesh.get_editor_property("body_setup")
         if body is None or body.get_editor_property("collision_trace_flag") != wanted:
             bad.append("trace flag %s" % path)
+    levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+    editor = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
+    previous_world = unreal.EditorLevelLibrary.get_editor_world()
+    previous_level = previous_world.get_path_name().split(".", 1)[0] if previous_world else None
+    previous_camera = editor.get_level_viewport_camera_info() if editor else None
+    switched = current_level() != LEVEL_PATH
+    if switched and not levels.load_level(LEVEL_PATH):
+        log("COLLISION_VERIFY: FAIL (level not loaded: %s)" % LEVEL_PATH)
+        return 1
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     all_actors = actors.get_all_level_actors()
     by_label = {actor.get_actor_label(): actor for actor in all_actors}
@@ -440,11 +525,29 @@ def mode_verify_ue():
         if abs(rot.yaw - PLAYER_START_YAW) > 0.01:
             start_problems.append("yaw %s" % rot.yaw)
     ok = (not bad and not component_bad and not start_problems
-          and len(all_actors) == 287)
+          and len(all_actors) == EXPECTED_LEVEL_ACTORS)
     log("COLLISION_ASSETS: %d / COLLISION_TRACE_BAD: %d / COMPONENT_BAD: %d"
         % (len(assets), len(bad), len(component_bad)))
     log("PLAYERSTART_COUNT: %d / PLAYERSTART_PROBLEMS: %d / LEVEL_ACTORS: %d"
         % (len(starts), len(start_problems), len(all_actors)))
+    restored_level = None
+    restored_camera = 0
+    if switched and previous_level and previous_level != LEVEL_PATH:
+        restored_level = levels.load_level(previous_level)
+        if restored_level and previous_camera:
+            location, rotation = previous_camera
+            editor.set_level_viewport_camera_info(location, rotation)
+            now_location, now_rotation = editor.get_level_viewport_camera_info()
+            restored_camera = 0 if (
+                abs(now_location.x - location.x) < 1e-2 and abs(now_location.y - location.y) < 1e-2
+                and abs(now_location.z - location.z) < 1e-2
+                and abs(now_rotation.yaw - rotation.yaw) < 1e-2
+                and abs(now_rotation.pitch - rotation.pitch) < 1e-2) else 1
+    if switched:
+        log("RESTORED_LEVEL: %s   CAMERA_RESTORED: %s"
+            % (previous_level if restored_level else "FAILED",
+               "yes" if restored_camera == 0 else "NO"))
+        ok = ok and bool(restored_level) and restored_camera == 0
     log("COLLISION_VERIFY: %s" % ("PASS" if ok else "FAIL"))
     for item in (bad + component_bad + start_problems)[:10]:
         log("  COLLISION_VERIFY_PROBLEM: %s" % item)
@@ -477,7 +580,7 @@ def mode_pie_check():
     velocity = movement.velocity if movement else None
     # Ground height from the fixed HFL at the plaza start.
     try:
-        heap = C.parse_hfl(open(C.research_path("extracted/Map/17.hfl"), "rb").read())
+        heap = C.parse_hfl(open(C.research_path(HFL_REL), "rb").read())
         n = heap["yf_num_x"]
         fx = PLAYER_START_LOCATION[0] / heap["face_size"]
         fz = -PLAYER_START_LOCATION[1] / heap["face_size"]
@@ -543,11 +646,21 @@ def read_command(default_mode="status"):
     return {"mode": default_mode}
 
 
-def cli():
-    argv = sys.argv[1:] if sys and str(sys.argv[0]).lower().endswith(".py") else []
-    for token in argv:
+def cli(argv=None):
+    if argv is None:
+        argv = sys.argv[1:] if sys and str(sys.argv[0]).lower().endswith(".py") else []
+    index = 0
+    while index < len(argv):
+        token = argv[index]
+        if token == "--map":
+            index += 2
+            continue
+        if token.startswith("--map="):
+            index += 1
+            continue
         if token.startswith("--"):
             return token[2:]
+        index += 1
     return None
 
 
@@ -557,7 +670,9 @@ def mode_status():
 
 def main():
     try:
-        mode = cli()
+        argv = sys.argv[1:] if sys and str(sys.argv[0]).lower().endswith(".py") else []
+        select_map(requested_map(argv))
+        mode = cli(argv)
         if mode is None:
             mode = read_command(default_mode="status").get("mode", "status")
         if mode == "verify-inputs":
@@ -585,6 +700,7 @@ def main():
         return 1
 
 
-_entry = main()
-if __name__ != "__mcp__":
-    raise SystemExit(_entry)
+if __name__ in ("__main__", "__mcp__"):
+    _entry = main()
+    if __name__ != "__mcp__":
+        raise SystemExit(_entry)

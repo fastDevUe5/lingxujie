@@ -64,7 +64,11 @@ py Tools\replica_map_collision.py --verify
 # COLLISION_VERIFY: PASS
 ```
 
-- 107 = 106 STM 桶 + terrain；`CTF_USE_COMPLEX_AS_SIMPLE` 让 capsule sweep 用渲染三角；不生成 convex 简单碰撞。
+- 107 = 106 STM 桶 + terrain（**LXJ-766 更正**：`Saved/ReplicaMapImport/17/import_plan.json` 实际是 105 STM 桶 +
+  terrain = 106 项，旧 `collision_assets()` 把已在 plan 里的 terrain 又 append 了一次，所以计成 107 = 105 +
+  terrain×2；重复项是同一资产、flag 已设不会再改，校验不受影响。LXJ-766 起 `collision_assets()` 只在缺失时
+  append：19 = 29、17 重新跑会打印 `COLLISION_ASSETS: 106`（17 关卡/资产未重跑未改））；`CTF_USE_COMPLEX_AS_SIMPLE`
+  让 capsule sweep 用渲染三角；不生成 convex 简单碰撞。
 - 组件 106+terrain 全是 `QUERY_AND_PHYSICS / BlockAll`；`mx_playerstart` 唯一。
 - 角色 `LXJCharacter.cpp:29` 胶囊 `InitCapsuleSize(42, 90)`；GameMode 为全局默认 `LXJGameMode`
   （`Config/DefaultEngine.ini`），默认 Pawn `ALXJCharacter`。

@@ -128,7 +128,7 @@ MASTER_BANDI_PATH = MATERIAL_DIR + "/M_Map19_BandiPath"
 TEXTURE_ROOT = "/Game/Replica/Textures/Map"
 BASE_TEX_PARAM = "BaseTex"
 PROP_LABEL_PREFIX = "MX_OBJ_"
-LEVEL_TOTAL_ACTORS = 52          # 29 map meshes + 3 scaffold + 20 MX_OBJ_* actors
+LEVEL_TOTAL_ACTORS = 53          # 29 map meshes + 3 scaffold + 20 MX_OBJ_* + LXJ-766 MX_PLAYERSTART
 FLAME_TEXTURE_STEM = "skull_flame01"
 FLAME_SHEET = {"cols": 4, "rows": 2, "fps": 30.0, "emissive": 1.6, "bottom_fade": 0.06}
 
@@ -3214,7 +3214,7 @@ def mode_verify_ue():
         name = actor.get_class().get_name()
         class_counts[name] = class_counts.get(name, 0) + 1
     expected_counts = {"StaticMeshActor": 49, "DirectionalLight": 1, "SkyLight": 1,
-                       "SkyAtmosphere": 1}
+                       "SkyAtmosphere": 1, "PlayerStart": 1}
     class_mismatch = sum(1 for key, value in expected_counts.items()
                          if class_counts.get(key, 0) != value)
     problems = assets["problems"] + placement["problems"]
