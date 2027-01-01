@@ -15,6 +15,13 @@ so the placement is simultaneously as close as possible to the orig5 landmark fi
 penetration.  The tool only prints the proposed SELECT_SEAT_SPECS rows / yaw offsets (it never edits
 source); Tools/audit_stage_contacts.py is the gate that must then pass.
 
+LXJ-787: the landmark residual uses the game's real body-height semantics - HeightScale s in
+[0.9, 1.1] (FLXJCharacterDef::HeightScale) stretches the character's vertical axis only and the
+actor Z is SelectSeatActorZ * s (so the soles stay on the floor).  The LXJ-785/786 fit scaled the
+joints uniformly about the origin at a fixed actor Z, which let the optimiser float the body above
+the floor to fit landmarks (seat4 s=0.91 = +9.1 cm, seat0 s=0.88 = +11.5 cm) and inflated the
+residuals.  Contact penalties stay on the default body (HeightScale 1.0), like the audit gate.
+
     py Tools/fit_select_seats.py --seats 0,1,2          # proposed rows for the chosen seats
     py Tools/fit_select_seats.py --seats 3 --coarse     # extra yaw starts (seat 3 has no landmark fit for w302)
 """
@@ -45,7 +52,7 @@ import stage_contacts as SC  # noqa: E402
 import numpy as np  # noqa: E402  (after SC adds Saved/scratch/pylibs312)
 from scipy.optimize import minimize  # noqa: E402
 
-SCALES = np.linspace(0.85, 1.15, 31)  # reference body scale grid (HeightScale 0.9..1.1 + margin)
+SCALES = np.linspace(0.90, 1.10, 21)  # HeightScale grid = FLXJCharacterDef::HeightScale() range (0.9..1.1)
 PEN_RIGID = 8.0     # objective units (px-equivalent) per rigid crossing edge
 PEN_DEPTH = 0.8     # per cm of excess penetration depth beyond REST_TOL (smooth guide to clearance)
 PEN_HULL = 6.0      # per cm outside the stool cushion-top hull
@@ -119,23 +126,30 @@ class SeatProblem:
             if self.butt_local is None:
                 raise SystemExit("fit_select_seats: seat %d has no butt patch on stool %d" % (self.idx, self.stool))
 
-    def landmark_rms(self, x, y, yaw):
-        """Direct weighted landmark residual (px) with only the body scale free.
+    def landmark_details(self, x, y, yaw):
+        """(rms, s, frame, proj) for the direct landmark residual (px) with the reference body height free.
 
-        The projected reference joints must land ON the orig5 landmark pixels; the only free
-        parameters are the reference character's body scale s in [0.85, 1.15] and the loop frame
-        (the LXJ-784 seatfit_true free-3D-fit metric).  A similarity-aligned residual (2D shift +
-        scale fitted) would cancel a position move and is only valid for yaw comparisons at a fixed
-        position - LXJ-785 first used it and the seat-3 refit slid 30 cm along the camera ray with
-        the same residual; the direct residual keeps position anchored."""
+        LXJ-787: the reference roster characters carry their own Height slider, and the game applies it
+        as FLXJCharacterDef::HeightScale() in [0.9, 1.1]: the character's vertical axis is stretched by s
+        (component scale (Build, Height, Build); stage_contacts.Character.world_vertices scales z by
+        height_scale) and the actor Z is SelectSeatActorZ * s.  The earlier fit scaled the joints about
+        the origin at a fixed actor Z (feet pushed under the floor, so the grid could not use s > 1 and
+        the residual was inflated: seat2 20.2 px at s~1.01 vs 11.8 px at HeightScale 1.10).  Only the
+        height s and the loop frame are free; the projected joints must land ON the orig5 pixels."""
         z = self.z[self.ref_sex]
         R = SC._rotz(yaw, self.L)                                # (nf, k, 3) local joints, rotation only
-        best = 1e9
+        best = (1e9, None, None, None)
         for s in SCALES:
-            sp = SC.project(self.camera, R * s + np.array([x, y, z]))
+            Rs = R * np.array([1.0, 1.0, s])
+            sp = SC.project(self.camera, Rs + np.array([x, y, z * s]))
             rms = np.sqrt((self.w[None] * ((sp - self.q[None]) ** 2).sum(2)).sum(1) / self.wsum)
-            best = min(best, float(rms.min()))
+            k = int(rms.argmin())
+            if rms[k] < best[0]:
+                best = (float(rms[k]), float(s), k, sp[k])
         return best
+
+    def landmark_rms(self, x, y, yaw):
+        return self.landmark_details(x, y, yaw)[0]
 
     def rigid_edges(self, x, y, yaw, sex):
         """(deep crossing edges, depth penalty cm) over the sampled constraint frames.
@@ -275,12 +289,16 @@ class SeatProblem:
         off_m = yaw_m - base_new; off_f = yaw_f - base_new
         base_old = self.base0
         d0 = self.objective([self.p0[0], self.p0[1], self.yaw_old["male"], self.yaw_old["female"]], debug=True)
+        ref_yaw_new = yaw_m if self.ref_sex == "male" else yaw_f
+        ref_yaw_old = self.yaw_old[self.ref_sex]
+        rn = self.landmark_details(x, y, ref_yaw_new)
+        ro = self.landmark_details(self.p0[0], self.p0[1], ref_yaw_old)
         print("== seat %d %s" % (self.idx, tag))
-        print("   old: seat (%.2f,%.2f) base %.2f  yaw m %.2f (off %+.2f) f %.2f (off %+.2f)  rms %.2f rigid %s" % (
+        print("   old: seat (%.2f,%.2f) base %.2f  yaw m %.2f (off %+.2f) f %.2f (off %+.2f)  rms %.2f (HeightScale %.2f frame %s) rigid %s" % (
             self.p0[0], self.p0[1], base_old, self.yaw_old["male"], spec["male_off"], self.yaw_old["female"],
-            spec["female_off"], d0["rms"], d0["rigid"]))
-        print("   new: seat (%.2f,%.2f) base %.2f  yaw m %.2f (off %+.2f) f %.2f (off %+.2f)  rms %.2f rigid %s hull_pen %.2f" % (
-            x, y, base_new, yaw_m, off_m, yaw_f, off_f, d["rms"], d["rigid"], d["pen_hull"]))
+            spec["female_off"], d0["rms"], ro[1], ro[2], d0["rigid"]))
+        print("   new: seat (%.2f,%.2f) base %.2f  yaw m %.2f (off %+.2f) f %.2f (off %+.2f)  rms %.2f (HeightScale %.2f frame %s) rigid %s hull_pen %.2f" % (
+            x, y, base_new, yaw_m, off_m, yaw_f, off_f, d["rms"], rn[1], rn[2], d["rigid"], d["pen_hull"]))
         if self.stool is not None and self.butt_local is not None:
             s = self.scene.stools[self.stool]
             o_old = SC._rotz(self.yaw_old[self.ref_sex], np.array([[self.butt_local[0], self.butt_local[1], 0.0]]))[0]

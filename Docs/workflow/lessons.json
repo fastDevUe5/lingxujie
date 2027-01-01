@@ -2840,5 +2840,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L204",
+    "date": "2027-01-02",
+    "area": "character",
+    "title": "选角席位拟合的体型缩放必须按游戏 HeightScale 语义：只纵向拉伸 z 且 ActorZ×HeightScale（不能绕原点统一缩放）",
+    "evidence": "LXJ-788：LXJ-786 fit 的残差把关节绕原点统一乘 s、ActorZ 固定——旧拟合选中的 s 让角色悬浮（seat0 s=0.88 脚离地 +11.5 cm、seat3 0.93 +6.6 cm、seat4 0.91 +9.1 cm）。改为 HeightScale（FLXJCharacterDef::HeightScale 0.9-1.1：z 只纵向拉伸 + SelectSeatActorZ×s）后现 C++ 五席残差 seat0 10.17 / seat1 15.07 / seat2 13.51 / seat3 29.40 / seat4 11.84 px；自由平移 ±12 cm 只换 ≤1.5 px（seat0 -9cm→9.99、seat1 -3→15.04、seat4 +6,-9→10.37），seat2 约束拟合 (2268.2,-1701.4) 12.87（-0.64 px），seat3 关键点方向被大柱阻挡；audit --frames 3 PASS rigid=0 floor_sunk=0 floating=0 rest_edges=694。",
+    "rule": "拟合/评估角色站位与关键点时：缩放自由度必须与 C++ 实际施加的组件缩放一致（HeightScale 只拉伸纵向 z，ActorZ 同乘 s，脚底保持地面）；禁止用绕原点的统一缩放（等价于悬浮/入地作弊）。接触审计仍按默认身高 1.0；残差剩余项先用自由平移/身高/yaw 扫描区分站位误差与体型/标注噪声，再决定是否改 C++。",
+    "check": "PYTHONPATH=Saved/scratch/pylibs312 py Tools/fit_select_seats.py --seats 2 --maxiter 2 -> old rms 13.51 (HeightScale 1.10) / new (2268.2,-1701.4) rms 12.87 rigid 0 0",
+    "repro": "PYTHONPATH=Saved/scratch/pylibs312 py Tools/audit_stage_contacts.py --frames 3 -> STAGE_CONTACTS: PASS ... rigid=0 floor_sunk=0 floating=0 rest_edges=694",
+    "second_check": "SIFT 选角 Shipping 截图 vs orig5: 1581 inliers 0.33 px (房间/相机像素对齐); 逐席叠加图 Saved/scratch/lxj787/seat_audit_s0..s4.png",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]
