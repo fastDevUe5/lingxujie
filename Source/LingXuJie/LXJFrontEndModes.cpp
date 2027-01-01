@@ -1175,19 +1175,17 @@ void ALXJCharMakeGameMode::StartPlay()
 	// look-at height are authored here rather than in the pawn defaults so the composition of the scene can
 	// be tuned in one place without touching the class layout.
 	// LXJ-595: the preview stands at (3625,-1895,0) in the open aisle of the RIGHT inn room (floor01),
-	// clear of the stool/table cluster, and the camera pitch was deepened to bring the foreground
-	// Fence27 railing up into the bottom of the frame. The shot was
-	// solved in the 16:10 projection of reference 07 from five scene landmarks: pillar base seam
-	// (3518.9,-2025.3,40)->(275,560), table21 barrel base->(1012,372), table20 teapot base->
-	// (1338,530), table21 far/near-left top corners->(856,377)/(1016,427), RMS 9.24 px. The solved
-	// camera is (3429.81,-1474.86,167.02), yaw -66.37, pitch -7.34, FOV 44.39. CharacterYaw
-	// -156.35 keeps the same facing relative to the camera as LXJ-589's -152.5 with yaw -62.5.
+	// clear of the stool/table cluster. LXJ-787: the fixed shot in ALXJCharMakePawn::ApplyCamera is
+	// re-solved from SIFT matches against the fixed 103.stm geometry: eye (3426.65,-1475.14,150.73),
+	// yaw -66.117, pitch -5.912, horizontal FOV 44.953 (MaintainXFOV). OrbitYaw/OrbitPitch mirror
+	// those angles for the log/legacy getters. CharacterYaw -156.35 keeps the same facing relative
+	// to the camera as LXJ-589's -152.5 with yaw -62.5.
 	if (APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr)
 	{
 		if (ALXJCharMakePawn* Pawn = Cast<ALXJCharMakePawn>(PC->GetPawn()))
 		{
-			Pawn->OrbitYaw = -69.04f;
-			Pawn->OrbitPitch = -8.724f;
+			Pawn->OrbitYaw = -66.117f;
+			Pawn->OrbitPitch = -5.912f;
 			Pawn->Distance = 260.f;
 			Pawn->TargetHeight = 88.f;
 			Pawn->SetCharacterYaw(-156.35f);

@@ -175,18 +175,29 @@ LINEAR_DISPLAY_EXPONENT = 2.2
 # PIE reads this location from the tagged stand-in actor (ALXJCharMakeGameMode::SpawnPreviewCharacter).
 # LXJ-593: reference 07 was solved as a single-view geometry problem (16:10, FOV 44.39). Five
 # scene landmarks (pillar base seam, table21 barrel base, table20 teapot base, table21 far/near-left
-# top corners) fit at RMS 9.24 px. The floor point under the reference character's root pixel
-# (content 695,700 of 1437x750) is (3631.8,-1954.4,0); use (3632,-1954,0).
-CHAR_SPOT = (3625.0, -1895.0, 0.0)
+# top corners) fit at RMS 9.24 px. The floor point under the reference character's root pixel was
+# (3631.8,-1954.4,0); LXJ-595 moved the stand-in to (3625,-1895,0) (the old spot sat next to the
+# Object19 stool).
+# LXJ-787: the fixed shot and the preview spot were re-solved from the 2026 baseline reference 07/08
+# (SIFT ref07 <-> Shipping LXJ780_packaged_charmake, back-projected onto 103.stm with the measured
+# runtime projection; Saved/scratch/lxj787/solve_cam.py): ref07 eye (3426.68,-1475.14,150.78) yaw
+# -66.120 pitch -5.896 hfov 44.947, ref08 (3426.62,-1475.14,150.69) yaw -66.114 pitch -5.928 hfov
+# 44.959 -> shared eye (3426.65,-1475.14,150.73), yaw -66.117, pitch -5.912, horizontal FOV 44.953
+# (pinned MaintainXFOV in ALXJCharMakePawn; before this the pawn had no constraint override and the
+# LocalPlayer MaintainYFOV with the 16:9 camera AspectRatio turned FieldOfView 44.39 into an
+# effective 40.33 deg horizontal FOV). The reference character's ground origin (SIFT character
+# affine ours->ref07, 49 inliers, scale 1.020) lands at ref pixel (716.3, 782.5) -> ground point
+# (3628.7,-1934.1,0); min 2D distance to the 103.stm furniture at body height is 35.9 cm (stool
+# seat z 33.5..41.1).
+CHAR_SPOT = (3628.7, -1934.1, 0.0)
 CHAR_GROUND_Z = 0.0          # measured: 103_terrain.obj is flat, z spans exactly 0..0
 HEAD_HEIGHT = 160.0
-# Editor viewport = the PIE fixed shot (OrbitYaw -66.37, pitch -7.34, CharacterYaw -156.35). PIE
-# authors the same shot in ALXJCharMakeGameMode::StartPlay; the select camera keeps the separate
-# CAMERA_EYE pair. LXJ-593 solved camera (16:10, FOV 44.39) is (3429.81,-1474.86,167.02); target is
-# 1000 units along yaw -66.37 / pitch -7.34 from it. The pawn aims at 0.674 of body height with a
-# 7.7 cm screen-right offset and a 0.5605 height-fraction framing distance (~525 cm).
-CHARMAKE_CAMERA_EYE = (3432.7, -1376.9, 188.3)
-CHARMAKE_CAMERA_TARGET = (3786.3, -2299.9, 36.6)
+# Editor viewport = the PIE fixed shot (yaw -66.117, pitch -5.912, CharacterYaw -156.35). PIE
+# authors the same shot in ALXJCharMakeGameMode::StartPlay / ALXJCharMakePawn::ApplyCamera; the
+# select camera keeps the separate CAMERA_EYE pair. LXJ-787 solved camera eye (3426.65,-1475.14,
+# 150.73); target is 1000 units along yaw -66.117 / pitch -5.912 from it.
+CHARMAKE_CAMERA_EYE = (3426.65, -1475.14, 150.73)
+CHARMAKE_CAMERA_TARGET = (3829.4, -2384.7, 47.7)
 STANDIN_YAW = -156.35
 # L_CharSelect camera (LXJ-589): owner screenshot 05 is the LEFT inn room (floor00) seen from a
 # high oblique angle: staircase upper-left, red wine-jar rack centre, tall wooden shelf centre-right,
@@ -1587,24 +1598,49 @@ def build_terrain():
     return placed
 
 
+# LXJ-787: daylight for the L_CharMake / L_CharSelect character lighting (the only lit objects in
+# these scenes; the 103 arch, ground and props are Unlit).  The fixed source has no light record for
+# 103 (103.map GX_LIGHT 0) and the original renderer's VL dynamic-object lighting is unknown; the
+# earlier invented rig (Sun yaw 35 pitch -42 / 7.5 lux with shadow casting + blue SkyLight + fog)
+# left the characters lit only by the blue sky capture inside the building (the unlit arch casts
+# the sun shadow) -> dark and cold, ~0.35x the reference character brightness.  Reference 07/08
+# character pixels are flat (p50 (144,98,65), p90 (233,201,161) ~= the KINRIN texture bytes p50
+# (144,103,77) / p90 (219,180,160)), consistent with the fixed D3D8 client's baked/global lighting
+# (no shadow maps).  The rig is therefore: Sun turned to face along the two scene cameras
+# (yaw -67.2, pitch -10.5; select -68.33/-15.00, charmake -66.117/-5.912), no shadow casting, no
+# atmosphere link (the sky capture stays dark -> no blue ambient), intensity calibrated to the
+# reference character pixels (see the report numbers).
+SUN_YAW = -67.2
+SUN_PITCH = -10.5
+SUN_INTENSITY = 6.0
+SKY_INTENSITY = 1.25
+
+
 def build_daylight(sun_yaw=35.0):
-    """The project's daylight (yaw 35 for the creation/select shots; LXJ-554 login uses -55)."""
-    sun = spawn(unreal.DirectionalLight, (0.0, 0.0, 1200.0), pitch=-42.0, yaw=sun_yaw, label="Sun")
+    """The project's daylight (yaw 35 for the creation/select shots; LXJ-554 login uses -55).
+
+    LXJ-787: only the lit characters (creation preview, select seats) are affected - the 103 arch,
+    ground tiles and props are all Unlit (fixed-source tex*vcl / BaseTex).  Reference 07/08 arch
+    pixels equal tex*vcl with zero blue bias (agree ratio 0.998/0.996/1.004, bias -0.1/-0.2/0.0),
+    while our HeightFog added +3..+5 blue to the arch (bias +0.0/+0.45/+3.06 after the raw-UV fix);
+    fog density is therefore 0 (the actor stays: select_scene_check counts 4 daylight actors).
+    """
+    sun = spawn(unreal.DirectionalLight, (0.0, 0.0, 1200.0), pitch=SUN_PITCH, yaw=SUN_YAW, label="Sun")
     if sun is not None:
         component = sun.get_component_by_class(unreal.DirectionalLightComponent)
         component.set_mobility(unreal.ComponentMobility.MOVABLE)
-        safe_set(component, "intensity", 7.5)
+        safe_set(component, "intensity", SUN_INTENSITY)
         safe_set(component, "light_color", unreal.Color(r=255, g=243, b=230, a=255))
-        safe_set(component, "atmosphere_sun_light", True)
+        safe_set(component, "atmosphere_sun_light", False)
         safe_set(component, "light_source_angle", 1.4)
-        safe_set(component, "cast_shadows", True)
+        safe_set(component, "cast_shadows", False)
 
     sky = spawn(unreal.SkyLight, (0.0, 0.0, 400.0), label="SkyLight")
     if sky is not None:
         component = sky.get_component_by_class(unreal.SkyLightComponent)
         component.set_mobility(unreal.ComponentMobility.MOVABLE)
         safe_set(component, "real_time_capture", True)
-        safe_set(component, "intensity", 1.25)
+        safe_set(component, "intensity", SKY_INTENSITY)
         safe_set(component, "light_color", unreal.Color(r=165, g=190, b=235, a=255))
 
     spawn(unreal.SkyAtmosphere, (0.0, 0.0, 0.0), label="SkyAtmosphere")
@@ -1612,10 +1648,11 @@ def build_daylight(sun_yaw=35.0):
     fog = spawn(unreal.ExponentialHeightFog, (0.0, 0.0, 0.0), label="HeightFog")
     if fog is not None:
         component = fog.get_component_by_class(unreal.ExponentialHeightFogComponent)
-        safe_set(component, "fog_density", 0.004)
+        safe_set(component, "fog_density", 0.0)
         safe_set(component, "fog_height_falloff", 0.05)
         safe_set(component, "fog_inscattering_luminance", unreal.LinearColor(0.55, 0.66, 0.85, 1.0))
-    log("daylight: sun (yaw %.1f pitch -42) + sky atmosphere + sky light + fog" % sun_yaw)
+    log("daylight: sun (yaw %.1f pitch %.1f, %.2f lux, no shadow, no atmosphere link) + sky atmosphere + "
+        "sky light (%.2f) + fog (density 0, LXJ-787)" % (SUN_YAW, SUN_PITCH, SUN_INTENSITY, SKY_INTENSITY))
 
 
 def find_actor(label):

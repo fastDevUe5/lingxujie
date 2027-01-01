@@ -168,7 +168,7 @@
       "slug": "103_floor01",
       "texture": "103_floor01",
       "gltf": "Assets/Moxiang/ue_import/creation_scene103_arch/103_floor01.gltf",
-      "gltf_sha256": "0d9796b4aea3703e1638c8116c98d24b5c20664145a6b92a91e9cda947895456",
+      "gltf_sha256": "8e64514b87e8badb1b499f72983ea76add511050027c778202ea3df814e33eda",
       "gltf_bytes": 1455,
       "objects": [
         "Plane04"
@@ -210,7 +210,7 @@
       "slug": "103_floor00",
       "texture": "103_floor00",
       "gltf": "Assets/Moxiang/ue_import/creation_scene103_arch/103_floor00.gltf",
-      "gltf_sha256": "b134100fe34c977b7c8d7e40276eabc374efaff0ade3dff1f89176f78645d87b",
+      "gltf_sha256": "10fc5a1287205346d6ae2864fc9e38146859b7c8d5e0b0b852f45f064c427429",
       "gltf_bytes": 1722,
       "objects": [
         "Plane03",
@@ -515,7 +515,7 @@
       "slug": "103_wall01",
       "texture": "103_wall01",
       "gltf": "Assets/Moxiang/ue_import/creation_scene103_arch/103_wall01.gltf",
-      "gltf_sha256": "dc77dc4cb1cb438d9bdf769d2cf070e8ffd08560bb33dde6ef6dfa55d9133852",
+      "gltf_sha256": "ba0817221189ee4b92d12f1c7187b53f72367d0cad6487956343d3402596c18f",
       "gltf_bytes": 3176,
       "objects": [
         "wall17",
@@ -732,7 +732,7 @@
       "slug": "103_wall02",
       "texture": "103_wall02",
       "gltf": "Assets/Moxiang/ue_import/creation_scene103_arch/103_wall02.gltf",
-      "gltf_sha256": "d55c18f59d941df289625deb8e2d297f7b1a7edfd05d4d17762b505604a326be",
+      "gltf_sha256": "29b13ae12e15d22077f5ec65834ffd2983c66d258d259f0a7a1a39addaef04dc",
       "gltf_bytes": 2790,
       "objects": [
         "wall16",
@@ -819,7 +819,7 @@
       "slug": "store_02",
       "texture": "store_02",
       "gltf": "Assets/Moxiang/ue_import/creation_scene103_arch/store_02.gltf",
-      "gltf_sha256": "d7272cd239c7a881cc416dc29af347984b15dbf8eed63845049d0dc1e7ec369d",
+      "gltf_sha256": "1bb8f3b2b3ccb1534bfaff2be792cf90eec224527cdfecbb4256cfe076c72398",
       "gltf_bytes": 3178,
       "objects": [
         "Object663"
@@ -1162,7 +1162,7 @@
       "slug": "wall_inn_04",
       "texture": "wall_inn_04",
       "gltf": "Assets/Moxiang/ue_import/creation_scene103_arch/wall_inn_04.gltf",
-      "gltf_sha256": "939fbaeb798fef3fe5498a8a976caa6d451be13ff2fee4d984ea3e17a1afe163",
+      "gltf_sha256": "8896b767aa04e5a5cc69e23d9440ffd5b213d950a957d60fc230443d65dc9259",
       "gltf_bytes": 7724,
       "objects": [
         "Object4328"

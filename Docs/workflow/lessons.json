@@ -2798,5 +2798,47 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L201",
+    "date": "2027-01-02",
+    "area": "map",
+    "title": "103 arch UV-V 方向必须用 2026 参考图射线预测逐组验证：6 组 flip_v 是错登记（floor00/floor01/wall01/wall02/wall_inn_04/store_02 → raw）",
+    "evidence": "LXJ-787：固定源 103.stm 射线+贴图x vcl 4 方向扫描：ref05 floor00 raw 1.0 vs flip_v 26.2、wall01 1.7 vs 15.2、wall02 2.3 vs 9.6、wall_inn_04 5.8 vs 21.5；ref07 floor01 1.7 vs 23.1、wall01 4.2 vs 22.5；ref01 store_02 raw (58,56,36)~ref (52,48,33) vs flip_v 偏绿。改 raw 后参考 arch=tex*vcl（ref05 中位 2.3 px、ref07 2.8 px，agree ratio 0.99-1.00）。",
+    "rule": "103 arch UV 方向不得沿用继承默认或 PIE 自证；必须用固定源几何射线+解相机+固定贴图/vcl 在 raw/flip_u/flip_v/flip_uv 下对 2026 参考 01/05/07/08 逐像素比较并写入登记表证据；参考 0 命中的组保持 default_unverified。",
+    "check": "py Tools/audit_arch_uv.py -> ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=16; verified=19; default_unverified=1)",
+    "repro": "PYTHONPATH=Saved/scratch/pylibs312 py Saved/scratch/lxj787/predict_arch.py -> select ref05 median ref-pred raw 2.3 px; floor00 raw 1.0 vs flip_v 26.2",
+    "second_check": "PIE HighResShot LXJ787_pie_charmake.png vs ref07 background (no char) gray corr 0.8626 -> 0.9583, arch blue bias vs tex*vcl +3.06 -> -1.32",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
+  },
+  {
+    "id": "L202",
+    "date": "2027-01-02",
+    "area": "character",
+    "title": "场景固定相机必须钉 MaintainXFOV 并按参考 SIFT+PnP 解机位：UCameraComponent FieldOfView 在 MaintainYFOV 下会被 16:9 AspectRatio 折算（44.39→有效 40.33）",
+    "evidence": "LXJ-787：ALXJCharMakePawn 旧 camera 无 aspect override，FieldOfView 44.39 经 MaintainYFOV + AspectRatio 1.7778 → 1440x900 有效 HFOV 40.326（渲染 vs 预测一致度：44.39 mean|ours-pred| 24.0/830 agree vs 40.35 8.1/1317）；旧 C++ 值对 ref07 预测中位 17.0 px；SIFT+PnP 解出 eye (3426.65,-1475.14,150.73) yaw -66.117 pitch -5.912 hfov 44.953（ref07/ref08 一致）后预测中位 2.8 px、Shipping SIFT 1630 内点 0.68 px。",
+    "rule": "C++ pawn 或关卡相机做场景固定镜头时显式 bOverrideAspectRatioAxisConstraint=true + AspectRatio_MaintainXFOV（或按 MaintainYFOV 折算再对参考验证）；机位/朝向/FOV 由参考截图 SIFT+PnP 反投固定源几何解出，并在 PIE 读回断言 override_aspect/axis/fov。",
+    "check": "PIE probe Saved/scratch/lxj787/pie_camera_probe.py -> cam=(3426.65,-1475.14,150.73) rot=(pitch -5.912, yaw -66.117) fov=44.953 override_aspect=True axis=MAINTAIN_XFOV constrain_aspect=False",
+    "repro": "PYTHONPATH=Saved/scratch/pylibs312 py Saved/scratch/lxj787/solve_cam.py -> charmake ref07 final hfov 44.947 (162 inliers, median 0.43 px)",
+    "second_check": "Shipping LXJ787_ship_charmake.png vs ref07 SIFT: matches=2141 inliers=1630 scale=1.0005 rot=0.03 deg shift=(-0.1,-0.6) median_res=0.68 px",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
+  },
+  {
+    "id": "L203",
+    "date": "2027-01-02",
+    "area": "map",
+    "title": "103 室内场景昼光只照角色：方向光投影阴影会被 Unlit arch 遮挡（角色只剩蓝 SkyLight 捕获）；HeightFog 给 arch 加蓝偏 → 灯组按参考角色像素校准",
+    "evidence": "LXJ-787：原 rig（Sun 35/-42 7.5 lux 阴影开 + 蓝 SkyLight + HeightFog 0.004）角色均值 (52,36,28) vs ref (144,107,83)（0.35x）；fog 0 后 arch bias (+0.02,+0.45,+3.06)→(-0.51,-1.33,-1.32)、bg corr 0.8626→0.9583；Sun 朝相机 yaw -67.2 pitch -10.5、cast_shadows False、atmosphere_sun_light False、SUN_INTENSITY 6.0 → 角色 (140.2,103.1,72.7) vs ref (136.7,101.4,78.5)，整幅 corr 0.7093 meanabs 11.9，Shipping 0.7309/0.7328。",
+    "rule": "103 室内（arch/地面/道具全 Unlit）的角色受光靠自造灯组时：不用投影阴影（固定管线无阴影映射）、不联动大气（避免蓝天光捕获）、雾 density 0；强度按 2026 参考角色像素均值校准并记录封顶比例，不宣称复刻了未明的 VL 动态对象光照。",
+    "check": "PIE LXJ787_pie_charmake.png 角色盒背景扣除推断 -> ours (140.2,103.1,72.7) vs ref (136.7,101.4,78.5); bg(no char) corr 0.9583 meanabs 3.4",
+    "repro": "PYTHONPATH=Saved/scratch/pylibs312 py Saved/scratch/lxj787/predict_arch.py -> arch bias vs tex*vcl -0.51/-1.33/-1.32 (fog 0)",
+    "second_check": "Shipping LXJ787_ship_charmake.png vs ref07 masked corr 0.7309 meanabs 11.7 (was 0.288/31.1), p50/p90 50/115 vs 50/108",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

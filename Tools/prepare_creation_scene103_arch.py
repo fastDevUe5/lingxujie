@@ -10,9 +10,11 @@ Outputs (text, tracked):
   * Assets/Moxiang/ue_import/creation_scene103_arch/<slug>.gltf  20 single-primitive glTF 2.0 files
         attributes POSITION / NORMAL / TEXCOORD_0 / COLOR_0 (float RGBA), indices UNSIGNED_SHORT
         glTF axes (clientX, clientY height, -clientZ) * 0.01 -> after UE glTF import (x,z,y) the same
-        world placement the old OBJ export produced; TEXCOORD_0 = (u, 1 - v) for 11 groups and raw
-        STM (u, v) for the measured RAW_UV_SLUGS (103_house00, 103_door00, 103_door01, bukkung_01,
-        103_wall00, 103_pillar01, 103_pillar00, 58_event_wall01, 103_light00);
+        world placement the old OBJ export produced; TEXCOORD_0 = raw STM (u, v) for the measured
+        RAW_UV_SLUGS (16 groups: 103_house00, 103_door00, 103_door01, bukkung_01, 103_wall00,
+        103_pillar01, 103_pillar00, 58_event_wall01, 103_light00, 103_pillar02, and LXJ-787
+        103_floor00, 103_floor01, 103_wall01, 103_wall02, wall_inn_04, store_02) and (u, 1 - v)
+        for the 4 flip_v groups (103_daco00, 103_daco01, 54_nanju_water00, sky_creation00);
         COLOR_0 = R/255,G/255,B/255.
         Triangles emitted (i0, i2, i1) reversed as in the 97 exporter.
   * Assets/Map/scene103/103_arch_colors.json  hashes, per-group stats and the color model notes
@@ -42,10 +44,9 @@ OUT_DIR = os.path.join(PROJECT, "Assets", "Moxiang", "ue_import", "creation_scen
 MANIFEST_OUT = os.path.join(PROJECT, "Assets", "Map", "scene103", "103_arch_colors.json")
 ARCH_JSON = os.path.join(PROJECT, "Assets", "Moxiang", "ue_import", "103_arch.json")
 GENERATOR = "LingXuJie 103 arch color exporter"
-# LXJ-569/571/575/576/577/579/580/590: the 97 (u, 1-v) convention is right for 11 of the 20 arch groups
-# (daco00 measured: 1-v shows the white 酒 flag; raw sampled the green leaf block).  Eight groups
-# store their fixed atlas vertically flipped relative to the upright reading, so they must use raw
-# STM (u, v):
+# LXJ-569/571/575/576/577/579/580/590: the 97 (u, 1-v) convention is right for 4 of the 20 arch
+# groups (103_daco00 / 103_daco01 / sky_creation00 / 54_nanju_water00; daco00 measured: 1-v shows
+# the white 酒 flag; raw sampled the green leaf block).  Sixteen groups use raw STM (u, v):
 #   * 103_house00 (LXJ-569): raw v samples the grey roof tile, 1-v the orange timber block;
 #   * 103_door00 (LXJ-571): raw is the door leaves as stored (diamonds read mis-drawn upside
 #     down); flipping v gives the upright 酒 (left) / 店 (right) of the fixed 103_door00.DDS;
@@ -91,13 +92,29 @@ GENERATOR = "LingXuJie 103 arch color exporter"
 #     and the dark texels for table21 (pred 13,8,0).  LXJ-580's "flip_v closer to PIE" was
 #     circular: PIE was rendering the same flip_v asset.  All other flip_v groups need the same
 #     reference-based re-check (registry downgraded to default_unverified).
+#   * LXJ-787 (reference-based re-check, all remaining flip_v groups; Saved/scratch/lxj787/
+#     predict_arch.py, solve_cam.py): fixed-source 103.stm rays with a camera solved from the
+#     2026 baseline capture sample tex*vcl and compare with the reference pixels under all four
+#     UV orientations (raw / flip_u / flip_v / flip_u+v).  Six groups match RAW in the references:
+#     103_floor00 (select ref05 median |ref-pred| raw 1.0 vs flip_v 26.2; frac<20 0.89 vs 0.41),
+#     103_wall01 (ref05 1.7 vs 15.2; charmake ref07 4.2 vs 22.5), 103_wall02 (ref05 2.3 vs 9.6;
+#     ref07 0.9 vs 4.2), wall_inn_04 (ref05 5.8 vs 21.5), 103_floor01 (ref07 1.7 vs 23.1, ref08
+#     1.7 vs 24.7), store_02 (login ref01 raw 5-6 vs flip 24-85 at the visible box pixels).  With
+#     raw + the ref07 camera the reference itself equals tex*vcl (agree ratio 0.998/0.996/1.004),
+#     so the old flip_v selection was the dark/cold scene bug (the inn floor showed the wrong half
+#     of the texture).  Kept flip_v with reference evidence: 103_daco00 (ref05 1.3 vs 22.0; ref07
+#     8.7 vs 50.2; ref01 47.7 vs 133.2), 103_daco01 (ref05 5.0 vs 15.4; ref07 10.8 vs 25.1),
+#     sky_creation00 (ref01 top rows flip_v closer 3587 vs 2964 + LXJ-574/575 upright sky).
+#     54_nanju_water00 has 0 ray hits in all three reference views (invisible) -> stays flip_v /
+#     default_unverified.
 # The orientation registry + audit gate is Assets/Map/scene103/103_arch_uv_orientation.json and
 # Tools/audit_arch_uv.py (all 20 groups; raw set here must equal the registry).
 # Measured by sampling the fixed DDS/PNG and by the rendered editor-viewport glyph correlation
 # (Saved/scratch/lxj571_match_glyph3.py).  Trying raw for all others brought back an orange
 # lantern row and turned the 酒 flag green, so this is per-texture, not a TIF/TGA format rule.
 RAW_UV_SLUGS = {"103_house00", "103_door00", "103_door01", "bukkung_01", "103_wall00", "103_pillar01",
-                "103_pillar00", "58_event_wall01", "103_light00", "103_pillar02"}
+                "103_pillar00", "58_event_wall01", "103_light00", "103_pillar02",
+                "103_floor00", "103_floor01", "103_wall01", "103_wall02", "wall_inn_04", "store_02"}
 SENTINEL_LIMIT = 1.0e6
 SOURCE_HASHES = {
     "103.stm": "44206aa07b1887058344a6cc481348eb3087a53225606c33393e08ef572bd074",

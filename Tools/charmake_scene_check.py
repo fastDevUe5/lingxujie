@@ -29,9 +29,10 @@ TERRAIN = "MX_LZ_103_TERRAIN"
 PREVIEW = "MX_CREATION_PREVIEW"
 # LXJ-589: right inn room, on the aisle between the table rows; owner screenshot 07 is the target.
 # LXJ-595: the old (3632,-1954) spot was only 5.5 cm from Object19's stool (the character overlapped
-# the furniture). The preview now stands at (3625,-1895,0) in the open aisle, clear of the tables,
-# stools and fence; the fixed camera (LXJ-595) was re-solved from the reference landmarks at 1440x900.
-SPOT = (3625.0, -1895.0, 0.0)
+# the furniture). The preview now stands at (3628.7,-1934.1,0): LXJ-787 re-solved it with the fixed
+# camera from the 2026 baseline reference 07 (SIFT character affine ours->ref07 -> ref ground origin
+# pixel (716.3,782.5) -> z=0); min 2D distance of the spot to the 103.stm furniture is 35.9 cm.
+SPOT = (3628.7, -1934.1, 0.0)
 # LXJ-780: the creation preview base wears the creation table's own default items (dwData 24250 衡山云雾衣 /
 # 28250 衡山云雾靴): ModList_M[152] 23250_lod2.mod (main mesh M_Kinrin, m_kinrin.tif) + 27250.mod
 # (M_kirin_s, m_kinrin_s.tif), matching the 2026 baseline reference 07/08. The LXJ-511 blue robe

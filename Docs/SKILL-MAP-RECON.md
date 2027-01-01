@@ -160,9 +160,28 @@ owner 批准后关 GUI 编辑器跑 commandlet `{"mode":"build-assets"}`（重�
 LXJ-580 的 flip_v 对账是拿 PIE 同一份 flip_v 资产自证，循环）。
 `103_pillar02` 在 LXJ-595 改为 raw：创建角色 1440×900 前景粗木栏杆 `Fence27` 的 flip_v 渲染是暗棕、竖向木纹
 断开，raw 后成为连续亮金色木纹；L_CharSelect 的楼梯栏杆/木架也同步正确（原参考 05/07 即为暖金色）。
-当前 `103_arch_uv_orientation.json`：raw=10、verified=12、其余 8 组（`103_daco01`、`103_floor00/01`、
-`103_wall01/02`、`54_nanju_water00`、`store_02`、`wall_inn_04`）仍为 `default_unverified`，需按固定源/原作参考重验。
-门禁 `py Tools/audit_arch_uv.py` 期望 `PASS (20/20 recorded; raw=10; verified=12; default_unverified=8)`。
+**LXJ-787 参考图直接匹配整类复核（`Docs/reports/LXJ-787-charmake-select-scene-light.md`）**：固定源 `103.stm` 射线 +
+解相机 + 固定贴图/vcl（tex×vcl）在 4 种 UV 方向（raw/flip_u/flip_v/flip_u+v）下对 2026 基准参考 01/05/07/08 逐像素比较
+（`Saved/scratch/lxj787/predict_arch.py`）。6 组旧 flip_v 实为 **raw**：`103_floor00`（ref05 raw 中位 1.0 vs flip_v 26.2；
+选角木地板 flip_v 采到暗影半边 [33,16,0]、raw 采到亮木纹 [81,45,0]=ref [81,45,2]）、`103_floor01`（ref07 1.7 vs 23.1）、
+`103_wall01`（1.7 vs 15.2）、`103_wall02`（2.3 vs 9.6）、`wall_inn_04`（5.8 vs 21.5）、`store_02`（ref01 低盒像素 raw
+(58,56,36)≈ref (52,48,33)，flip_v 偏绿）。保留 flip_v 并有参考证据：`103_daco00`（ref05 flip_v 1.3 vs raw 22.0）、
+`103_daco01`（5.0 vs 15.4）、`sky_creation00`（ref01 上部 flip_v 更近 3587 vs 2964 + LXJ-574/575）；`54_nanju_water00` 三参考
+0 命中不可观测 → `default_unverified`。改后参考 arch = tex×vcl（ref05 中位 2.3 px、ref07 2.8 px，agree ratio 0.99–1.00）。
+当前 `103_arch_uv_orientation.json`：raw=16、verified=19、default_unverified=1（54_nanju_water00）；门禁
+`py Tools/audit_arch_uv.py` 期望 `PASS (20/20 recorded; raw=16; verified=19; default_unverified=1)`。
+**建角相机与场景光照（LXJ-787）**：参考 07/08 用 SIFT+PnP 重解建角固定机位 = eye (3426.65,−1475.14,150.73)、yaw −66.117、
+pitch −5.912、HFOV **44.953** 且必须钉 `MaintainXFOV`（`ALXJCharMakePawn` 构造函数 `bOverrideAspectRatioAxisConstraint=true`；
+不钉时 MaintainYFOV + 相机 16:9 AspectRatio 会把 FieldOfView 折成有效 40.33° = 房间放大 ~10%，旧值还偏在
+(3432.67,−1376.95,188.33)/−69.04/−8.724）；角色预览站位 `CHAR_SPOT (3628.7,−1934.1,0)`（角色 SIFT 仿射+地面反投影）、
+CharacterYaw 仍 −156.35；`CHARMAKE_CAMERA_EYE/TARGET (3426.65,−1475.14,150.73)→(3829.4,−2384.7,47.7)`。
+`build_daylight`（只照角色；arch/地面/道具全 Unlit）：`HeightFog` density 0（原 0.004 给 arch 加 +3～+5 蓝，参考 bias 0）；
+Sun 朝两台场景相机方向 yaw −67.2 pitch −10.5、**cast_shadows False**（旧 Sun 35/−42 的阴影被 Unlit arch 挡在室外，角色只吃
+蓝 SkyLight 捕获 → 亮度 0.35× 且冷）、`atmosphere_sun_light False`（天光捕获黑、无蓝环境光）、`SUN_INTENSITY 6.0` /
+`SKY_INTENSITY 1.25`（按参考角色像素校准：PIE 角色均值 (140.2,103.1,72.7) vs ref (136.7,101.4,78.5)，整幅掩码相关
+0.7093、meanabs 11.9；Shipping 建角男/女 0.7309/0.7328、SIFT 1630 内点 0.68 px；选角 0.6793、SIFT 1581 内点 0.33 px）。
+剩余：选角 5 席全 KINRIN vs 参考 4 套装备（`select_roster_outfit_preview`）；角色高光封顶 16% vs ref 3.8%（VL 动态对象
+受光机制未明）；参考 07 助手气泡文字未实现（Helper_Msg.bin blocked）。
 **L_CharSelect 名册驱动就座（LXJ-597；LXJ-602/603 修正坐姿 clip 与中央地席）**：`LXJFrontEndModes.cpp` 的
 `SELECT_SEAT_SPECS[5]` 按真实 `ULXJFlowSubsystem` 名册逐槽生成 base+hair+face：空名册空场、N 个角色 N 组 actor。
 座位 0/1/2 为蓝布凳 Box66685/66680/66677（坐面 z 木板 50.48 / 布 50.85，ActorZ = (女 95.9 / 男 94.1)×HeightScale，LXJ-785 统一鞋底根；旧 50.85+8+34.2×H 使坐姿脚陷地 1.0–3.7 cm 已废）；

@@ -104,10 +104,17 @@ ALXJCharMakePawn::ALXJCharMakePawn()
 
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	Camera->SetupAttachment(Boom);
-	// LXJ-593: reference 07 is a 16:10 (1440x900) capture. The camera was solved from five
-	// scene landmarks in that projection; keep both the field of view and the aspect below fixed
-	// so PIE (which may letterbox to another aspect) and Shipping frame the same shot.
-	Camera->SetFieldOfView(44.39f);
+	// LXJ-787: reference 07/08 are 16:10 (1440x900) captures; the shot was re-solved from SIFT
+	// matches against the fixed 103.stm geometry (ref07 and ref08 agree within 0.1 cm / 0.03 deg):
+	//   eye (3426.65,-1475.14,150.73), yaw -66.117, pitch -5.912, horizontal FOV 44.953 deg.
+	// FieldOfView is pinned as a HORIZONTAL FOV (MaintainXFOV) like the login/select cameras
+	// (LXJ-771/773/784): with the LocalPlayer default (BaseEngine.ini MaintainYFOV) and the
+	// camera's 16:9 AspectRatio, FieldOfView 44.39 became an effective 40.33 deg horizontal FOV
+	// at 1440x900 (CameraStackTypes.cpp CalculateProjectionMatrixGivenViewRectangle, 5.8:
+	// HalfYFOV = atan(tan(HalfXFOV)/ViewInfo.AspectRatio)), which zoomed the room ~10%.
+	Camera->SetFieldOfView(44.953f);
+	Camera->bOverrideAspectRatioAxisConstraint = true;
+	Camera->SetAspectRatioAxisConstraint(EAspectRatioAxisConstraint::AspectRatio_MaintainXFOV);
 
 	// LXJ-776: identity post-process for the Unlit 103 inn (same six switches the login camera
 	// carries in Tools/build_creation_scene.py UNLIT_VIEW_PP_IDENTITY, LXJ-775 D45): the fixed
@@ -207,14 +214,16 @@ void ALXJCharMakePawn::ApplyCamera()
 	}
 	if (Camera)
 	{
-		// LXJ-595: reference 07's camera is a fixed shot. Deriving it every tick from the preview
-		// bounds (the old auto-framing path) moved the eye by +16 cm X / -35 cm Y at 1440x900 and
-		// pushed the character down onto the foreground stool and the rail below the HUD. The shot
-		// below was solved from fixed geometry landmarks at 1440x900 and is used verbatim in both
-		// PIE and Shipping, so character height/build changes cannot move the camera.
-		Camera->SetWorldLocation(FVector(3432.67f, -1376.95f, 188.33f));
-		Camera->SetWorldRotation(FRotator(-8.724f, -69.04f, 0.f));
-		Camera->SetFieldOfView(44.39f);
+		// LXJ-787: reference 07's camera is a fixed shot re-solved from SIFT matches against the
+		// fixed 103.stm geometry (Saved/scratch/lxj787/solve_cam.py; ref07 eye (3426.68,-1475.14,
+		// 150.78) yaw -66.120 pitch -5.896 hfov 44.947, ref08 (3426.62,-1475.14,150.69) yaw
+		// -66.114 pitch -5.928 hfov 44.959; 162/169 inliers at 0.4 px). The LXJ-595 values
+		// (3432.67,-1376.95,188.33 / -69.04 / -8.724, FOV 44.39 under MaintainYFOV = 40.33)
+		// predicted ref07 at a 17.0 px median vs 2.8 px for the solved values. Used verbatim in
+		// both PIE and Shipping, so character height/build changes cannot move the camera.
+		Camera->SetWorldLocation(FVector(3426.65f, -1475.14f, 150.73f));
+		Camera->SetWorldRotation(FRotator(-5.912f, -66.117f, 0.f));
+		Camera->SetFieldOfView(44.953f);
 	}
 }
 
