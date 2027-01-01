@@ -3,23 +3,19 @@
   "project": "LingXuJie",
   "updated": "2027-01-01",
   "status": "done",
-  "phase": "LXJ-772 完成（login_ground_petals_audit）：登录场景「地面 + 花瓣动画」按逆向事实复核——WeatherEffect flower.chx 缺失（固定源）/ floor01 槽位对但图案与亮度对不上 / 全宽石台沿带未查明 / 相机 tryD 残差≤2px 未采纳；零资产改动。",
+  "phase": "LXJ-773 完成（login_camera_tryD）：登录相机采纳 tryD（eye 18983.19,-457.69,215.29 yaw -89.79 pitch 8.01 水平 FOV 44.09 + MaintainXFOV；参考 01 匾/门实测标定，PIE 残差 ≤2px，相关 0.558）；L_Login 重建 + Shipping 重烤真启动验证；D43。",
   "last_completed": {
-    "id": "LXJ-772",
-    "file": "Docs/tasks/LXJ-772.md",
-    "commit": "e1105aa7",
-    "summary": "按 owner 2027-01-01「感觉不够精准，地面和花瓣动画相关的地方好像不对」完成 LXJ-772 审计（工作提交 e1105aa7；报告 Docs/reports/LXJ-772-login-ground-petals-audit.md）。① 花瓣动画：固定源 Resource/Client/WeatherEffect.bin（34 B sha 2c3fd28a…）解码 20 B = Snow.chx\\r\\nflower.chx（客户端天气特效表）；Effect.pak flower.chx → flower.mod（34 网格 f01..f36，46 顶点/片，散布 x −264.8..188.1 / y −159.7..440.4 / z −229.2..189.5 cm）+ flower.anm（150 键 / 4.97s 循环）。参考 01/02/04 对齐后地面带 rows 806..845 逐像素差 0.59（静止）、空中花瓣位置不同（动画层）→ 原版登录有漂浮花瓣天气层，L_Login 没有；103.map 的 32 个 login_flower* 道具全在 y −388..−1251、z≈0（相机脚下/身后，视口下方），不是画面花瓣来源。② 地面：103.hfl 256×256 格 200cm，可见区 x 84..106 × z 16..26 全 slot1=Tile_103_floor01（dir 全 0）；参考地面带均值 (184,157,147)≈floor01 均值 (179,155,147)、pink 19.4% vs 21.4%、pink (243,176,185) vs (227,161,168)、非粉 (168,151,137) vs (166,153,141) → 槽位/贴图对；但参考带图案与 floor01 平铺（8 变换×16 相位）相关 max 0.023（参考为平滑灰紫+水平细纹+清晰粉花瓣形）；我方渲染偏亮：PIE 地面带 (210,197,192)、Shipping (195,179,167)，渲染≈贴图字节^(1/2.2)（PIE(700,880) 世界 (18941,−3306) 贴图 (181,155,146) → 实际 (213,201,197)），整幅（门木 ref (144,58,19) vs 打包 (213,105,30)、天空、屋瓦）同样偏亮 → 疑全局色调映射/曝光，未查明未改；参考底部贯全宽浅灰石台沿带（rows≈800–813，静止）按新测相机对应地面 y≈−3880..−4160，固定源 103 无全宽低几何（103_house00 低几何只在 x 18123..18465 y −4102..−3676；103_pillar01 两块 18.4cm 平台在 y −4993..−4563 投到 rows≈779..787）→ 来源未查明，不造替身。③ 相机重测（建议、未采纳）：参考 01 实测匾 162×55px 中心 (710,404.5)、门 x 576..847 底 row 812、马腿底 row≈807 → tryD：eye (18983.19,−457.69,215.29) yaw −89.79 pitch 8.01 水平 FOV 44.09；PIE 实拍 LXJ772_tryD_landmark.png 读回匾 x 627..790、门 572..845、门底 ≈786.5（残差 ≤2px）；全图相关 0.558（D42 tryC1 0.514、LXJ-589 tryB 0.350）；当前 D42 相机在匾/门上偏 9–22px。零资产/C++/Content 改动；编辑器已还原 L_Character 默认视角；lxj771_testcam.json 已还原 tryC1。",
-    "verified": "py Saved/scratch/lxj772/dump_hfl.py -> slot 1 cells x 77..111 z 0..45; grid z16..26 x84..106 all 01; dir counts {0: 65536}; py Saved/scratch/lxj772/probe_eff_flower.py -> mod objects: 34 tracks: 34; f36 keys=150 t=0.03..5.00; pos extents min [-264.8,-159.7,-229.2] max [188.1,440.4,189.5]; ls -la Saved/Screenshots/LXJ772_tryD_landmark.png -> 2,552,316 B (1440x900 PIE HighResShot); tryD rendered landmarks: plaque x 627..790 (target 627..788), door x 572..845 (target 574..845), door bottom row ~786.5 (target 788.5); grayscale corr tryD 0.558 vs tryC1 0.514 vs tryB 0.350; reference 01/02/04 alignment: static rows 770..800 mean abs diff 0.25 (dx -2, dy +1), ground band rows 806..845 diff 0.59; pixel scans: ref door wood x 576..847, dark bottom edge row 812-813, pavement from 814; ref plaque row 404 left edge x=629 right x=791; editor restored: lxj745_restore.py -> LXJ745_STATE world=/Game/Maps/L_Character.L_Character camera loc=(8950.0,-6200.0,3900.0) yaw=0.00 pitch=-2.00 game_world=None; Tools/reset_view.py run; lxj771_testcam.json restored to tryC1 backup; git status clean after commit e1105aa7; py Tools/preflight.py -> PREFLIGHT: ready; bash Tools/log_scan.sh -> RESULT: 0."
+    "id": "LXJ-773",
+    "file": "Docs/tasks/LXJ-773.md",
+    "commit": "0d984541",
+    "summary": "按 owner 2027-01-01「同意，继续下一步」（LXJ-772 报告 §5 第 1 步）完成 LXJ-773（工作提交 0d984541）。参考 01 实测：匾 103_door01 162×55 px 中心 (710,404.5)、门 103_door00 x 576..847（宽 271）底沿 row 812、马腿底 row≈807 → 拟合 tryD：eye (18983.19,−457.69,215.29)、yaw −89.79、pitch 8.01、水平 FOV 44.09；PIE 实拍读回匾 x 627..790（目标 627..788）、门 x 572..845（目标 574..845）、门底 row≈786.5（目标 788.5，残差 ≤2px）；全图灰度相关 0.558（tryC1 0.514、tryB 0.350）。整幅落在 sky_creation00 quad（x 15991..21975、顶 z 3231）与 103.hfl 地形内（y −458 ≤ 0）。改动：Tools/build_creation_scene.py（LOGIN_CAMERA_EYE/YAW/PITCH/FOV + 注释）、Tools/login_scene_check.py（CAMERA_EYE/CAMERA_TARGET/CAMERA_FOV + docstring）、Tools/build_login_scene.py docstring、重建 Content/Maps/L_Login.umap、Docs/DECISIONS.md D43（修订 D42 相机数值）、覆盖矩阵 M0.LOGIN.SCENE evidence、报告 Docs/reports/LXJ-773-login-camera-tryD.md、任务卡 Docs/tasks/LXJ-773.md。",
+    "verified": "bash Tools/uepy.sh Tools/build_login_scene.py -> LOGIN_SCENE_BUILD: PASS (... camera=1 saved=True problems=0); bash Tools/uepy.sh Tools/login_scene_check.py -> LOGIN_SCENE: PASS failures=0 | level=L_Login mode=LXJLoginGameMode arch=20/20 props=36/36 lights=0 camera=LoginSceneCamera(PLAYER0) actors=58; bash Tools/uepy.sh Tools/select_scene_check.py -> SELECT_SCENE: PASS failures=0 | ... lights=4 ... actors=62; py Saved/scratch/lxj773_pie_driver.py -> SHOT OK 2551006 bytes -> Saved/Screenshots/LXJ773_pie_login_1440.png; restore LXJ745 RESTORE_L_CHARACTER True; LXJ745_STATE world=/Game/Maps/L_Character.L_Character camera loc=(8950.0,-6200.0,3900.0) yaw=0.00 pitch=-2.00 game_world=None; Tools/Package.ps1 -Config Shipping exit 0; py Tools/check_package_freshness.py -> PACKAGE FRESH ... (by 1.0 min) + INTEGRITY ok; Saved/AgentScratch/lxj797_ship_autoshot.ps1 -Shot LXJ773_packaged_login.png -> SHOT ok bytes=2331861 exit=0; bash Tools/run_tests.sh -> completed=185 failed=0 / ALL TESTS PASSED; bash Tools/log_scan.sh -> RESULT: 0; bash Tools/audit_tooling.sh -> RESULT: clean; py Tools/replica_coverage.py --write/--check -> PASS units=40 ...; py Tools/preflight.py -> PREFLIGHT: ready."
   },
   "next_task": null,
   "next_candidates": [
     {
-      "scope": "login_camera_tryD",
-      "reason": "采纳 tryD 相机（实测匾/门残差 ≤2px、相关 0.558 > tryC1 0.514）：Tools/build_creation_scene.py 的 LOGIN_CAMERA_EYE/YAW/PITCH/FOV + Tools/login_scene_check.py 期望同步，重建 L_Login、PIE + 重烤 Shipping 复验，更新 D42 记录。"
-    },
-    {
       "scope": "login_weather_flower_effect",
-      "reason": "补齐缺失的漂浮花瓣天气层：固定源 WeatherEffect flower.chx → Effect/flower.mod+flower.anm（34 片/4.97s 循环）；做动画 glTF（object-joint 同 prepare_103_prop_anim.py），导入 SkeletalMesh+AnimSequence，L_Login 下挂 LoginSceneCamera 循环播放（挂载点/偏移为新客户端自定义），login_scene_check 读回 + PIE 两帧验证在动。"
+      "reason": "owner 已同意继续（LXJ-772 §5 第 2 步）：固定源 WeatherEffect flower.chx → Effect/flower.mod（34 片）+ flower.anm（150 键/4.97s 循环）；做动画 glTF（object-joint 同 prepare_103_prop_anim.py），导入 SkeletalMesh+AnimSequence，L_Login 下挂 LoginSceneCamera 循环播放（挂载点/偏移为新客户端自定义），login_scene_check 读回 + PIE 两帧验证在动。"
     },
     {
       "scope": "login_ground_mip_and_plinth",
@@ -47,5 +43,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2027-01-01 追加：「感觉不够精准，地面和花瓣动画相关的地方好像不对。」→ LXJ-772 完成审计（报告 Docs/reports/LXJ-772-login-ground-petals-audit.md）：花瓣动画缺 WeatherEffect flower.chx 天气层（固定源）；地面 HFL 槽位对但图案/亮度/前景石台沿带对不上（后两者未查明）；相机 tryD 残差 ≤2px（未采纳，待下一卡重建+重烤）。D41/D42 不变：验收基准=2026 已装版（C:\\MoyoI\\新墨香），CN2025 固定源=等价解码证据源；原资产只读不改、不造替身、不改原包；运行原客户端/联网/绕过保护须停等 owner 批准。编辑器 pid 7304 保持运行（L_Character 默认视角、SetupLayout 已套）。"
+  "owner_instruction": "owner 2027-01-01：「感觉不够精准，地面和花瓣动画相关的地方好像不对。」→ LXJ-772 审计 →「同意，继续下一步」→ LXJ-773 完成（登录相机 tryD，D43）。接着做 LXJ-774 登录天气花瓣层 flower.chx（owner 已同意）。D41/D43 不变：验收基准=2026 已装版（C:\\MoyoI\\新墨香），CN2025 固定源=等价解码证据源；原资产只读不改、不造替身、不改原包；运行原客户端/联网/绕过保护须停等 owner 批准。编辑器 pid 7304 保持运行（L_Character 默认视角、SetupLayout 已套）。"
 }

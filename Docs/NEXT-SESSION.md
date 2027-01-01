@@ -25263,3 +25263,33 @@ powershell -ExecutionPolicy Bypass -File Tools/Status.ps1
 2. **login_weather_flower_effect**：导入 `Effect/flower.mod`+`flower.anm`（动画 glTF，object-joint 同 `prepare_103_prop_anim.py`），`L_Login` 下挂到 `LoginSceneCamera` 循环播放（挂载点/偏移为 New-client 自定义）；`login_scene_check.py` 读回；PIE 两帧验证花瓣在动。
 3. **login_ground_mip_and_plinth**：地面掠射 mip/过滤（向参考的平滑灰紫+横纹靠）、整幅偏亮只读排查（L_Login 后处理/自动曝光/色调映射）、全宽石台沿带来源（查 2026 `Resource` UI/前景图与 InterfaceScript 图像引用）。
 4. 其余旧候选不变（select_scene_owner_visual_check / runtime_observation_owner_review / research_unblock_static / map17_prototype_upgrade / gameplay_dt_2026_retake）。
+
+## 829. LXJ-773 完成：登录相机采纳 tryD（参考 01 匾/门实测标定；残差 ≤2px 相关 0.558；D43；重建 + Shipping 重烤验证；2027-01-01；原资产修改：否）
+
+## LXJ-773 完成：登录相机采纳 tryD（2027-01-01；原资产修改：否）
+
+### 做到哪
+
+- 触发：owner 2027-01-01「同意，继续下一步」（LXJ-772 报告 §5 第 1 步）。报告 `Docs/reports/LXJ-773-login-camera-tryD.md`，卡 `Docs/tasks/LXJ-773.md`，决策 D43（修订 D42 相机数值）。
+- 参考 01 实测（3D 视口 1434×742 @ (5,103)）：匾 162×55 px 中心 (710,404.5)、门 x 576..847（271）底沿 row 812、马腿底 row≈807 → 拟合 **tryD**：eye (18983.19,−457.69,215.29)、yaw −89.79、pitch 8.01、水平 FOV 44.09（MaintainXFOV 保持、无 PP override、无自造日光）。PIE 实拍读回匾 x 627..790（目标 627..788）、门 x 572..845（目标 574..845）、门底 row≈786.5（目标 788.5）→ 残差 ≤2px；全图灰度相关 0.558（D42 tryC1 0.514、LXJ-589 tryB 0.350）。整幅落在 `sky_creation00` quad（x 15991..21975、顶 z 3231）与 103.hfl 地形内（y −458 ≤ 0）。
+- 改动：`Tools/build_creation_scene.py`（`LOGIN_CAMERA_EYE/YAW/PITCH/FOV` + 注释）、`Tools/login_scene_check.py`（`CAMERA_EYE/CAMERA_TARGET=(18986.82,-1447.93,354.64)/CAMERA_FOV=44.09` + docstring）、`Tools/build_login_scene.py` docstring、重建 `Content/Maps/L_Login.umap`、`Docs/DECISIONS.md` D43、覆盖矩阵 `M0.LOGIN.SCENE` evidence。
+
+### 怎么验证的
+
+```bash
+bash Tools/uepy.sh Tools/build_login_scene.py          # LOGIN_SCENE_BUILD: PASS (... camera=1 saved=True problems=0)
+bash Tools/uepy.sh Tools/login_scene_check.py          # LOGIN_SCENE: PASS failures=0 ... camera=LoginSceneCamera(PLAYER0) actors=58
+bash Tools/uepy.sh Tools/select_scene_check.py         # SELECT_SCENE: PASS failures=0 ... actors=62
+py Saved/scratch/lxj773_pie_driver.py                  # SHOT OK 2551006 bytes -> LXJ773_pie_login_1440.png ; 还原 L_Character 默认视角
+powershell -ExecutionPolicy Bypass -File Tools/Package.ps1 -Config Shipping   # exit 0
+py Tools/check_package_freshness.py                    # PACKAGE FRESH ... (by 1.0 min) + INTEGRITY ok
+powershell -ExecutionPolicy Bypass -File Saved/AgentScratch/lxj797_ship_autoshot.ps1 -Shot .../LXJ773_packaged_login.png
+# SHOT ok bytes=2331861 exit=0
+```
+- 截图：PIE `Saved/Screenshots/LXJ773_pie_login_1440.png`（2,551,006 B）、真 Shipping `Saved/Screenshots/LXJ773_packaged_login.png`（2,331,861 B，含 UMG）。收尾 `LXJ745_STATE world=/Game/Maps/L_Character.L_Character camera loc=(8950.0,-6200.0,3900.0) yaw=0.00 pitch=-2.00 game_world=None`。
+- 门禁：`run_tests completed=185 failed=0`；`log_scan RESULT: 0`；`audit_tooling RESULT: clean`；`preflight PREFLIGHT: ready`；`replica_coverage --check` PASS。
+
+### 盲区与下一步
+
+- 盲区：仅用匾+门标定（马腿仅旁证）；树/灯笼/酒旗等未逐一核对；参考窗口与 PIE 帧坐标换算按视口中心平移 (−2,−23.5)（±1px）；原版相机数值固定源仍无记录。
+- 下一步（owner 已同意继续）：**LXJ-774 登录天气花瓣层 `flower.chx`**（固定源 WeatherEffect 表 + Effect/flower.mod+flower.anm → 导入动画资产 → `L_Login` 挂登录相机循环播放 → 重建 + 重烤 Shipping 验证）；之后 `login_ground_mip_and_plinth`。
