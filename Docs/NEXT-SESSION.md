@@ -25121,3 +25121,38 @@ Select-String -Path Docs\reports\LXJ-743-2026-supplement-policy.md -Pattern '^##
 1. **research_unblock_static（余项）**：研究区 `U-UI-1`（220 InterfaceScript 窗口/控件树/属性/文本与图像引用机器账本，对 D23 253 窗口表）与 `U-TAB-1`（110 表列候选语义/跨表引用，hypothesis 级）——静态只读，不需 owner。
 2. **runtime_observation_owner_review**（需 owner）：`Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图；直接证据还影响 `research-unblock-plan.md` 的 owner_* 候选（U-EFF-2 / U-UI-2 / U-TAB-2）。
 3. **map17_prototype_upgrade**（`differs` / `pending_diff` 单元）——依赖 B02/B03/B04/B05 与 U-* 候选；**gameplay_dt_2026_retake**（16 张受影响 DT_* 的 2026 重接）——待 owner 对 B02/B03/B04/B05 决策后的单独卡。
+
+## 825. LXJ-769 完成：研究区 U-UI-1 —— 220 个 InterfaceScript 窗口/控件树/属性/引用机器账本（块 4AH；研究区提交 dbb191e；9,095 块/227 型、根块 310/196 型、112 属性键、文本 id 2,076/841、图像 tuple 8,341/934、未识别 17 行、花括号失衡 9 脚本；独立 OpenSSL 校验 + 负例 9/9；X.RESEARCH.SUPPLY notes）（2027-01-01；原资产修改：否）
+
+### 做到哪
+
+- LXJ-769 完成（owner 2027-01-01「继续」；next_candidates 第 1 项 `research_unblock_static` —— 不需 owner）：在研究区（`C:\Users\tk\Desktop\moxiang-study`，研究区 git 提交 `dbb191e`，块 4AH）执行静态只读候选 **U-UI-1**：固定 CN2025 的 **220 个 InterfaceScript `.bin`** 已解码文本的**窗口/控件树/属性/引用机器账本**（只到语法/引用层；工程工作提交 `0bea2a24`；卡 `Docs/tasks/LXJ-769.md`；报告 `Docs/reports/LXJ-769-research-unblock-ui-ui1.md`）。
+- 研究区新增：`Tools/ui_script_census.py`（`--check`）→ `Reports/ui-script-census.json`（387,736 B，sha `90a85f37…`）+ 逐脚本台账 `Reports/ui-script-records.jsonl`（220 行，182,013 B，sha `e5202875…`）；`Tools/validate_ui_script_census.py`（`--check`，简单层重实现 + OpenSSL CLI 独立 AES 按版本基批量 + 独立紧凑解析器重算 + 台账 decoded sha 逐字节 + 负例 9/9 全拒，OpenSSL 3.5.9）→ `Reports/ui-script-census-validation.json`（4,344 B，sha `d47f228d…`）；`Tests/test_ui_script_census.py`（16 条 OK）；研究区文档 `Docs/NEXT-SESSION.md` 第 36 节（块 4AH）、`Docs/capability-report.md` 块 4AH 节 + UI 行（已证明/未证明）。
+- 语料/行（原版事实，固定 CN2025 解码文本）：220/220 decoded（blocked 0；version_base 15042016×65 / 20040308×13 / 20150413×130 / 20230131×12；encoding cp949 191 / utf-8 29；decoded_bytes 1,365,117）；行 72,397 = blank 1,179 + `@` 注释 1,541 + `;` 注释 7 + `{` 9,091 + `}` 9,088 + `$BLOCK` 9,095 + `#` 属性 42,379 + **unrecognized 17**（逐行列清单：`barInfo.bin` 14 行〔`13` + 13 行 `a b c d` 数字行，该文件 0 块〕、合并写 `{\t#BASICIMAGE …` 2 行〔CharChange 155 / CharMakeNewDlg 263〕、缺 `#` 的 `OVERIMAGE ( … )` 1 行〔17.bin 26〕）；`@` 注释行内 `#` token 1,050 行 / 1,050 token 另计（不进属性字典）；属性行内联 `@` 注释 615 行。
+- 控件树：`$BLOCK` 9,095 块 / 227 型（PAGE 2,769、STATIC 2,687、BTN 1,498、CHECKBOX 461、PUSHUPBTN 315、SPIN 315、NPC 254…）；父子边 656 对 / 207 父块型；根块（栈深 0）**310 块 / 196 型**（== A11 的 top blocks 310 / distinct dialog tops 196）；单根脚本 219 个（195 个唯一根名）+ 多根 1 个（`Npc_Script.bin` 92 个根 `$NPC`，final_depth +1）+ 无根 1 个（`barInfo.bin`）；花括号失衡 9 脚本（final_depth +1 6 个：CharSelectDlg / InsDGMissionInfoDlg / Npc_Script / PartyCreate / TitanPartsChangePreview / Titan_inventory；−1 3 个：CharMakeNewDlg / CostumeSkinSelectDlg / SkinSelectDlg）；块头后不是独立 `{` 行 6 处（2 处合并写 + 4 处缺 `{`：CostumeSkinSelectDlg 47、GFWarInfo 31/36、SkinSelectDlg 76）。
+- 属性字典（112 个 `#` 键，42,379 次）：POINT 6,069（4 参 int）、BASICIMAGE 3,442（`( a b c d e )`）、ID 2,913、HYPERLINK 2,811、PAGEINFO 2,767、DIALOGUE 2,561、PRESSIMAGE 1,801、FGCOLOR 1,752、OVERIMAGE 1,683、FONTIDX 1,576、TEXT 1,465、TEXTALIGN 1,259、FUNC 1,217、TEXTXY 971、ACTIVE 715、BTNTEXT 611…；每键带频次/脚本数/参数个数分布/逐参数 distinct/kinds/int 范围/top5/所在块型；异拼写不同键原样登记不合并：FONTINDEX 1（vs FONTIDX）、PAGEINOF 2（vs PAGEINFO）、DAILOGUE 1（vs DIALOGUE）、POINT_ 6（vs POINT）、MOVABLE 1（vs MOVEABLE）。
+- 引用（仅计数，无解析目标表、无语义）：文本 id `#TEXT <id>` 1,465（671 id；top 1145×35、1146×31、1147×31）+ `#BTNTEXT <id> <9 nums>` 611（214 id；top 224×75、221×46）→ 合并 2,076 次 / **841 个 id**（min 2 / max 1444；无文本资源表绑定，841 个 id 全部列 `references.text_ids.unresolved_ids`）；图像 tuple 22 属性 **8,341 次**（BASICIMAGE 3,442、PRESSIMAGE 1,801、OVERIMAGE 1,683、CHECKIMAGE 461、CHECKBOXIMAGE 461…）→ distinct tuple 934、atlas idx distinct 20（0..209）、top `0 963 13 973 23`×576、带尾随 token 的变体 64 行（清单 `references.image_tuples.variant_lines`）、malformed 0；`#ID` 2,913 次 / 2,003 唯一（脚本内重复 10 次；top CMI_CLOSEBTN 106）；`#FUNC` 1,217 次 / 184 唯一（top OTI_DlgFunc 149）。
+- D23 253 窗口对账（如实）：固定源/研究区**没有枚举的 253 窗口表**（`windows.d23_enumerated_table_in_fixed_source=false`）→ 只能给 220 脚本实测根块清单，无法逐项回答「哪些窗口没有脚本」。
+- 工程侧：`Docs/plans/research-unblock-plan.md` §2.2 U-UI-1 下加执行记录行（只记事实，不改 `research-unblock-plan.json` 闭形，不写解阻）；`X.RESEARCH.SUPPLY` evidence/notes 追加（状态保持 `extracted`）；`Docs/REPLICA-COVERAGE.md` 重生成；报告 `Docs/reports/LXJ-769-research-unblock-ui-ui1.md`。
+
+### 怎么验证的
+
+- 研究区（`cd C:\Users\tk\Desktop\moxiang-study`，`$python` = 研究区 runtime Python，`PYTHONPATH=Tools`）：
+  - `py Tools/ui_script_census.py` → `UI_SCRIPT_CENSUS: scripts=220 decoded=220 blocks=9095 block_types=227 attributes=112 attr_occurrences=42379 unrecognized=17 text_ids=841 image_tuples=8341` / `PASS`；`--check` → `CHECK_PASS`（另一 Python 3.12.10 下 `--check` 亦 PASS，输出逐字节一致）。
+  - `py Tools/validate_ui_script_census.py` → `UI_SCRIPT_CENSUS_VALIDATION: scripts=220 negative_cases=9` / `PASS`；`--check` → `CHECK_PASS`。
+  - `py Tests/test_ui_script_census.py` → `Ran 16 tests OK`；`py -m unittest discover -s Tests` → `Ran 242 tests`，1 error = `test_scene_native_evidence` 缺 `capstone`（既有环境项）。
+  - `validate_replica_package.py --check` → `REPLICA_PACKAGE_VALIDATION: CHECK_PASS`；`build_replica_package.py --check` → `REPLICA_PACKAGE: CHECK_PASS`（manifest sha 仍 `883c4cfb…`，dispatch 仍 7 ready / 4 blocked）。
+- 工程：`py Tools/audit_research_unblock_plan.py` → `RESEARCH_UNBLOCK_PLAN: PASS scopes=4 blockers=6 candidates=7 static=3 owner=4 gated_units=5`；`--self-test` → `PASS 10/10`；`py Tools/replica_coverage.py --check` → `REPLICA_COVERAGE: PASS units=40 m0=8 m1=10 m2=2 m3=7 x=13 unverified_claims=0`；`audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`（inputs 10/11 = 既有 BLK-001）；`audit_original_client_plan.py` PASS；`audit_tooling.sh` → `RESULT: clean`；`log_scan.sh` → `RESULT: 0`；`retro.py check` → `RESULT: OK`；`harvest_skill.py --check` → up to date；`preflight.py` → `PREFLIGHT: ready`；`check_package_freshness.py` → `PACKAGE STALE`（预期）。
+
+### 盲区
+
+- **只到语法/引用层**：不写布局/锚点/九宫格/层叠/裁剪/事件派发/字体映射/文本 id→显示文本语义（A11 12 holdout 保持）；`@` 注释行内 `#` token 与合并写/残缺结构只按原文登记；引用未绑定文本表/atlas 身份。
+- 与 A11/LXJ-705 计数口径差异只注明：A11 `keywords_top` 含注释行/合并行 token（已核对：BASICIMAGE 3,592 = 有效 3,442 + `@` 注释行 147 + `;` 注释行 1 + 合并行 2；HYPERLINK 2,816 = 2,811 + 5；ID 3,070 = 2,913 + 157；POINT 6,231 = 6,069 + 161 + 1；PRESSIMAGE 1,845 = 1,801 + 44；OVERIMAGE 1,723 = 1,683 + 40）；A11 `property_counts_top` 里 POINT / ID / FGCOLOR / PAGEINFO / DIALOGUE / FONTIDX / TEXT / TEXTALIGN / FUNC / TEXTXY / ACTIVE / BTNTEXT / CHECKIMAGE / CHECKBOXIMAGE 与本账本一致，但 BASICIMAGE（3,442 vs A11 3,342）、PRESSIMAGE（1,801 vs 1,760）、OVERIMAGE（1,683 vs 1,610）、HYPERLINK（2,811 vs 2,810）不一致——A11 解析器代码不在研究区工具里，差异原因**未查明**、未逐条追；A11 `property_names_distinct` 225 vs 本账本 112 键同样未查明。
+- 研究区 manifest/dispatch 未改：`effect_content`、`ui_layout_events`、`data_tables`、`network_protocol` 仍 blocked（未宣称解阻；`build_replica_package.py` 未重跑，`--check` 仍 PASS）；D23 253 窗口无枚举表，无法逐项「哪些没有」。
+- 未运行原客户端、未联网、未碰 UE/编辑器；工程未重烤 Shipping（`PACKAGE STALE` 预期）；U-TAB-1 与 4 个 owner_* 候选未执行。
+
+### 下一步（候选）
+
+1. **research_unblock_static（余项）**：研究区 `U-TAB-1`（`data_tables`：110 表列统计/候选语义/跨表键连接，hypothesis 级）——静态只读，不需 owner。
+2. **runtime_observation_owner_review**（需 owner）：`Docs/plans/runtime-observation-checklist.md` 批次 A 录屏/截图；直接证据还影响 `research-unblock-plan.md` 的 owner_* 候选（U-EFF-2 / U-UI-2 / U-TAB-2）。
+3. **map17_prototype_upgrade**（`differs` / `pending_diff` 单元）——依赖 B02/B03/B04/B05 与 U-* 候选；**gameplay_dt_2026_retake**（16 张受影响 DT_* 的 2026 重接）——待 owner 对 B02/B03/B04/B05 决策后的单独卡。
