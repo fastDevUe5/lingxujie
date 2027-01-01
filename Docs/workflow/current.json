@@ -3,23 +3,19 @@
   "project": "LingXuJie",
   "updated": "2027-01-01",
   "status": "done",
-  "phase": "LXJ-773 完成（login_camera_tryD）：登录相机采纳 tryD（eye 18983.19,-457.69,215.29 yaw -89.79 pitch 8.01 水平 FOV 44.09 + MaintainXFOV；参考 01 匾/门实测标定，PIE 残差 ≤2px，相关 0.558）；L_Login 重建 + Shipping 重烤真启动验证；D43。",
+  "phase": "LXJ-774 完成（login_weather_flower_effect）：固定源天气特效 flower.chx（Effect flower.mod+flower.anm，34 片/4.9667s 循环）→ 动画 glTF → LoginWeatherFlower 挂 LoginSceneCamera 局部 (500,0,-120) 单节点循环（新客户端自定义）；L_Login 重建 + PIE 两帧/PIE 帧内 20/35 关节 + 真 Shipping 验证；D44。",
   "last_completed": {
-    "id": "LXJ-773",
-    "file": "Docs/tasks/LXJ-773.md",
-    "commit": "0d984541",
-    "summary": "按 owner 2027-01-01「同意，继续下一步」（LXJ-772 报告 §5 第 1 步）完成 LXJ-773（工作提交 0d984541）。参考 01 实测：匾 103_door01 162×55 px 中心 (710,404.5)、门 103_door00 x 576..847（宽 271）底沿 row 812、马腿底 row≈807 → 拟合 tryD：eye (18983.19,−457.69,215.29)、yaw −89.79、pitch 8.01、水平 FOV 44.09；PIE 实拍读回匾 x 627..790（目标 627..788）、门 x 572..845（目标 574..845）、门底 row≈786.5（目标 788.5，残差 ≤2px）；全图灰度相关 0.558（tryC1 0.514、tryB 0.350）。整幅落在 sky_creation00 quad（x 15991..21975、顶 z 3231）与 103.hfl 地形内（y −458 ≤ 0）。改动：Tools/build_creation_scene.py（LOGIN_CAMERA_EYE/YAW/PITCH/FOV + 注释）、Tools/login_scene_check.py（CAMERA_EYE/CAMERA_TARGET/CAMERA_FOV + docstring）、Tools/build_login_scene.py docstring、重建 Content/Maps/L_Login.umap、Docs/DECISIONS.md D43（修订 D42 相机数值）、覆盖矩阵 M0.LOGIN.SCENE evidence、报告 Docs/reports/LXJ-773-login-camera-tryD.md、任务卡 Docs/tasks/LXJ-773.md。",
-    "verified": "bash Tools/uepy.sh Tools/build_login_scene.py -> LOGIN_SCENE_BUILD: PASS (... camera=1 saved=True problems=0); bash Tools/uepy.sh Tools/login_scene_check.py -> LOGIN_SCENE: PASS failures=0 | level=L_Login mode=LXJLoginGameMode arch=20/20 props=36/36 lights=0 camera=LoginSceneCamera(PLAYER0) actors=58; bash Tools/uepy.sh Tools/select_scene_check.py -> SELECT_SCENE: PASS failures=0 | ... lights=4 ... actors=62; py Saved/scratch/lxj773_pie_driver.py -> SHOT OK 2551006 bytes -> Saved/Screenshots/LXJ773_pie_login_1440.png; restore LXJ745 RESTORE_L_CHARACTER True; LXJ745_STATE world=/Game/Maps/L_Character.L_Character camera loc=(8950.0,-6200.0,3900.0) yaw=0.00 pitch=-2.00 game_world=None; Tools/Package.ps1 -Config Shipping exit 0; py Tools/check_package_freshness.py -> PACKAGE FRESH ... (by 1.0 min) + INTEGRITY ok; Saved/AgentScratch/lxj797_ship_autoshot.ps1 -Shot LXJ773_packaged_login.png -> SHOT ok bytes=2331861 exit=0; bash Tools/run_tests.sh -> completed=185 failed=0 / ALL TESTS PASSED; bash Tools/log_scan.sh -> RESULT: 0; bash Tools/audit_tooling.sh -> RESULT: clean; py Tools/replica_coverage.py --write/--check -> PASS units=40 ...; py Tools/preflight.py -> PREFLIGHT: ready."
+    "id": "LXJ-774",
+    "file": "Docs/tasks/LXJ-774.md",
+    "commit": "0e3853e6",
+    "summary": "按 owner 2027-01-01「同意，继续下一步」（LXJ-772 报告 §5 第 2 步）完成 LXJ-774（工作提交 0e3853e6）。固定源依据：Resource/Client/WeatherEffect.bin 解码 Snow.chx/flower.chx；Effect.pak flower.chx → flower.mod（34 个花瓣网格 f01..f36，46 顶点/片）+ flower.anm（150 键 @30fps = 4.9667s 循环）+ flower00.dds（与 Map/flower00.dds 同字节）。新增 Tools/prepare_flower_weather.py（复用 prepare_103_prop_anim.build_model，MAP_DIR=extracted/Effect；--verify PASS objects=34 joints=35 duration=4.9667s channels=63）→ Saved/FlowerWeather/gltf/flower_weather.gltf（426,207 B sha256 2408d3c8…）。Tools/build_creation_scene.py 新增 WEATHER_FLOWER_STEM/GLTF/LABEL/MIC/RELATIVE 常量与 build_login_weather(camera)（仅 LOGIN_MODE）：Interchange 导入 SK_LZ_103_PROP_FLOWER_WEATHER(+_Anim)，材质槽绑 /Game/Moxiang/M_LZ_103_PROP_FLOWER00（Unlit 花瓣 MIC），生成 SkeletalMeshActor 标签 LoginWeatherFlower attach 到 LoginSceneCamera、相机局部偏移 (500,0,-120)、单节点循环、cast_shadow=False；LOGIN_SCENE_BUILD 增 weather=1 判定。Tools/login_scene_check.py 增 weather 断言（attach 父、相机局部位置、网格/动画路径、单节点、saved_looping/playing、时长 4.9667±0.02、槽材质、无阴影），actors 58→59，INFO 增 weather=。归属：特效资产/时长/片数=原版事实；挂相机+偏移+循环=新客户端自定义。残留差异：花瓣偏白（PIE 采样 (236,225,228)/(240,190,199) vs 参考粉 (243,176,185)），与 LXJ-772 记录的整幅偏亮同源（渲染≈贴图^(1/2.2) 全局色调/曝光未查明，未改）。",
+    "verified": "py Tools/prepare_flower_weather.py -> FLOWER_WEATHER: WROTE Saved/FlowerWeather/gltf/flower_weather.gltf (426207 bytes) objects=34 joints=35 duration=4.9667s channels=63; --verify -> FLOWER_WEATHER: PASS ... gltf=2408d3c83de4e660; bash Tools/uepy.sh Tools/build_login_scene.py -> login weather: LoginWeatherFlower attached to LoginSceneCamera anim=SK_LZ_103_PROP_FLOWER_WEATHER_Anim length=4.967s slots=1 changed=0 looping=True; LOGIN_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True camera=1 weather=1 saved=True problems=0); bash Tools/uepy.sh Tools/login_scene_check.py -> LOGIN_SCENE: PASS failures=0 | level=L_Login mode=LXJLoginGameMode arch=20/20 props=36/36 lights=0 camera=LoginSceneCamera(PLAYER0) actors=59 | INFO anim=11/11 static=25/25 prop_ok=36 mesh_ok=1/1 skel_mesh_ok=7/7 weather=LoginWeatherFlower(attached,loop); select_scene_check -> SELECT_SCENE: PASS failures=0 ... actors=62; py Saved/scratch/lxj774_pie_driver.py -> WEATHER_PIE: PASS dt=1.78s pos 2.775 -> 4.560 (advanced=1.785) parent=LoginSceneCamera anim=SK_LZ_103_PROP_FLOWER_WEATHER_Anim mesh=SK_LZ_103_PROP_FLOWER_WEATHER playing=True looping=True problems=0; SHOT OK 2555082 bytes -> Saved/Screenshots/LXJ774_pie_login_1440.png; restore L_Character; py Saved/scratch/lxj774_pie_probe_driver.py -> POSITIONS cam_loc=(18983,-458,215) joints=35 infront=35 inside=20; Tools/Package.ps1 -Config Shipping exit 0; py Tools/check_package_freshness.py -> PACKAGE FRESH ... (by 1.9 min) + INTEGRITY ok; Saved/AgentScratch/lxj797_ship_autoshot.ps1 -Shot LXJ774_packaged_login.png -> SHOT ok bytes=2334904 exit=0; bash Tools/run_tests.sh -> completed=185 failed=0 / ALL TESTS PASSED; bash Tools/log_scan.sh -> RESULT: 0; bash Tools/audit_tooling.sh -> RESULT: clean; py Tools/replica_coverage.py --write/--check -> exit 0; py Tools/preflight.py -> PREFLIGHT: ready; Status.ps1 -> editor pid 7304, level L_Character, camera 8950,-6200,3900 yaw 0 pitch -2 default view yes."
   },
   "next_task": null,
   "next_candidates": [
     {
-      "scope": "login_weather_flower_effect",
-      "reason": "owner 已同意继续（LXJ-772 §5 第 2 步）：固定源 WeatherEffect flower.chx → Effect/flower.mod（34 片）+ flower.anm（150 键/4.97s 循环）；做动画 glTF（object-joint 同 prepare_103_prop_anim.py），导入 SkeletalMesh+AnimSequence，L_Login 下挂 LoginSceneCamera 循环播放（挂载点/偏移为新客户端自定义），login_scene_check 读回 + PIE 两帧验证在动。"
-    },
-    {
       "scope": "login_ground_mip_and_plinth",
-      "reason": "地面：掠射角 mip/过滤向参考的平滑灰紫+横纹靠；只读排查整幅偏亮（L_Login 后处理/自动曝光/色调映射，渲染≈贴图^(1/2.2)）；全宽石台沿带来源（查 2026 Resource UI/前景图与 InterfaceScript 图像引用）。"
+      "reason": "地面：掠射角 mip/过滤向参考的平滑灰紫+横纹靠；只读排查整幅偏亮（L_Login 后处理/自动曝光/色调映射，渲染≈贴图^(1/2.2)，地面与花瓣偏白同源）；全宽石台沿带来源（查 2026 Resource UI/前景图与 InterfaceScript 图像引用）。"
     },
     {
       "scope": "select_scene_owner_visual_check",
@@ -43,5 +39,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2027-01-01：「感觉不够精准，地面和花瓣动画相关的地方好像不对。」→ LXJ-772 审计 →「同意，继续下一步」→ LXJ-773 完成（登录相机 tryD，D43）。接着做 LXJ-774 登录天气花瓣层 flower.chx（owner 已同意）。D41/D43 不变：验收基准=2026 已装版（C:\\MoyoI\\新墨香），CN2025 固定源=等价解码证据源；原资产只读不改、不造替身、不改原包；运行原客户端/联网/绕过保护须停等 owner 批准。编辑器 pid 7304 保持运行（L_Character 默认视角、SetupLayout 已套）。"
+  "owner_instruction": "owner 2027-01-01：「感觉不够精准，地面和花瓣动画相关的地方好像不对。」→ LXJ-772 审计 →「同意，继续下一步」→ LXJ-773（登录相机 tryD，D43）→ LXJ-774（登录天气花瓣层 flower.chx，D44）完成。剩余：地面 mip/整幅偏亮/全宽石台沿带（login_ground_mip_and_plinth）。D41/D43/D44 不变：验收基准=2026 已装版（C:\\\\MoyoI\\\\新墨香），CN2025 固定源=等价解码证据源；原资产只读不改、不造替身、不改原包；运行原客户端/联网/绕过保护须停等 owner 批准。编辑器 pid 7304 保持运行（L_Character 默认视角、SetupLayout 已套）。"
 }

@@ -25293,3 +25293,45 @@ powershell -ExecutionPolicy Bypass -File Saved/AgentScratch/lxj797_ship_autoshot
 
 - 盲区：仅用匾+门标定（马腿仅旁证）；树/灯笼/酒旗等未逐一核对；参考窗口与 PIE 帧坐标换算按视口中心平移 (−2,−23.5)（±1px）；原版相机数值固定源仍无记录。
 - 下一步（owner 已同意继续）：**LXJ-774 登录天气花瓣层 `flower.chx`**（固定源 WeatherEffect 表 + Effect/flower.mod+flower.anm → 导入动画资产 → `L_Login` 挂登录相机循环播放 → 重建 + 重烤 Shipping 验证）；之后 `login_ground_mip_and_plinth`。
+
+## 830. LXJ-774 完成：登录天气花瓣层 flower.chx（固定源 WeatherEffect flower.mod+anm 34 片/4.9667s → LoginWeatherFlower 挂 LoginSceneCamera 局部 (500,0,-120) 循环；PIE 两帧 + PIE 帧内 20/35 关节 + 真 Shipping；D44；2027-01-01；原资产修改：否）
+
+## LXJ-774 完成：登录天气花瓣层 `flower.chx`（2027-01-01；原资产修改：否）
+
+### 做到哪
+
+- 触发：owner 2027-01-01「同意，继续下一步」（LXJ-772 报告 §5 第 2 步）。报告 `Docs/reports/LXJ-774-login-weather-flower-effect.md`，卡 `Docs/tasks/LXJ-774.md`，决策 D44。
+- 固定源依据：`Resource/Client/WeatherEffect.bin` 解码 `Snow.chx\r\nflower.chx`；`Effect.pak flower.chx` → `flower.mod`（34 个花瓣网格 f01..f36，46 顶点/片）+ `flower.anm`（150 键 @30fps = 4.9667s 循环）；`flower00.dds` 与 `Map/flower00.dds` 同字节。
+- 数据侧：新增 `Tools/prepare_flower_weather.py`（`py Tools/prepare_flower_weather.py --verify` → `FLOWER_WEATHER: PASS objects=34 joints=35 duration=4.9667s channels=63`）→ `Saved/FlowerWeather/gltf/flower_weather.gltf`（426,207 B，sha256 `2408d3c8…`）。
+- 场景：`Tools/build_creation_scene.py` 新增 `build_login_weather(camera)`（仅 LOGIN_MODE）：Interchange 导入 `SK_LZ_103_PROP_FLOWER_WEATHER` + `_Anim`，材质槽绑 `M_LZ_103_PROP_FLOWER00`（Unlit 花瓣 MIC），生成 `SkeletalMeshActor` 标签 `LoginWeatherFlower`，attach 到 `LoginSceneCamera`、相机局部偏移 `(500, 0, −120)`、单节点循环、cast_shadow=False。归属：特效/时长/片数 = 原版事实；挂相机+偏移 = 新客户端自定义（原版挂载逻辑在受保护 exe 内不可读）。
+- 读回：`Tools/login_scene_check.py` 增 weather 断言（attach 父、局部位置、网格/动画路径、单节点、saved_looping/playing、时长 4.9667±0.02、槽材质、无阴影），actors 58 → 59，INFO 增 `weather=...`。
+- 残留差异：花瓣偏白（PIE 采样 (236,225,228)/(240,190,199) vs 参考粉 (243,176,185)）——与 LXJ-772 记录的整幅偏亮同源（渲染≈贴图^(1/2.2)，全局色调/曝光未查明，未改）。
+
+### 怎么验证的
+
+```bash
+py Tools/prepare_flower_weather.py --verify
+# FLOWER_WEATHER: PASS objects=34 joints=35 duration=4.9667s channels=63 gltf=2408d3c83de4e660
+bash Tools/uepy.sh Tools/build_login_scene.py
+# login weather: LoginWeatherFlower attached to LoginSceneCamera anim=SK_LZ_103_PROP_FLOWER_WEATHER_Anim length=4.967s slots=1 changed=0 looping=True
+# LOGIN_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True camera=1 weather=1 saved=True problems=0)
+bash Tools/uepy.sh Tools/login_scene_check.py
+# LOGIN_SCENE: PASS failures=0 | ... actors=59 ... INFO ... weather=LoginWeatherFlower(attached,loop)
+py Saved/scratch/lxj774_pie_driver.py
+# WEATHER_PIE: PASS dt=1.78s pos 2.775 -> 4.560 (advanced=1.785) parent=LoginSceneCamera playing=True looping=True problems=0
+# SHOT OK 2555082 bytes -> LXJ774_pie_login_1440.png ; 还原 L_Character 默认视角
+py Saved/scratch/lxj774_pie_probe_driver.py
+# POSITIONS cam_loc=(18983,-458,215) joints=35 infront=35 inside=20
+powershell -ExecutionPolicy Bypass -File Tools/Package.ps1 -Config Shipping   # exit 0
+py Tools/check_package_freshness.py   # PACKAGE FRESH ... (by 1.9 min) + INTEGRITY ok
+powershell -ExecutionPolicy Bypass -File Saved/AgentScratch/lxj797_ship_autoshot.ps1 -Shot .../LXJ774_packaged_login.png
+# SHOT ok bytes=2334904 exit=0
+```
+- 截图：PIE `Saved/Screenshots/LXJ774_pie_login_1440.png`（2,555,082 B；放大 `Saved/scratch/lxj772/lxj774_crop_center.png` 可见花瓣）；真 Shipping `Saved/Screenshots/LXJ774_packaged_login.png`（2,334,904 B，含 UMG，树/屋顶/墙前可见漂浮花瓣）。
+- 编辑器收尾：`lxj745_restore.py` + `reset_view.py` → Status：`level /Game/Maps/L_Character | camera 8950,-6200,3900 yaw 0 pitch -2.0 | default view: yes`；编辑器 pid 7304。
+- 门禁：`run_tests completed=185 failed=0`；`log_scan RESULT: 0`；`audit_tooling RESULT: clean`；`replica_coverage --check` exit 0；`preflight PREFLIGHT: ready`；`select_scene_check` 回归 PASS（actors=62）。
+
+### 盲区与下一步
+
+- 盲区：原版 `flower.chx` 挂载点/跟随方式/相位不可读；花瓣偏白属全局偏亮未查明问题；未逐帧对齐参考相位；仅 1440×900 取景。
+- 下一步候选：`login_ground_mip_and_plinth`（地面掠射 mip/过滤、整幅偏亮根因只读排查、全宽石台沿带来源）；`select_scene_owner_visual_check`；`runtime_observation_owner_review`（需 owner）；`research_unblock_static`（U-TAB-1）；`map17_prototype_upgrade`；`gameplay_dt_2026_retake`（需 owner）。
