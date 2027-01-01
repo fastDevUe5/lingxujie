@@ -25421,3 +25421,39 @@ powershell -ExecutionPolicy Bypass -File Saved/AgentScratch/lxj797_ship_autoshot
 
 - 盲区：参考 05/07 含不同角色/装备/UI 状态，未做整幅相关；真 Shipping 内进入选角/创建画面未直接目视（沿 LXJ-770/LXJ-595 同口径）；`L_Character` lit 主场景不改；角色预览（lit PBR）在身份管线下的观感仅 PIE 目视确认。
 - 下一步候选：`select_charmake_visual_review`（选角/创建 PIE 与参考 05/07 整幅色彩/角色预览复核）；`select_scene_owner_visual_check`；`runtime_observation_owner_review`（需 owner）；`research_unblock_static`；`map17_prototype_upgrade`；`gameplay_dt_2026_retake`（需 owner）。
+
+## 833. LXJ-777 完成：登录界面按原作复刻（上下登录条 1:1 居中回绕 + 厂牌底条；登录前景石台沿带 = 相机挂载 58_event_wall01 条；D47；2027-01-01；原资产修改：否）
+
+## LXJ-777 完成：登录界面按原作复刻（上下登录条 1:1 居中回绕 + 厂牌底条；登录前景石台沿带 = 相机挂载 58_event_wall01 条；D47；2027-01-01；原资产修改：否）
+
+### 做到哪
+
+- 触发：owner 2027-01-01：「你之前说登录场景无石台沿带。有没可能你没有把石台沿带放对位置，以前我好像在UE编辑器看到是有两条石台沿带的。还有整个界面的最上下两块区域的纹理好像也跟原作不太一样。」→「你就不应该这么问，一直都说按原作复刻」；报告 `Docs/reports/LXJ-777-login-bars-logo-foreground-band.md`，卡 `Docs/tasks/LXJ-777.md`，决策 D47。工作提交 `827c43e6`。
+- **上下登录条（原因：素材对、画法错）**：参考 01 顶条花纹周期 90 px（= 素材自身周期）→ 原版 1024×128 按原尺寸 1:1 居中（(W−1024)/2=208）+ 两侧回绕；底条厂牌列 424..525（墨游，宽 101）/ 794..1036（eyasoft，宽 242）与 `login_bar_bm_logo_1024.tif`（214..315 / 584..826）宽一致、偏移 +210≈208 → 原版底条是**厂牌版**、居中 1:1（旧实现 `UImage` 拉伸 1024→1440 周期 127 px、无厂牌）。修：`prepare_login_bars.py` +`bottom_logo`（`T_LoginBarBottomLogo.png` sha256 `4ae30953…`）；新增 `Tools/build_login_bars_ui.py` 导入 `/Game/UI/CharMake/T_LoginBarBottomLogo`；`LXJLoginWidget.cpp`/`LXJCreationWidget.cpp` 用 `FSlateBrush::Tiling=Horizontal`（`ElementBatcher.cpp` 以贴图实际像素宽为周期）+ anchors (0.5..1) Left=−1536/Right=−2560、底条换厂牌版；`LXJSelectWidget.cpp` **原本没有登录条**（参考 05 有）→ 补上同两条；`LoginPanelCheck` 断言同步（tiling/offsets/底条贴图）。
+- **石台沿带（不是放错位置）**：编辑器里看到的两条 = 固定源 `103.stm` 的 `58_event_wall01`（Object4440/4441，3335 cm 长 / 453 cm 距 / 四个 93 cm 石墩），L_Login 按固定源坐标摆放（远端 pie row ~837，在参考视口底 821.5 与底条之下，被挡）；参考底部浅岩石带经测量是**盖在场景上的相机挂载前景层**：遮住木车（世界 y −4178..−3676）而自身底边贴地线对应 y≈−4460（世界几何不可能）、颜色均值 (185.8,174.8,149.4)≈`58_event_wall01` 浅色石区 (185,174,151)、3335 cm 条按比例 + 石墩位（t=0.662/0.986 → px 933..973/1399..1439 ↔ 参考块 936..983/1396..1436）吻合；103.stm 全 361 物体 / 28,803 三角扫描确认墙脚两翼无世界低几何。实现：`Tools/prepare_login_foreground.py` 导出 Object4440 并裁门洞（mesh y −1885..−1242 ↔ px 567..844；152 verts/80 tris，sha256 `1fec6e6d…`）→ `Saved/LoginForeground/gltf/login_foreground_strip.gltf`；`build_creation_scene.py` `build_login_foreground` → `SM_LZ_LOGIN_FOREGROUND_STRIP` + `M_LZ_103C_58_EVENT_WALL01`，`LoginForegroundBand` 挂 `LoginSceneCamera`（相对旋转 axes X=(0,0,1) Y=(0,1,0) Z=(−1,0,0)，相对位置 (2800, 1040.7, −11718.2)，相对缩放 (0.596, 0.680, 1.0)，cast_shadow False）；`login_scene_check.py` 加读回（actors 60）。
+- 实测：`LOGIN_BARS: PASS bars=3`；`LOGIN_BARS_UI: PASS (3/3)`；`LOGIN_FOREGROUND_PREP: PASS verts=152 tris=80`；`LOGIN_SCENE_BUILD: PASS (... camera=1 weather=1 foreground=1 saved=True problems=0)`；`LOGIN_SCENE: PASS failures=0 | ... actors=60` + `INFO ... foreground=LoginForegroundBand(attached)`；`live_compile` succeeded；PIE `Saved/Screenshots/LXJ777_pie_login_1440.png`；`LOGIN_PANEL/SELECT_PANEL: PASS failures=0`；`run_tests` 185/0；Shipping 重烤 `PACKAGE FRESH (by 3.2 min)` + 真启动 `LXJ777_packaged_login.png`（2,396,245 B）：顶条周期 90 px（参考 90，均值差 2.886 vs 2.892）、厂牌列 422..523/792..1034（参考窗口 424..525/794..1036，2 px 为参考窗口边框）、前景带顶行 786–787、门洞 row795 断口 567..843（参考客户区 569..846）、凸起块 472..499/940..967/1408..1436 ✓；遮挡木车 ✓。门禁记账：`Assets/Map/log_allowlist.json` +1 条引擎启动自检 `FDataflowToolNodeSnapshot::Date…`（count 2，DataflowNodes 插件自身，与本次改动无关，编辑器重启后出现）。
+
+### 怎么验证的
+
+```bash
+py Tools/prepare_login_bars.py            # LOGIN_BARS: PASS bars=3
+bash Tools/uepy.sh Tools/build_login_bars_ui.py   # LOGIN_BARS_UI: PASS (3/3 textures, problems=0)
+py Tools/prepare_login_foreground.py      # LOGIN_FOREGROUND_PREP: PASS verts=152 tris=80 gap y -1885..-1242 -> px 567..845
+powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1   # Live coding succeeded
+bash Tools/uepy.sh Tools/build_login_scene.py   # LOGIN_SCENE_BUILD: PASS (... foreground=1 ...)
+bash Tools/uepy.sh Tools/login_scene_check.py   # LOGIN_SCENE: PASS failures=0 | ... actors=60 ; INFO ... foreground=LoginForegroundBand(attached) pp=6/6
+py Saved/scratch/lxj777_panel_checks.py   # LOGIN_PANEL: PASS failures=0 ; SELECT_PANEL: PASS failures=0
+py Saved/scratch/lxj777_pie_driver.py     # SHOT OK 2660294 bytes -> LXJ777_pie_login_1440.png
+bash Tools/run_tests.sh                   # completed=185 failed=0 / ALL TESTS PASSED
+powershell -ExecutionPolicy Bypass -File Tools/Package.ps1 -Config Shipping   # exit 0
+py Tools/check_package_freshness.py       # PACKAGE FRESH ... (by 3.2 min) + INTEGRITY ok
+powershell -ExecutionPolicy Bypass -File Saved/AgentScratch/lxj797_ship_autoshot.ps1 -Shot .../LXJ777_packaged_login.png
+# SHOT ok bytes=2396245 ; exit=0
+```
+- 编辑器收尾：`lxj745_restore.py` + `reset_view.py` → Status：`level /Game/Maps/L_Character | camera 8950,-6200,3900 yaw 0 pitch -2.0 | default view: yes`；编辑器 pid 22804（restart 后 `SetupLayout` 已套）。
+- 门禁：`log_scan.sh` RESULT: 0（allowlist +1 记账）；`preflight.py` PREFLIGHT: ready；`audit_tooling.sh` RESULT: clean；`replica_coverage.py --write/--check` PASS units=40；`audit_data.py` skill doc matches FIXED_PAYLOAD_17（其 ledger 输入 1 项不符为研究区 `Docs/replica-manifest.json` 2026-12-29 改动，早于本卡，无关）。
+
+### 盲区与下一步
+
+- 盲区：原版挂载逻辑在受保护 exe 内不可读 → 前景层机制为参考像素推断（非原版运行时读数）；参考里石墩 1/2 被 3D 石墩/墙挡、断口两端参考是圆角而本实现为平切；只验证 1440×900；`L_CharMake`/`L_CharSelect` 的登录条只经 PIE 面板断言（未拍照）；厂牌底条为原厂商标（原型期按参考，**发行前必须换**）。
+- 下一步候选：`login_foreground_detail_review`（参考断口圆角/石墩 1-2 细节，可用原客户端实拍核对，需 owner）；`select_charmake_visual_review`；`select_scene_owner_visual_check`；`runtime_observation_owner_review`（需 owner）；`research_unblock_static`；`map17_prototype_upgrade`；`gameplay_dt_2026_retake`（需 owner）。
