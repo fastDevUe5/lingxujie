@@ -108,6 +108,19 @@ ALXJCharMakePawn::ALXJCharMakePawn()
 	// scene landmarks in that projection; keep both the field of view and the aspect below fixed
 	// so PIE (which may letterbox to another aspect) and Shipping frame the same shot.
 	Camera->SetFieldOfView(44.39f);
+
+	// LXJ-776: identity post-process for the Unlit 103 inn (same six switches the login camera
+	// carries in Tools/build_creation_scene.py UNLIT_VIEW_PP_IDENTITY, LXJ-775 D45): the fixed
+	// D3D8 client displays the fixed-source tex*vcl bytes directly, with no filmic tone curve,
+	// no default +1 stop AutoExposureBias, no bloom and no vignette.  Scene.h documents
+	// ToneCurveAmount=0 + ExpandGamut=0 as fully disabling the tone curve.
+	FPostProcessSettings& PP = Camera->PostProcessSettings;
+	PP.bOverride_ToneCurveAmount = true;   PP.ToneCurveAmount = 0.f;
+	PP.bOverride_ExpandGamut = true;       PP.ExpandGamut = 0.f;
+	PP.bOverride_BlueCorrection = true;    PP.BlueCorrection = 0.f;
+	PP.bOverride_AutoExposureBias = true;  PP.AutoExposureBias = 0.f;
+	PP.bOverride_BloomIntensity = true;    PP.BloomIntensity = 0.f;
+	PP.bOverride_VignetteIntensity = true; PP.VignetteIntensity = 0.f;
 }
 
 void ALXJCharMakePawn::BeginPlay()

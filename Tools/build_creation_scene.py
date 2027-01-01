@@ -115,7 +115,10 @@ LOGIN_CAMERA_FOV = 44.09  # horizontal FOV (UE FieldOfView); 2026 baseline measu
 # These are pipeline-identity switches, NOT a fit to reference colours: the LXJ-589 fitted EV /
 # white-temp / saturation colour grading stays removed (white temp / saturation overrides False;
 # the bias is pinned to the neutral 0.0, not to the fitted -0.65 EV).
-LOGIN_CAMERA_PP_IDENTITY = (
+# LXJ-776: the same six switches are shared by every 103 Unlit view camera: the login camera, the
+# select camera (L_CharSelect SelectSceneCamera, built below) and the creation camera
+# (ALXJCharMakePawn::Camera in C++, which applies the identical six values in its constructor).
+UNLIT_VIEW_PP_IDENTITY = (
     ("override_tone_curve_amount", True), ("tone_curve_amount", 0.0),
     ("override_expand_gamut", True), ("expand_gamut", 0.0),
     ("override_blue_correction", True), ("blue_correction", 0.0),
@@ -123,6 +126,8 @@ LOGIN_CAMERA_PP_IDENTITY = (
     ("override_bloom_intensity", True), ("bloom_intensity", 0.0),
     ("override_vignette_intensity", True), ("vignette_intensity", 0.0),
 )
+# Backwards-compatible alias for the LXJ-775 name used by existing scripts/notes.
+LOGIN_CAMERA_PP_IDENTITY = UNLIT_VIEW_PP_IDENTITY
 MAP = "103"
 
 # All 20 texture groups of map 103: the A inn/shop cluster (8) plus the Tiananlou exterior B cluster
@@ -256,6 +261,19 @@ def safe_set(obj, name, value):
     except Exception as error:  # noqa: BLE001
         log("  could not set %s: %s" % (name, error))
         return False
+
+
+def apply_unlit_view_post_process(component):
+    """LXJ-775/776: write the six pipeline-identity PostProcessSettings overrides on a view camera.
+
+    Shared by L_Login (LoginSceneCamera) and L_CharSelect (SelectSceneCamera); ALXJCharMakePawn's
+    camera applies the same six values in C++.  Returns the number of pairs written.
+    """
+    pp = component.get_editor_property("post_process_settings")
+    for pp_name, pp_value in UNLIT_VIEW_PP_IDENTITY:
+        pp.set_editor_property(pp_name, pp_value)
+    component.set_editor_property("post_process_settings", pp)
+    return len(UNLIT_VIEW_PP_IDENTITY) // 2
 
 
 def spawn(cls, location=(0.0, 0.0, 0.0), pitch=0.0, yaw=0.0, roll=0.0, label=None):
@@ -1568,6 +1586,10 @@ def build_select_camera():
         # instead of 90, and L_Login/L_CharSelect show black bars.  The fixed client fills the
         # client area; disable the constraint without changing eye/yaw/pitch/FOV.
         component.set_editor_property("constrain_aspect_ratio", False)
+        # LXJ-776: same six pipeline-identity switches as the login camera (LXJ-775): the inn is
+        # the same Unlit 103 artwork, so the default filmic curve + default bias x2 + bloom +
+        # vignette would tint/lift it away from the fixed-source tex*vcl bytes.
+        apply_unlit_view_post_process(component)
     ok = safe_set(actor, "auto_activate_for_player", unreal.AutoReceiveInput.PLAYER0)
     log("select camera %s at (%.0f, %.0f, %.0f) yaw %.1f pitch %.1f fov %.0f auto_activate=%s" % (
         SELECT_CAMERA_LABEL, eye.x, eye.y, eye.z, rotation.yaw, rotation.pitch, SELECT_CAMERA_FOV,
@@ -1616,13 +1638,10 @@ def build_login_camera():
         # LXJ-746: the LXJ-589 post-process calibration (-0.65 EV / 7600 K / saturation 1.15) was
         # fitted to owner screenshot 01 and is removed; the UE default CameraActor PP stays.
         # LXJ-775: instead of a colour fit, switch off the post-process effects the fixed D3D8
-        # client never had (tone curve / gamut expansion / blue correction / bloom / vignette)
-        # so the Unlit fixed-source texture bytes reach the display 1:1.  See
-        # LOGIN_CAMERA_PP_IDENTITY.
-        pp = component.get_editor_property("post_process_settings")
-        for pp_name, pp_value in LOGIN_CAMERA_PP_IDENTITY:
-            pp.set_editor_property(pp_name, pp_value)
-        component.set_editor_property("post_process_settings", pp)
+        # client never had (tone curve / gamut expansion / blue correction / bloom / vignette /
+        # default +1 stop bias) so the Unlit fixed-source texture bytes reach the display 1:1.
+        # See UNLIT_VIEW_PP_IDENTITY / apply_unlit_view_post_process.
+        apply_unlit_view_post_process(component)
     ok = safe_set(actor, "auto_activate_for_player", unreal.AutoReceiveInput.PLAYER0)
     log("login camera %s at (%.0f, %.0f, %.0f) yaw %.1f pitch %.2f hfov %.2f maintain_xfov "
         "auto_activate=%s" % (

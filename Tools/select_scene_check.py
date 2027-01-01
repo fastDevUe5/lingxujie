@@ -11,7 +11,9 @@ Checks:
   * the 36 placements from Saved/CharMakeProps/plan.json match label, mesh asset, location, rotation,
     scale, cast_shadow and the animation data of the 11 animated props; no extra prop actor;
   * every prop mesh asset has its material slots bound to the planned M_LZ_103_PROP_* MICs;
-  * SelectSceneCamera exists at CAMERA_EYE looking at CAMERA_TARGET, FOV 50, PLAYER0 auto-activate;
+  * SelectSceneCamera exists at CAMERA_EYE looking at CAMERA_TARGET, FOV 50, PLAYER0 auto-activate,
+    with the six LXJ-776 pipeline-identity post-process switches (tone curve / expand gamut /
+    blue correction / auto exposure bias / bloom / vignette = 0, INFO pp=6/6);
   * default game mode LXJSelectGameMode; no creation preview actors and no old 97 scene actors;
   * actor count equals 20 arch + 36 props + terrain + 4 lights + camera.
 """
@@ -208,6 +210,7 @@ for label in by_label:
 
 camera_actor = by_label.get(CAMERA_LABEL)
 camera_note = "none"
+pp_note = "none"
 if camera_actor is None:
     failures.append("missing camera actor %s" % CAMERA_LABEL)
 else:
@@ -231,6 +234,27 @@ else:
     if camera_component is None or bool(
             camera_component.get_editor_property("constrain_aspect_ratio")):
         failures.append("camera constrain_aspect_ratio must be False (letterboxes 16:9 and shifts UMG)")
+    # LXJ-776: same six pipeline-identity switches as the login camera (LXJ-775 D45) so the
+    # Unlit 103 inn displays the fixed-source tex*vcl bytes 1:1 (no filmic curve, no default
+    # +1 stop bias, no bloom, no vignette).
+    pp_note = "none"
+    if camera_component is not None:
+        pp = camera_component.get_editor_property("post_process_settings")
+        identity_ok = 0
+        for flag, value_name in (("override_tone_curve_amount", "tone_curve_amount"),
+                                 ("override_expand_gamut", "expand_gamut"),
+                                 ("override_blue_correction", "blue_correction"),
+                                 ("override_auto_exposure_bias", "auto_exposure_bias"),
+                                 ("override_bloom_intensity", "bloom_intensity"),
+                                 ("override_vignette_intensity", "vignette_intensity")):
+            enabled = bool(pp.get_editor_property(flag))
+            value = float(pp.get_editor_property(value_name))
+            if enabled and abs(value) <= 1e-4:
+                identity_ok += 1
+            else:
+                failures.append("camera post process %s override=%s %s=%.3f (want True / 0)"
+                                % (flag, enabled, value_name, value))
+        pp_note = "%d/6" % identity_ok
     auto_receive = camera_actor.get_editor_property("auto_activate_for_player")
     auto_name = str(auto_receive).split(".")[-1].split(":")[0]
     if auto_receive != unreal.AutoReceiveInput.PLAYER0:
@@ -438,8 +462,8 @@ print("SELECT_SCENE: %s failures=%d | level=%s mode=%s arch=%d/%d props=%d/%d li
     sum(1 for label in arch_labels if label in by_label), len(arch_labels),
     len(actual_prop_labels), len(expected_prop_labels), len(EXPECTED_LIGHTS), camera_note,
     len(actors)))
-print("INFO anim=%d/%d static=%d/%d prop_ok=%d mesh_ok=%d/%d skel_mesh_ok=%d/%d" % (
+print("INFO anim=%d/%d static=%d/%d prop_ok=%d mesh_ok=%d/%d skel_mesh_ok=%d/%d pp=%s" % (
     anim_ok, anim_plan["animated"], static_ok, anim_plan["static"], prop_ok, mesh_ok,
-    static_mesh_total, skeletal_mesh_ok, skeletal_mesh_total))
+    static_mesh_total, skeletal_mesh_ok, skeletal_mesh_total, pp_note))
 for failure in failures[:40]:
     print("FAIL", failure)
