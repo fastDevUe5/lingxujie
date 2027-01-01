@@ -25496,3 +25496,35 @@ py Tools/replica_coverage.py --check   # REPLICA_COVERAGE: PASS units=40
 
 - 盲区：前景条带为参考 01/02/04 静态中值导出的新客户端自定义层（2026 `Map.pak` blocked，原版前景层资产不可读；与 gotcha #172「不要照参考图造几何」的取舍见 D48）；按 1440×900 / HFOV 44.09 的相机局部 NDC 对齐，其它宽高比未验证（垂直 FOV 变化会使 NDC 行位偏移）；`audit_data.py` ledger 1 项不符 = 研究区 `Docs/replica-manifest.json` 2026-12-29 改动（早于本卡，无关）。
 - 下一步候选：`login_foreground_aspect_ratio`（其它宽高比下的前景对齐）；`select_charmake_visual_review`；`select_scene_owner_visual_check`；`runtime_observation_owner_review`（需 owner）；`research_unblock_static`；`map17_prototype_upgrade`；`gameplay_dt_2026_retake`（需 owner）。
+
+## 835. LXJ-779 完成：创建角色/多角色（选角）精度审计 + CHARMAKE_PANEL 检查对齐 LXJ-724 取消语义（2027-01-01；原资产修改：否）
+
+## LXJ-779 完成：创建角色/多角色（选角）精度审计 + CHARMAKE_PANEL 检查对齐 LXJ-724 取消语义（2027-01-01；原资产修改：否）
+
+### 做到哪
+
+- 触发：owner 2027-01-01：「非常好。那创建角色，多个角色相磁的功能再认真复刻下看，希望能精准」。报告 `Docs/reports/LXJ-779-charmake-select-precision-audit.md`，卡 `Docs/tasks/LXJ-779.md`，retro L191。工作提交 `e727fb20`。
+- **门禁回归（已修）**：`LingXuJie.CharMakePanelCheck` 实测 **FAIL failures=13** —— 检查仍按 LXJ-724（owner 2026-12-30 裁决）之前的语义：检查序列里 `Button_Cancel->OnClicked.Broadcast()` 并断言「取消后恢复默认」；LXJ-724 已把取消改为 `Flow->CancelCharMake()`（直接关闭对话框回选角 `CharacterCreation→CharacterSelect`），广播后不重置 → 后续 13 项连带失败。修（`Source/LingXuJie/LXJCreationWidget.cpp` `CreationRunCharMakePanelCheck`）：三处 `Button_Cancel` 广播改 `Panel->ResetSelection()`；函数末尾（`Panel` 分支内、`Report` 写入前）新增 `ULXJFlowSubsystem::Get(World)` 的取消按钮断言：记录 `BeforeCancel`，广播 `Button_Cancel->OnClicked`，`Report` 打 `INFO cancel button: flow state %d -> %d`，断言 `CharacterCreation(4) → CharacterSelect(5)`。Live Coding succeeded → 复跑 **`CHARMAKE_PANEL: PASS failures=0`**（`INFO cancel button: flow state 4 -> 5`）。
+- **PIE 真 UMG 截图**（SlateInspector，`Saved/scratch/lxj779_ui_shot.py` / `_mk_only.py`）：`LXJ779_pie_select_ui.png`（选择角色面板+4 行列表+顶底条）、`LXJ779_pie_charmake_ui.png`（创建角色面板 名称+检测/侠士/啡色短发1/鹰眼1/剑/身高/体型/创建/取消 + 香香精灵 + 顶底条 + 右下前景木栏杆）——结构/面板与参考 05/07 一致。
+- **参考 05/06/07/08 对齐 1440×900**（客户区盒 05 (3,27,1437,921)/06 (2,27,1436,921)/07 (2,26,1436,918)/08 (7,29,1441,923)；05↔06 静态区差 0.00–1.23、仅选中角色站起区 7.26）与量化差距（本轮未修，列下一块）：
+  - 场景灰度相关：选角 ~0.15（±20px 平移后 0.20）；创建 ~0.28（平移后 0.35–0.37 @ dy≈+14,dx≈+20）→ 非简单平移可解；
+  - 场景亮度 p90：选角 68 vs 参考 83（均值 (62.3,37.9,21.5) vs (72.0,42.8,18.5)）；创建 69 vs 88（均值 (67.7,40.8,22.4) vs (84.1,48.9,22.4)）→ 我们偏暗；
+  - **创建预览默认外观**：参考 07/08 男/女均为红金云纹甲（= 固定源 `m_kinrin.tif` 贴图套装）+ 蓝白大剑；当前为蓝袍 23000 轻罗衣（LXJ-511 按显示标签选的）+ 青蓝大剑（形制已接近）。证据线：`CharMake_SelectOption.csv` 衣/鞋行 `轻罗衣 dwData=24250` / `土布鞋 dwData=28250` → `Item.csv` 24250 衡山云雾衣（ModelIndex 152）/ 28250 衡山云雾靴（210）→ 研究区 `23250_lod0/1/2.mod` 材质块 `M_KINRIN.TIF`（红金甲），`23250.mod` 本体 `sm_dress01`（蓝袍）；即原版显示走的是 dwData=24250 物品路径而非标签同名 23000。
+- 实测：`CHARMAKE_PANEL: PASS failures=0`（`Saved/scratch/charmake_panel_check.txt`）；`run_tests 185/0`；`log_scan RESULT 0`；`preflight ready`；`audit_tooling clean`；`replica_coverage --write/--check PASS units=40`。编辑器 pid 9252 保持运行（L_Character 默认视角）。
+
+### 怎么验证的
+
+```bash
+py Saved/scratch/lxj779_ui_shot.py        # SELECT_PANEL: PASS failures=0 → LXJ779_pie_select_ui.png
+py Saved/scratch/lxj779_ui_shot_mk.py     # CHARMAKE_PANEL: PASS failures=0 | INFO cancel button: flow state 4 -> 5
+py Saved/scratch/lxj779_ui_shot_mk_only.py # LXJ779_pie_charmake_ui.png（不跑检查，避免取消按钮 travel 后截到选角）
+bash Tools/run_tests.sh                   # completed=185 failed=0 / ALL TESTS PASSED
+bash Tools/log_scan.sh                    # RESULT: 0
+py Tools/preflight.py                     # PREFLIGHT: ready
+py Tools/replica_coverage.py --check      # REPLICA_COVERAGE: PASS units=40
+```
+
+### 盲区与下一步
+
+- 盲区：本轮只修检查 + 审计，未改外观/场景/取景；PIE 截图带窗口标题栏（非 1440×900 客户区帧）；未真启动 Shipping 进选角/创建画面目视；参考 05/07 含 owner 真实角色/装备/UI 状态，整幅相关只作方向性。
+- 下一步（按优先级）：`charmake_default_outfit_kinrin`（创建预览默认外观按参考 07/08 换 KINRIN 红金甲+靴：核 ModelIndex 152/210 ↔ mod 文件与男女版 → 官方导入 → 换预览 base 衣/鞋槽 → 复验）；`charmake_select_scene_light`（选角/创建场景偏暗+取景残差归因）；`select_roster_outfit_preview`（选角名册装备外观数据驱动）；其余 next_candidates 沿用 `current.json`。
