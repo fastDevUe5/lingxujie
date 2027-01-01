@@ -220,6 +220,25 @@ namespace
 		return Image;
 	}
 
+	// LXJ-777: reference 01 draws the 1024x128 login bars 1:1 in native pixels, centred horizontally
+	// ((W-1024)/2 = 208 at 1440) and wrapped at the screen edges (measured: top-bar pattern period
+	// 90 px, the logo widths 101/242 px match the texture 1:1).  Slate Horizontal tiling repeats
+	// the texture at its native pixel width (ElementBatcher.cpp: HorizontalTiling = LocalSize.X /
+	// TextureWidth, TextureWidth = texture ActualSize), so the tile origin is the widget's left edge;
+	// the bar widget starts one texture width left of the centred bar (Left = W/2 - 1536).
+	UImage* LoginWidgetMakeTiledBarImage(UWidgetTree* Tree, UTexture2D* Texture, FName WidgetName)
+	{
+		UImage* Image = Tree->ConstructWidget<UImage>(UImage::StaticClass(), WidgetName);
+		FSlateBrush Brush;
+		Brush.SetResourceObject(Texture);
+		Brush.DrawAs = ESlateBrushDrawType::Image;
+		Brush.ImageSize = FVector2D(1024.f, 128.f);
+		Brush.Tiling = ESlateBrushTileType::Horizontal;
+		Image->SetBrush(Brush);
+		Image->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+		return Image;
+	}
+
 	UImage* LoginWidgetMakeAtlasImage(UWidgetTree* Tree, UTexture2D* Atlas, const FBox2D& Rect, FName WidgetName)
 	{
 		UImage* Image = Tree->ConstructWidget<UImage>(UImage::StaticClass(), WidgetName);
@@ -682,27 +701,29 @@ void ULXJLoginWidget::BuildTree()
 
 	// LXJ-555: owner screenshots 01/02 show the same two login bars as the creation screen (LXJ-506),
 	// drawn behind the dialog, plus the 16+ CADPA badge at the top-right corner.
+	// LXJ-777: 1:1 centred + wrapped (LoginWidgetMakeTiledBarImage); the bottom bar is the publisher
+	// logo texture T_LoginBarBottomLogo (reference 01 shows the publisher logos at 1:1).
 	if (UTexture2D* BarTopTexture = LoadObject<UTexture2D>(nullptr,
 		TEXT("/Game/UI/CharMake/T_LoginBarTop.T_LoginBarTop")))
 	{
-		UImage* BarTop = LoginWidgetMakeFullTextureImage(WidgetTree, BarTopTexture, FName(TEXT("LoginBarTop")),
-			FVector2D(1024.f, 128.f));
+		UImage* BarTop = LoginWidgetMakeTiledBarImage(WidgetTree, BarTopTexture, FName(TEXT("LoginBarTop")));
 		if (UCanvasPanelSlot* BarSlot = Root->AddChildToCanvas(BarTop))
 		{
-			BarSlot->SetAnchors(FAnchors(0.f, 0.f, 1.f, 0.f));
-			BarSlot->SetOffsets(FMargin(0.f, 0.f, 0.f, 128.f));
+			BarSlot->SetAnchors(FAnchors(0.5f, 0.f, 1.f, 0.f));
+			// stretched X: Left is measured from the 0.5 anchor (0.5W - 1536 = one tile width left of
+			// the centred 1024 px bar); Right = -2560 extends past the right edge so the wrap covers.
+			BarSlot->SetOffsets(FMargin(-1536.f, 0.f, -2560.f, 128.f));
 		}
 	}
 	if (UTexture2D* BarBottomTexture = LoadObject<UTexture2D>(nullptr,
-		TEXT("/Game/UI/CharMake/T_LoginBarBottom.T_LoginBarBottom")))
+		TEXT("/Game/UI/CharMake/T_LoginBarBottomLogo.T_LoginBarBottomLogo")))
 	{
-		UImage* BarBottom = LoginWidgetMakeFullTextureImage(WidgetTree, BarBottomTexture, FName(TEXT("LoginBarBottom")),
-			FVector2D(1024.f, 128.f));
+		UImage* BarBottom = LoginWidgetMakeTiledBarImage(WidgetTree, BarBottomTexture, FName(TEXT("LoginBarBottom")));
 		if (UCanvasPanelSlot* BarSlot = Root->AddChildToCanvas(BarBottom))
 		{
-			BarSlot->SetAnchors(FAnchors(0.f, 1.f, 1.f, 1.f));
-			// same bottom-anchor FMargin as LXJ-506: Top=-128 (position delta), Bottom=128 (size).
-			BarSlot->SetOffsets(FMargin(0.f, -128.f, 0.f, 128.f));
+			BarSlot->SetAnchors(FAnchors(0.5f, 1.f, 1.f, 1.f));
+			// non-stretched Y: Top=-128 (position delta above the bottom anchor), Bottom=128 (size).
+			BarSlot->SetOffsets(FMargin(-1536.f, -128.f, -2560.f, 128.f));
 		}
 	}
 	if (UTexture2D* BadgeTexture = LoadObject<UTexture2D>(nullptr,
@@ -1751,13 +1772,41 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	UTexture2D* TopBarTexture = LoadObject<UTexture2D>(nullptr,
 		TEXT("/Game/UI/CharMake/T_LoginBarTop.T_LoginBarTop"));
 	UTexture2D* BottomBarTexture = LoadObject<UTexture2D>(nullptr,
-		TEXT("/Game/UI/CharMake/T_LoginBarBottom.T_LoginBarBottom"));
+		TEXT("/Game/UI/CharMake/T_LoginBarBottomLogo.T_LoginBarBottomLogo"));
 	Check(BarTop && TopBarTexture && BarTop->GetBrush().GetResourceObject() == TopBarTexture,
 		TEXT("LoginBarTop missing / not T_LoginBarTop"));
 	Check(BarBottom && BottomBarTexture && BarBottom->GetBrush().GetResourceObject() == BottomBarTexture,
-		TEXT("LoginBarBottom missing / not T_LoginBarBottom"));
-	CheckSlotAnchors(TEXT("LoginBarTop"), 0.f, 0.f, 1.f, 0.f);
-	CheckSlotAnchors(TEXT("LoginBarBottom"), 0.f, 1.f, 1.f, 1.f);
+		TEXT("LoginBarBottom missing / not T_LoginBarBottomLogo"));
+	// LXJ-777: 1:1 centred wrapped bars (anchor 0.5..1, Left=-1536 / Right=-2560, Horizontal tiling).
+	CheckSlotAnchors(TEXT("LoginBarTop"), 0.5f, 0.f, 1.f, 0.f);
+	CheckSlotAnchors(TEXT("LoginBarBottom"), 0.5f, 1.f, 1.f, 1.f);
+	for (UImage* BarImage : {BarTop, BarBottom})
+	{
+		if (BarImage == nullptr)
+		{
+			continue;
+		}
+		const FSlateBrush& BarBrush = BarImage->GetBrush();
+		const FString BarName = BarImage->GetFName().ToString();
+		Check(BarBrush.Tiling == ESlateBrushTileType::Horizontal &&
+			BarBrush.ImageSize.Equals(FVector2D(1024.f, 128.f)),
+			FString::Printf(TEXT("%s brush not 1024x128 horizontal tiling"), *BarName));
+		if (UCanvasPanelSlot* BarSlot = Cast<UCanvasPanelSlot>(BarImage->Slot))
+		{
+			const bool bTop = BarName == TEXT("LoginBarTop");
+			const FMargin Expected = bTop ? FMargin(-1536.f, 0.f, -2560.f, 128.f)
+				: FMargin(-1536.f, -128.f, -2560.f, 128.f);
+			const FMargin Actual = BarSlot->GetOffsets();
+			const bool bSameOffsets = FMath::IsNearlyEqual(Actual.Left, Expected.Left, 0.01f) &&
+				FMath::IsNearlyEqual(Actual.Top, Expected.Top, 0.01f) &&
+				FMath::IsNearlyEqual(Actual.Right, Expected.Right, 0.01f) &&
+				FMath::IsNearlyEqual(Actual.Bottom, Expected.Bottom, 0.01f);
+			Check(bSameOffsets,
+				FString::Printf(TEXT("%s offsets (%g,%g,%g,%g) != (%g,%g,%g,%g)"), *BarName,
+					Actual.Left, Actual.Top, Actual.Right, Actual.Bottom,
+					Expected.Left, Expected.Top, Expected.Right, Expected.Bottom));
+		}
+	}
 
 	UImage* Badge = Cast<UImage>(Find(TEXT("LoginAgeBadge")));
 	UTexture2D* BadgeTexture = LoadObject<UTexture2D>(nullptr, TEXT("/Game/UI/Login/T_AgeBadge.T_AgeBadge"));

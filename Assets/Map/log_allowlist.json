@@ -2974,6 +2974,12 @@
       "reason": "2026-12-30 LXJ-731: the first SlateInspector Snapshot call of this session reused the widget ref w19 left over from the previous session's snapshot. The toolset assigns refs per snapshot and they expire across sessions/PIE restarts, so the call returned 'Could not resolve ref' and resolved no window; the same tool with ref \"\" immediately returned every window. The message is one recorded tool-misuse line, not a product defect; correct usage is to take a fresh Snapshot first (recorded count 1).",
       "recorded": "2026-12-30",
       "count": 1
+    },
+    {
+      "pattern": "FDataflowToolNodeSnapshot::Date is not initialized properly",
+      "reason": "2027-01-01 LXJ-777: after the EditorGuard restart (editor closed for the Shipping package step), UE 5.8's startup script-struct initialisation self-test logs this engine-plugin error twice (LogClass + the LogAutomationTest echo), Module:DataflowNodes File:Public/Dataflow/DataflowToolNode.h. LXJ-777 touched no engine/Dataflow code (only LingXuJie widget C++, Tools and one UI texture); the struct is the engine plugin's own FDataflowToolNodeSnapshot::Date field. Recorded count 2.",
+      "recorded": "2027-01-01",
+      "count": 2
     }
   ]
 }

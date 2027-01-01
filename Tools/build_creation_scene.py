@@ -236,6 +236,31 @@ WEATHER_FLOWER_MIC = "/Game/Moxiang/M_LZ_103_PROP_FLOWER00"
 # petal volume spans x -265..188, y -229..190, z -160..440 cm around the model origin; placed ahead
 # of / slightly below the eye so the petals fall through the frame like reference 01.
 WEATHER_FLOWER_RELATIVE = (500.0, 0.0, -120.0)
+# LXJ-777: login foreground stone band.  Reference 01 shows a light-stone band across the bottom
+# of the login frame: top edge flat at client row ~785, the gate door left visible (gap), raised
+# bollard blocks at px ~933..983 and ~1400..1440.  Measured on the reference: the band occludes
+# the wooden cart (world y -4178..-3676) although its own base line maps to ground y ~ -4460, so
+# it is a camera-attached foreground layer, not 103.stm world geometry; its colour mean
+# (185.8, 174.8, 149.4) matches the 58_event_wall01 light wall region (185, 174, 151); the fixed
+# source strip Object4440 is 3335 cm long (3 segments + 4 bollards), and laid horizontally at
+# depth 4118 cm it spans the 1440 px view exactly with bollards 3/4 at px 933..973 / 1400..1440.
+# Tools/prepare_login_foreground.py exports that strip (VCL colours, raw UVs) with the gate
+# opening cut out (mesh y -1885..-1242 -> 1440-frame px 567..844).  The strip is rolled so its
+# 43 cm width is vertical and attached to LoginSceneCamera:
+#   local x -> camera up, local y -> camera right (strip start y -3198 at screen px ~3),
+#   local z -> camera -forward.  Fitted to reference 01 (client frame): the band occludes the
+#   wooden cart (world y -4178..-3676), so it sits in front of the cart: depth 2800 cm
+#   (y ~ -3258, floats ~55-80 cm above the ground), top edge row 785, bottom edge row 801.5
+#   (camera Z -527.9..-553.9) -> vertical scale 0.596 (43.3 mesh width -> 25.8 cm); horizontal
+#   scale 0.680 makes the 3335 cm strip span the full 1440 px width -> bollards 3/4 at
+#   px 933..973 / 1399..1439 matching the reference blocks 936..983 / 1396..1436.
+# New-client custom layer (fixed-source mesh + MIC M_LZ_103C_58_EVENT_WALL01, unlit).
+LOGIN_FOREGROUND_GLTF = "Saved/LoginForeground/gltf/login_foreground_strip.gltf"
+LOGIN_FOREGROUND_MESH = "SM_LZ_LOGIN_FOREGROUND_STRIP"
+LOGIN_FOREGROUND_LABEL = "LoginForegroundBand"
+LOGIN_FOREGROUND_MIC = "/Game/Moxiang/M_LZ_103C_58_EVENT_WALL01"
+LOGIN_FOREGROUND_RELATIVE = (2800.0, 1040.7, -11718.2)
+LOGIN_FOREGROUND_SCALE = (0.596, 0.680, 1.0)
 
 if TOOLS not in sys.path:
     sys.path.insert(0, TOOLS)
@@ -1221,6 +1246,86 @@ def build_login_weather(camera_actor):
     return actor
 
 
+def import_login_foreground_mesh():
+    """LXJ-777: import the cut 58_event_wall01 strip glTF through the official Interchange path."""
+    name = LOGIN_FOREGROUND_MESH
+    existing = load_existing(name, unreal.StaticMesh)
+    if existing is not None:
+        return existing
+    if unreal.EditorAssetLibrary.does_asset_exist(asset_path(name)):
+        log("%-24s exists but is not a StaticMesh; leaving it alone" % name)
+        return None
+    source = os.path.join(ROOT, LOGIN_FOREGROUND_GLTF)
+    if not os.path.exists(source):
+        log("%-24s MISSING login foreground glTF %s (run py Tools/prepare_login_foreground.py)"
+            % (name, source))
+        return None
+    task = unreal.AssetImportTask()
+    task.filename = source
+    task.destination_path = "/Game/Moxiang"
+    task.destination_name = name
+    task.automated = True
+    task.save = True
+    task.replace_existing = False
+    task.replace_existing_settings = False
+    task.set_editor_property("options", make_gltf_override())
+    try:
+        unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    except Exception as error:  # noqa: BLE001
+        log("%-24s login foreground glTF import failed: %s: %s" % (name, type(error).__name__, error))
+        return None
+    mesh = unreal.EditorAssetLibrary.load_asset(asset_path(name))
+    if mesh is None or not isinstance(mesh, unreal.StaticMesh):
+        log("%-24s login foreground glTF import produced no StaticMesh" % name)
+        return None
+    log("%-24s imported login foreground glTF <- %s" % (name, source))
+    return mesh
+
+
+def build_login_foreground(camera_actor):
+    """LXJ-777: camera-attached foreground stone band (58_event_wall01 strip, gate opening cut)."""
+    if camera_actor is None:
+        log("login foreground: no camera actor")
+        return None
+    mesh = import_login_foreground_mesh()
+    if mesh is None:
+        log("login foreground: strip mesh missing (run py Tools/prepare_login_foreground.py)")
+        return None
+    mic = (unreal.EditorAssetLibrary.load_asset(LOGIN_FOREGROUND_MIC)
+           if unreal.EditorAssetLibrary.does_asset_exist(LOGIN_FOREGROUND_MIC) else None)
+    if mic is None:
+        log("login foreground: missing MIC %s" % LOGIN_FOREGROUND_MIC)
+        return None
+    subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    actor = subsystem.spawn_actor_from_class(
+        unreal.StaticMeshActor, unreal.Vector(0.0, 0.0, 0.0), unreal.Rotator(pitch=0.0, yaw=0.0, roll=0.0))
+    if actor is None:
+        log("login foreground: spawn failed")
+        return None
+    actor.set_actor_label(LOGIN_FOREGROUND_LABEL)
+    component = actor.static_mesh_component
+    try:
+        component.set_mobility(unreal.ComponentMobility.MOVABLE)
+    except Exception as error:  # noqa: BLE001
+        log("login foreground: set_mobility failed: %s" % error)
+    component.set_static_mesh(mesh)
+    component.set_material(0, mic)
+    component.set_editor_property("cast_shadow", False)
+    rotation = unreal.MathLibrary.make_rotation_from_axes(
+        unreal.Vector(0.0, 0.0, 1.0), unreal.Vector(0.0, 1.0, 0.0), unreal.Vector(-1.0, 0.0, 0.0))
+    actor.attach_to_actor(
+        camera_actor, "", unreal.AttachmentRule.KEEP_RELATIVE,
+        unreal.AttachmentRule.KEEP_RELATIVE, unreal.AttachmentRule.KEEP_WORLD, False)
+    actor.set_actor_relative_location(unreal.Vector(*LOGIN_FOREGROUND_RELATIVE), False, False)
+    actor.set_actor_relative_rotation(rotation, False, False)
+    actor.set_actor_relative_scale3d(unreal.Vector(*LOGIN_FOREGROUND_SCALE))
+    log("login foreground: %s attached to %s mesh=%s tris=%s mic=%s rel=%s scale=%s rot=(%.1f,%.1f,%.1f)" % (
+        LOGIN_FOREGROUND_LABEL, camera_actor.get_actor_label(), mesh.get_name(),
+        mesh.get_num_triangles(0), mic.get_name(), LOGIN_FOREGROUND_RELATIVE, LOGIN_FOREGROUND_SCALE,
+        rotation.pitch, rotation.yaw, rotation.roll))
+    return actor
+
+
 def place_animated_prop(subsystem, row, mesh, anim_asset):
     """One animated login prop: SkeletalMeshActor with single-node looping animation saved in AnimationData."""
     location = unreal.Vector(*row["location"])
@@ -1726,6 +1831,7 @@ def main(argv):
     if LOGIN_MODE:
         camera = build_login_camera()
         weather = build_login_weather(camera)
+        foreground = build_login_foreground(camera)
         saved = levels.save_current_level()
         log("saved %s (saved=%s)" % (LEVEL, saved))
         try:
@@ -1745,13 +1851,14 @@ def main(argv):
         ok = (placed_arch == len(ARCH_CLUSTER) and placed_props == total_props
               and prop_problems == 0 and anim_placed == prop_anim.EXPECTED_ANIMATED
               and static_placed == prop_anim.EXPECTED_STATIC and placed_terrain is not None
-              and camera is not None and weather is not None and saved)
+              and camera is not None and weather is not None and foreground is not None and saved)
         log("LOGIN_SCENE_BUILD: %s (arch=%d/%d props=%d/%d anim=%d/%d static=%d/%d terrain=%s "
-            "camera=%d weather=%d saved=%s problems=%d)" % (
+            "camera=%d weather=%d foreground=%d saved=%s problems=%d)" % (
                 "PASS" if ok else "FAIL", placed_arch, len(ARCH_CLUSTER), placed_props, total_props,
                 anim_placed, prop_anim.EXPECTED_ANIMATED, static_placed, prop_anim.EXPECTED_STATIC,
                 placed_terrain is not None, 1 if camera is not None else 0,
-                1 if weather is not None else 0, saved, prop_problems))
+                1 if weather is not None else 0, 1 if foreground is not None else 0,
+                saved, prop_problems))
         return
     preview = build_preview_standin()
     saved = levels.save_current_level()

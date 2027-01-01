@@ -2616,5 +2616,19 @@
     "evidence_level": "observed",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L188",
+    "date": "2027-01-01",
+    "area": "character",
+    "title": "登录界面层：上下登录条按贴图原尺寸 1:1 居中回绕（不是拉伸）；参考底部石台沿带是相机挂载前景层不是世界几何（遮挡木车而底边在地面线）",
+    "evidence": "LXJ-777: 参考01顶条自相关周期90px == T_LoginBarTop.png 自身周期90px；底条厂牌列 424..525/794..1036 与 login_bar_bm_logo_1024.tif 214..315/584..826 宽一致且偏移+210≈(1440-1024)/2；旧实现UImage拉伸1024→1440周期127px。参考石台沿带遮住木车(y -4178..-3676)而自身底边贴地线对应地面y≈-4460、颜色均值(185.8,174.8,149.4)≈58_event_wall01浅色石区(185,174,151)、石墩块px 936..983/1396..1436 与3335cm条石墩t=0.662/0.986位置吻合；103.stm 361物体/28,803三角扫描墙脚两翼无世界低几何。",
+    "rule": "复刻参考画面里的 UI 条/前景带时，先量参考的像素周期/遮挡关系判定是 UI 贴图原尺寸还是相机前景层，再选 Slate Tiling=Horizontal 或挂相机网格；不要拉伸 1024 贴图到窗口宽，也不要因为编辑器里看到 58_event_wall01 条就移动世界几何。",
+    "check": "py Saved/scratch/lxj777_panel_checks.py -> LOGIN_PANEL: PASS failures=0 ; SELECT_PANEL: PASS failures=0",
+    "repro": "bash Tools/uepy.sh Tools/login_scene_check.py -> LOGIN_SCENE: PASS ... actors=60 foreground=LoginForegroundBand(attached)",
+    "second_check": "Saved/Screenshots/LXJ777_packaged_login.png 自相关顶条周期90px（参考90）、厂牌列422..523/792..1034、前景带门洞567..843",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

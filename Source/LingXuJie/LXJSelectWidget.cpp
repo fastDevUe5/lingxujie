@@ -57,6 +57,25 @@ namespace
 		return Image;
 	}
 
+	// LXJ-777: reference 05 shows the same two login bars as the login/creation screens: 1024x128
+	// textures drawn 1:1, centred horizontally ((W-1024)/2) and wrapped at the screen edges, bottom
+	// bar = publisher-logo texture.  Slate Horizontal tiling repeats the texture at its native pixel
+	// width (ElementBatcher.cpp: HorizontalTiling = LocalSize.X / TextureWidth, TextureWidth =
+	// texture ActualSize); the tile origin is the widget's left edge, which starts one texture width
+	// left of the centred bar (anchor 0.5, Left = -1536).
+	UImage* SelectMakeTiledBarImage(UWidgetTree* Tree, UTexture2D* Texture, FName WidgetName)
+	{
+		UImage* Image = Tree->ConstructWidget<UImage>(UImage::StaticClass(), WidgetName);
+		FSlateBrush Brush;
+		Brush.SetResourceObject(Texture);
+		Brush.DrawAs = ESlateBrushDrawType::Image;
+		Brush.ImageSize = FVector2D(1024.f, 128.f);
+		Brush.Tiling = ESlateBrushTileType::Horizontal;
+		Image->SetBrush(Brush);
+		Image->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+		return Image;
+	}
+
 	UTextBlock* MakeSelectText(UWidgetTree* Tree, const FString& Text, const FLinearColor& Color, int32 Size,
 		FName WidgetName)
 	{
@@ -164,6 +183,28 @@ void ULXJSelectWidget::BuildTree()
 
 	UTexture2D* Atlas = LoadObject<UTexture2D>(nullptr,
 		TEXT("/Game/UI/CharMake/T_CharMakeAtlas.T_CharMakeAtlas"));
+
+	// LXJ-777: login bars behind the dialog (reference 05 has them at the top and bottom of the screen).
+	if (UTexture2D* BarTopTexture = LoadObject<UTexture2D>(nullptr,
+		TEXT("/Game/UI/CharMake/T_LoginBarTop.T_LoginBarTop")))
+	{
+		UImage* BarTop = SelectMakeTiledBarImage(WidgetTree, BarTopTexture, FName(TEXT("LoginBarTop")));
+		if (UCanvasPanelSlot* BarSlot = Root->AddChildToCanvas(BarTop))
+		{
+			BarSlot->SetAnchors(FAnchors(0.5f, 0.f, 1.f, 0.f));
+			BarSlot->SetOffsets(FMargin(-1536.f, 0.f, -2560.f, 128.f));
+		}
+	}
+	if (UTexture2D* BarBottomTexture = LoadObject<UTexture2D>(nullptr,
+		TEXT("/Game/UI/CharMake/T_LoginBarBottomLogo.T_LoginBarBottomLogo")))
+	{
+		UImage* BarBottom = SelectMakeTiledBarImage(WidgetTree, BarBottomTexture, FName(TEXT("LoginBarBottom")));
+		if (UCanvasPanelSlot* BarSlot = Root->AddChildToCanvas(BarBottom))
+		{
+			BarSlot->SetAnchors(FAnchors(0.5f, 1.f, 1.f, 1.f));
+			BarSlot->SetOffsets(FMargin(-1536.f, -128.f, -2560.f, 128.f));
+		}
+	}
 
 	// LXJ-588: CharSelectDlg.bin #POINT 827 0 197 345 starts at y=0 and #OFFSET -15 90 -> the 197x345
 	// dialog is anchored top-right at (-15, +90) in content space, same as the creation dialog.  Reference

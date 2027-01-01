@@ -4,7 +4,7 @@ geometry-derived LoginSceneCamera, no self-made daylight.
 Run inside the editor with PIE stopped:
     bash Tools/uepy.sh Tools/login_scene_check.py
 Expected: LOGIN_SCENE: PASS failures=0 | level=L_Login mode=LXJLoginGameMode arch=20/20
-          props=36/36 lights=0 camera=LoginSceneCamera(PLAYER0) actors=59
+          props=36/36 lights=0 camera=LoginSceneCamera(PLAYER0) actors=60
 
 Checks (the same 103 data as Tools/select_scene_check.py, with the login camera + login game mode):
   * all 20 arch actors from Assets/Moxiang/ue_import/103_arch.json exist;
@@ -23,7 +23,10 @@ Checks (the same 103 data as Tools/select_scene_check.py, with the login camera 
   * LXJ-774: LoginWeatherFlower (flower.chx weather petal effect) exists, is attached to
     LoginSceneCamera at camera-local (500,0,-120), plays the 4.9667 s flower_weather clip
     looping single-node through the Unlit flower MIC, no shadow;
-  * actor count equals 20 arch + 36 props + terrain + 0 lights + camera + weather (= 59).
+  * LXJ-777: LoginForegroundBand (cut 58_event_wall01 strip) is attached to LoginSceneCamera
+    at camera-local (2800, 1040.7, -11718.2) scale (0.596,0.680,1.0) with SM_LZ_LOGIN_FOREGROUND_STRIP + the 58 MIC,
+    cast_shadow False;
+  * actor count equals 20 arch + 36 props + terrain + 0 lights + camera + weather + foreground (= 60).
 """
 import json
 import os
@@ -67,6 +70,12 @@ WEATHER_LENGTH = 4.9667
 # camera-local offset (X forward, Y right, Z up) of the petal volume; matches
 # Tools/build_creation_scene.py WEATHER_FLOWER_RELATIVE (new-client placement).
 WEATHER_RELATIVE = (500.0, 0.0, -120.0)
+# LXJ-777: camera-attached foreground stone band (58_event_wall01 strip, gate opening cut).
+FOREGROUND_LABEL = "LoginForegroundBand"
+FOREGROUND_MESH = "/Game/Moxiang/SM_LZ_LOGIN_FOREGROUND_STRIP"
+FOREGROUND_MIC = "/Game/Moxiang/M_LZ_103C_58_EVENT_WALL01"
+FOREGROUND_RELATIVE = (2800.0, 1040.7, -11718.2)
+FOREGROUND_SCALE = (0.596, 0.680, 1.0)
 EXPECTED_LIGHTS = {}
 FORBIDDEN_LABELS = ("MX_CREATION_PREVIEW", "MX_CREATION_PREVIEW_SWORD",
                     "MX_CREATION_PREVIEW_HAIR", "MX_CREATION_PREVIEW_FACE",
@@ -379,6 +388,57 @@ else:
                         WEATHER_LABEL, slot.get_editor_property("material_slot_name"), current))
         weather_note = "%s(%s,loop)" % (WEATHER_LABEL, "attached" if attached else "free")
 
+# LXJ-777: login foreground stone band: StaticMeshActor attached to the login camera, the cut
+# 58_event_wall01 strip (SM_LZ_LOGIN_FOREGROUND_STRIP) through the Unlit 58 MIC, no shadow,
+# camera-local (2800, 1040.7, -11718.2) scale (0.596,0.680,1.0) with the strip rolled (local x -> up, y -> right).
+foreground_actor = by_label.get(FOREGROUND_LABEL)
+foreground_note = "none"
+if foreground_actor is None:
+    failures.append("missing foreground actor %s" % FOREGROUND_LABEL)
+else:
+    fg_component = foreground_actor.get_component_by_class(unreal.StaticMeshComponent)
+    if fg_component is None:
+        failures.append("%s has no StaticMeshComponent" % FOREGROUND_LABEL)
+    else:
+        fg_parent = foreground_actor.get_attach_parent_actor()
+        fg_attached = camera_actor is not None and fg_parent == camera_actor
+        if not fg_attached:
+            failures.append("%s attach parent %s != %s" % (
+                FOREGROUND_LABEL, fg_parent.get_actor_label() if fg_parent else "none", CAMERA_LABEL))
+        here = foreground_actor.get_actor_location()
+        cam_loc = camera_actor.get_actor_location() if camera_actor is not None else None
+        if cam_loc is None:
+            failures.append("%s location check needs the camera actor" % FOREGROUND_LABEL)
+        else:
+            cam_rot = camera_actor.get_actor_rotation()
+            fwd = unreal.MathLibrary.get_forward_vector(cam_rot)
+            rgt = unreal.MathLibrary.get_right_vector(cam_rot)
+            upv = unreal.MathLibrary.get_up_vector(cam_rot)
+            rx, ry, rz = FOREGROUND_RELATIVE
+            ex = cam_loc.x + fwd.x * rx + rgt.x * ry + upv.x * rz
+            ey = cam_loc.y + fwd.y * rx + rgt.y * ry + upv.y * rz
+            ez = cam_loc.z + fwd.z * rx + rgt.z * ry + upv.z * rz
+            if abs(here.x - ex) > 0.5 or abs(here.y - ey) > 0.5 or abs(here.z - ez) > 0.5:
+                failures.append("%s location %.2f,%.2f,%.2f != camera-local %s -> %.2f,%.2f,%.2f" % (
+                    FOREGROUND_LABEL, here.x, here.y, here.z, FOREGROUND_RELATIVE, ex, ey, ez))
+        fg_scale = foreground_actor.get_actor_scale3d()
+        if (abs(fg_scale.x - FOREGROUND_SCALE[0]) > 0.005 or abs(fg_scale.y - FOREGROUND_SCALE[1]) > 0.005
+                or abs(fg_scale.z - FOREGROUND_SCALE[2]) > 0.005):
+            failures.append("%s scale %.3f,%.3f,%.3f != %.3f,%.3f,%.3f" % (
+                FOREGROUND_LABEL, fg_scale.x, fg_scale.y, fg_scale.z,
+                FOREGROUND_SCALE[0], FOREGROUND_SCALE[1], FOREGROUND_SCALE[2]))
+        fg_mesh = fg_component.get_editor_property("static_mesh")
+        fg_mesh_path = normalize_object_path(fg_mesh.get_path_name()) if fg_mesh else "none"
+        if fg_mesh_path != FOREGROUND_MESH:
+            failures.append("%s mesh %s != %s" % (FOREGROUND_LABEL, fg_mesh_path, FOREGROUND_MESH))
+        fg_mat = fg_component.get_material(0)
+        fg_mat_path = normalize_object_path(fg_mat.get_path_name()) if fg_mat else "none"
+        if fg_mat_path != FOREGROUND_MIC:
+            failures.append("%s material %s != %s" % (FOREGROUND_LABEL, fg_mat_path, FOREGROUND_MIC))
+        if bool(fg_component.get_editor_property("cast_shadow")):
+            failures.append("%s cast_shadow must be False" % FOREGROUND_LABEL)
+        foreground_note = "%s(%s)" % (FOREGROUND_LABEL, "attached" if fg_attached else "free")
+
 world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
 world_settings = world.get_world_settings() if world else None
 mode = world_settings.get_editor_property("default_game_mode") if world_settings else None
@@ -419,9 +479,9 @@ for master_name in (PROP_UNLIT_MASTER, PROP_UNLIT_MASKED_MASTER):
         failures.append("prop unlit master %s shading_model != MSM_UNLIT" % master_name)
 
 expected_actors = (len(arch_labels) + len(expected_prop_labels) + 1 + len(EXPECTED_LIGHTS)
-                   + 1 + 1)
+                   + 1 + 1 + 1)
 if len(actors) != expected_actors:
-    failures.append("actor count %d != %d (20 arch + 36 props + terrain + %d lights + camera + weather)" % (
+    failures.append("actor count %d != %d (20 arch + 36 props + terrain + %d lights + camera + weather + foreground)" % (
         len(actors), expected_actors, len(EXPECTED_LIGHTS)))
 
 
@@ -600,9 +660,9 @@ print("LOGIN_SCENE: %s failures=%d | level=%s mode=%s arch=%d/%d props=%d/%d lig
     sum(1 for label in arch_labels if label in by_label), len(arch_labels),
     len(actual_prop_labels), len(expected_prop_labels), len(EXPECTED_LIGHTS), camera_note,
     len(actors)))
-print("INFO anim=%d/%d static=%d/%d prop_ok=%d mesh_ok=%d/%d skel_mesh_ok=%d/%d weather=%s pp=%s ground_emissive=%s" % (
+print("INFO anim=%d/%d static=%d/%d prop_ok=%d mesh_ok=%d/%d skel_mesh_ok=%d/%d weather=%s foreground=%s pp=%s ground_emissive=%s" % (
     anim_ok, anim_plan["animated"], static_ok, anim_plan["static"], prop_ok, mesh_ok,
-    static_mesh_total, skeletal_mesh_ok, skeletal_mesh_total, weather_note, pp_note,
-    ground_emissive))
+    static_mesh_total, skeletal_mesh_ok, skeletal_mesh_total, weather_note, foreground_note,
+    pp_note, ground_emissive))
 for failure in failures[:40]:
     print("FAIL", failure)

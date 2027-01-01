@@ -103,6 +103,7 @@
 | L155 | measured | 非16:9视口的离线射影必须按UE垂直FOV换算 | 离线拟合相机/落点前用引擎 project_world_to_screen 或 16:9 垂直FOV公式校准；不要默认FOV是当前视口水平FOV | — | documented |
 | L160 | measured | 等级初始化按差额补发属性奖励并锁幂等 | 状态初始化/读档恢复类函数按目标值与当前值的差额补发可累加奖励，并写重复调用的幂等断言。 | bash Tools/run_tests.sh -> completed=24 failed=0，LingXuJie.Progress.InitializeLevel Success | documented |
 | L163 | measured | 选角坐姿逐席对应参考：m290/m294/m298 是三类坐凳循环，m288/m302/m292 根偏移不能套坐凳 | 分配座位前先量 clip root→pelvis→脚判断能否套坐凳 Z 公式，用离线多帧渲染/参考裁剪逐席比对姿态与朝向，再改 SELECT_SEAT_SPECS 并磁盘重建+重烤 Shipping | bash Tools/uepy.sh Tools/select_char_check.py -> SELECT_CHAR: PASS seats=5 roster=5 actors=15 materials=40/40 + 真实 Shipping 启动器登录实拍 Saved/Screenshots/LXJ603_ship_select5.png 五席与参考05/06对应 | documented |
+| L188 | measured | 登录界面层：上下登录条按贴图原尺寸 1:1 居中回绕（不是拉伸）；参考底部石台沿带是相机挂载前景层不是世界几何（遮挡木车而底边在地面线） | 复刻参考画面里的 UI 条/前景带时，先量参考的像素周期/遮挡关系判定是 UI 贴图原尺寸还是相机前景层，再选 Slate Tiling=Horizontal 或挂相机网格；不要拉伸 1024 贴图到窗口宽，也不要因为编辑器里看到 58_event_wall01 条就移动世界几何。 | py Saved/scratch/lxj777_panel_checks.py -> LOGIN_PANEL: PASS failures=0 ; SELECT_PANEL: PASS failures=0 + Saved/Screenshots/LXJ777_packaged_login.png 自相关顶条周期90px（参考90）、厂牌列422..523/792..1034、前景带门洞567..843 | documented |
 
 ### map
 

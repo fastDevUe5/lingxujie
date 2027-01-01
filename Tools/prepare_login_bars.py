@@ -7,11 +7,13 @@ on the 1024x768 design screen.  The fixed client ships them as 1024x128 uncompre
 with four samples per pixel (the fourth channel is alpha, same layout as the UI atlas 1.tif):
     login_bar_tm_1024.tif  top:    rows 0..75 opaque, 76..127 transparent
     login_bar_bm_1024.tif  bottom: rows 0..51 transparent, 52..127 opaque
-(login_bar_bm_logo_1024.tif is the bottom bar with the publisher logos; the creation screen used
-login_bar00/login_bar02 in the source, mapped to the plain tm/bm pair here.)
+login_bar_bm_logo_1024.tif is the bottom bar WITH the publisher logos (moyo + eyasoft).  LXJ-777:
+reference 01/05/07/08 show that logo bar on the login / select / char-make screens (logo pixel
+widths and offsets match the texture 1:1), so the login screens use T_LoginBarBottomLogo; the
+plain login_bar_bm_1024.tif stays as the no-logo variant.
 
     py Tools/prepare_login_bars.py
-    # -> Assets/UI/char_make/T_LoginBarTop.png, T_LoginBarBottom.png + printed sha256 / opaque rows
+    # -> Assets/UI/char_make/T_LoginBarTop.png, T_LoginBarBottom.png, T_LoginBarBottomLogo.png
 """
 import hashlib
 import os
@@ -30,6 +32,9 @@ BARS = (
     ("bottom", "login_bar_bm_1024.tif", "T_LoginBarBottom.png",
      "3271c6c35f0ac3e8f162da567dcba3d89d64dd02ed25ca80f4cc343a88f1c46c",
      "4e6157968f6c57459064fae2f206f55e883db40f474d755692dd327f134d827e", (52, 127)),
+    ("bottom_logo", "login_bar_bm_logo_1024.tif", "T_LoginBarBottomLogo.png",
+     "8ad5490e3b3c7bf94b7181afad4a09671b8111d460d7b191f4b17d8d2b20d64c",
+     "4ae30953aac5af9b0ee559eefa645948fc6b80f843f2457e9c399659fb4f13c6", (52, 127)),
 )
 
 
@@ -121,8 +126,8 @@ def main():
             print("LOGIN_BARS_PROBLEM:", problem)
         print("LOGIN_BARS: FAIL problems=%d" % len(problems))
         return 1
-    print("wrote 2 bar textures to %s" % OUT_DIR)
-    print("LOGIN_BARS: PASS bars=2")
+    print("wrote %d bar textures to %s" % (len(BARS), OUT_DIR))
+    print("LOGIN_BARS: PASS bars=%d" % len(BARS))
     return 0
 
 
