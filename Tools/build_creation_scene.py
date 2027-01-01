@@ -186,6 +186,20 @@ MODEL_SCALE = 1.0
 # the other 6 static models (flower03 x25) stay StaticMeshActors.
 ANIM_ROOT = "/Game/Moxiang/Skeletal/CharMakeProps"
 ANIM_MESH_PREFIX = "SK_LZ_103_PROP_"
+# LXJ-774: login weather petal effect.  Fixed source: Resource/Client/WeatherEffect.bin decodes
+# to "Snow.chx\r\nflower.chx"; Effect.pak flower.chx -> flower.mod (34 petal meshes f01..f36,
+# 46 verts each) + flower.anm (150 keys / 4.97 s loop) + flower00.dds (same bytes as
+# Map/flower00.dds).  Tools/prepare_flower_weather.py exports the animated glTF; L_Login attaches
+# one SkeletalMeshActor to LoginSceneCamera and loops it (new-client placement: camera-attached
+# weather layer; the protected client exe's attach logic is not readable).
+WEATHER_FLOWER_STEM = "flower_weather"
+WEATHER_FLOWER_GLTF = "Saved/FlowerWeather/gltf/flower_weather.gltf"
+WEATHER_FLOWER_LABEL = "LoginWeatherFlower"
+WEATHER_FLOWER_MIC = "/Game/Moxiang/M_LZ_103_PROP_FLOWER00"
+# Relative offset from LoginSceneCamera (camera local axes: X forward, Y right, Z up): the flower.anm
+# petal volume spans x -265..188, y -229..190, z -160..440 cm around the model origin; placed ahead
+# of / slightly below the eye so the petals fall through the frame like reference 01.
+WEATHER_FLOWER_RELATIVE = (500.0, 0.0, -120.0)
 
 if TOOLS not in sys.path:
     sys.path.insert(0, TOOLS)
@@ -1108,6 +1122,56 @@ def bind_anim_slots(model, mesh):
     return changed, problems
 
 
+def build_login_weather(camera_actor):
+    """LXJ-774: SkeletalMeshActor playing the flower.chx weather effect, attached to the login camera."""
+    if camera_actor is None:
+        log("login weather: no camera actor")
+        return None
+    mesh, anim_asset, _created = import_anim_prop(
+        {"name": WEATHER_FLOWER_STEM, "gltf": WEATHER_FLOWER_GLTF})
+    if mesh is None or anim_asset is None:
+        log("login weather: flower weather mesh/anim missing (run py Tools/prepare_flower_weather.py)")
+        return None
+    mic = unreal.EditorAssetLibrary.load_asset(WEATHER_FLOWER_MIC) if \
+        unreal.EditorAssetLibrary.does_asset_exist(WEATHER_FLOWER_MIC) else None
+    if mic is None:
+        log("login weather: missing flower MIC %s" % WEATHER_FLOWER_MIC)
+        return None
+    slots = mesh.get_editor_property("materials")
+    rebuilt = []
+    changed = False
+    for slot in slots:
+        item = unreal.SkeletalMaterial()
+        item.set_editor_property("material_slot_name", slot.get_editor_property("material_slot_name"))
+        current = slot.get_editor_property("material_interface")
+        if current is None or current.get_path_name() != mic.get_path_name():
+            item.set_editor_property("material_interface", mic)
+            changed = True
+        else:
+            item.set_editor_property("material_interface", current)
+        rebuilt.append(item)
+    if changed:
+        mesh.set_editor_property("materials", rebuilt)
+        unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+    subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    actor, failure = place_animated_prop(subsystem, {
+        "label": WEATHER_FLOWER_LABEL, "location": (0.0, 0.0, 0.0),
+        "rotation": (0.0, 0.0, 0.0), "scale": (1.0, 1.0, 1.0), "cast_shadow": False},
+        mesh, anim_asset)
+    if actor is None:
+        log("login weather: spawn failed %s" % failure)
+        return None
+    actor.attach_to_actor(
+        camera_actor, "", unreal.AttachmentRule.KEEP_RELATIVE,
+        unreal.AttachmentRule.KEEP_RELATIVE, unreal.AttachmentRule.KEEP_WORLD, False)
+    actor.set_actor_relative_location(unreal.Vector(*WEATHER_FLOWER_RELATIVE), False, False)
+    actor.set_actor_relative_rotation(unreal.Rotator(pitch=0.0, yaw=0.0, roll=0.0), False, False)
+    log("login weather: %s attached to %s anim=%s length=%.3fs slots=%d changed=%d looping=True" % (
+        WEATHER_FLOWER_LABEL, camera_actor.get_actor_label(), anim_asset.get_name(),
+        anim_asset.get_editor_property("sequence_length"), len(slots), 1 if changed else 0))
+    return actor
+
+
 def place_animated_prop(subsystem, row, mesh, anim_asset):
     """One animated login prop: SkeletalMeshActor with single-node looping animation saved in AnimationData."""
     location = unreal.Vector(*row["location"])
@@ -1601,6 +1665,7 @@ def main(argv):
         return
     if LOGIN_MODE:
         camera = build_login_camera()
+        weather = build_login_weather(camera)
         saved = levels.save_current_level()
         log("saved %s (saved=%s)" % (LEVEL, saved))
         try:
@@ -1620,12 +1685,13 @@ def main(argv):
         ok = (placed_arch == len(ARCH_CLUSTER) and placed_props == total_props
               and prop_problems == 0 and anim_placed == prop_anim.EXPECTED_ANIMATED
               and static_placed == prop_anim.EXPECTED_STATIC and placed_terrain is not None
-              and camera is not None and saved)
+              and camera is not None and weather is not None and saved)
         log("LOGIN_SCENE_BUILD: %s (arch=%d/%d props=%d/%d anim=%d/%d static=%d/%d terrain=%s "
-            "camera=%d saved=%s problems=%d)" % (
+            "camera=%d weather=%d saved=%s problems=%d)" % (
                 "PASS" if ok else "FAIL", placed_arch, len(ARCH_CLUSTER), placed_props, total_props,
                 anim_placed, prop_anim.EXPECTED_ANIMATED, static_placed, prop_anim.EXPECTED_STATIC,
-                placed_terrain is not None, 1 if camera is not None else 0, saved, prop_problems))
+                placed_terrain is not None, 1 if camera is not None else 0,
+                1 if weather is not None else 0, saved, prop_problems))
         return
     preview = build_preview_standin()
     saved = levels.save_current_level()

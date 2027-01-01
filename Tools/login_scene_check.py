@@ -4,7 +4,7 @@ geometry-derived LoginSceneCamera, no self-made daylight.
 Run inside the editor with PIE stopped:
     bash Tools/uepy.sh Tools/login_scene_check.py
 Expected: LOGIN_SCENE: PASS failures=0 | level=L_Login mode=LXJLoginGameMode arch=20/20
-          props=36/36 lights=0 camera=LoginSceneCamera(PLAYER0) actors=58
+          props=36/36 lights=0 camera=LoginSceneCamera(PLAYER0) actors=59
 
 Checks (the same 103 data as Tools/select_scene_check.py, with the login camera + login game mode):
   * all 20 arch actors from Assets/Moxiang/ue_import/103_arch.json exist;
@@ -18,7 +18,10 @@ Checks (the same 103 data as Tools/select_scene_check.py, with the login camera 
     landmarks, tryD), PLAYER0 auto-activate, and no post-process override (UE CameraActor
     defaults kept);
   * default game mode LXJLoginGameMode; no creation preview actors and no old 94 login actors;
-  * actor count equals 20 arch + 36 props + terrain + 0 lights + camera (= 58).
+  * LXJ-774: LoginWeatherFlower (flower.chx weather petal effect) exists, is attached to
+    LoginSceneCamera at camera-local (500,0,-120), plays the 4.9667 s flower_weather clip
+    looping single-node through the Unlit flower MIC, no shadow;
+  * actor count equals 20 arch + 36 props + terrain + 0 lights + camera + weather (= 59).
 """
 import json
 import os
@@ -54,6 +57,14 @@ CAMERA_TARGET = (18986.82, -1447.93, 354.64)
 CAMERA_FOV = 44.09  # horizontal FOV (UE FieldOfView)
 PROP_UNLIT_MASTER = "M_LZ_103_PROP_UNLIT"
 PROP_UNLIT_MASKED_MASTER = "M_LZ_103_PROP_UNLIT_MASKED"
+# LXJ-774: flower.chx weather petal layer attached to the login camera (fixed source
+# Resource/Client/WeatherEffect.bin -> flower.chx; Effect flower.mod/flower.anm 150 keys 30 fps).
+WEATHER_LABEL = "LoginWeatherFlower"
+WEATHER_STEM = "flower_weather"
+WEATHER_LENGTH = 4.9667
+# camera-local offset (X forward, Y right, Z up) of the petal volume; matches
+# Tools/build_creation_scene.py WEATHER_FLOWER_RELATIVE (new-client placement).
+WEATHER_RELATIVE = (500.0, 0.0, -120.0)
 EXPECTED_LIGHTS = {}
 FORBIDDEN_LABELS = ("MX_CREATION_PREVIEW", "MX_CREATION_PREVIEW_SWORD",
                     "MX_CREATION_PREVIEW_HAIR", "MX_CREATION_PREVIEW_FACE",
@@ -262,6 +273,79 @@ else:
         auto_name = "none"
     camera_note = "%s(%s)" % (CAMERA_LABEL, auto_name)
 
+# LXJ-774: flower.chx weather petal layer: one SkeletalMeshActor attached to the login camera,
+# playing the fixed-source flower.anm loop single-node through the Unlit flower MIC.
+weather_actor = by_label.get(WEATHER_LABEL)
+weather_note = "none"
+if weather_actor is None:
+    failures.append("missing weather actor %s" % WEATHER_LABEL)
+else:
+    weather_component = weather_actor.get_component_by_class(unreal.SkeletalMeshComponent)
+    if weather_component is None:
+        failures.append("%s has no SkeletalMeshComponent" % WEATHER_LABEL)
+    else:
+        parent = weather_actor.get_attach_parent_actor()
+        attached = camera_actor is not None and parent == camera_actor
+        if not attached:
+            failures.append("%s attach parent %s != %s" % (
+                WEATHER_LABEL, parent.get_actor_label() if parent else "none", CAMERA_LABEL))
+        here = weather_actor.get_actor_location()
+        cam_loc = camera_actor.get_actor_location() if camera_actor is not None else None
+        if cam_loc is None:
+            failures.append("%s location check needs the camera actor" % WEATHER_LABEL)
+        else:
+            cam_rot = camera_actor.get_actor_rotation()
+            fwd = unreal.MathLibrary.get_forward_vector(cam_rot)
+            rgt = unreal.MathLibrary.get_right_vector(cam_rot)
+            upv = unreal.MathLibrary.get_up_vector(cam_rot)
+            rx, ry, rz = WEATHER_RELATIVE
+            ex = cam_loc.x + fwd.x * rx + rgt.x * ry + upv.x * rz
+            ey = cam_loc.y + fwd.y * rx + rgt.y * ry + upv.y * rz
+            ez = cam_loc.z + fwd.z * rx + rgt.z * ry + upv.z * rz
+            if abs(here.x - ex) > 0.5 or abs(here.y - ey) > 0.5 or abs(here.z - ez) > 0.5:
+                failures.append("%s location %.2f,%.2f,%.2f != camera-local %s -> %.2f,%.2f,%.2f" % (
+                    WEATHER_LABEL, here.x, here.y, here.z, WEATHER_RELATIVE, ex, ey, ez))
+        mesh = weather_component.get_skeletal_mesh_asset()
+        mesh_path = normalize_object_path(mesh.get_path_name()) if mesh else "none"
+        w_name = ANIM_MESH_PREFIX + WEATHER_STEM.upper()
+        w_folder = "%s/%s/%s/SkeletalMeshes" % (ANIM_ROOT, WEATHER_STEM, WEATHER_STEM)
+        weather_mesh = "%s/%s" % (w_folder, w_name)
+        weather_anim = "%s/%s_Anim" % (w_folder, w_name)
+        if mesh_path != weather_mesh:
+            failures.append("%s skeletal mesh %s != %s" % (WEATHER_LABEL, mesh_path, weather_mesh))
+        if weather_component.get_editor_property("animation_mode") != \
+                unreal.AnimationMode.ANIMATION_SINGLE_NODE:
+            failures.append("%s animation mode != ANIMATION_SINGLE_NODE" % WEATHER_LABEL)
+        data = weather_component.get_editor_property("animation_data")
+        playing = data.get_editor_property("anim_to_play")
+        playing_path = normalize_object_path(playing.get_path_name()) if playing else "none"
+        if playing_path != weather_anim:
+            failures.append("%s anim_to_play %s != %s" % (WEATHER_LABEL, playing_path, weather_anim))
+        if not bool(data.get_editor_property("saved_looping")) or not \
+                bool(data.get_editor_property("saved_playing")):
+            failures.append("%s animation_data must be saved looping+playing" % WEATHER_LABEL)
+        if playing is not None:
+            length = float(playing.get_editor_property("sequence_length"))
+            if abs(length - WEATHER_LENGTH) > 0.02:
+                failures.append("%s anim length %.4f != %.4f" % (WEATHER_LABEL, length, WEATHER_LENGTH))
+        if bool(weather_component.get_editor_property("cast_shadow")):
+            failures.append("%s cast_shadow must be False" % WEATHER_LABEL)
+        weather_anim_asset = unreal.EditorAssetLibrary.load_asset(weather_anim)
+        weather_mesh_asset = unreal.EditorAssetLibrary.load_asset(weather_mesh)
+        if not isinstance(weather_anim_asset, unreal.AnimSequence) or \
+                not isinstance(weather_mesh_asset, unreal.SkeletalMesh):
+            failures.append("%s weather assets missing (%s / %s)" % (
+                WEATHER_LABEL, weather_mesh, weather_anim))
+        else:
+            slots = weather_mesh_asset.get_editor_property("materials")
+            for slot in slots:
+                material = slot.get_editor_property("material_interface")
+                current = normalize_object_path(material.get_path_name()) if material else "none"
+                if current != normalize_object_path("/Game/Moxiang/M_LZ_103_PROP_FLOWER00"):
+                    failures.append("%s slot %s -> %s (planned M_LZ_103_PROP_FLOWER00)" % (
+                        WEATHER_LABEL, slot.get_editor_property("material_slot_name"), current))
+        weather_note = "%s(%s,loop)" % (WEATHER_LABEL, "attached" if attached else "free")
+
 world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
 world_settings = world.get_world_settings() if world else None
 mode = world_settings.get_editor_property("default_game_mode") if world_settings else None
@@ -302,9 +386,9 @@ for master_name in (PROP_UNLIT_MASTER, PROP_UNLIT_MASKED_MASTER):
         failures.append("prop unlit master %s shading_model != MSM_UNLIT" % master_name)
 
 expected_actors = (len(arch_labels) + len(expected_prop_labels) + 1 + len(EXPECTED_LIGHTS)
-                   + 1)
+                   + 1 + 1)
 if len(actors) != expected_actors:
-    failures.append("actor count %d != %d (20 arch + 36 props + terrain + %d lights + camera)" % (
+    failures.append("actor count %d != %d (20 arch + 36 props + terrain + %d lights + camera + weather)" % (
         len(actors), expected_actors, len(EXPECTED_LIGHTS)))
 
 
@@ -483,8 +567,8 @@ print("LOGIN_SCENE: %s failures=%d | level=%s mode=%s arch=%d/%d props=%d/%d lig
     sum(1 for label in arch_labels if label in by_label), len(arch_labels),
     len(actual_prop_labels), len(expected_prop_labels), len(EXPECTED_LIGHTS), camera_note,
     len(actors)))
-print("INFO anim=%d/%d static=%d/%d prop_ok=%d mesh_ok=%d/%d skel_mesh_ok=%d/%d" % (
+print("INFO anim=%d/%d static=%d/%d prop_ok=%d mesh_ok=%d/%d skel_mesh_ok=%d/%d weather=%s" % (
     anim_ok, anim_plan["animated"], static_ok, anim_plan["static"], prop_ok, mesh_ok,
-    static_mesh_total, skeletal_mesh_ok, skeletal_mesh_total))
+    static_mesh_total, skeletal_mesh_ok, skeletal_mesh_total, weather_note))
 for failure in failures[:40]:
     print("FAIL", failure)

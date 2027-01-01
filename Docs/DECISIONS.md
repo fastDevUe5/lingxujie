@@ -163,3 +163,9 @@ NO_V_FLIP = set(NO_V_FLIP_REASONS)
 | # | 决策 | 理由 |
 | --- | --- | --- |
 | D43 | **`L_Login` 相机采纳 tryD：eye (18983.19,−457.69,215.29)、yaw −89.79、pitch 8.01、水平 FOV 44.09（MaintainXFOV 保持）；D42 的 tryC1 相机（eye 18972,−897,419 yaw −90 pitch 5.916 HFOV 50.65）作废。** 本决策修订 D42 的相机数值。 | 参考 01 直接像素实测：匾（103_door01）162×55 px 中心 (710,404.5)、门（103_door00）x 576..847（宽 271）底沿 row 812、马腿底 row≈807；按匾+门标定拟合 tryD，PIE 实拍读回匾 x 627..790（目标 627..788）、门 x 572..845（目标 574..845）、门底 row 786.5（目标 788.5，残差 ≤2px）；全图灰度相关 0.558（tryC1 0.514、LXJ-589 tryB 0.350）；tryC1 在匾/门上偏 9–22px。整幅落在 `sky_creation00` quad（x 15991..21975、顶 z 3231）与 103.hfl 地形（y −458≤0）内。原版相机数值固定源仍无记录（盲区不变）；证据 `Docs/reports/LXJ-773-login-camera-tryD.md`。 |
+
+## 14. 登录天气花瓣层（2027-01-01，LXJ-774，owner「同意，继续下一步」）
+
+| # | 决策 | 理由 |
+| --- | --- | --- |
+| D44 | **`L_Login` 新增天气花瓣层 `LoginWeatherFlower`：固定源 `WeatherEffect.bin` → `flower.chx` → `Effect/flower.mod`+`flower.anm`（34 片花瓣 / 4.9667s 循环），新客户端以 `SkeletalMeshActor` 挂在 `LoginSceneCamera` 下、相机局部偏移 (500,0,−120)、单节点循环、Unlit 花瓣 MIC `M_LZ_103_PROP_FLOWER00`、无阴影；仅 `LOGIN_MODE`。** | 原版事实：`WeatherEffect.bin` 解码 `Snow.chx`/`flower.chx`；`flower.chx` → `flower.mod`(34 网格 f01..f36)+`flower.anm`(150 键@30fps)；LXJ-772 实测参考空中花瓣为动画层（地面带静止、空中花瓣动）。新客户端自定义：挂相机 + 偏移 + 循环（原版挂载逻辑在受保护 exe 内不可读）。证据 `Docs/reports/LXJ-774-login-weather-flower-effect.md`。 |
