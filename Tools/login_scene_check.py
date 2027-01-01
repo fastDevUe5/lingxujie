@@ -23,9 +23,11 @@ Checks (the same 103 data as Tools/select_scene_check.py, with the login camera 
   * LXJ-774: LoginWeatherFlower (flower.chx weather petal effect) exists, is attached to
     LoginSceneCamera at camera-local (500,0,-120), plays the 4.9667 s flower_weather clip
     looping single-node through the Unlit flower MIC, no shadow;
-  * LXJ-777: LoginForegroundBand (cut 58_event_wall01 strip) is attached to LoginSceneCamera
-    at camera-local (2800, 1040.7, -11718.2) scale (0.596,0.680,1.0) with SM_LZ_LOGIN_FOREGROUND_STRIP + the 58 MIC,
-    cast_shadow False;
+  * LXJ-778: LoginForegroundBand is the replicated bottom foreground strip (stone ledge +
+    petal floor, static median of reference 01/02/04) drawn by SM_LZ_LOGIN_FOREGROUND_REF (a
+    camera-local quad at depth 800 cm) through the masked Unlit MIC M_LZ_LOGIN_FOREGROUND_REF
+    (BaseTex T_LoginForegroundRef 1440x140), attached to LoginSceneCamera at camera-local
+    (0,0,0) identity rotation / scale 1, cast_shadow False;
   * actor count equals 20 arch + 36 props + terrain + 0 lights + camera + weather + foreground (= 60).
 """
 import json
@@ -70,12 +72,14 @@ WEATHER_LENGTH = 4.9667
 # camera-local offset (X forward, Y right, Z up) of the petal volume; matches
 # Tools/build_creation_scene.py WEATHER_FLOWER_RELATIVE (new-client placement).
 WEATHER_RELATIVE = (500.0, 0.0, -120.0)
-# LXJ-777: camera-attached foreground stone band (58_event_wall01 strip, gate opening cut).
+# LXJ-778: camera-attached bottom foreground strip replicated from reference 01/02/04.
 FOREGROUND_LABEL = "LoginForegroundBand"
-FOREGROUND_MESH = "/Game/Moxiang/SM_LZ_LOGIN_FOREGROUND_STRIP"
-FOREGROUND_MIC = "/Game/Moxiang/M_LZ_103C_58_EVENT_WALL01"
-FOREGROUND_RELATIVE = (2800.0, 1040.7, -11718.2)
-FOREGROUND_SCALE = (0.596, 0.680, 1.0)
+FOREGROUND_MESH = "/Game/Moxiang/SM_LZ_LOGIN_FOREGROUND_REF"
+FOREGROUND_MIC = "/Game/Moxiang/M_LZ_LOGIN_FOREGROUND_REF"
+FOREGROUND_TEXTURE = "/Game/Moxiang/T_LoginForegroundRef"
+FOREGROUND_TEXTURE_SIZE = (1440, 140)
+FOREGROUND_RELATIVE = (0.0, 0.0, 0.0)
+FOREGROUND_SCALE = (1.0, 1.0, 1.0)
 EXPECTED_LIGHTS = {}
 FORBIDDEN_LABELS = ("MX_CREATION_PREVIEW", "MX_CREATION_PREVIEW_SWORD",
                     "MX_CREATION_PREVIEW_HAIR", "MX_CREATION_PREVIEW_FACE",
@@ -388,9 +392,10 @@ else:
                         WEATHER_LABEL, slot.get_editor_property("material_slot_name"), current))
         weather_note = "%s(%s,loop)" % (WEATHER_LABEL, "attached" if attached else "free")
 
-# LXJ-777: login foreground stone band: StaticMeshActor attached to the login camera, the cut
-# 58_event_wall01 strip (SM_LZ_LOGIN_FOREGROUND_STRIP) through the Unlit 58 MIC, no shadow,
-# camera-local (2800, 1040.7, -11718.2) scale (0.596,0.680,1.0) with the strip rolled (local x -> up, y -> right).
+# LXJ-778: login bottom foreground strip: StaticMeshActor attached to the login camera, the
+# reference-replicated quad (SM_LZ_LOGIN_FOREGROUND_REF, camera-local at depth 800 cm) through
+# the masked Unlit MIC M_LZ_LOGIN_FOREGROUND_REF (BaseTex T_LoginForegroundRef 1440x140),
+# camera-local (0,0,0) identity rotation, scale 1, no shadow.
 foreground_actor = by_label.get(FOREGROUND_LABEL)
 foreground_note = "none"
 if foreground_actor is None:
@@ -437,6 +442,30 @@ else:
             failures.append("%s material %s != %s" % (FOREGROUND_LABEL, fg_mat_path, FOREGROUND_MIC))
         if bool(fg_component.get_editor_property("cast_shadow")):
             failures.append("%s cast_shadow must be False" % FOREGROUND_LABEL)
+        fg_mic_asset = unreal.EditorAssetLibrary.load_asset(FOREGROUND_MIC) \
+            if unreal.EditorAssetLibrary.does_asset_exist(FOREGROUND_MIC) else None
+        fg_parent_master = None
+        if fg_mic_asset is not None:
+            fg_parent_master = fg_mic_asset.get_editor_property("parent")
+        fg_parent_name = fg_parent_master.get_name() if fg_parent_master else "none"
+        if fg_parent_name != "M_LZ_103_PROP_UNLIT_MASKED":
+            failures.append("%s MIC parent %s != M_LZ_103_PROP_UNLIT_MASKED" % (FOREGROUND_LABEL, fg_parent_name))
+        fg_texture = unreal.EditorAssetLibrary.load_asset(FOREGROUND_TEXTURE) \
+            if unreal.EditorAssetLibrary.does_asset_exist(FOREGROUND_TEXTURE) else None
+        if fg_texture is None or not isinstance(fg_texture, unreal.Texture2D):
+            failures.append("%s missing foreground texture %s" % (FOREGROUND_LABEL, FOREGROUND_TEXTURE))
+        else:
+            fg_size = (fg_texture.blueprint_get_size_x(), fg_texture.blueprint_get_size_y())
+            if fg_size != FOREGROUND_TEXTURE_SIZE:
+                failures.append("%s texture size %sx%s != %dx%d" % (
+                    FOREGROUND_LABEL, fg_size[0], fg_size[1],
+                    FOREGROUND_TEXTURE_SIZE[0], FOREGROUND_TEXTURE_SIZE[1]))
+            if fg_mic_asset is not None:
+                fg_param = unreal.MaterialEditingLibrary.get_material_instance_texture_parameter_value(
+                    fg_mic_asset, "BaseTex")
+                if fg_param is None or normalize_object_path(fg_param.get_path_name()) != FOREGROUND_TEXTURE:
+                    failures.append("%s MIC BaseTex %s != %s" % (
+                        FOREGROUND_LABEL, fg_param.get_path_name() if fg_param else "none", FOREGROUND_TEXTURE))
         foreground_note = "%s(%s)" % (FOREGROUND_LABEL, "attached" if fg_attached else "free")
 
 world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()

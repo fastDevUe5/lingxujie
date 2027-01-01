@@ -216,6 +216,7 @@
 | L172 | measured | 新表测试的'未命中/0 行'断言必须先查探针或 schema 直方图确认计数 | 写'未命中/0 行'断言前，先用探针命令或 schema 直方图确认该键计数确为 0；写错导致失败后修正断言重跑，并核对 tests.log 两个测试 Result={Success} | bash Tools/run_tests.sh -> completed=53 failed=0 / ALL TESTS PASSED；Select-String -Path Saved/Logs/tests.log -Pattern 'LingXuJie.ItemBreak' -> Table/Reader 均 Result={Success} | documented |
 | L174 | measured | 重启限流是逐条滑出的 60 分钟窗口：解锁 = 最早一条 close + 60 分钟，不是最后一条 + 60 | 排窗口时用 py Tools/editor_restart.py --status 列表里最早一条 + 60 分钟 + 几秒，不要用最后一条 + 60（本轮多等了约 50 分钟不用等） | py Tools/editor_restart.py --status -> 列出时间戳与 restarts in the last 60 minutes: N (limit 3) | documented |
 | L176 | measured | UE 的 FString operator== 与 UDataTable/FName 行查找默认忽略大小写：断言大小写敏感须用 Equals(ESearchCase::CaseSensitive) | 在 UE 代码/测试里声明大小写敏感比较时显式写 Equals(..., ESearchCase::CaseSensitive)；不要断言 UDataTable 的 FindRow(FName) 大小写敏感（引擎语义忽略大小写），精确大小写只能对存储的 FString/行名 ToString 用 Equals(CaseSensitive) 断言 | grep -n 'Equals(Key, ESearchCase::CaseSensitive)' Source/LingXuJie/LXJFullMoonRate.cpp -> 1 命中 + Source/LingXuJie/Private/Tests/LXJFullMoonRateTests.cpp 用 Equals(..., ESearchCase::CaseSensitive) 校验行名=Key 精确大小写，并删去对 FName 查找大小写敏感的断言 | documented |
+| L189 | measured | UE glTF 导入是 (x,y,z)→UE(x,z,y)：新写 glTF 位置用 (UE_x,UE_z,UE_Y)/100，不能写 −Y（整幅镜像）；用左右不对称地标验收 | 写 glTF 时按 103_arch_colors.json 的导入轴规则反推：glTF=(UE_x,UE_z,UE_Y)/100；验证时先找左右不对称地标确认没镜像，再看行对齐；三角形绕序按法线一侧 CCW 写。 | PYTHONPATH=Saved/scratch/pylibs312 py - (pink corr shot vs PNG) -> 0.98（镜像时为 0.277） + PIE 截图列采样：x=1420 row770 为石色(165,158,130)、x=20 row770 为背景(58,61,41) | documented |
 
 ## 重复错误升级
 

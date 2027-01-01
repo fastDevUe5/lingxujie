@@ -2630,5 +2630,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L189",
+    "date": "2027-01-01",
+    "area": "workflow",
+    "title": "UE glTF 导入是 (x,y,z)→UE(x,z,y)：新写 glTF 位置用 (UE_x,UE_z,UE_Y)/100，不能写 −Y（整幅镜像）；用左右不对称地标验收",
+    "evidence": "LXJ-778: 相机局部前景四边按 (x,z,−y)/100 写，渲染后右角大石板(参考 px 1392..1439)出现在屏幕 x=20，粉色相关 0.277；改 (x,z,y)/100 后 0.98、石板回到 x=1420；绕序修正不影响镜像；103_arch_colors.json axes 写明导入 (x,z,y)。",
+    "rule": "写 glTF 时按 103_arch_colors.json 的导入轴规则反推：glTF=(UE_x,UE_z,UE_Y)/100；验证时先找左右不对称地标确认没镜像，再看行对齐；三角形绕序按法线一侧 CCW 写。",
+    "check": "PYTHONPATH=Saved/scratch/pylibs312 py - (pink corr shot vs PNG) -> 0.98（镜像时为 0.277）",
+    "repro": "py Tools/prepare_login_foreground.py -> LOGIN_FOREGROUND_PREP: PASS ... corners=[[8.0,-1.395,-3.24],...]",
+    "second_check": "PIE 截图列采样：x=1420 row770 为石色(165,158,130)、x=20 row770 为背景(58,61,41)",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

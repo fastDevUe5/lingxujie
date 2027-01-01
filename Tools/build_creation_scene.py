@@ -27,6 +27,7 @@ Reproducible and placement-safe:
   * re-running after the first build is placement-only and never deletes unrelated assets.
 """
 
+import hashlib
 import json
 import os
 import sys
@@ -236,31 +237,36 @@ WEATHER_FLOWER_MIC = "/Game/Moxiang/M_LZ_103_PROP_FLOWER00"
 # petal volume spans x -265..188, y -229..190, z -160..440 cm around the model origin; placed ahead
 # of / slightly below the eye so the petals fall through the frame like reference 01.
 WEATHER_FLOWER_RELATIVE = (500.0, 0.0, -120.0)
-# LXJ-777: login foreground stone band.  Reference 01 shows a light-stone band across the bottom
-# of the login frame: top edge flat at client row ~785, the gate door left visible (gap), raised
-# bollard blocks at px ~933..983 and ~1400..1440.  Measured on the reference: the band occludes
-# the wooden cart (world y -4178..-3676) although its own base line maps to ground y ~ -4460, so
-# it is a camera-attached foreground layer, not 103.stm world geometry; its colour mean
-# (185.8, 174.8, 149.4) matches the 58_event_wall01 light wall region (185, 174, 151); the fixed
-# source strip Object4440 is 3335 cm long (3 segments + 4 bollards), and laid horizontally at
-# depth 4118 cm it spans the 1440 px view exactly with bollards 3/4 at px 933..973 / 1400..1440.
-# Tools/prepare_login_foreground.py exports that strip (VCL colours, raw UVs) with the gate
-# opening cut out (mesh y -1885..-1242 -> 1440-frame px 567..844).  The strip is rolled so its
-# 43 cm width is vertical and attached to LoginSceneCamera:
-#   local x -> camera up, local y -> camera right (strip start y -3198 at screen px ~3),
-#   local z -> camera -forward.  Fitted to reference 01 (client frame): the band occludes the
-#   wooden cart (world y -4178..-3676), so it sits in front of the cart: depth 2800 cm
-#   (y ~ -3258, floats ~55-80 cm above the ground), top edge row 785, bottom edge row 801.5
-#   (camera Z -527.9..-553.9) -> vertical scale 0.596 (43.3 mesh width -> 25.8 cm); horizontal
-#   scale 0.680 makes the 3335 cm strip span the full 1440 px width -> bollards 3/4 at
-#   px 933..973 / 1399..1439 matching the reference blocks 936..983 / 1396..1436.
-# New-client custom layer (fixed-source mesh + MIC M_LZ_103C_58_EVENT_WALL01, unlit).
-LOGIN_FOREGROUND_GLTF = "Saved/LoginForeground/gltf/login_foreground_strip.gltf"
-LOGIN_FOREGROUND_MESH = "SM_LZ_LOGIN_FOREGROUND_STRIP"
+# LXJ-778: login bottom foreground layer = "石台沿带 + 花瓣地面" replicated from the static
+# content of reference 01/02/04 (owner 2026-12-26 captures of the 2026 baseline client).
+# Measured: the strip rows 786..823 + the bar rows are static across 01/02/04 (mean abs diff
+# 0.5..0.8) while the falling petals move; the band + petal floor occlude the world scene
+# everywhere except the gate-door cut-out (px 566..845, floor starts at row 786..791).  The
+# visible floor is NOT the 103.hfl ground: fitting Tile_103_floor01 / Tile_58_00 at world scales
+# 100..6400 cm gives pink correlation <= 0.36, and the reference has no 200 cm tiling period
+# (our HFL ground material tiles floor01 every 200 cm -> ~100 px period).  2026 Map.pak is
+# blocked and no matching asset exists in the readable fixed source -> new-client foreground
+# layer replicated from the static reference pixels (D47/D48; prototype period, replace before
+# release).  Tools/prepare_login_foreground.py writes:
+#   Assets/UI/login_foreground/T_LoginForegroundRef.png  (1440x140 RGBA, rows 760..899, alpha =
+#       per-column ledge top edge measured from the references; gap cols 566..845 from row 786;
+#       rows 824..899 replicate row 823, they sit behind the 76 px login bar)
+#   Saved/LoginForeground/gltf/login_foreground_quad.gltf  (camera-local quad, depth 800 cm =
+#       beyond the weather-flower petal volume 235..688 cm so the falling petals draw in front)
+# The quad is attached to LoginSceneCamera at relative (0,0,0), identity rotation, scale 1, and
+# uses the masked Unlit prop master (BaseTex -> Emissive, OpacityMask = BaseTex.A) so the alpha
+# cut-out lets the world scene show above the measured ledge edge.
+LOGIN_FOREGROUND_GLTF = "Saved/LoginForeground/gltf/login_foreground_quad.gltf"
+LOGIN_FOREGROUND_MESH = "SM_LZ_LOGIN_FOREGROUND_REF"
 LOGIN_FOREGROUND_LABEL = "LoginForegroundBand"
-LOGIN_FOREGROUND_MIC = "/Game/Moxiang/M_LZ_103C_58_EVENT_WALL01"
-LOGIN_FOREGROUND_RELATIVE = (2800.0, 1040.7, -11718.2)
-LOGIN_FOREGROUND_SCALE = (0.596, 0.680, 1.0)
+LOGIN_FOREGROUND_TEXTURE_PNG = "Assets/UI/login_foreground/T_LoginForegroundRef.png"
+LOGIN_FOREGROUND_TEXTURE = "T_LoginForegroundRef"
+LOGIN_FOREGROUND_TEXTURE_SHA256 = "5969b1ab948694e6bc77cc9cfa49bdee1461d417196b6091a977833c44b8a079"
+LOGIN_FOREGROUND_TEXTURE_STAMP = "Saved/LoginForeground/imported_texture_sha256.txt"
+LOGIN_FOREGROUND_TEXTURE_SIZE = (1440, 140)
+LOGIN_FOREGROUND_MIC = "/Game/Moxiang/M_LZ_LOGIN_FOREGROUND_REF"
+LOGIN_FOREGROUND_RELATIVE = (0.0, 0.0, 0.0)
+LOGIN_FOREGROUND_SCALE = (1.0, 1.0, 1.0)
 
 if TOOLS not in sys.path:
     sys.path.insert(0, TOOLS)
@@ -1282,19 +1288,116 @@ def import_login_foreground_mesh():
     return mesh
 
 
+def foreground_texture_state(texture):
+    """Problems with the replicated foreground strip texture (LXJ-778), [] when as planned."""
+    if not isinstance(texture, unreal.Texture2D):
+        return ["not a Texture2D (%s)" % texture]
+    problems = []
+    size = (texture.blueprint_get_size_x(), texture.blueprint_get_size_y())
+    if size != LOGIN_FOREGROUND_TEXTURE_SIZE:
+        problems.append("size %sx%s != %dx%d" % (size[0], size[1],
+                                                LOGIN_FOREGROUND_TEXTURE_SIZE[0], LOGIN_FOREGROUND_TEXTURE_SIZE[1]))
+    try:
+        if texture.get_editor_property("lod_group") != unreal.TextureGroup.TEXTUREGROUP_UI:
+            problems.append("lod_group %s != TEXTUREGROUP_UI" % texture.get_editor_property("lod_group"))
+        if texture.get_editor_property("mip_gen_settings") != unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS:
+            problems.append("mip_gen_settings %s != TMGS_NO_MIPMAPS" % texture.get_editor_property("mip_gen_settings"))
+        if texture.get_editor_property("compression_settings") != unreal.TextureCompressionSettings.TC_EDITOR_ICON:
+            problems.append("compression_settings %s != TC_EDITOR_ICON" % texture.get_editor_property("compression_settings"))
+        if not bool(texture.get_editor_property("srgb")):
+            problems.append("srgb is False")
+    except Exception as error:  # noqa: BLE001
+        problems.append("property read failed: %s" % error)
+    return problems
+
+
+def ensure_login_foreground_texture():
+    """Import Assets/UI/login_foreground/T_LoginForegroundRef.png (LXJ-778) into /Game/Moxiang."""
+    name = LOGIN_FOREGROUND_TEXTURE
+    path = asset_path(name)
+    source = os.path.join(ROOT, LOGIN_FOREGROUND_TEXTURE_PNG)
+    if not os.path.exists(source):
+        log("%-24s MISSING foreground strip PNG %s (run py Tools/prepare_login_foreground.py)"
+            % (name, source))
+        return None
+    digest = hashlib.sha256(open(source, "rb").read()).hexdigest()
+    if digest != LOGIN_FOREGROUND_TEXTURE_SHA256:
+        log("%-24s foreground strip PNG sha256 %s != %s (re-run py Tools/prepare_login_foreground.py)"
+            % (name, digest, LOGIN_FOREGROUND_TEXTURE_SHA256))
+        return None
+    existing = (unreal.EditorAssetLibrary.load_asset(path)
+                if unreal.EditorAssetLibrary.does_asset_exist(path) else None)
+    stamp_path = os.path.join(ROOT, LOGIN_FOREGROUND_TEXTURE_STAMP)
+    stamp = open(stamp_path, encoding="utf-8").read().strip() if os.path.exists(stamp_path) else ""
+    if existing is not None and not foreground_texture_state(existing) and stamp == digest:
+        return existing
+    task = unreal.AssetImportTask()
+    task.filename = source
+    task.destination_path = "/Game/Moxiang"
+    task.destination_name = name
+    task.automated = True
+    task.replace_existing = True
+    task.save = True
+    factory = unreal.TextureFactory()
+    try:
+        factory.set_editor_property("srgb", True)
+    except Exception as error:  # noqa: BLE001 - TextureFactory has no srgb property in 5.8.4
+        log("foreground texture: factory srgb not set (%s)" % error)
+    try:
+        factory.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
+    except Exception as error:  # noqa: BLE001
+        log("foreground texture: factory compression_settings not set (%s)" % error)
+    task.factory = factory
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    texture = unreal.EditorAssetLibrary.load_asset(path)
+    if texture is None:
+        log("%-24s foreground strip import produced no texture" % name)
+        return None
+    try:
+        texture.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_UI)
+        texture.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+        texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
+        texture.set_editor_property("srgb", True)
+    except Exception as error:  # noqa: BLE001
+        log("%-24s setting texture properties failed: %s" % (name, error))
+    unreal.EditorAssetLibrary.save_loaded_asset(texture)
+    try:
+        os.makedirs(os.path.dirname(stamp_path), exist_ok=True)
+        with open(stamp_path, "w", encoding="utf-8") as handle:
+            handle.write(digest + "\n")
+    except Exception as error:  # noqa: BLE001
+        log("foreground texture: could not write stamp (%s)" % error)
+    state = foreground_texture_state(texture)
+    log("%-24s imported foreground strip PNG <- %s (%s)" % (name, LOGIN_FOREGROUND_TEXTURE_PNG,
+                                                             "ok" if not state else "; ".join(state)))
+    return texture
+
+
+def ensure_login_foreground_mic(texture):
+    """MIC of the masked Unlit prop master with BaseTex = the replicated foreground strip."""
+    master = prop_unlit_master(masked=True)
+    if master is None or texture is None:
+        log("login foreground: missing masked unlit master or texture")
+        return None
+    name = LOGIN_FOREGROUND_MIC.rsplit("/", 1)[-1]
+    return bm.make_texture_instance(name, master, texture)
+
+
 def build_login_foreground(camera_actor):
-    """LXJ-777: camera-attached foreground stone band (58_event_wall01 strip, gate opening cut)."""
+    """LXJ-778: camera-attached foreground strip replicated from reference 01/02/04 (see constants)."""
     if camera_actor is None:
         log("login foreground: no camera actor")
         return None
+    texture = ensure_login_foreground_texture()
+    if texture is None:
+        return None
+    mic = ensure_login_foreground_mic(texture)
+    if mic is None:
+        log("login foreground: could not create MIC %s" % LOGIN_FOREGROUND_MIC)
+        return None
     mesh = import_login_foreground_mesh()
     if mesh is None:
-        log("login foreground: strip mesh missing (run py Tools/prepare_login_foreground.py)")
-        return None
-    mic = (unreal.EditorAssetLibrary.load_asset(LOGIN_FOREGROUND_MIC)
-           if unreal.EditorAssetLibrary.does_asset_exist(LOGIN_FOREGROUND_MIC) else None)
-    if mic is None:
-        log("login foreground: missing MIC %s" % LOGIN_FOREGROUND_MIC)
+        log("login foreground: quad mesh missing (run py Tools/prepare_login_foreground.py)")
         return None
     subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     actor = subsystem.spawn_actor_from_class(
@@ -1311,18 +1414,16 @@ def build_login_foreground(camera_actor):
     component.set_static_mesh(mesh)
     component.set_material(0, mic)
     component.set_editor_property("cast_shadow", False)
-    rotation = unreal.MathLibrary.make_rotation_from_axes(
-        unreal.Vector(0.0, 0.0, 1.0), unreal.Vector(0.0, 1.0, 0.0), unreal.Vector(-1.0, 0.0, 0.0))
     actor.attach_to_actor(
         camera_actor, "", unreal.AttachmentRule.KEEP_RELATIVE,
         unreal.AttachmentRule.KEEP_RELATIVE, unreal.AttachmentRule.KEEP_WORLD, False)
     actor.set_actor_relative_location(unreal.Vector(*LOGIN_FOREGROUND_RELATIVE), False, False)
-    actor.set_actor_relative_rotation(rotation, False, False)
+    actor.set_actor_relative_rotation(unreal.Rotator(pitch=0.0, yaw=0.0, roll=0.0), False, False)
     actor.set_actor_relative_scale3d(unreal.Vector(*LOGIN_FOREGROUND_SCALE))
-    log("login foreground: %s attached to %s mesh=%s tris=%s mic=%s rel=%s scale=%s rot=(%.1f,%.1f,%.1f)" % (
+    log("login foreground: %s attached to %s mesh=%s tris=%s mic=%s tex=%s rel=%s scale=%s" % (
         LOGIN_FOREGROUND_LABEL, camera_actor.get_actor_label(), mesh.get_name(),
-        mesh.get_num_triangles(0), mic.get_name(), LOGIN_FOREGROUND_RELATIVE, LOGIN_FOREGROUND_SCALE,
-        rotation.pitch, rotation.yaw, rotation.roll))
+        mesh.get_num_triangles(0), mic.get_name(), texture.get_name(),
+        LOGIN_FOREGROUND_RELATIVE, LOGIN_FOREGROUND_SCALE))
     return actor
 
 

@@ -2829,3 +2829,9 @@ names=女甲,男乙,男丙,男丁,女戊 materials=40/40`；PIE 混合名册 `Sa
 **实例（2026-12-30 LXJ-741）**：`103_daco00.TIF` 是 RGBA（alpha=0 占 38.48%），旧管道转成 RGB 黑底，arch Unlit/Opaque master 不采 alpha → 酒旗/灯笼/叶卡出黑框。修法：`AssetImportTask replace_existing=True` 就地重导 RGBA PNG 为 `UTexture2D`（保持资产身份），新建 `M_LZ_103C_ARCH_BakedMasked`（`BLEND_MASKED` + `OpacityMask` 接 `BaseTex.A` + `opacity_mask_clip_value=0.5`），只把有截断 alpha 的组（全类 20 组里 3 组：daco00/daco01/54_nanju_water00）的 MIC parent 指过去。注意 `54_nanju_water00` 水面 alpha=118（<0.5）——UE 默认 clip 0.333 会保留成不透明青绿块，必须显式设 0.5。全类清单 `Saved/AgentScratch/lxj747_alpha20.json`。
 **踩坑**：owner 参考截图（live 2026 客户端 `CMK26122301`）前景的浅灰石台/路缘在固定 103 载荷里根本没有：`103.stm` 20 组全量、`103.map` 36 个 GX_OBJECT、`103.hfl` 全 0、tile 索引可见区全 slot1；且我方 y767-796 的木色带是 `MX_LZ_103_DOOR00` 门板 quad（逐组 hide + 差分定位）。live `Map.pak` 读不了（`PermissionError`）。
 **教训**：先证明「固定源有没有」再动手；没有就写 blocked 交 owner 决定，不要照参考图造几何；地面偏橙是共享 master `M_Map17_Ground` 为 DefaultLit 被暖日光染色（参考读数=macro 图读数，原作固定管线烘焙），改它影响全地图，需单独卡 + 跨场景回归。验证：`lxj750_rebuild_out.txt` `LOGIN_SCENE_BUILD: PASS`、`lxj753_out.txt` 材质读回 `BLEND_MASKED/clip=0.5`、`LXJ741_packaged_connect_dialog.png` Shipping 截酒旗无黑框。
+
+## 173. UE 的 glTF 导入是 (x,y,z)→UE(x,z,y)（左右手互换的换轴）；按 (x,z,−y) 写位置会整幅镜像
+
+**实例（2027-01-01 LXJ-778）**：相机局部前景四边 glTF 按「UE (X前,Y右,Z上) → glTF (x,z,−y)/100」写，渲染后整条左右镜像：参考右角大石板（参考 px 1392..1439）出现在屏幕最左 x=20，粉色图相关 0.277；改成 `glTF=(UE_x, UE_z, UE_Y)/100` 后 0.98、石板回到右边。改绕序（法线一致）不影响镜像。
+**原因**：`Assets/Map/scene103/103_arch_colors.json` axes 写明「UE glTF import (x,z,y) with identity actor -> UE (clientX, -clientZ, clientY)」——导入器对 glTF (a,b,c) 给 UE (a,c,b)*100；逆变换就是 glTF=(UE_x, UE_z, UE_Y)/100。写 `−Y` 等于把 UE Y 反过来 → 镜像。绕序按「从法线一侧看 CCW」写（本例法线朝相机 −x，四边 TL,TR,BL,BR 用 `[0,2,1, 1,2,3]`）。
+**教训**：新写 glTF 时直接用 `103_arch_colors.json` 的导入轴规则反推坐标；验证时用一个不对称地标（左/右角）确认没镜像，不要只看行对齐。验证：`py Tools/prepare_login_foreground.py` → `LOGIN_FOREGROUND_PREP: PASS ... corners=[[8.0, -1.395, -3.24], ...]`；PIE 截图 x=1420 行 770 为石色 (165,158,130)、x=20 行为背景 (58,61,41)。
