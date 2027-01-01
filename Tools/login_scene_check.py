@@ -13,9 +13,10 @@ Checks (the same 103 data as Tools/select_scene_check.py, with the login camera 
     scale, cast_shadow and the animation data of the 11 animated props; no extra prop actor;
   * every prop mesh asset has its material slots bound to the planned M_LZ_103_PROP_* MICs;
   * every planned M_LZ_103_PROP_* MIC has parent M_LZ_103_PROP_UNLIT[_MASKED] (MSM_UNLIT master);
-  * LoginSceneCamera exists at CAMERA_EYE looking at CAMERA_TARGET, horizontal FOV 50.65 with
-    MaintainXFOV override (LXJ-771: 2026-baseline framing re-centred on the extracted 103 axis),
-    PLAYER0 auto-activate, and no post-process override (UE CameraActor defaults kept);
+  * LoginSceneCamera exists at CAMERA_EYE looking at CAMERA_TARGET, horizontal FOV 44.09 with
+    MaintainXFOV override (LXJ-773: 2026-baseline framing re-measured from the plaque + door
+    landmarks, tryD), PLAYER0 auto-activate, and no post-process override (UE CameraActor
+    defaults kept);
   * default game mode LXJLoginGameMode; no creation preview actors and no old 94 login actors;
   * actor count equals 20 arch + 36 props + terrain + 0 lights + camera (= 58).
 """
@@ -41,17 +42,16 @@ GROUND_TEXTURES = {
     "shade": "/Game/Moxiang/T_LZ_103_GroundShade",
 }
 CAMERA_LABEL = "LoginSceneCamera"
-# LXJ-771: the login camera is the 2026-baseline framing measured from reference 01 (LXJ-589
-# six-landmark solve: height 419, 4079 cm in front of the door plane, pitch +5.916, horizontal FOV
-# 50.65), re-centred on the extracted 103 axis (x 18972 = sky_creation00 quad / main door centre,
-# yaw -90).  The LXJ-746 geometry-derived camera (eye y 712, vertical FOV 40) ran past the
-# extracted terrain (103.hfl covers UE y <= 0) and the sky_creation00 backdrop quad.  In UE,
+# LXJ-773: the login camera is the 2026-baseline framing measured from reference 01 landmarks
+# (plaque 162x55 px at (710,404.5); door x 576..847, bottom row 812), fitted as tryD
+# (eye 18983.19,-457.69,215.29 / yaw -89.79 / pitch 8.01 / horizontal FOV 44.09; PIE readback
+# residual <= 2 px, grayscale correlation 0.558 vs 0.514 for LXJ-771's tryC1).  In UE,
 # UCameraComponent::FieldOfView is the HORIZONTAL FOV (CameraComponent.h:37-44), so the camera pins
 # override_aspect_ratio_axis_constraint=True + MaintainXFOV (the LocalPlayer default is MaintainYFOV).
 # Target = eye + 1000 * (cos(pitch)cos(yaw), cos(pitch)sin(yaw), sin(pitch)).
-CAMERA_EYE = (18972.0, -897.0, 419.0)
-CAMERA_TARGET = (18972.0, -1891.7, 522.1)
-CAMERA_FOV = 50.65  # horizontal FOV (UE FieldOfView)
+CAMERA_EYE = (18983.19, -457.69, 215.29)
+CAMERA_TARGET = (18986.82, -1447.93, 354.64)
+CAMERA_FOV = 44.09  # horizontal FOV (UE FieldOfView)
 PROP_UNLIT_MASTER = "M_LZ_103_PROP_UNLIT"
 PROP_UNLIT_MASKED_MASTER = "M_LZ_103_PROP_UNLIT_MASKED"
 EXPECTED_LIGHTS = {}

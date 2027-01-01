@@ -157,3 +157,9 @@ NO_V_FLIP = set(NO_V_FLIP_REASONS)
 | # | 决策 | 理由 |
 | --- | --- | --- |
 | D42 | **登录场景 `L_Login` 相机改用 2026 基准参考截图测量（LXJ-589 六点求解：height 419、距门板平面 4079 cm、pitch +5.916°、水平 FOV 50.65°）并按提取轴心重定心（x=18972 = `sky_creation00` 天空 quad / 正门中线，yaw −90）；UE `UCameraComponent::FieldOfView` 是水平 FOV，必须 `override_aspect_ratio_axis_constraint=True` + `AspectRatio_MaintainXFOV`；LXJ-746 的「纯几何推导相机（eye y 712 / z 170 / 竖直 FOV 40）」作废。** | ① LXJ-746 把推导的竖直 40° 直接写进水平 FOV 字段（引擎默认 `BaseEngine.ini [LocalPlayer] AspectRatioAxisConstraint=MaintainYFOV` + CameraComponent `AspectRatio=16:9`），实际视场只有竖直 23.1°/水平 36.3°，天安楼屋顶与两翼被裁掉（LXJ746_pie_login_1440.png）；② 即使按推导的竖直 40°（16:10 水平 60.42°）正确实装，相机 y=712 位于 103.hfl 地形（UE y≤0）之外、画面超出 `sky_creation00` 天空 quad（x 15549.3..22394.6、z −199.5..4418.8 @ y −7846.9）覆盖 → 左右/底部黑边（LXJ771_pie_login_1440 首版）；③ 重定心的 2026 基准相机（y=−897 在地形内、整幅落在天空 quad 内、无黑边）与参考 01 取景一致（相关度 0.50 vs 离轴拟合 0.35）；原版相机数值固定源仍无记录（盲区不变）。 |
+
+## 13. 登录相机重测（2027-01-01，LXJ-773，owner「感觉不够精准，地面和花瓣动画相关的地方好像不对」→「同意，继续下一步」）
+
+| # | 决策 | 理由 |
+| --- | --- | --- |
+| D43 | **`L_Login` 相机采纳 tryD：eye (18983.19,−457.69,215.29)、yaw −89.79、pitch 8.01、水平 FOV 44.09（MaintainXFOV 保持）；D42 的 tryC1 相机（eye 18972,−897,419 yaw −90 pitch 5.916 HFOV 50.65）作废。** 本决策修订 D42 的相机数值。 | 参考 01 直接像素实测：匾（103_door01）162×55 px 中心 (710,404.5)、门（103_door00）x 576..847（宽 271）底沿 row 812、马腿底 row≈807；按匾+门标定拟合 tryD，PIE 实拍读回匾 x 627..790（目标 627..788）、门 x 572..845（目标 574..845）、门底 row 786.5（目标 788.5，残差 ≤2px）；全图灰度相关 0.558（tryC1 0.514、LXJ-589 tryB 0.350）；tryC1 在匾/门上偏 9–22px。整幅落在 `sky_creation00` quad（x 15991..21975、顶 z 3231）与 103.hfl 地形（y −458≤0）内。原版相机数值固定源仍无记录（盲区不变）；证据 `Docs/reports/LXJ-773-login-camera-tryD.md`。 |

@@ -63,42 +63,35 @@ GAME_MODE_PATH = ("/Script/LingXuJie.LXJSelectGameMode" if SELECT_MODE
 SELECT_CAMERA_LABEL = "SelectSceneCamera"
 SELECT_CAMERA_FOV = 50.0
 LOGIN_CAMERA_LABEL = "LoginSceneCamera"
-# LXJ-746 (owner 2026-12-31 m00580: replicate from reverse-extracted evidence, not reference
-# screenshots): the previous values were a 6-point projective fit to owner screenshot 01
-# (Saved/scratch/lxj589_fit_login2.py).  No camera record exists in the fixed source: 103.map has
-# GX_LIGHT 0 and no camera object, the 8 prop .mod files have no camera/light record, and neither the
-# fixed CN2025 client nor the read-only 2026 install carries a camera.cfg (their .opt/.ini/.bin
-# configs are binary/encrypted).  The camera below is therefore derived ONLY from the extracted
-# 103 geometry and placement bounds (new-client choice, documented in
-# Docs/reports/LXJ-746-login-reverse-evidence-audit.md):
-#   yaw -90: look along -Y from the open plaza toward the facade (front faces +Y, placements at
-#            y -1251..-388 are in front of 103_house00 y -6818..-3675.7 and 103_door00 y -4976.2);
-#   x 18972: centre of the sky_creation00 quad (x 15549.3..22394.6) and of the main door (18971.4);
-#   y 712:   1100 cm in front of the nearest extracted placement (flower y -388.46);
-#   z 170:   1.7 m eye height over the flat terrain z = 0;
-#   FOV 40 (vertical): at 16:10 the facade plane 4388 cm ahead spans half-width
-#           tan(20)*1.6*4388 = 2555 cm vs house half-width 2557 cm; top edge 170 + tan(20)*4388 =
-#           1767 cm covers the house top 1699.8 cm; bottom edge still sees the ground.
-# LXJ-771: that geometry-derived camera (eye y 712, vertical FOV 40) is rejected on extracted-data
-# grounds: (1) it wrote 40 into UCameraComponent::FieldOfView, which is the HORIZONTAL FOV
-# (CameraComponent.h:37-44; projection path CameraStackTypes.cpp:321-341), so under the engine
-# default (BaseEngine.ini [/Script/Engine.LocalPlayer] AspectRatioAxisConstraint=MaintainYFOV +
-# CameraComponent AspectRatio 16:9) the real view was vertical 23.1 deg / horizontal 36.3 deg and
-# cut the Tiananlou roof and wings off the screen (LXJ746_pie_login_1440.png); (2) even applied as
-# vertical 40 deg at 16:10 the view runs past the extracted scene bounds: the 103.hfl terrain
-# covers UE y <= 0 (a camera at y 712 stands over void -> black bottom strip) and the
-# sky_creation00 backdrop quad (x 15549.3..22394.6, z -199.5..4418.8 at y -7846.9) only covers a
-# closer camera (black side strips).  The camera below is the 2026-baseline framing measured from
-# the reference capture (Docs/reference/login_flow/01_server_list.png; LXJ-589 6-landmark solve:
-# height 419 cm, 4079 cm in front of the door plane, pitch +5.92 deg, horizontal FOV 50.65 deg),
-# re-centred on the extracted 103 axis: x 18972 = sky_creation00 quad / main door centre and
-# yaw -90.  The LXJ-589 off-axis solution (x 19621, yaw -98.95) leaves the top-left frame corner
-# outside the restored sky quad; the centred camera keeps the whole frame inside the backdrop and
-# the camera inside the terrain (LXJ-771 PIE renders LXJ771_tryB/C1_*.png).
-LOGIN_CAMERA_EYE = (18972.0, -897.0, 419.0)
-LOGIN_CAMERA_YAW = -90.0
-LOGIN_CAMERA_PITCH = 5.916
-LOGIN_CAMERA_FOV = 50.65  # horizontal FOV (UE FieldOfView); 2026 baseline measurement
+# LXJ-773 (owner 2027-01-01 "感觉不够精准"): the login camera is re-measured from the reference 01
+# capture (Docs/reference/login_flow/01_server_list.png; its 3D viewport is 1434x742 at (5,103)
+# inside the 1441x921 screenshot).  Pixels measured directly on that image:
+#   plaque 103_door01: 162 x 55 px, centre (710, 404.5)   [3D 370 x 125 cm at y -4400, z 923.5]
+#   door 103_door00:   x 576..847 (271 px), bottom row 812 [3D 693.8 cm at y -4976.2, z 1]
+#   horse hooves bottom row ~807 (sanity check)
+# Fitting eye / yaw / pitch / horizontal FOV to the plaque + door measurements gives the "tryD"
+# camera below; PIE readback (LXJ772_tryD_landmark.png) lands at plaque x 627..790 (target
+# 627..788), door x 572..845 (target 574..845), door bottom row 786.5 (target 788.5) in the
+# 1440x900 render frame (residual <= 2 px); whole-image grayscale correlation against reference 01
+# is 0.558 (LXJ-771's centred D42 camera tryC1: 0.514, plaque centre 10 px right and 15 px high,
+# door bottom 22 px high; LXJ-589's off-axis solve tryB: 0.350).  Camera y -457.7 (in front of
+# the log props, inside the 103.hfl terrain UE y <= 0), z 215.3, pitch +8.01, horizontal FOV 44.09.
+# History: LXJ-746's geometry-derived camera (eye y 712, vertical FOV 40) was rejected in LXJ-771
+# because (1) UCameraComponent::FieldOfView is the HORIZONTAL FOV (CameraComponent.h:37-44; the
+# projection path CameraStackTypes.cpp:321-341), and the engine default (BaseEngine.ini
+# AspectRatioAxisConstraint=MaintainYFOV + CameraComponent AspectRatio 16:9) turned 40 into
+# vertical 23.1 / horizontal 36.3 deg and cut the roof and wings off (LXJ746_pie_login_1440.png);
+# (2) applied as vertical 40 deg at 16:10 it runs past the 103.hfl terrain (UE y <= 0) and the
+# sky_creation00 backdrop quad (x 15549.3..22394.6, z -199.5..4418.8 at y -7846.9).
+# MaintainXFOV stays pinned (override_aspect_ratio_axis_constraint=True): the LocalPlayer default
+# is MaintainYFOV.  Every frame corner stays inside the sky quad and terrain (widest half-angle
+# 22.05 deg at depth 7389 -> x 15991..21975; top edge z 3231 < 4418.8).  No camera record exists in
+# the fixed source (103.map GX_LIGHT 0, no camera object, no camera.cfg) - this is a 2026-baseline
+# measurement (new-client choice; Docs/reports/LXJ-773-login-camera-tryD.md).
+LOGIN_CAMERA_EYE = (18983.19, -457.69, 215.29)
+LOGIN_CAMERA_YAW = -89.79
+LOGIN_CAMERA_PITCH = 8.01
+LOGIN_CAMERA_FOV = 44.09  # horizontal FOV (UE FieldOfView); 2026 baseline measurement (LXJ-773)
 MAP = "103"
 
 # All 20 texture groups of map 103: the A inn/shop cluster (8) plus the Tiananlou exterior B cluster
