@@ -71,12 +71,12 @@ py Saved/scratch/check_hair02_fix_regression.py Saved/CharacterExtraction/202612
 
 | 物品 id | 名字 | col32 | `ModList_M[col32]` | 结果 |
 | --- | --- | --- | --- | --- |
-| 23000 | **轻罗衣**（创建默认） | 127 | `23000_lod2.mod` → **23000.mod** | 衣服，贴图 **`M_MooMyung`**（`m_moomyung.dds`）：蓝色长袖及膝长袍 + 青绿腰带 + 白色侧摆 + 蓝裤 + 深色滚边，对照 `Docs/reference/charmake_front.png`/`back.png` 逐项一致（LXJ-511 原始 UV 软件渲染 `Saved/scratch/lxj511/combo_replace_front.png`） |
-| 27000 | **土布鞋**（创建默认） | 185 | **27000.mod** | 鞋，贴图 **`M_MooMyung_s`**（`m_moomyung_s.dds`）：浅色布鞋 + 深色滚边，对照参考图鞋子 |
-| 24250 | 衡山云雾衣 | 152 | `23250_lod2.mod` → **23250.mod** | **不是创建默认装**（LXJ-511 纠正）：`23250.mod` 是短上衣（盘扣）+ 白宽裤，贴图是红腰带 `sm_dress01`；固定客户端 `CharMake_SelectOption` 隐藏衣/鞋行的 `dwData=24250/28250` 与标签 轻罗衣/土布鞋 不符，`sm_dress02` 是场景/NPC 衣服（`m_body02`）——旧 §351/§508 用 sm_dress02 覆盖 23250 得到的是「露肩短上衣 + 白宽裤 + 皮肤穿模」 |
-| 28250 | 衡山云雾靴 | 210 | **27250.mod** | **不是创建默认鞋**（同上）：红金护胫靴模型，贴图 `m_kinrin_s`（旧 §351 用 `m_foots` 覆盖） |
+| 23000 | 轻罗衣（旧创建默认，LXJ-511；**LXJ-780 已撤**） | 127 | `23000_lod2.mod`（= 23000.mod） | 衣服，贴图 **`M_MooMyung`**（`m_moomyung.dds`）：蓝色长袖及膝长袍 + 青绿腰带 + 白色侧摆 + 蓝裤 + 深色滚边。LXJ-511 曾按显示标签把它当创建默认装（依据是 `Docs/reference/charmake_front.png` 的一张**游戏内角色截图**，不是创建界面）；LXJ-780 对照 2026 基准参考 07/08 已改回创建表 dwData 的 24250/28250，23000/27000 仅保留为物品模型 |
+| 27000 | 土布鞋（旧创建默认；**LXJ-780 已撤**） | 185 | **27000.mod** | 鞋，贴图 **`M_MooMyung_s`**（`m_moomyung_s.dds`）：浅色布鞋 + 深色滚边 |
+| 24250 | **衡山云雾衣（创建默认衣，LXJ-780）** | 152 | `23250_lod2.mod`（**不剥 `_lod2`**：ModList 条目逐字使用） | **创建预览红金甲**：`23250_lod2.mod` 含两个网格对象——文件序 `m_kirin2`（70v/68t 代理）+ **`M_Kinrin`**（1100v/1012t，2 材质组，贴图 **`M_kinrin.tif`**，红金云纹甲：护肩/胸甲/裙甲/护臂/护腿），与 2026 基准参考 07 一致；`23250.mod`（无后缀，325v/482t，`sm_dress01`）是另一件旧袍，**不是** 24250 的显示模型。固定源 `CharMake_SelectOption` 衣行 dwData=24250 即客户端所穿物品（标签「轻罗衣」只是显示文本）；女 `w23250_lod2.mod`（`w_kirin.tif`，1015v/1024t） |
+| 28250 | **衡山云雾靴（创建默认鞋，LXJ-780）** | 210 | **27250.mod** | 红金护胫靴 **`M_kirin_s`**（328v/252t），贴图 `M_kinrin_s.TIF`，与参考 07/08 的靴子一致；女 `w27250.mod`（`w_kirin_s.tif`，414v/296t） |
 
-**关键事实**：1,000 件衣服只落在 **30 个模型**上（`23000_lod2.mod` … `23290_lod2.mod`），
+**关键事实**（LXJ-780 修订）：1,000 件衣服只落在 **30 个模型**上（`23000_lod2.mod` … `23290_lod2.mod`），
 即"共享网格 + 各自贴图"；`23xxx / 27xxx` 从未解包到 `resources/mod`，需要从 `Character.pak` 取。
 
 ## 3. 数据规模（研究区能力报告，2026-11-26 复核）
@@ -366,11 +366,12 @@ sampled 120, readable internal name 120 (100%)
 
 | 性别 | base（按顺序合并，共享一个中心） | rig | 共享中心 centre_part | 8 发型（选项 0→7） | 8 脸型（选项 0→7） |
 | --- | --- | --- | --- | --- | --- |
-| 男 | `23000`, `m_hand01`, `27000` | `m_body01` | `m_body01` | `m_hair01..05`, `m_hair_11`, `m_hair_12`, `m_hair_13` | `m_face01..08` |
-| 女 | `w23000`, `w_hand01`, `w27000` | `w_hair01` | `w_body01` | `w_hair01..05`, `w_hair_11`, `w_hair_12`, `w_hair_13` | `w_face01..08` |
+| 男 | `23250_lod2`, `m_hand01`, `27250`（LXJ-780） | `m_body01` | `m_body01` | `m_hair01..05`, `m_hair_11`, `m_hair_12`, `m_hair_13` | `m_face01..08` |
+| 女 | `w23250_lod2`, `w_hand01`, `w27250`（LXJ-780） | `w_hair01` | `w_body01` | `w_hair01..05`, `w_hair_11`, `w_hair_12`, `w_hair_13` | `w_face01..08` |
 
 - `woman.chx` 声明 `W_HAIR01, W_face01, W_BODY01, W_hand01, W_shoes01`（初始 5 件）；`man.chx` 同构 5 件。
-- **LXJ-511 纠正**：创建表的衣/鞋选项按**显示标签**（轻罗衣/土布鞋）在 `ItemList`（GBK 名称）里精确同名解析 → `23000`（col32=127→`23000_lod2.mod`→`23000` + `M_MooMyung`）与 `27000`（col32=185→`27000.mod` + `M_MooMyung_s`）；隐藏行的 `dwData=24250/28250`（衡山云雾衣/靴）是过期值，只作一致性核对。客户端 `SetCharacterWearedAppearance` 用 `ChangePart(PartType>2?PartType:PartType-1,…)` 把**衣/鞋替换 Body/Foot 部件**，所以 `base_parts=[衣, 手, 鞋]` 不含 `m_body01`/`m_shoes01`（叠在衣服下会露肩/穿模）；`centre_part`（body）给出与既有发型/脸型部件共用的中心。模型名去 `_lodN` 后缀取 base。
+- **LXJ-780 修订（取代下行 LXJ-511 的标签解析）**：创建表隐藏衣/鞋行的 **dwData（option value）就是客户端所穿物品 id**：24250 衡山云雾衣 → `ItemList.col32=152` → `ModList_M[152]=23250_lod2.mod`（`M_Kinrin`/`M_kinrin.tif` 红金甲），28250 衡山云雾靴 → col32=210 → `ModList_M[210]=27250.mod`（`M_kirin_s`/`M_kinrin_s.tif`）；2026 基准参考 07（男）/08（女，点真 UMG「性别」右箭头后 侠女/双办甜甜1/可爱1/剑）正是这套红金甲+红金靴。`23250_lod2.mod` 有**两个**网格对象（代理 `m_kirin2` 68t + 主甲 `M_Kinrin` 1012t），`Tools/mod_inspect.py` 只看 meshes[0] 所以过去误以为 23250 系只是「裤子/短上衣」；且 `_lodN` 后缀不能剥（裸 `23250.mod` 是 `sm_dress01` 旧袍）。女鞋 `w23250*.mod`/`w27250.mod` 及 `w_kirin*.tif` 由 `Tools/extract_character_sources.py`（PACK_PATTERNS 加 `w23250*.mod`/`w27250*.mod`）提取进 `Assets/Moxiang/client_sources`，`.tif` 走 LXJ-518 翻行规则。`build_character.TEXTURE_OVERRIDES` 清空（旧的 sm_dress02/m_foots 覆盖来自游戏内截图误判）。
+- **LXJ-511 纠正（历史，已被 LXJ-780 修订）**：创建表的衣/鞋选项按**显示标签**（轻罗衣/土布鞋）在 `ItemList`（GBK 名称）里精确同名解析 → `23000`（col32=127→`23000_lod2.mod`→`23000` + `M_MooMyung`）与 `27000`（col32=185→`27000.mod` + `M_MooMyung_s`）；隐藏行的 `dwData=24250/28250`（衡山云雾衣/靴）是过期值，只作一致性核对。客户端 `SetCharacterWearedAppearance` 用 `ChangePart(PartType>2?PartType:PartType-1,…)` 把**衣/鞋替换 Body/Foot 部件**，所以 `base_parts=[衣, 手, 鞋]` 不含 `m_body01`/`m_shoes01`（叠在衣服下会露肩/穿模）；`centre_part`（body）给出与既有发型/脸型部件共用的中心。模型名去 `_lodN` 后缀取 base。
 - 女性 `w_body01` 的 mod 声明两份 96 骨（共 192 条，唯一 96），蒙皮权重只引用第二链（20 个索引全 >96）；导出 base 用 `--rig w_hair01.mod` 按骨名重索引到 96 骨女性 rig（实测 395 条权重、0 条回退），脸用 `--bones w_hair01.mod`。
 - 导出/导入：`py Tools/export_creation_parts.py`（两性 34 部件；LXJ-512 起每件 `--mirror-x --no-part-mirror`、作者原始 UV，不传 `--u-islands`：`.mod` 左手源经 glTF→UE 转换后 UE 显示为源数据镜像，`mirror_gltf_x` 对 POSITION/NORMAL/绕序/节点 TRS/动画/IBM 做 S=diag(-1,1,1) 反射以抵消）；官方 commandlet 入口 `Tools/import_creation_libraries.sh`（`import_creation_female.py` + `import_creation_male.py`，两性全库各一次，>12 资产必须关 GUI）；`build_creation_parts.py` 导入后清除 Interchange 生成的 PhysicsAsset 引用（实测女性 base 的自动 PhysicsAsset 使组件 bounds 149→253 cm，导致 PIE 相机退到墙后黑屏）。目标库 `/Game/Moxiang/Skeletal/CreationPartsW` 与 `/Game/Moxiang/Skeletal/CreationParts`。
 - **材质 usage（LXJ-491 补）**：通过 pythonscript commandlet 新建的 `M_Char_*` 材质不会自动带 `used_with_skeletal_mesh`（编辑器 GUI 会）；缺失时 PIE 报 `missing usage flag SkeletalMesh! Default Material will be used in game`，女性部件整片显示默认灰材质。`Tools/build_character.py::ensure_material` 已对新建/已存在但缺 flag 的材质显式置位；现有 28 个 `M_Char_*` 材质（含日志点名的 18 个）已只置位保存，重跑 `Saved/scratch/repair_creation_material_usage.py` → `changed=0`，`probe_material_usage.py` → `used_with_skeletal_mesh=True`。**LXJ-524**：103 动画道具 7 个 `M_LZ_103_PROP_*` 是 `MaterialInstanceConstant`，usage flag 存在 `BasePropertyOverrides`，须用 `UMaterialEditingLibrary::SetMaterialUsageOverride(MIC, MATUSAGE_SKELETAL_MESH, true, true)` + 保存（MIC 无 `used_with_skeletal_mesh` 属性，直接 set_editor_property 会抛异常）；`Tools/build_creation_scene.py::ensure_skeletal_usage` 在 `prop_material_for` 已存在/新建分支置位，修复工具 `Tools/fix_creation_prop_material_usage.py/.sh`。

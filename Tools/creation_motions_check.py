@@ -40,7 +40,9 @@ STANCE_CLIPS = ("stand_default", "stand_gum", "stand_kwon", "stand_do", "stand_c
                 "stand_gung", "stand_amki")
 WORLD_CLIPS = ("walk_default", "run_default", "m_gum_01")
 BASE_CLIPS = STANCE_CLIPS + WORLD_CLIPS
-BASE_MODS = {"male": "23000", "female": "w23000", "male_gltf": "creation_base", "female_gltf": "creation_base_w"}
+# LXJ-780: the base dress is the creation table's item 24250 -> ModList[152] 23250_lod2.mod (the
+# KINRIN armor M_Kinrin, 12 cloth bones) / female w23250_lod2.mod (w_kirin, 15 cloth bones).
+BASE_MODS = {"male": "23250_lod2", "female": "w23250_lod2", "male_gltf": "creation_base", "female_gltf": "creation_base_w"}
 SOURCES = {
     "male": {"stand_default": "m001", "stand_gum": "m004", "stand_kwon": "m005", "stand_do": "m006",
              "stand_chang": "m007", "stand_gung": "m008", "stand_amki": "m009",
@@ -115,15 +117,20 @@ def chx_motion_list(path):
 
 
 def cloth_bones_used(mod_path):
-    """(bones by name, sorted cloth-bone names referenced by the mesh's weights)."""
+    """(bones by name, sorted cloth-bone names referenced by any mesh block's weights).
+
+    LXJ-780: a `_lod2` mod can hold several mesh objects (23250_lod2.mod: the 68-tri proxy m_kirin2
+    plus the 1012-tri armor M_Kinrin). The cloth chains are weighted by the armor mesh, so the union
+    over every mesh block is used instead of meshes[0].
+    """
     objects = exporter.parse_mod(mod_path)
     by_index = {o["index"]: o for o in objects if o["marker"] == exporter.MOD_BONE_MARKER}
-    mesh = [o for o in objects if o["marker"] == exporter.MOD_MESH_MARKER][0]
     used = set()
-    for record in mesh["bone_records"]:
-        bone = by_index.get(record[0])
-        if bone and bone["name"].startswith("Bone") and not bone["name"].startswith("Bone_"):
-            used.add(bone["name"])
+    for mesh in [o for o in objects if o["marker"] == exporter.MOD_MESH_MARKER]:
+        for record in mesh["bone_records"]:
+            bone = by_index.get(record[0])
+            if bone and bone["name"].startswith("Bone") and not bone["name"].startswith("Bone_"):
+                used.add(bone["name"])
     return {o["name"]: o for o in by_index.values()}, sorted(used)
 
 
@@ -191,8 +198,8 @@ def check_gltf(gltf_stem, cloth_names, problems):
     if names != list(BASE_CLIPS):
         problems.append("%s clips %s != %s" % (gltf_stem, names, list(BASE_CLIPS)))
     nodes = gltf["nodes"]
-    # Only the cloth chains the base mesh actually weights (w23000's 21 vs the w_hair01 rig's
-    # wider Bone* set, which also carries hair bones with their own rest).
+    # Only the cloth chains the base mesh actually weights (the armor's skirt bones vs the w_hair01
+    # rig's wider Bone* set, which also carries hair bones with their own rest).
     cloth_nodes = {i for i, n in enumerate(nodes) if n.get("name", "") in cloth_names}
     worst = 0.0
     clips_ok = 0

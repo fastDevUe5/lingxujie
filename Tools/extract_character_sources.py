@@ -51,6 +51,10 @@ PACK_PATTERNS = [
     "m_body0*.mod", "m_hand*.mod", "m_shoes*.mod",
     "m_hair*.mod", "w_hair*.mod", "m_face*.mod", "w_face*.mod",
     "23250*.mod", "27250*.mod",
+    # LXJ-780: the female creation preview wears the KINRIN set too: ModList_W[152] w23250_lod2.mod
+    # (w_kirin.tif) and ModList_W[210] w27250.mod (w_kirin_s.tif). Their textures are extracted by
+    # pass 2 because the store then resolves both the mods and the .tif variant (rows flipped).
+    "w23250*.mod", "w27250*.mod",
     "stand_default.anm", "stand_gum.anm",
 ] + CHARACTER_MOTION_ANMS
 

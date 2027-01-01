@@ -3,10 +3,14 @@
 The creation screen shows a fixed set of parts per sex. The fixed client declares them in
 woman.chx / man.chx (the five base parts), HairList_M/W and FaceList_M/W (the 8 hairstyles and 8
 faces, in the option order), and the default cloth/boot come from the creation table's options
-through ItemList.col32 -> ModList_M/W (the same rule as Tools/character_inventory.py). The visible
-option label is the item's exact name; the dwData on those hidden rows is stale, see
-resolve_option_item(). The base mesh is [dress, hand, shoes] because the client replaces the Body
-and Foot parts with the worn dress/shoes; centre_part (the body) keeps the shared pivot.
+through ItemList.col32 -> ModList_M/W (the same rule as Tools/character_inventory.py). The option's
+dwData is the item id the client wears (LXJ-780: 24250 衡山云雾衣 / 28250 衡山云雾靴), see
+resolve_option_item(). The ModList name is kept verbatim, including a `_lodN` suffix: for 24250 it is
+`23250_lod2.mod` whose main mesh `M_Kinrin` (1100 v / 1012 tris, texture m_kinrin.tif, red-gold armor)
+is the creation preview outfit of the 2026 reference 07/08 - the bare `23250.mod` is an older robe
+(sm_dress01) and `mod_inspect.report` only shows the first mesh block (the 68-tri proxy m_kirin2).
+The base mesh is [dress, hand, shoes] because the client replaces the Body and Foot parts with the
+worn dress/shoes; centre_part (the body) keeps the shared pivot.
 
     py Tools/creation_part_lists.py --write   # write Assets/UI/character_creation_parts.json
     py Tools/creation_part_lists.py --check   # regenerate and compare; verify every .mod exists
@@ -182,27 +186,32 @@ def read_item_col32(item_ids):
 
 
 def resolve_option_item(items, option, expected_type):
-    """CharMake option -> ItemList item id, trusting the visible label over a stale dwData.
+    """CharMake option -> ItemList item id: the option's dwData (value) is the worn item id.
 
-    The clothing/boot rows are commented out (@) in the original CharMakeNewDlg script, and in the
-    fixed client their dwData no longer names the item their label names: 轻罗衣(dwData 24250) is
-    24250 衡山云雾衣 (681710 gold), while item 23000 轻罗衣 is the 590 gold starter robe; 土布鞋(dwData
-    28250) likewise resolves to 28250 衡山云雾靴 instead of 27000 土布鞋. The label is the item's exact
-    name and matches exactly one item of the expected Part3DType, so use it when dwData disagrees
-    (the reference screenshots show that starter outfit: blue knee-length robe, teal sash, white side
-    panels, blue trousers, cloth shoes).
+    LXJ-780: the clothing/boot rows are commented out (@) in the original CharMakeNewDlg script, so
+    the label is only display text and may be stale, while the value is the item the client wears.
+    The 2026 baseline reference 07/08 shows the creation preview in the red-gold KINRIN armor set,
+    which is exactly what dwData resolves to: cloth 24250 衡山云雾衣 -> ModList_M[152] 23250_lod2.mod
+    (main mesh M_Kinrin, texture m_kinrin.tif) and boot 28250 衡山云雾靴 -> ModList_M[210] 27250.mod
+    (M_kirin_s, m_kinrin_s.tif). The earlier label-first rule (LXJ-511, item 23000 轻罗衣 / 27000
+    土布鞋, blue robe) came from a gameplay screenshot of another character, not the creation screen.
+    The value must name an item of the expected Part3DType; the label-only fallback is kept for a
+    table whose dwData is empty.
     """
     label = option["label"].strip()
     value = int(option["value"])
     row = items.get(value)
-    if row and row[0] == label and row[1] == expected_type:
+    if row and row[1] == expected_type:
+        if row[0] != label:
+            print("  %s: CharMake dwData %d is %r (label names a different item) -> using dwData"
+                  % (label, value, row[0]))
         return value
     matches = sorted(item for item, (name, part_type, _) in items.items()
                      if name == label and part_type == expected_type)
     if len(matches) != 1:
-        raise ValueError("option %r (dwData %d = %r) does not name exactly one item named %r "
-                         "with Part3DType %d: %s"
-                         % (label, value, row, label, expected_type, matches))
+        raise ValueError("option %r (dwData %d = %r) is not a Part3DType %d item and no single "
+                         "item is named %r: %s"
+                         % (label, value, row, expected_type, label, matches))
     print("  %s: CharMake dwData %d is %r; label names item %d -> using %d"
           % (label, value, row[0] if row else "missing", matches[0], matches[0]))
     return matches[0]
@@ -259,7 +268,11 @@ def build_libraries():
             raw = modlist[index].lower()
             if not raw.endswith(".mod"):
                 raise ValueError("%s -> %r is not a .mod" % (item, modlist[index]))
-            return re.sub(r"_lod\d+$", "", raw[:-4])
+            # LXJ-780: keep the ModList name verbatim (no `_lodN` stripping). 24250 -> 23250_lod2.mod
+            # is the armor (M_Kinrin); its bare 23250.mod is a different, older robe (sm_dress01).
+            if present.get(raw) is None:
+                raise ValueError("%s -> %s is not among the extracted Character mods" % (item, raw))
+            return raw[:-4]
 
         # LXJ-511: the client wears the dress/shoes by REPLACING the Body and Foot parts
         # (AppearanceManager::SetCharacterWearedAppearance: ChangePart(PartType>2?PartType:PartType-1)

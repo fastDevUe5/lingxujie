@@ -168,6 +168,8 @@ male=1 female=0` 与 4 处武器断言），独立探针 `LXJ509_PIE: PASS … m
 盲区：无女性官方参考图；PIE 姿态仍为剑姿（侧摆随腿展开，与站姿参考图观感不同）；预览整组左右手性与参考相反（既有
 部件库导出约定，未改）；未重跑 run_tests（无 C++ 改动）。证据见第 553 节。
 
+**【LXJ-780 修订，2027-01-01】** 上面 LXJ-511 的默认装结论已被推翻：`Docs/reference/charmake_front.png` 是游戏内角色截图而非创建界面；2026 基准参考 07/08 的创建预览是红金 KINRIN 甲+靴。创建表隐藏衣/鞋行的 dwData（24250/28250）才是客户端所穿物品：24250 → ModList[152] `23250_lod2.mod`（主网格 `M_Kinrin`，1100v/1012t，`M_kinrin.tif`；该文件另含 68t 代理 `m_kirin2`，文件序在前——`mod_inspect` 只看 meshes[0] 是过去误判来源），28250 → ModList[210] `27250.mod`（`M_kirin_s`，`M_kinrin_s.tif`）；女 `w23250_lod2.mod`/`w27250.mod`（`w_kirin.tif`/`w_kirin_s.tif`）。`Tools/creation_part_lists.py` 改为信任 dwData、`model_for` 不剥 `_lodN`；`build_character.TEXTURE_OVERRIDES` 清空；两性 base 重导出/重导入（5 槽：23250_lod2_mat0/1、m_hand01_mat1、27250_mat1/0；女 w23250_lod2_mat0/1、w_hand01_mat1、w27250_mat1/0）；`charmake_scene_check` BASE_SLOT_PLAN 更新并新增女 base 槽位检查；`creation_motions_check` BASE_MODS=23250_lod2/w23250_lod2、cloth_bones_used 取全部网格并集（12/15 骨）。报告 `Docs/reports/LXJ-780-charmake-default-outfit-kinrin.md`。
+
 **创建预览左右手性根因修正（LXJ-512，2026-12-17 实测）**：UE 显示整组为源数据镜像（左手 `.mod` → 右 glTF → 左手
 UE 转换；PIE 探针 `Bone38` 在相机右向反侧，旧 `--u-islands` 只镜像贴图岛）。`export_mod_anim_gltf.py` 新增
 `mirror_gltf_x`（S=diag(-1,1,1) 反射 POSITION/NORMAL/绕序/节点 TRS/动画轨道/IBM 共轭）与 `--mirror-x` /

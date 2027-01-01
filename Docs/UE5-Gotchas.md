@@ -2835,3 +2835,16 @@ names=女甲,男乙,男丙,男丁,女戊 materials=40/40`；PIE 混合名册 `Sa
 **实例（2027-01-01 LXJ-778）**：相机局部前景四边 glTF 按「UE (X前,Y右,Z上) → glTF (x,z,−y)/100」写，渲染后整条左右镜像：参考右角大石板（参考 px 1392..1439）出现在屏幕最左 x=20，粉色图相关 0.277；改成 `glTF=(UE_x, UE_z, UE_Y)/100` 后 0.98、石板回到右边。改绕序（法线一致）不影响镜像。
 **原因**：`Assets/Map/scene103/103_arch_colors.json` axes 写明「UE glTF import (x,z,y) with identity actor -> UE (clientX, -clientZ, clientY)」——导入器对 glTF (a,b,c) 给 UE (a,c,b)*100；逆变换就是 glTF=(UE_x, UE_z, UE_Y)/100。写 `−Y` 等于把 UE Y 反过来 → 镜像。绕序按「从法线一侧看 CCW」写（本例法线朝相机 −x，四边 TL,TR,BL,BR 用 `[0,2,1, 1,2,3]`）。
 **教训**：新写 glTF 时直接用 `103_arch_colors.json` 的导入轴规则反推坐标；验证时用一个不对称地标（左/右角）确认没镜像，不要只看行对齐。验证：`py Tools/prepare_login_foreground.py` → `LOGIN_FOREGROUND_PREP: PASS ... corners=[[8.0, -1.395, -3.24], ...]`；PIE 截图 x=1420 行 770 为石色 (165,158,130)、x=20 行为背景 (58,61,41)。
+
+
+## 174. `.mod` 的 `_lodN` 文件里可能有多个网格对象；`mod_inspect.report` 只报 meshes[0]；ModList 条目与创建表 dwData 都不能改口径
+
+**实例（2027-01-01 LXJ-780）**：创建预览默认装长期是蓝袍（LXJ-511 按显示标签选 Item 23000 轻罗衣 + 27000 土布鞋，并在 `build_character.py` 用 `TEXTURE_OVERRIDES` 把 23250→sm_dress02、27250→m_foots）。2026 基准参考 07/08 显示创建预览是红金 KINRIN 甲+靴。根因三条：
+1. 固定源创建表隐藏衣/鞋行的 **dwData（CMID_ClothType=24250 / CMID_BootType=28250）才是所穿物品 id**（标签「轻罗衣/土布鞋」只是显示文本）→ `ItemList.col32` 152/210 → `ModList_M[152]="23250_lod2.mod"`、`[210]="27250.mod"`（女 `w23250_lod2.mod`/`w27250.mod`）。
+2. ModList 的 `23250_lod2.mod` **不能剥 `_lod2`**：裸 `23250.mod`（325v/482t，`sm_dress01`）是另一件旧袍；`23250_lod2.mod` 有**两个**网格对象——文件序在前的是 68 面代理 `m_kirin2`（只绑大腿骨），后面才是主甲 `M_Kinrin`（1100v/1012t，2 材质组，`M_kinrin.tif`；女 `w23250_lod2.mod` → `w_kirin.tif` 1024t）。`Tools/mod_inspect.py::report()` 只取 `meshes[0]`（代理），所以历史文档写「23250 只是裤子/短上衣 482 面」。
+3. 女版贴图 `w_kirin.tif`/`w_kirin_s.tif` 只在研究区 `extracted/Character`，不在项目 store；`Tools/extract_character_sources.py` 的 `PACK_PATTERNS` 缺 `w23250*`/`w27250*`，`lxj_sources.find("tif", ...)` 返回 None → `ensure_texture` 走 legacy 路径直接把 `.tif` 未翻行导入（LXJ-518 规则：`.tif` 必须翻行）。
+
+**修法**：`creation_part_lists.resolve_option_item` 信任 dwData；`model_for` 返回 ModList 条目原名（不剥 `_lodN`）并校验文件存在；`TEXTURE_OVERRIDES` 清空；`WEARABLE_PARTS` 加 `23250_lod2/w23250_lod2/27250/w27250`；`PACK_PATTERNS` 加 `w23250*.mod`/`w27250*.mod` 重跑 `extract_character_sources.py`（写 5 mod + `w_kirin*.tif` 进 store，之后女贴图也走 `.tif` 翻行）；`creation_motions_check.cloth_bones_used` 改为全部 mesh 并集、`BASE_MODS=23250_lod2/w23250_lod2`（cloth_bones=12/15）；`charmake_scene_check` `BASE_SLOT_PLAN` 更新并新增女 base 槽位检查（`female_base_slots=5`）。
+**附带**：PIE 截图女角要真实 UMG 状态时，用 SlateInspector `Snapshot` 找「性别」行右箭头 button 的 ref 再 `Click`（面板文本变 侠女、发型/脸型自动变 双办甜甜1/可爱1——与参考 08 一致）；调试命令 `LingXuJie.CharMakeWeapon 1 0` 只改 3D 预览不改 UMG 标签。
+**教训**：判断「某个 mod 是什么模型」前先列**全部** mesh 对象（名字/顶点/三角/材质/权重骨），不能只看第一个；ModList 指向的文件名逐字使用；创建表 option 的 value/dwData 是物品 id、label 只是显示文本；`.tif` 贴图必须走 variant 查找（翻行），找不到先补 store 再导入，不要让 legacy 直接导。
+**验证**：`py Tools/creation_part_lists.py --check` → `CREATION_PART_LISTS: PASS ... male base=23250_lod2,m_hand01,27250 ... female base=w23250_lod2,w_hand01,w27250`；`py Tools/creation_motions_check.py` → `CREATION_MOTIONS: PASS ... cloth_bones=12/15 ... gltf_cloth_max=54.6`；`bash Tools/uepy.sh Tools/charmake_scene_check.py` → `CHARMAKE_SCENE: PASS failures=0 ... base_slots=5 female_base_slots=5`；PIE `Saved/Screenshots/LXJ780_pie_charmake_male.png` / `LXJ780_pie_charmake_female_ui.png` 对照参考 07/08。

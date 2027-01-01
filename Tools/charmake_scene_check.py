@@ -32,13 +32,22 @@ PREVIEW = "MX_CREATION_PREVIEW"
 # the furniture). The preview now stands at (3625,-1895,0) in the open aisle, clear of the tables,
 # stools and fence; the fixed camera (LXJ-595) was re-solved from the reference landmarks at 1440x900.
 SPOT = (3625.0, -1895.0, 0.0)
-# LXJ-511: the creation preview base wears the reference default outfit (Docs/reference/charmake_front.png):
-# item 23000 轻罗衣 (23000.mod, texture M_MooMyung) and 27000 土布鞋 (27000.mod, M_MooMyung_s). The old
-# 23250 short jacket / 27250 gold boots parts are wrapped as a stale-slot failure.
+# LXJ-780: the creation preview base wears the creation table's own default items (dwData 24250 衡山云雾衣 /
+# 28250 衡山云雾靴): ModList_M[152] 23250_lod2.mod (main mesh M_Kinrin, m_kinrin.tif) + 27250.mod
+# (M_kirin_s, m_kinrin_s.tif), matching the 2026 baseline reference 07/08. The LXJ-511 blue robe
+# (23000 轻罗衣 / 27000 土布鞋) is now the stale set.
 CREATION_BASE = ("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/"
                  "SK_CreationBase.SK_CreationBase")
-BASE_SLOT_PLAN = {"23000_mat": "M_Char_m_moomyung_push", "27000_mat": "M_Char_M_MooMyung_s_push"}
-STALE_BASE_SLOT_PREFIXES = ("23250_", "27250_")
+BASE_SLOT_PLAN = {"23250_lod2_mat": "M_Char_m_kinrin_push",
+                  "m_hand01_mat": "M_Char_m_hands",
+                  "27250_mat": "M_Char_M_kinrin_s_push"}
+STALE_BASE_SLOT_PREFIXES = ("23000_", "27000_")
+FEMALE_CREATION_BASE = ("/Game/Moxiang/Skeletal/CreationPartsW/creation_base_w/creation_base_w/"
+                        "SkeletalMeshes/SK_CreationBaseW.SK_CreationBaseW")
+FEMALE_BASE_SLOT_PLAN = {"w23250_lod2_mat": "M_Char_w_kirin_push",
+                         "w_hand01_mat": "M_Char_W_handfoot",
+                         "w27250_mat": "M_Char_w_kirin_s_push"}
+STALE_FEMALE_SLOT_PREFIXES = ("w23000_", "w27000_")
 PROP_PREFIX = "MX_LZ_103_PROP_"
 GROUND_MATERIAL = "/Game/Moxiang/M_LZ_103_GroundTile"
 GROUND_TEXTURES = {
@@ -264,12 +273,44 @@ else:
     expected_count = sum(1 for slot in base_slots if any(
         str(slot.get_editor_property("material_slot_name")).startswith(prefix) for prefix in BASE_SLOT_PLAN))
     if expected_count == 0:
-        failures.append("creation base has no 23000_mat/27000_mat material slots")
+        failures.append("creation base has no 23250_lod2/27250 material slots")
     stale_slots = [str(slot.get_editor_property("material_slot_name")) for slot in base_slots
                    if any(str(slot.get_editor_property("material_slot_name")).startswith(prefix)
                           for prefix in STALE_BASE_SLOT_PREFIXES)]
     if stale_slots:
-        failures.append("creation base still has stale 23250/27250 slots: %s" % ", ".join(stale_slots))
+        failures.append("creation base still has stale 23000/27000 slots: %s" % ", ".join(stale_slots))
+
+female_base = unreal.EditorAssetLibrary.load_asset(FEMALE_CREATION_BASE) if \
+    unreal.EditorAssetLibrary.does_asset_exist(FEMALE_CREATION_BASE) else None
+female_slots_ok = 0
+if female_base is None or not isinstance(female_base, unreal.SkeletalMesh):
+    failures.append("female creation base mesh missing: %s" % FEMALE_CREATION_BASE)
+else:
+    female_slots = female_base.get_editor_property("materials")
+    for slot in female_slots:
+        slot_name = str(slot.get_editor_property("material_slot_name"))
+        wanted = None
+        for prefix, material_name in FEMALE_BASE_SLOT_PLAN.items():
+            if slot_name.startswith(prefix):
+                wanted = material_name
+        if wanted is None:
+            continue
+        material = slot.get_editor_property("material_interface")
+        current = material.get_name() if material else "none"
+        if current != wanted:
+            failures.append("female creation base slot %s -> %s (expected %s)" % (slot_name, current, wanted))
+        else:
+            female_slots_ok += 1
+    female_expected = sum(1 for slot in female_slots if any(
+        str(slot.get_editor_property("material_slot_name")).startswith(prefix)
+        for prefix in FEMALE_BASE_SLOT_PLAN))
+    if female_expected == 0:
+        failures.append("female creation base has no w23250_lod2/w27250 material slots")
+    stale_female = [str(slot.get_editor_property("material_slot_name")) for slot in female_slots
+                    if any(str(slot.get_editor_property("material_slot_name")).startswith(prefix)
+                           for prefix in STALE_FEMALE_SLOT_PREFIXES)]
+    if stale_female:
+        failures.append("female creation base still has stale w23000/w27000 slots: %s" % ", ".join(stale_female))
 
 world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
 world_settings = world.get_world_settings() if world else None
@@ -462,11 +503,11 @@ for model in plan["models"]:
         skeletal_mesh_ok += 1
 
 print("level=%s actors=%d arch=%d/%d props=%d/%d prop_ok=%d anim=%d/%d static=%d/%d "
-      "mesh_ok=%d/%d skel_mesh_ok=%d/%d base_slots=%d preview=%s mode=%s" % (
+      "mesh_ok=%d/%d skel_mesh_ok=%d/%d base_slots=%d female_base_slots=%d preview=%s mode=%s" % (
           LEVEL, len(actors), sum(1 for label in arch_labels if label in by_label), len(arch_labels),
           len(actual_prop_labels), len(expected_prop_labels), prop_ok, anim_ok, anim_plan["animated"],
           static_ok, anim_plan["static"], mesh_ok, static_mesh_total, skeletal_mesh_ok,
-          skeletal_mesh_total, base_slots_ok, preview is not None, mode_name))
+          skeletal_mesh_total, base_slots_ok, female_slots_ok, preview is not None, mode_name))
 print("CHARMAKE_SCENE: %s failures=%d" % ("PASS" if not failures else "FAIL", len(failures)))
 for failure in failures[:40]:
     print("FAIL", failure)

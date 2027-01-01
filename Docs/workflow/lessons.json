@@ -2672,5 +2672,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L192",
+    "date": "2027-01-01",
+    "area": "character",
+    "title": "MOD _lodN files hold several mesh blocks; use ModList name verbatim + creation dwData, not label",
+    "evidence": "LXJ-780: 23250_lod2.mod = proxy m_kirin2 (70v/68t, meshes[0]) + main M_Kinrin (1100v/1012t, M_kinrin.tif, red-gold armor); bare 23250.mod is an older sm_dress01 robe; reference 07/08 show the KINRIN armor+27250 boots; female w_kirin*.tif were missing from the source store so legacy import skipped the tif flip",
+    "rule": "Resolve an item visual model via the creation table dwData -> ItemList col32 -> ModList entry verbatim (never strip _lodN); list every mesh object of a mod before judging what it is; .tif textures must go through the variant flip path (extend extract_character_sources patterns if the store lacks them)",
+    "check": "py Tools/creation_part_lists.py --check -> CREATION_PART_LISTS: PASS ... male base=23250_lod2,m_hand01,27250 ... female base=w23250_lod2,w_hand01,w27250",
+    "repro": "py Tools/creation_motions_check.py -> CREATION_MOTIONS: PASS ... cloth_bones=12/15 male_cloth_max=54.6 female_cloth_max=48.4 ... gltf_cloth_max=54.6",
+    "second_check": "bash Tools/uepy.sh Tools/charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0 ... base_slots=5 female_base_slots=5 (UE slot->material readback)",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

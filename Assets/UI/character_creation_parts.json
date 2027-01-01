@@ -17,9 +17,9 @@
    "dest": "/Game/Moxiang/Skeletal/CreationParts",
    "base_stem": "creation_base",
    "base_parts": [
-    "23000",
+    "23250_lod2",
     "m_hand01",
-    "27000"
+    "27250"
    ],
    "centre_part": "m_body01",
    "rig": "m_body01",
@@ -49,9 +49,9 @@
    "dest": "/Game/Moxiang/Skeletal/CreationPartsW",
    "base_stem": "creation_base_w",
    "base_parts": [
-    "w23000",
+    "w23250_lod2",
     "w_hand01",
-    "w27000"
+    "w27250"
    ],
    "centre_part": "w_body01",
    "rig": "w_hair01",

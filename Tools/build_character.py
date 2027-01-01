@@ -356,14 +356,16 @@ def material_is_current(material, texture, two_sided):
 # blue robe look like patches.
 MASKED_TEXTURES = ()
 
-# The creation screen's 24250 轻罗衣 matches the client screenshot: blue robe, teal sash, blue trousers, and
-# plain dark boots. In the source data that is sm_dress02 (teal sash) rather than sm_dress01 (red sash), and
-# the 28250 boots are the default m_foots rather than the red/gold kinrin boots (2026-11-30, reference crops).
-TEXTURE_OVERRIDES = {"23250": "sm_dress02", "27250": "m_foots"}
+# LXJ-780: the old overrides {"23250": "sm_dress02", "27250": "m_foots"} came from a gameplay screenshot
+# of another character (2026-11-30). The 2026 baseline creation screen (reference 07/08) wears the red-gold
+# KINRIN set, which is what the source material blocks already name: 23250_lod2.mod -> M_kinrin.tif and
+# 27250.mod -> M_kinrin_s.tif (female w23250_lod2 -> w_kirin.tif, w27250 -> w_kirin_s.tif). No overrides.
+TEXTURE_OVERRIDES = {}
 
 PUSH_CM = 0.4
-WEARABLE_PARTS = ("23250", "27250", "w23250", "w27250",
-                  "23000", "27000", "w23000", "w27000")
+# Worn layers sit on top of the body/limb parts, so they get the outward vertex-normal push.
+WEARABLE_PARTS = ("23250_lod2", "w23250_lod2", "27250", "w27250",
+                  "23250", "w23250", "23000", "27000", "w23000", "w27000")
 
 def ensure_material(stem, texture, two_sided, push_cm=0.0, masked=False):
     """Build the material once; leave it alone when it is already correct.
