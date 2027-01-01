@@ -1743,10 +1743,11 @@ static void CreationRunCharMakePanelCheck(UWorld* World)
 				FString::Printf(TEXT("scaled part count=%d, expected 36 (2 bases + 16 hair + 16 face + 2 kwon followers)"),
 					ScaledParts));
 
-			if (UButton* CancelSex = FindButton(TEXT("Button_Cancel")))
-			{
-				CancelSex->OnClicked.Broadcast();
-			}
+			// LXJ-724 (owner ruling 2026-12-30): the panel's 取消 button no longer resets the
+			// selection in place; it closes the dialog directly through CancelCharMake (travel to
+			// L_CharSelect). The reset checks below exercise ResetSelection directly; the button
+			// wiring is checked once at the end of this function.
+			Panel->ResetSelection();
 			const FLXJCharacterDef AfterSexCancel = Panel->GetDefinition();
 			Check(AfterSexCancel.Sex == 0 && AfterSexCancel.Hair == 0 && AfterSexCancel.Face == 0 &&
 				AfterSexCancel.Weapon == 0 && FMath::IsNearlyEqual(AfterSexCancel.Height, 0.5f) &&
@@ -1836,11 +1837,9 @@ static void CreationRunCharMakePanelCheck(UWorld* World)
 		}
 		Check(FMath::IsNearlyEqual(Panel->GetDefinition().Build, 0.75f), TEXT("build slider did not update state"));
 
-		// Cancel through its button restores the defaults.
-		if (UButton* Cancel = FindButton(TEXT("Button_Cancel")))
-		{
-			Cancel->OnClicked.Broadcast();
-		}
+		// LXJ-724: reset semantics live in ResetSelection now (the cancel button closes the dialog
+		// directly through CancelCharMake; that button wiring is checked at the end of the function).
+		Panel->ResetSelection();
 		const FLXJCharacterDef AfterCancel = Panel->GetDefinition();
 		Check(AfterCancel.Name.IsEmpty() && AfterCancel.Sex == 0 && AfterCancel.Hair == 0 &&
 			AfterCancel.Face == 0 && AfterCancel.Weapon == 0 &&
@@ -1873,11 +1872,9 @@ static void CreationRunCharMakePanelCheck(UWorld* World)
 			Check(StanceName(0).EndsWith(TEXT("stand_chang")),
 				FString::Printf(TEXT("weapon 3 stance is %s, expected stand_chang"), *StanceName(0)));
 
-			// Cancel back to defaults, then drive both sliders: (Build, Height, Build) = (1.05, 0.95, 1.05).
-			if (UButton* Cancel2 = FindButton(TEXT("Button_Cancel")))
-			{
-				Cancel2->OnClicked.Broadcast();
-			}
+			// Reset back to defaults, then drive both sliders: (Build, Height, Build) = (1.05, 0.95, 1.05).
+			// LXJ-724: the 取消 button closes the dialog; ResetSelection is the in-place reset.
+			Panel->ResetSelection();
 			const float FeetBeforeScale = BaseFeetZ(0);
 			if (HeightSlider)
 			{
@@ -1919,10 +1916,7 @@ static void CreationRunCharMakePanelCheck(UWorld* World)
 			Check(ScaledParts == 34,
 				FString::Printf(TEXT("scaled part count=%d, expected 34 (2 bases + 16 hair + 16 face)"), ScaledParts));
 
-			if (UButton* Cancel3 = FindButton(TEXT("Button_Cancel")))
-			{
-				Cancel3->OnClicked.Broadcast();
-			}
+			Panel->ResetSelection();   // LXJ-724: cancel button closes the dialog; reset is ResetSelection
 			Check(BaseComponent->GetRelativeScale3D().Equals(FVector(1.f), 0.001f),
 				FString::Printf(TEXT("cancel did not restore scale (%s)"),
 					*BaseComponent->GetRelativeScale3D().ToString()));
@@ -2084,6 +2078,34 @@ static void CreationRunCharMakePanelCheck(UWorld* World)
 					bSpritePresent ? 1 : 0, bInitialHidden ? 1 : 0, PageWeapon1, PageSticky,
 					bClosed ? 1 : 0, PageAfterClose, bResetClosed ? 1 : 0, PagesOk);
 			}
+		}
+		// LXJ-724 owner ruling: the 取消 button closes the creation dialog directly (no confirm box,
+		// no in-place reset): ULXJFlowSubsystem::CancelCharMake accepts CreationCancelled
+		// (CharacterCreation -> CharacterSelect) and travels to the select map. Runs LAST because the
+		// travel replaces the PIE world.
+		if (ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(World))
+		{
+			if (UButton* CancelButton = FindButton(TEXT("Button_Cancel")))
+			{
+				const ELXJOfflineFrontendState BeforeCancel = Flow->GetOfflineFrontendState();
+				CancelButton->OnClicked.Broadcast();
+				Report += FString::Printf(TEXT("INFO cancel button: flow state %d -> %d\n"),
+					static_cast<int32>(BeforeCancel), static_cast<int32>(Flow->GetOfflineFrontendState()));
+				Check(BeforeCancel == ELXJOfflineFrontendState::CharacterCreation,
+					FString::Printf(TEXT("cancel button check needs the CharacterCreation state (state=%d)"),
+						static_cast<int32>(BeforeCancel)));
+				Check(Flow->GetOfflineFrontendState() == ELXJOfflineFrontendState::CharacterSelect,
+					FString::Printf(TEXT("cancel button did not switch the flow to CharacterSelect (state=%d)"),
+						static_cast<int32>(Flow->GetOfflineFrontendState())));
+			}
+			else
+			{
+				Check(false, TEXT("missing Button_Cancel for the cancel-button check"));
+			}
+		}
+		else
+		{
+			Check(false, TEXT("missing flow subsystem for the cancel-button check"));
 		}
 	}
 

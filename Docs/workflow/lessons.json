@@ -2658,5 +2658,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L191",
+    "date": "2027-01-01",
+    "area": "workflow",
+    "title": "行为按 owner 裁决改动后必须同步并复跑相关 PIE 面板检查：CHARMAKE_PANEL 自 LXJ-724 起 FAIL failures=13 直到 LXJ-779 才发现",
+    "evidence": "LXJ-724(2026-12-30) 把创建面板取消改成 Flow->CancelCharMake() 直接关闭对话框，但 LXJCreationWidget.cpp 的 CreationRunCharMakePanelCheck 仍广播 Button_Cancel 并断言重置；LXJ-779 首跑 CHARMAKE_PANEL: FAIL failures=13（sex cancel/hair/face/weapon/scale/stance 连带失败）；改三处广播为 ResetSelection() 并在末尾加取消按钮流断言(CharacterCreation 4 -> CharacterSelect 5) 后 PASS failures=0。",
+    "rule": "改交互语义/按钮行为（尤其 owner 裁决类改动）的同一块里，必须同步改并重跑对应的 PIE 面板检查（LOGIN_PANEL/SELECT_PANEL/CHARMAKE_PANEL），把检查 PASS 行写进验收；收尾清单里带上 panel check。",
+    "check": "py Saved/scratch/lxj779_ui_shot_mk.py -> CHARMAKE_PANEL: PASS failures=0 ... INFO cancel button: flow state 4 -> 5",
+    "repro": "powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1 -> Live coding succeeded; bash Tools/run_tests.sh -> completed=185 failed=0",
+    "second_check": "Saved/scratch/charmake_panel_check.txt 报告文件: CHARMAKE_PANEL: PASS failures=0",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]
