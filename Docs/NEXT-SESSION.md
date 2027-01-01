@@ -25192,3 +25192,40 @@ bash Tools/build_seated_anims.sh          # SEATED_IMPORT: PASS expected=43 miss
 - 盲区：原版 exe（Themida）无法直读状态机，语义来自同引擎源码 + 本包 ANM 实测 + 截图 06；无混合时间（按 clip 长度精确切换）；座位坐标/yaw 仍沿用 LXJ-606；离线存档恢复 SelectedIndex → 进场即有一行高亮并直接 AfterStop（原版进场无选中）；Shipping 只验了初始选中席站姿（未点行，避免写 owner 存档），点行切换的验证在 PIE 完成。
 - 报告：`Docs/reports/LXJ-770-select-seat-anim-state.md`。工作提交 `8d5e09ee`。
 - 下一步候选：`select_scene_owner_visual_check`（owner 用桌面快捷方式看五席选中/取消动作是否符合预期）；`select_selected_on_entry_policy`（进场是否清空高亮/选中态 —— 原版首帧全坐，待 owner 裁决，需改存档/流程语义）；`runtime_observation_owner_review`（观察清单批次 A，需 owner）；`research_unblock_static`（U-TAB-1，不需 owner）；`map17_prototype_upgrade`；`gameplay_dt_2026_retake`（需 owner）。
+
+## 827. LXJ-771 完成：登录场景天安楼背景按逆向几何复核 + 登录相机 FOV 语义修正（2027-01-01；原资产修改：否）
+
+## LXJ-771 完成：登录场景天安楼背景按逆向几何复核 + 登录相机 FOV 语义修正（2027-01-01；原资产修改：否）
+
+### 做到哪
+
+- 触发：owner 2027-01-01「很好，登录场景背景的天安楼相关场景也看下，要严格按原作逆向可靠事实为依据复刻」。
+- **根因 1（measured + 引擎源码）**：LXJ-746 的登录相机推导写的是「**竖直** FOV 40°（16:10）」，实现却把 `40` 直接写进 `UCameraComponent::FieldOfView`；UE 里 FieldOfView 是**水平** FOV（`CameraComponent.h:37-44`；投影 `CameraStackTypes.cpp:321-341`），且引擎默认 `BaseEngine.ini [/Script/Engine.LocalPlayer] AspectRatioAxisConstraint=MaintainYFOV` + `CameraComponent` 默认 `AspectRatio=1.7778` → 实际视场只有 VFOV 23.1° / HFOV 36.3°：天安楼屋顶被上边裁、两翼被左右裁、看不到天空（`LXJ746_pie_login_1440.png`、`LXJ751_packaged_login.png`）。
+- **根因 2（提取边界证据）**：把推导的竖直 40° 按 16:10 水平 60.42° + MaintainXFOV 正确实装后，整幅超出提取场景自身边界：① 相机 y=712 在 `103.hfl` 地形（UE y ≤ 0）之外 → 底部黑带；② 画面超出 `sky_creation00` 天空 quad（x 15549.3..22394.6、z −199.5..4418.8 @ y −7846.9）→ 两侧黑条。→ LXJ-746 的几何推导相机位置作废。
+- **采用（D42）**：2026 基准参考截图测量（LXJ-589 六点求解：height 419、距门板 4079 cm、pitch +5.916°、水平 FOV 50.65°）+ 提取轴心重定心（x=18972 = sky quad/正门中心，yaw −90）：eye (18972,−897,419) yaw −90 pitch 5.916 水平 FOV 50.65 + `override_aspect_ratio_axis_constraint=True` + `MaintainXFOV`。y=−897 在 103.hfl 地形内、整幅落在天空 quad 内（四角无黑边）、天安楼居中完整。
+- 候选对比（PIE 1440×900 HighResShot 与参考 01 内容区灰度相关度）：tryC1（采用）0.502 ＞ tryA（sky-quad 对齐推导）0.448 ＞ tryB（LXJ-589 离轴原样）0.350 ＞ 旧构建 LXJ745 0.339 ＞ 修正版竖直 40°（相机 y=712）0.114 ＞ 当前坏包 LXJ746 −0.113。
+- 改动：`Tools/build_creation_scene.py`（`LOGIN_CAMERA_EYE=(18972,-897,419)`、`LOGIN_CAMERA_PITCH=5.916`、`LOGIN_CAMERA_YAW=-90`、`LOGIN_CAMERA_FOV=50.65`；`build_login_camera` 设 override+MaintainXFOV；注释写引擎语义出处与推导相机被否依据）、`Tools/login_scene_check.py`（相机期望/约束校验、docstring）、`Tools/build_login_scene.py` docstring、`Docs/DECISIONS.md` D42、`Content/Maps/L_Login.umap` 重建、覆盖矩阵 `M0.LOGIN.SCENE` evidence、教训 L186（enforced/measured）、报告 `Docs/reports/LXJ-771-login-tiananlou-fov-fix.md`。
+
+### 怎么验证的
+
+```bash
+bash Tools/uepy.sh Tools/build_login_scene.py
+# ... login camera LoginSceneCamera at (18972, -897, 419) yaw -90.0 pitch 5.92 hfov 50.65 maintain_xfov auto_activate=True
+# LOGIN_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True camera=1 saved=True problems=0)
+bash Tools/uepy.sh Tools/login_scene_check.py
+# LOGIN_SCENE: PASS failures=0 | level=L_Login mode=LXJLoginGameMode arch=20/20 props=36/36 lights=0 camera=LoginSceneCamera(PLAYER0) actors=58
+bash Tools/uepy.sh Tools/select_scene_check.py
+# SELECT_SCENE: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode ... lights=4 ... actors=62
+powershell -ExecutionPolicy Bypass -File Tools/Package.ps1 -Config Shipping   # exit 0
+py Tools/check_package_freshness.py   # PACKAGE FRESH ... (by 1.1 min) + INTEGRITY ok
+```
+- PIE HighResShot（`Saved/scratch/lxj771_pie_driver.py`：载 L_Login → PIE floating → HighResShot 1440×900 → StopPIE → 载回 L_Character + reset_view）：`Saved/Screenshots/LXJ771_pie_login_1440.png`（2,556,462 B；四角非黑 (36,144,228)/(188,177,167)）。候选实验图：`LXJ771_tryA_quadfit.png` / `LXJ771_tryB_fitcam.png` / `LXJ771_tryC1_center.png`，对比拼图 `LXJ771_cmp_ref_vs_tryA/B/C1.png`。
+- 真启动 Shipping（`Saved/AgentScratch/lxj797_ship_autoshot.ps1 -Shot ...LXJ771_packaged_login.png`，`-LXJAutoShot` 引擎内截图含 UMG）：`Saved/Screenshots/LXJ771_packaged_login.png`（1440×900，2,335,409 B）——天安楼完整居中、天空/云在上、服务器列表叠加，与参考 01 取景一致。
+- 收尾：`Saved/AgentScratch/lxj745_restore.py` 载回 L_Character + `Tools/reset_view.py`；Status：level `/Game/Maps/L_Character`、camera `8950,-6200,3900 yaw 0 pitch -2.0 default view: yes`、windows none；编辑器 pid 7304 保持运行。
+- 门禁：`bash Tools/run_tests.sh` → `completed=185 failed=0 / ALL TESTS PASSED`；`bash Tools/log_scan.sh` → `RESULT: 0`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`py Tools/replica_coverage.py --check` → `REPLICA_COVERAGE: PASS units=40 ...`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`（既有 1 项 BLK-001 漂移）；`py Tools/harvest_skill.py --check` → up to date；`py Tools/retro.py check` → OK（L186）。
+
+### 盲区与下一步
+
+- 盲区：原版登录相机数值固定源仍无记录；采用相机 = 2026 基准参考截图测量 + 提取轴心重定心（D42），不是原版运行时读数；与参考残留差异（103 地面贴图粉色 vs 参考浅灰、飘落花瓣缺失、色调）为既有已登记固定源/版本差异，本轮未动；`LXJ-746` 的「无后处理 override / 无自造日光」保持；未验证其他窗口宽高比下的取景（MaintainXFOV 固定水平 50.65°，竖直随宽高比变化，16:10 下约 33.0°）。
+- 工作提交 `2836cbda`；报告 `Docs/reports/LXJ-771-login-tiananlou-fov-fix.md`。
+- 下一步候选：`login_scene_owner_visual_check`（owner 用桌面快捷方式看登录画面是否与参考 01 一致）；`select_scene_owner_visual_check`；`select_selected_on_entry_policy`；`runtime_observation_owner_review`（需 owner）；`research_unblock_static`（U-TAB-1）；`map17_prototype_upgrade`；`gameplay_dt_2026_retake`（需 owner）。
