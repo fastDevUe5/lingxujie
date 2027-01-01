@@ -36,6 +36,18 @@ struct LINGXUJIE_API FLXJCharacterDef
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Character")
 	uint8 Weapon = 0;
 
+	/**
+	 * LXJ-782: the standpoint (0..4) this character occupies in the select hall, mirroring the
+	 * reference SEND_CHARSELECT_INFO::StandingArrayNum[i]: the list row index IS the standpoint / seat
+	 * index, so an empty slot leaves its row blank and a seat empty (reference 05: row 4 blank while
+	 * row 5 is occupied, the centre floor seat taken and the pillar seat empty). Assigned to the
+	 * first free slot by ULXJFlowSubsystem::CommitCharacter and kept when other characters are
+	 * deleted (holes stay). Saves older than schema v2 have no field; MigrateRoster assigns it by
+	 * roster order.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Character")
+	uint8 Standpoint = 0;
+
 	/** 0..1 slider position, 0.5 = the client's default (scale 1.0). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Character")
 	float Height = 0.5f;

@@ -20,9 +20,10 @@ class LINGXUJIE_API ULXJSaveGame : public USaveGame
 public:
 	/**
 	 * Schema version of the roster save. 0 = the pre-version LXJ-566 save (no Version field, no backup
-	 * slot); 1 = versioned save written by LXJOfflineSave (with backup slot and explicit version).
+	 * slot); 1 = versioned save written by LXJOfflineSave (with backup slot and explicit version);
+	 * 2 = LXJ-782 adds FLXJCharacterDef::Standpoint (standpoint slot 0..4; v0/v1 migrate by order).
 	 */
-	static constexpr int32 CurrentVersion = 1;
+	static constexpr int32 CurrentVersion = 2;
 
 	/** Stored schema version. Default 0 so an old save without this field reads as legacy. */
 	UPROPERTY()

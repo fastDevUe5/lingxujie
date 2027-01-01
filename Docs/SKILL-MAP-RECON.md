@@ -205,8 +205,9 @@ owner 原版五角色图行5 高亮仍全 Before、参考 06 点击后才站起�
 `AnimSequence::GetPlayLength()`），点已 motion 选中的行 no-op。日志 `SELECT: row click seat N (motion-selected old -> new)` /
 `SELECT: seat N selected -> After ...` / `deselected -> Back ...` / `-> base loop AfterStop|Before`；
 `RunSelectCharCheck` 按 `GetMotionSelectedIndex()` 取期望 clip（到达 INDEX_NONE → 全席期望 Before）。
-⚠ 名册仍是 compact 索引（席号=紧凑行号），原版是 `StandingArrayNum` 稀疏 standpoint（参考 05 行4 空、席3 空、席4 中央有人）——
-4 人/有空洞时座席分配与原版不同，5 人时一致；候选 `select_roster_standpoint_slots`。
+**LXJ-782 已实现稀疏站位槽**：`FLXJCharacterDef::Standpoint`（0..4）随存档（schema v2；v0/v1 迁移按序 0..n-1）；`CommitCharacter` 取第一个空站位、删除不动他人站位；`ULXJFlowSubsystem::GetCharacterAtStandpoint/FindRosterIndexAtStandpoint`；UI 行=站位（空站位行空且禁用）、`SelectSlot(站位)` 映射紧凑 roster 索引给 `SelectCharacter`；`SpawnSelectCharacter` 生成 `SeatRuntimes[0..4]` 按站位（空席位 Base=null），`RunSelectCharCheck` 按站位遍历（`Expected`=占用数，names 按席位序）。
+**LXJ-782 场景骨骼拾取 + 双击进入**（参考 `CCharSelect::Process` + `GetSelectedObjectBoneCheck`/`PICK_TYPE_PER_BONE_OBJECT`）：`ALXJSelectGameMode::Tick` 左键 → `HandleSelectStageClick` → `PickSelectSeat`（各席全部骨骼投影屏幕，最近距离 ≤34px）；单击=`SelectStandpointFromScene`→`SelectSlot`→`SelectCharacter`+`NotifySelectRowClicked`；双击（同席 0.35s 内）仅当该席=当前 motion 选中且 `State==AfterStop` → `Flow->EnterWorld()`（否则忽略）。日志 `SELECT: bone pick single click seat N` / `double click seat N -> enter world`。
+**LXJ-782 朝向**：seat3 offsets 271/25→275.4/29.4（yaw 132.0），seat4 0/0→-9.5/-9.5（yaw 187.5；LXJ-606 2D 拟合与 LXJ-782 3D 拟合一致）。
 动画用 `py Tools/prepare_seated_anims.py`（CN2025 创建骨架 `m_body01`/`w_hair01`）导出 43 clip（男 22 / 女 21），
 关闭 GUI 编辑器后用 `bash Tools/build_seated_anims.sh`（官方 `UnrealEditor-Cmd -run=pythonscript`）导入
 `/Game/Moxiang/Skeletal/Seated/AnimCN`（`AlwaysCook`），期望 `SEATED_IMPORT: PASS expected=43 missing=[] wrong_skeleton=[]`

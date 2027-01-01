@@ -4,8 +4,9 @@ Run inside the editor while PIE is active on L_CharSelect:
     bash Tools/uepy.sh Tools/select_char_check.py
 Expected without characters: SELECT_CHAR: PASS seats=0 roster=0 actors=0 names= materials=0/0
 Expected with N characters:  SELECT_CHAR: PASS seats=N roster=N actors=3N names=.. materials=../..
-Each roster entry gets exactly one base+hair+face trio on its seat (some sit on blue-cloth stools,
-seat 2 sits on the floor mat in the centre aisle); no ambient guests and no standing duplicate.
+Each roster entry gets exactly one base+hair+face trio on its standpoint seat (LXJ-782: the seat
+index is the character's Standpoint slot 0..4, reference StandingArrayNum; a vacant standpoint has
+no actors, so with a hole the seats are e.g. 0/2/3); no ambient guests and no standing duplicate.
 LXJ-770/781: the playing Sel clip depends on the motion-selection state driven by row clicks.
 On arrival nothing is motion-selected (reference CharSelect.cpp resets m_CurSelectedPlayer = UINT_MAX
 and plays SelNBefore for every seat), so every seat must loop SelNBefore. After a row click the

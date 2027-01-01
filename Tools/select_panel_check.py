@@ -3,6 +3,8 @@
 Run inside the editor while PIE is active on L_CharSelect:
     bash Tools/uepy.sh Tools/select_panel_check.py
 Expected: SELECT_PANEL: PASS failures=0
+LXJ-782: list rows are standpoint slots 0..4 (reference MT_FIRSTCHOSEBTN+standpoint); an empty
+standpoint keeps its row blank and disabled.
 """
 
 import os

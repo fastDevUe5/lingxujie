@@ -2700,5 +2700,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L194",
+    "date": "2027-01-01",
+    "area": "character",
+    "title": "Select roster is sparse standpoint slots; scene bone pick and double-click enter mirror CharSelect::Process",
+    "evidence": "LXJ-782: reference CharSelect.cpp UserConn_CharacterList_Ack maps StandingArrayNum[i] to m_pPlayer[standpoint] and MT_FIRSTCHOSEBTN+standpoint; Process() picks a player by per-bone screen pick (PICK_TYPE_PER_BONE_OBJECT) on LButtonDown and enters on double-click of the current selection once motion==SelAfterstop; ref05 shows row4 blank and seat3 empty. Our roster was compact and stage seats were assigned by roster index, so deleting a middle character shifted everyone and no 3D picking existed. Applied seat3 yaw 132.0 (was 127.6) and seat4 187.5 (was 197.0) from LXJ-606 2D and LXJ-782 3D fits.",
+    "rule": "Model the select list as five standpoint slots persisted on the character (schema v2; delete leaves a hole, commit takes first free slot); spawn SeatRuntimes indexed by standpoint and iterate occupied slots only; handle stage clicks by bone projection pick (single = row-click path, double = EnterWorld only when the seat is motion-selected and in AfterStop). Fit yaw from two independent fits before changing SEAT_SPECS.",
+    "check": "py Saved/scratch/lxj782_pie_slots.py -> CHECK sparse_char: SELECT_CHAR: PASS seats=3 roster=3 actors=9 names=...,... (seat 0 / seat 2 / seat 3, standpoint 1 blank)",
+    "repro": "PYTHONPATH=Saved/scratch/pylibs312 py Saved/scratch/lxj782_pie_pick.py -> SELECT: bone pick single click seat 2 -> After m299 -> AfterStop m300 ; double click seat 2 -> enter world, world=L_ReplicaMap17",
+    "second_check": "bash Tools/run_tests.sh -> completed=185 failed=0 ; bash Tools/log_scan.sh -> RESULT: 0 ; py Tools/preflight.py -> PREFLIGHT: ready",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

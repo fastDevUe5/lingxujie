@@ -34,6 +34,10 @@ public:
 	/** PIE readback for LingXuJie.SelectPanelCheck: returns failures and appends a report. */
 	int32 RunPanelCheck(FString& OutReport);
 
+	/** LXJ-782: a character was picked in the 3D scene (bone pick); same path as clicking the
+	 *  standpoint's list row (reference CCharSelect::Process -> SelectPlayer(i)). */
+	void SelectStandpointFromScene(int32 Standpoint) { SelectSlot(Standpoint); }
+
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 	virtual void NativeConstruct() override;

@@ -146,6 +146,30 @@ namespace LXJOfflineSave
 		{
 			Save.Characters.SetNum(ULXJFlowSubsystem::MaxCharacterSlots);
 		}
+		// LXJ-782 (schema v2): standpoint slots 0..4 are unique per character. v0/v1 saves predate
+		// FLXJCharacterDef::Standpoint (the field reads as 0 for every entry): assign by roster order
+		// (the compact convention those saves were written with). A v2 save keeps its holes; only a
+		// duplicate or out-of-range standpoint is repaired to the first free slot.
+		{
+			const bool bStandpointsWereAbsent = Save.Version < 2;
+			bool Used[ULXJFlowSubsystem::MaxCharacterSlots] = { false, false, false, false, false };
+			for (int32 Index = 0; Index < Save.Characters.Num(); ++Index)
+			{
+				FLXJCharacterDef& Definition = Save.Characters[Index];
+				int32 Slot = bStandpointsWereAbsent ? Index : static_cast<int32>(Definition.Standpoint);
+				if (Slot < 0 || Slot >= ULXJFlowSubsystem::MaxCharacterSlots || Used[Slot])
+				{
+					int32 Free = 0;
+					while (Free < ULXJFlowSubsystem::MaxCharacterSlots && Used[Free])
+					{
+						++Free;
+					}
+					Slot = FMath::Min(Free, ULXJFlowSubsystem::MaxCharacterSlots - 1);
+				}
+				Definition.Standpoint = static_cast<uint8>(Slot);
+				Used[Slot] = true;
+			}
+		}
 		if (Save.Characters.Num() == 0)
 		{
 			Save.SelectedIndex = INDEX_NONE;

@@ -129,6 +129,28 @@ const FLXJCharacterDef* ULXJFlowSubsystem::GetCharacterAt(int32 Index) const
 	return Characters.IsValidIndex(Index) ? &Characters[Index] : nullptr;
 }
 
+int32 ULXJFlowSubsystem::FindRosterIndexAtStandpoint(int32 Standpoint) const
+{
+	if (Standpoint < 0 || Standpoint >= MaxCharacterSlots)
+	{
+		return INDEX_NONE;
+	}
+	for (int32 Index = 0; Index < Characters.Num(); ++Index)
+	{
+		if (static_cast<int32>(Characters[Index].Standpoint) == Standpoint)
+		{
+			return Index;
+		}
+	}
+	return INDEX_NONE;
+}
+
+const FLXJCharacterDef* ULXJFlowSubsystem::GetCharacterAtStandpoint(int32 Standpoint) const
+{
+	const int32 Index = FindRosterIndexAtStandpoint(Standpoint);
+	return Characters.IsValidIndex(Index) ? &Characters[Index] : nullptr;
+}
+
 bool ULXJFlowSubsystem::SelectCharacter(int32 Index)
 {
 	if (!AcceptOfflineFrontendEvent(ELXJOfflineFrontendEvent::CharacterSelected, MakeOfflineFrontendFacts(Characters.IsValidIndex(Index)), TEXT("SelectCharacter")))
@@ -317,11 +339,28 @@ bool ULXJFlowSubsystem::CommitCharacter(const FLXJCharacterDef& Definition)
 	}
 	FLXJCharacterDef StoredDefinition = Definition;
 	StoredDefinition.Level = StoredDefinition.ClampedLevel();
+	// LXJ-782: the new character takes the first free standpoint slot 0..4 (reference server
+	// StandingArrayNum[i] assigns each character a standpoint; the list row equals that slot, so a
+	// deleted character leaves its row blank and its seat empty instead of shifting the others).
+	int32 FreeStandpoint = INDEX_NONE;
+	for (int32 Slot = 0; Slot < MaxCharacterSlots && FreeStandpoint == INDEX_NONE; ++Slot)
+	{
+		if (FindRosterIndexAtStandpoint(Slot) == INDEX_NONE)
+		{
+			FreeStandpoint = Slot;
+		}
+	}
+	if (FreeStandpoint == INDEX_NONE)
+	{
+		FLOW_LOG(TEXT("character commit rejected: no free standpoint slot (%d/%d)"), Characters.Num(), MaxCharacterSlots);
+		return false;
+	}
+	StoredDefinition.Standpoint = static_cast<uint8>(FreeStandpoint);
 	Characters.Add(StoredDefinition);
 	SelectedCharacterIndex = Characters.Num() - 1;
 	++RosterRevision;
-	FLOW_LOG(TEXT("character committed: %s (slot=%d count=%d)"),
-		*StoredDefinition.ToLogString(), SelectedCharacterIndex, Characters.Num());
+	FLOW_LOG(TEXT("character committed: %s standpoint=%d (roster slot=%d count=%d)"),
+		*StoredDefinition.ToLogString(), FreeStandpoint, SelectedCharacterIndex, Characters.Num());
 	SaveRoster();
 	TravelTo(SelectMap());
 	return true;

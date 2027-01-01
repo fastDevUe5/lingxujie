@@ -112,6 +112,11 @@ public:
 	/** LXJ-781: index of the seat currently driven by the selection motion (INDEX_NONE on arrival). */
 	int32 GetMotionSelectedIndex() const { return ShownSelectedIndex; }
 
+	/** LXJ-782: reference CCharSelect::Process mouse handling: a left click on a character model
+	 *  (screen-space bone pick) selects that standpoint; a double click on the already motion-selected
+	 *  seat once it stands in SelNAfterstop enters the world (SendMsgGetChannelInfo -> EnterWorld). */
+	void HandleSelectStageClick();
+
 private:
 	/** Minimal UMG prompt (name + Enter/Esc hints); created on the first Tick that has a player controller. */
 	UPROPERTY(Transient)
@@ -130,4 +135,8 @@ private:
 
 	/** LXJ-770: one entry per spawned seat, index = seat / standpoint index. */
 	TArray<FLXJSelectSeatRuntime> SeatRuntimes;
+
+	/** LXJ-782: last scene bone-pick click (world seconds) and its standpoint, for double-click. */
+	double LastPickClickTime = -1.0;
+	int32 LastPickSeat = INDEX_NONE;
 };

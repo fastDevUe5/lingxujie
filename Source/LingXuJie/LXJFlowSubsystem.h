@@ -75,6 +75,13 @@ public:
 	int32 GetRosterRevision() const { return RosterRevision; }
 	const FLXJCharacterDef* GetCharacterAt(int32 Index) const;
 
+	/** LXJ-782: the character occupying standpoint slot 0..4 (null when that seat is empty). The
+	 *  select list row index, the seat index in L_CharSelect and NotifySelectRowClicked all use
+	 *  this standpoint slot, while SelectCharacter / GetSelectedCharacterIndex use the compact
+	 *  roster index (Characters is kept compact; every entry carries its Standpoint). */
+	const FLXJCharacterDef* GetCharacterAtStandpoint(int32 Standpoint) const;
+	int32 FindRosterIndexAtStandpoint(int32 Standpoint) const;
+
 	/** Select scene: click a slot. false = the slot is empty. */
 	bool SelectCharacter(int32 Index);
 

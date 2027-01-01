@@ -28,6 +28,7 @@
 #include "LXJLoginWidget.h"
 #include "LXJSelectWidget.h"
 #include "TimerManager.h"
+#include "InputCoreTypes.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/CommandLine.h"
@@ -683,10 +684,13 @@ namespace
 		TEXT("294"), TEXT("295"), TEXT("296"), TEXT("297"), -7.9f, -7.9f },
 		{ FVector(2274.f, -1699.f, 0.f), FVector(2323.f, -1813.f, 0.f), 50.85f, false, false,
 		TEXT("298"), TEXT("299"), TEXT("300"), TEXT("301"), 168.7f, 168.7f },
+		// LXJ-782: seat3 offsets 271/25 -> 275.4/29.4 (absolute yaw 127.6 -> 132.0) and seat4 0/0 ->
+		// -9.5/-9.5 (196.98 -> 187.5): the LXJ-606 2D fit and the LXJ-782 3D fit (free world offset)
+		// agree on +4.4 deg (seat3) and -9.5 deg (seat4).
 		{ FVector(2322.f, -1554.f, 0.f), FVector(1920.f, -1013.f, 420.f), 0.f, true, true,
-		TEXT("302"), TEXT("303"), TEXT("304"), TEXT("305"), 271.f, 25.f },
+		TEXT("302"), TEXT("303"), TEXT("304"), TEXT("305"), 275.4f, 29.4f },
 		{ FVector(2200.f, -1930.f, 0.f), FVector(1920.f, -1013.f, 420.f), 0.f, true, false,
-		TEXT("037"), TEXT("042"), TEXT("002"), TEXT("040"), 0.f, 0.f },
+		TEXT("037"), TEXT("042"), TEXT("002"), TEXT("040"), -9.5f, -9.5f },
 	};
 
 	/** LXJ-597/602: the stool clips (m298/w298) keep the pelvis about 34.2 cm below the actor
@@ -808,10 +812,11 @@ namespace
 		{
 			if (const FLXJCharacterDef* Definition = Flow->GetCharacterAt(Index))
 			{
-				Signature += FString::Printf(TEXT("|%s,%d,%d,%d,%d,%.3f,%.3f,%d"), *Definition->Name,
+				Signature += FString::Printf(TEXT("|%s,%d,%d,%d,%d,%.3f,%.3f,%d@%d"), *Definition->Name,
 					static_cast<int32>(Definition->Sex), static_cast<int32>(Definition->Hair),
 					static_cast<int32>(Definition->Face), static_cast<int32>(Definition->Weapon),
-					Definition->Height, Definition->Build, Definition->Level);
+					Definition->Height, Definition->Build, Definition->Level,
+					static_cast<int32>(Definition->Standpoint));
 			}
 		}
 		return Signature;
@@ -893,6 +898,49 @@ namespace
 		}
 	}
 
+	// LXJ-782: reference Process() -> GetSelectedObjectBoneCheck (PICK_TYPE_PER_BONE_OBJECT): the
+	// character under the mouse is the one whose projected bones come closest to the cursor.
+	constexpr float SELECT_PICK_RADIUS_PX = 34.f;
+
+	bool PickSelectSeat(APlayerController* PC, const TArray<FLXJSelectSeatRuntime>& Seats,
+		float MouseX, float MouseY, int32& OutSeat)
+	{
+		OutSeat = INDEX_NONE;
+		if (!PC)
+		{
+			return false;
+		}
+		float BestDistanceSq = SELECT_PICK_RADIUS_PX * SELECT_PICK_RADIUS_PX;
+		for (int32 SeatIndex = 0; SeatIndex < Seats.Num() && SeatIndex < static_cast<int32>(UE_ARRAY_COUNT(SELECT_SEAT_SPECS)); ++SeatIndex)
+		{
+			ASkeletalMeshActor* Base = Cast<ASkeletalMeshActor>(Seats[SeatIndex].Base.Get());
+			USkeletalMeshComponent* Component = Base ? Base->GetSkeletalMeshComponent() : nullptr;
+			if (!Component)
+			{
+				continue;
+			}
+			const int32 BoneCount = Component->GetNumBones();
+			for (int32 BoneIndex = 0; BoneIndex < BoneCount; ++BoneIndex)
+			{
+				const FVector BoneLocation = Component->GetBoneLocation(Component->GetBoneName(BoneIndex));
+				FVector2D Screen;
+				if (!PC->ProjectWorldLocationToScreen(BoneLocation, Screen, false))
+				{
+					continue;
+				}
+				const float Dx = Screen.X - MouseX;
+				const float Dy = Screen.Y - MouseY;
+				const float DistanceSq = Dx * Dx + Dy * Dy;
+				if (DistanceSq < BestDistanceSq)
+				{
+					BestDistanceSq = DistanceSq;
+					OutSeat = SeatIndex;
+				}
+			}
+		}
+		return OutSeat != INDEX_NONE;
+	}
+
 	/** LXJ-597/770/781: spawn every occupied roster slot as a seated person in the 103 inn hall.
 	 *  Called when the roster content changes (first tick, create, delete, commit, load).  Every seat
 	 *  starts in the SelNBefore loop: the reference client resets m_CurSelectedPlayer = UINT_MAX and
@@ -915,12 +963,22 @@ namespace
 		const bool bCameraFound = FindSelectCameraLocation(World, CameraLocation);
 		const int32 SeatCount = UE_ARRAY_COUNT(SELECT_SEAT_SPECS);
 		const int32 CharacterCount = FMath::Min(Flow->GetCharacterCount(), SeatCount);
-		OutSeats.SetNum(CharacterCount);
-		for (int32 Index = 0; Index < CharacterCount; ++Index)
+		// LXJ-782: the runtime array is indexed by standpoint slot 0..4; a vacant standpoint keeps a
+		// null Base entry so the SelN transitions skip it (reference m_pPlayer[standpoint] = NULL).
+		OutSeats.Reset();
+		OutSeats.SetNum(SeatCount);
+		int32 SpawnedCount = 0;
+		for (int32 RosterIndex = 0; RosterIndex < Flow->GetCharacterCount(); ++RosterIndex)
 		{
-			const FLXJCharacterDef* Definition = Flow->GetCharacterAt(Index);
+			const FLXJCharacterDef* Definition = Flow->GetCharacterAt(RosterIndex);
 			if (!Definition)
 			{
+				continue;
+			}
+			const int32 Index = FMath::Clamp<int32>(static_cast<int32>(Definition->Standpoint), 0, SeatCount - 1);
+			if (OutSeats[Index].Base.IsValid())
+			{
+				UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] SELECT: duplicate standpoint %d for %s ignored"), Index, *Definition->Name);
 				continue;
 			}
 			const FSelectSeatSpec& Spec = SELECT_SEAT_SPECS[Index];
@@ -956,6 +1014,7 @@ namespace
 			Runtime.Sex = Sex;
 			Runtime.State = ELXJSelectSeatAnim::Before;
 			Runtime.TransitionRemaining = 0.f;
+			++SpawnedCount;
 
 			ASkeletalMeshActor* HairActor = SpawnPart(World, PART_HAIR_MESHES[Sex][Hair],
 				Location, SpawnRotation, BasePose, nullptr);
@@ -984,8 +1043,8 @@ namespace
 				Index, *Definition->Name, Sex, Hair, Face, Location.X, Location.Y, Location.Z,
 				Yaw, BuildScale, HeightScale, BuildScale, *ClipPath, TEXT("Before"));
 		}
-		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: roster seats=%d characters=%d camera=%s motion_selected=none"),
-			SeatCount, CharacterCount, bCameraFound ? TEXT("facing") : TEXT("fallback"));
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: roster seats=%d characters=%d spawned=%d camera=%s motion_selected=none"),
+			SeatCount, CharacterCount, SpawnedCount, bCameraFound ? TEXT("facing") : TEXT("fallback"));
 	}
 }
 
@@ -1443,9 +1502,83 @@ void ALXJSelectGameMode::Tick(float DeltaSeconds)
 		SpawnSelectCharacter(World, SeatRuntimes);
 		ShownRosterSignature = RosterSignature;
 		ShownSelectedIndex = INDEX_NONE;
+		LastPickClickTime = -1.0;
+		LastPickSeat = INDEX_NONE;
 		bSelectStageSpawned = true;
 	}
 	AdvanceSelectSeatTransitions(SeatRuntimes, DeltaSeconds);
+	if (PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))
+	{
+		HandleSelectStageClick();
+	}
+}
+
+void ALXJSelectGameMode::HandleSelectStageClick()
+{
+	UWorld* World = GetWorld();
+	APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+	if (!PC)
+	{
+		return;
+	}
+	float MouseX = 0.f;
+	float MouseY = 0.f;
+	if (!PC->GetMousePosition(MouseX, MouseY))
+	{
+		return;
+	}
+	int32 SeatIndex = INDEX_NONE;
+	if (!PickSelectSeat(PC, SeatRuntimes, MouseX, MouseY, SeatIndex))
+	{
+		return;
+	}
+	const double Now = World->GetTimeSeconds();
+	const bool bDoubleClick = SeatIndex == LastPickSeat && LastPickClickTime >= 0.0 && (Now - LastPickClickTime) <= 0.35;
+	LastPickClickTime = Now;
+	LastPickSeat = SeatIndex;
+	if (bDoubleClick)
+	{
+		// reference Process(): a double click is handled only for the current selected player, and
+		// only once its motion is SelAfterStop (then SendMsgGetChannelInfo -> enter world). A double
+		// click on any other seat does nothing in that frame.
+		LastPickClickTime = -1.0;
+		LastPickSeat = INDEX_NONE;
+		if (SeatRuntimes.IsValidIndex(SeatIndex) && SeatIndex == ShownSelectedIndex &&
+			SeatRuntimes[SeatIndex].State == ELXJSelectSeatAnim::AfterStop)
+		{
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: bone pick double click seat %d -> enter world"), SeatIndex);
+			if (ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(World))
+			{
+				Flow->EnterWorld();
+			}
+		}
+		else
+		{
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: bone pick double click seat %d ignored (selected=%d state=%d)"),
+				SeatIndex, ShownSelectedIndex,
+				SeatRuntimes.IsValidIndex(SeatIndex) ? static_cast<int32>(SeatRuntimes[SeatIndex].State) : -1);
+		}
+		return;
+	}
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: bone pick single click seat %d"), SeatIndex);
+	// single click selects the standpoint through the same path as the list row (reference SelectPlayer(i)).
+	ULXJSelectWidget* Panel = GetSelectPrompt();
+	if (Panel)
+	{
+		Panel->SelectStandpointFromScene(SeatIndex);
+	}
+	else
+	{
+		if (ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(World))
+		{
+			const int32 RosterIndex = Flow->FindRosterIndexAtStandpoint(SeatIndex);
+			if (RosterIndex != INDEX_NONE)
+			{
+				Flow->SelectCharacter(RosterIndex);
+			}
+		}
+		NotifySelectRowClicked(SeatIndex);
+	}
 }
 
 void ALXJSelectGameMode::NotifySelectRowClicked(int32 Index)
@@ -1454,6 +1587,10 @@ void ALXJSelectGameMode::NotifySelectRowClicked(int32 Index)
 	// motion-selected one; otherwise deselect the previous seat (SelNBack once -> SelNBefore loop) and
 	// select this one (SelNAfter once -> SelNAfterstop loop).
 	if (Index < 0 || Index >= SeatRuntimes.Num() || Index >= static_cast<int32>(UE_ARRAY_COUNT(SELECT_SEAT_SPECS)))
+	{
+		return;
+	}
+	if (!SeatRuntimes[Index].Base.IsValid())
 	{
 		return;
 	}
@@ -1489,10 +1626,22 @@ namespace
 		ALXJSelectGameMode* SelectMode = World ? Cast<ALXJSelectGameMode>(World->GetAuthGameMode()) : nullptr;
 		const int32 RosterCount = Flow ? Flow->GetCharacterCount() : 0;
 		const int32 SeatCount = UE_ARRAY_COUNT(SELECT_SEAT_SPECS);
-		const int32 Expected = FMath::Min(RosterCount, SeatCount);
+		// LXJ-782: seats are standpoint slots 0..4; only occupied standpoints spawn an actor trio.
+		int32 Expected = 0;
+		for (int32 Slot = 0; Slot < SeatCount; ++Slot)
+		{
+			if (Flow && Flow->GetCharacterAtStandpoint(Slot) != nullptr)
+			{
+				++Expected;
+			}
+		}
+		Check(Expected == RosterCount,
+			FString::Printf(TEXT("occupied standpoints %d != roster entries %d"), Expected, RosterCount));
+		const int32 MotionSeat = SelectMode ? SelectMode->GetMotionSelectedIndex() : INDEX_NONE;
 		Check(SelectMode != nullptr, TEXT("select game mode missing"));
-		Check(SelectMode == nullptr || SelectMode->GetMotionSelectedIndex() == INDEX_NONE || (SelectMode->GetMotionSelectedIndex() >= 0 && SelectMode->GetMotionSelectedIndex() < Expected),
-			FString::Printf(TEXT("motion-selected seat %d outside roster (%d)"), SelectMode ? SelectMode->GetMotionSelectedIndex() : -1, Expected));
+		Check(SelectMode == nullptr || MotionSeat == INDEX_NONE ||
+			(MotionSeat >= 0 && MotionSeat < SeatCount && Flow && Flow->GetCharacterAtStandpoint(MotionSeat) != nullptr),
+			FString::Printf(TEXT("motion-selected seat %d is not an occupied standpoint"), MotionSeat));
 		TArray<ASkeletalMeshActor*> GuestActors;
 		int32 LegacyActors = 0;
 		if (World)
@@ -1519,13 +1668,12 @@ namespace
 		int32 MaterialSlots = 0;
 		int32 MaterialOk = 0;
 		FString Names;
-		for (int32 Index = 0; Index < Expected; ++Index)
+		for (int32 Index = 0; Index < SeatCount; ++Index)
 		{
-			const FLXJCharacterDef* Def = Flow ? Flow->GetCharacterAt(Index) : nullptr;
+			const FLXJCharacterDef* Def = Flow ? Flow->GetCharacterAtStandpoint(Index) : nullptr;
 			if (!Def)
 			{
-				Check(false, FString::Printf(TEXT("seat %d roster def missing"), Index));
-				continue;
+				continue; // vacant standpoint: no actor trio expected
 			}
 			const FSelectSeatSpec& Spec = SELECT_SEAT_SPECS[Index];
 			const int32 Sex = static_cast<int32>(Def->Sex) == 1 ? SEX_FEMALE : SEX_MALE;
@@ -1549,7 +1697,7 @@ namespace
 			const float BaseYaw = Spec.bFaceCamera ? FacingYawToward(Spec.Seat,
 				bCameraFound ? CameraLocation : Spec.LookAt) : FacingYawToward(Spec.Seat, Spec.LookAt);
 			const float ExpectedYaw = BaseYaw + (Sex == SEX_FEMALE ? Spec.FemaleYawOffset : Spec.MaleYawOffset);
-			if (Index > 0)
+			if (!Names.IsEmpty())
 			{
 				Names += TEXT(",");
 			}

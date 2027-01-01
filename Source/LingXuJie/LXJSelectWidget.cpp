@@ -346,9 +346,13 @@ void ULXJSelectWidget::RefreshFromFlow()
 	{
 		PendingDeleteIndex = INDEX_NONE;
 	}
+	// LXJ-782: row index = standpoint slot (reference StandingArrayNum / MT_FIRSTCHOSEBTN+standpoint);
+	// an empty standpoint keeps its row blank and disabled.
+	const int32 SelectedStandpoint = (Flow && Flow->HasCharacterDef())
+		? static_cast<int32>(Flow->GetCharacterDef().Standpoint) : INDEX_NONE;
 	for (int32 Index = 0; Index < SlotButtons.Num(); ++Index)
 	{
-		const FLXJCharacterDef* Definition = Flow ? Flow->GetCharacterAt(Index) : nullptr;
+		const FLXJCharacterDef* Definition = Flow ? Flow->GetCharacterAtStandpoint(Index) : nullptr;
 		if (SlotButtons[Index])
 		{
 			SlotButtons[Index]->SetIsEnabled(Definition != nullptr);
@@ -357,7 +361,7 @@ void ULXJSelectWidget::RefreshFromFlow()
 		{
 			SlotTexts[Index]->SetText(FText::FromString(Definition ? Definition->SelectSlotLabel() : FString()));
 			// Local selected-slot affordance: the selected name uses the connect button's yellow.
-			SlotTexts[Index]->SetColorAndOpacity(FSlateColor(Index == SelectedIndex ? ScriptYellow : ScriptInk));
+			SlotTexts[Index]->SetColorAndOpacity(FSlateColor(Index == SelectedStandpoint ? ScriptYellow : ScriptInk));
 		}
 	}
 	if (CreateButton)
@@ -428,16 +432,23 @@ void ULXJSelectWidget::OnLogoutClicked()
 
 void ULXJSelectWidget::SelectSlot(int32 Index)
 {
+	// LXJ-782: Index is the standpoint slot (row 0..4). The flow subsystem keeps a compact roster,
+	// so the click maps the standpoint to its roster index for SelectCharacter while the seat index
+	// handed to the motion state machine is the standpoint itself.
 	ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(GetOwningPlayer());
-	const FLXJCharacterDef* Definition = Flow ? Flow->GetCharacterAt(Index) : nullptr;
+	const FLXJCharacterDef* Definition = Flow ? Flow->GetCharacterAtStandpoint(Index) : nullptr;
 	if (!Flow || !Definition)
 	{
-		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: slot %d clicked ignored (empty slot)"), Index);
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: slot %d clicked ignored (empty standpoint)"), Index);
 		return;
 	}
+	const int32 RosterIndex = Flow->FindRosterIndexAtStandpoint(Index);
 	PendingDeleteIndex = INDEX_NONE;
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: slot %d clicked name=%s"), Index, *Definition->Name);
-	Flow->SelectCharacter(Index);
+	if (RosterIndex != INDEX_NONE)
+	{
+		Flow->SelectCharacter(RosterIndex);
+	}
 	// LXJ-781: the click drives the SelN motion state machine even when the row already carried the
 	// persisted UI highlight (reference SelectPlayer only ignores a click on the motion-selected seat).
 	if (UWorld* World = GetWorld())
@@ -567,7 +578,7 @@ int32 ULXJSelectWidget::RunPanelCheck(FString& OutReport)
 		{
 			continue;
 		}
-		const FLXJCharacterDef* Definition = Flow ? Flow->GetCharacterAt(Index) : nullptr;
+		const FLXJCharacterDef* Definition = Flow ? Flow->GetCharacterAtStandpoint(Index) : nullptr;
 		const FString ExpectedName = Definition ? Definition->SelectSlotLabel() : FString();
 		const FString ActualName = TextOf(*FString::Printf(TEXT("SlotText%d"), Index));
 		if (!ActualName.IsEmpty())
