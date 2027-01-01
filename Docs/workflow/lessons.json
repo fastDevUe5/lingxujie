@@ -2728,5 +2728,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L196",
+    "date": "2027-01-01",
+    "area": "character",
+    "title": "SelN motion numbers in reference Motion.h are not CN2025 man.chx slots; verify clip families by end-to-start continuity",
+    "evidence": "LXJ-783: seat4 Before was m037/w037 since LXJ-602 (luna-plus Motion.h old Sel5 numbering 37/42/2/40 read as man.chx slot=file). CN2025 man.chx maps slot 41->m041.anm. Measured clip families (all_male/all_female.gltf): m041 end -> m042 start 0.01 deg (w040->w041 and w041->w042 0.04 deg); m040 end -> m037 start 46.8 deg mean / 140 deg max (w 61.0 / 179 deg); m037/m038/m039 form a separate sit family. Geometry: m037 hands 24.8 cm apart, neck-head tilt 22-27 deg (bowed); m041 hands 71.8 cm apart on the knees, head 9-15 deg; reference 05/orig5 centre sitter is upright with hands on the knees. Fix: SELECT_SEAT_SPECS[4] Before 037->041 and clips SeatedMalem041/SeatedFemalew041 (45 total).",
+    "rule": "Before adopting a clip number from the reference client source, check the CN2025 man.chx slot->file mapping, require end->start pose continuity with the family's After/AfterStop/Back clips (bone rotation ~0) and compare the rendered pose with the reference; inspect the neighbouring candidate clips (e.g. +/-4 slots) instead of trusting one number.",
+    "check": "PYTHONPATH=Saved/scratch/pylibs312 py Saved/scratch/lxj783_pie_center.py 0 -> arrival5 seat4 clip=SeatedMalem041 expected=SeatedMalem041 ; after_mid m042 ; after_done m002 ; back_mid m040 ; back_done m041",
+    "repro": "py Tools/prepare_seated_anims.py -> SEATED_ANIMS extracted 45 clip(s) ... PASS ; bash Tools/build_seated_anims.sh -> SEATED_IMPORT: PASS expected=45 missing=[] wrong_skeleton=[]",
+    "second_check": "continuity probe over Saved/scratch/seat_anim/all_male.gltf: m041 end -> m042 start mean 0.01 deg vs m040 end -> m037 start 46.83 deg ; bash Tools/run_tests.sh -> completed=185 failed=0 ; bash Tools/log_scan.sh -> RESULT: 0",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

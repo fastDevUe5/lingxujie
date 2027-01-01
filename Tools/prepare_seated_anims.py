@@ -9,7 +9,12 @@ The old Motion.h numbering maps standpoint 1..4 to 290/294/298/302 and standpoin
 wNNN.anm, slot 121 is null.anm):
   seat0 m290->m291->m292 / m293 ; seat1 m294->m295->m296 / m297 ;
   seat2 m298->m299->m300 / m301 ; seat3 m302->m303->m304 / m305 ;
-  seat4 m037->m042->m002 / m040  (female: the same numbers with a w prefix).
+  seat4 m041->m042->m002 / m040  (female: the same numbers with a w prefix).
+LXJ-783: the Sel5 Before clip is m041/w041 (60-frame 2.0 s loop, upright cross-legged sit with the
+hands on the knees) as man.chx slot 41 -> m041.anm; m037/w037 belongs to a separate 37/38/39 sit
+family (bowed head, hands together in the lap): m041 end -> m042 start is 0.01 deg continuous, while
+m040 end -> m037 start is 90.5 deg off (w040 -> w037 174 deg).  m037/w037 stay listed as earlier
+candidates so the already imported assets remain covered.
 Native ANM decode measured (LXJ-770): Before = 150 frames @30fps (5.03 s) loops
 (Sel5 = 60 frames, 2.0 s), After 1.0-1.9 s, AfterStop 1.7 s (Sel5 0.8 s), Back 0.83-1.57 s;
 the end pose of each clip is the start pose of the next one (a pose-continuous machine).
@@ -41,7 +46,7 @@ MALE_CLIPS = [
     "m294", "m295", "m296", "m297",
     "m298", "m299", "m300", "m301",
     "m302", "m303", "m304", "m305",
-    "m037", "m042", "m002", "m040",
+    "m041", "m037", "m042", "m002", "m040",
 ]
 FEMALE_CLIPS = [
     "w288",
@@ -49,7 +54,7 @@ FEMALE_CLIPS = [
     "w294", "w295", "w296", "w297",
     "w298", "w299", "w300", "w301",
     "w302", "w303", "w304", "w305",
-    "w037", "w042", "w002", "w040",
+    "w041", "w037", "w042", "w002", "w040",
 ]
 
 

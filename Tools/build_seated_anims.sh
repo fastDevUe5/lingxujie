@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# LXJ-770: import the 43 select-stage AnimSequences (SelN Before/After/AfterStop/Back plus the
-# earlier candidates m288/m136/w288) onto the existing creation skeletons through the official
+# LXJ-770/LXJ-783: import the 45 select-stage AnimSequences (SelN Before/After/AfterStop/Back plus
+# the earlier candidates m288/m136/w288/m037/w037) onto the existing creation skeletons through the official
 # pythonscript commandlet.  The batch is >12 assets, so the GUI editor must be closed
 # (assets land in /Game/Moxiang/Skeletal/Seated/AnimCN).
 #
 #   py Tools/prepare_seated_anims.py        # export the glTFs first
 #   bash Tools/build_seated_anims.sh        # full commandlet import (GUI editor closed)
-# Expected (last marker): SEATED_IMPORT: PASS expected=43 missing=[] wrong_skeleton=[]
+# Expected (last marker): SEATED_IMPORT: PASS expected=45 missing=[] wrong_skeleton=[]
 # Keep this file ASCII-only.
 
 set -euo pipefail

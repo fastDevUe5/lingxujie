@@ -658,7 +658,11 @@ namespace
 	//   seat3 row4 far-right pillar -> m302/w302 standing, arms folded at the chest, NO stool, turned ~25deg screen-left (LXJ-605; LXJ-606 fit 132.0deg, delta within noise)
 	//                                 (owner: "最右边的...都没凳子他是怎么能坐的"; original 5-man
 	//                                 shot has him standing in front of the big pillar)
-	//   seat4 row5 centre aisle     -> m037/w037 (0) cross-legged floor sit (owner confirmed)
+	//   seat4 row5 centre aisle     -> m041/w041 (0) cross-legged floor sit, upright with hands on the knees
+	//                                  (LXJ-783: the Before clip was m037/w037 since LXJ-602; m037 belongs
+	//                                  to the separate 37/38/39 sit family - bowed head, hands together in
+	//                                  the lap - and neither matches reference 05/orig5 nor joins the
+	//                                  042/002/040 family: m041 end -> m042 start is 0.01 deg pose-continuous)
 	// With fewer than five characters the standing standpoint is not used, matching reference 05/06
 	// where the fourth list row is blank and the centre floor sitter is present.
 	// LXJ-770: the Before motion is only the unselected idle loop.  Selecting a list row plays the
@@ -668,6 +672,9 @@ namespace
 	// standing compared with 05, which is Sel5 AfterStop m002.  Verified on the fixed pak with the
 	// native ANM decoder (LXJ-770): Before = 150-frame 30 fps loops (Sel5 60 frames), After 1.0-1.9 s,
 	// AfterStop 1.7 s (Sel5 0.8 s), Back 0.83-1.57 s; every clip ends on the next clip's start pose.
+	// LXJ-783: Sel5 Before = m041/w041 (60-frame 2.0 s loop), not m037/w037.  man.chx slot 41 is
+	// m041.anm; 40/41/42 are the sit-down/Before/stand-up trio (m040 ends on m041's start pose,
+	// w040->w041 and w041->w042 are 0.04 deg; m041->m042 0.01 deg) and m002 is the standing idle.
 	// LXJ-606: yaw offsets for seat0/seat1/seat2 come from a numeric fit of the reference screenshot
 	// (LXJ604_orig5_full.png) against client glTF skeleton frames: absolute yaw 183.5 (seat0),
 	// 185.0/-175.0 (seat1), 192.0 (seat2); the offsets below are those fits minus the code's base yaw.
@@ -676,8 +683,8 @@ namespace
 	// identify the loop phase (leave-one-out frame spans cover most of the cycle), so no phase offset
 	// is hard-coded; see Docs/reports/LXJ-606-select-stance-fit.md.
 	// Root offsets from the skinned mesh bounds: stool sits m290/m294/m298 keep the pelvis
-	// 34.2 cm (male) / 38.3 cm (female) below the actor root, the floor sit m037/w037 bottoms out
-	// at 1.046 m / 1.067 m below it, and the standing m302/w302 soles are 94.1 cm / 95.9 cm below it.
+	// 34.2 cm (male) / 38.3 cm (female) below the actor root, the floor sit m041/w041 bottoms out
+	// at 1.047 m / 1.063 m below it, and the standing m302/w302 soles are 94.1 cm / 95.9 cm below it.
 	const FSelectSeatSpec SELECT_SEAT_SPECS[] = {
 		{ FVector(1956.f, -1859.f, 0.f), FVector(2180.f, -1880.f, 0.f), 50.85f, false, false,
 		TEXT("290"), TEXT("291"), TEXT("292"), TEXT("293"), 98.9f, 98.9f },
@@ -691,13 +698,13 @@ namespace
 		{ FVector(2322.f, -1554.f, 0.f), FVector(1920.f, -1013.f, 420.f), 0.f, true, true,
 		TEXT("302"), TEXT("303"), TEXT("304"), TEXT("305"), 275.4f, 29.4f },
 		{ FVector(2200.f, -1930.f, 0.f), FVector(1920.f, -1013.f, 420.f), 0.f, true, false,
-		TEXT("037"), TEXT("042"), TEXT("002"), TEXT("040"), -9.5f, -9.5f },
+		TEXT("041"), TEXT("042"), TEXT("002"), TEXT("040"), -9.5f, -9.5f },
 	};
 
 	/** LXJ-597/602: the stool clips (m298/w298) keep the pelvis about 34.2 cm below the actor
 	 *  root and the feet about 75.7 cm below it. On a 50.85 cm stool the hip joint sits about
-	 *  8 cm above the cushion. The centre floor pose (m037/w037) is a cross-legged sit: its
-	 *  mesh bottom is 1.05 m (male) / 1.07 m (female) below the actor root, so that distance
+	 *  8 cm above the cushion. The centre floor pose (m041/w041, LXJ-783) is a cross-legged sit:
+	 *  its mesh bottom is 1.047 m (male) / 1.063 m (female) below the actor root, so that distance
 	 *  times HeightScale puts the seated body on the floor. The standing m302/w302 clips put
 	 *  their soles 94.1 cm (male) / 95.9 cm (female) below the root (LXJ-604). Height scaling is
 	 *  limited to 0.9..1.1. */
