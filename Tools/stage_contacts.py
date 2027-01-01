@@ -46,6 +46,10 @@ CUSHION_BELOW = 62.0  # cm, stool cloth drape / frame stays below this
 FLOOR_SINK_TOL = 1.0  # cm a character may dip below FLOOR_Z (sole thickness / grazing)
 SUPPORT_TOL = 1.5     # cm above the floor still counts as standing on it
 CUSHION_REST_TOL = 2.0  # cm above the stool cloth top still counts as standing on the cushion
+CUSHION_SLAB_DOWN = 14.0  # cm below the stool cloth top: seated-contact slab for the butt-anchor rule
+CUSHION_SLAB_UP = 8.0     # cm above
+BUTT_OVERLAP_MIN = 20     # cushion-slab mesh vertices that must lie over the stool hull (butt on stool)
+BUTT_MARGIN_MIN = 1.0     # cm inside the hull for the centroid of that overlap patch
 REST_TOL = 3.5        # cm a limb resting ON a rigid surface may settle into it, dwell states
                       # (Before/AfterStop): fixed-source sit clips put the resting palm 1.1-2.5 cm below
                       # the 87 cm tabletop plane at the soles-root ActorZ - a resting contact, not a crossing
@@ -342,6 +346,28 @@ class Scene:
             if d > 3.0 and (best is None or d > bd):
                 best = i; bd = d
         return best
+
+    def nearest_stool(self, x, y):
+        """Index of the stool whose cushion-top hull gives (x, y) the largest inside margin."""
+        best = None; bm = -1e9
+        for i, s in enumerate(self.stools):
+            m = point_in_poly(s["hull"], x, y)
+            if m > bm:
+                best, bm = i, m
+        return best
+
+    def cushion_patch(self, V, stool):
+        """(pts, margins): mesh vertices of the seat-contact slab around the stool cushion top and
+        their hull margins (cm, + inside).  The butt anchor: the seated body must actually sit on
+        the stool (>= BUTT_OVERLAP_MIN verts over the hull, overlap centroid inside the hull) -
+        the actor root itself may sit off the cushion centre because the pose offsets the pelvis."""
+        s = self.stools[stool]
+        slab = (V[:, 2] > s["top_z"] - CUSHION_SLAB_DOWN) & (V[:, 2] < s["top_z"] + CUSHION_SLAB_UP)
+        pts = V[slab]
+        if len(pts) == 0:
+            return pts, np.zeros(0)
+        margins = np.array([point_in_poly(s["hull"], float(x), float(y)) for x, y in pts[:, :2]])
+        return pts, margins
 
     def cross_edges(self, V, E):
         """Strict crossings of character edges E (m,2) on V (n,3) through scene triangles.

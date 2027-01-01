@@ -64,7 +64,9 @@ ALLOWED_RESTART = {"editor_restart.py", "EditorGuard.ps1", "live_compile.ps1"}
 
 
 def restart_ledger_problems():
-    """Three restarts an hour is the ceiling; more means the cause was never investigated."""
+    """Owner 2027-01-02 cancelled the restart ceiling ("只要合理需要就可以"); the ledger in
+    Saved/editor_restarts.json stays for visibility (Tools/editor_restart.py --status) but frequent
+    restarts are no longer a workflow problem."""
     ledger = os.path.join(PROJECT, "Saved", "editor_restarts.json")
     if not os.path.exists(ledger):
         return []
@@ -84,10 +86,7 @@ def restart_ledger_problems():
             continue
         if when >= cutoff:
             recent.append(entry)
-    if len(recent) > 3:
-        return ["%d editor restarts in the last hour (limit 3): the cause has to be investigated, not restarted away"
-                % len(recent)]
-    return []
+    return []  # no ceiling since 2027-01-02; recent entries are kept for --status only
 
 
 def script_files():

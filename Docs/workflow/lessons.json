@@ -2770,5 +2770,33 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L199",
+    "date": "2027-01-02",
+    "area": "character",
+    "title": "站位拟合必须用直接关键点残差（尺度自由）；凳锚定按坐垫接触斑块不按 actor 根位",
+    "evidence": "LXJ-786：直接残差复核 LXJ-785 五席：seat0 27.68px（全 landmark 同向左下偏 ~20px、右手悬在桌角外）、seat2 21.73（同向偏右）、seat3 30.41（yaw 141 仅朝镜头左转 14°，柱面外法线 160.1°）；LXJ-784 的二维相似残差（自由平移+缩放）把这些位置偏移抵消了。重拟后 seat0 (1969.4,-1877.2) yaw 186.74/185.03 RMS 12.22、seat2 (2270,-1700.4) yaw 196.3/194.0 RMS 20.17（y -1700.4 给 m301 Back 峰 1cm 余量）、seat3 yaw 162/162=背对柱面、seat1 15.11、seat4 9.66；R4 改坐垫斑块锚（坐垫层>=20 顶点在凳凸包上、质心内>=1cm；骨盆偏根 7-14cm）后 audit --all 2910 帧 PASS",
+    "rule": "角色摆位残差必须直接对 orig5 像素（只放体型 scale 0.85-1.15 与循环帧）；相似/平移自由残差会抵消位置移动，只能用于固定位置的 yaw 对比。凳席锚定按坐垫接触斑块（R4），不按根位。朝向以几何法线/脚趾方向等 3D 证据核对（背对柱面= facing≈柱面外法线）",
+    "check": "py Tools/audit_stage_contacts.py --frames 3 && py Tools/audit_stage_contacts.py --all -> STAGE_CONTACTS: PASS rigid=0 floor_sunk=0 floating=0; py Saved/scratch/lxj785/all_resid.py -> seat0 12.22 / seat1 15.11 / seat2 20.17 / seat3 31.70 / seat4 9.66",
+    "repro": "py Tools/fit_select_seats.py --seats 0 --warm 1968,-1865,186.74,186.74 -> seat (1969.39,-1877.16) rms 12.23 rigid 0/0; --seats 2 --warm 2274,-1699,193.96,193.96 -> (2270.04,-1701.35) rms 19.71",
+    "second_check": "PIE lxj786_pie_center 五席 SELECT_CHAR PASS，INFO seat0 (1969.40,-1877.20) yaw -175.0 / seat2 (2270.00,-1700.40) yaw -163.7 / seat3 (2306.50,-1548.60) yaw 162.0；Shipping LXJ786_ship_arrival vs orig5 裁剪对照表",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
+  },
+  {
+    "id": "L200",
+    "date": "2027-01-02",
+    "area": "workflow",
+    "title": "owner 2027-01-02 取消编辑器重启次数上限：合理需要即可重启（仍须 editor_restart.py --reason 记账；Live Coding 仍默认）",
+    "evidence": "owner 2027-01-02：「编辑器重启限制取消吧，只要合理需要就可以。」此前 editor_restart.py 1 小时超 3 次拒绝（exit 4）+ audit_workflow 3 次/小时报警导致 LXJ-785/786 打包窗口被迫等待；现已撤销，--status 仅列最近 60 分钟记录",
+    "rule": "编辑器重启走 py Tools/editor_restart.py --reason（必填理由记入 Saved/editor_restarts.json）；次数不设上限，合理需要即可；改 C++ 默认仍走 live_compile，静态 const/类布局/commandlet/打包走磁盘 build+重启；重启后 SetupLayout(+lxj745_restore/reset_view)",
+    "check": "py Tools/editor_restart.py --status -> restarts in the last 60 minutes: N (no limit - owner 2027-01-02); py Tools/preflight.py -> PREFLIGHT: ready (workflow 0)",
+    "repro": "py Tools/editor_restart.py --action close --reason 'package Shipping after ...' -> exit 0, recorded close",
+    "second_check": "py Tools/audit_workflow.py -> RESULT: 0 workflow problem(s)（不再报 3 次/小时）",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

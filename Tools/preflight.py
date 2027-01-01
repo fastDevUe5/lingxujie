@@ -7,7 +7,7 @@ This runs the existing gates and turns them into one verdict, so the check canno
 which script to run:
 
     1. Tools/log_scan.py          - hard failures plus new errors/warnings since the last rebuild
-    2. Tools/audit_workflow.py    - banned workflow patterns, editor-restart rate
+    2. Tools/audit_workflow.py    - banned workflow patterns (restart ceiling cancelled by owner 2027-01-02)
     3. Tools/retro.py check       - the lesson file stays valid
     4. Docs/workflow/current.json - the handoff pointer parses, its task card is a complete
        contract (required sections, status matches the pointer, runnable acceptance block),

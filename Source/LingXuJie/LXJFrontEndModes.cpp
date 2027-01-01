@@ -701,21 +701,28 @@ namespace
 	// (2200,-1930) sat ~44 px off the reference landmarks at RMS; (2240,-1960) gives RMS 9.5 px).
 	// LXJ-785 (contact-constrained refit, Tools/fit_select_seats.py): the five seats were checked
 	// against the fixed-source 103 furniture (Tools/audit_stage_contacts.py, preflight gate 6) and
-	// seat1 / seat3 were re-fitted with objective = direct orig5 landmark residual (body scale
-	// 0.85-1.15 free, free-3D-fit metric, NOT similarity-aligned: it cancels position moves) + rigid
-	// penetration penalty + stool-hull constraint, closed on all frames (cutting-plane scan):
-	//  - seat1: actor moved 10.7 cm toward the camera along the view ray, (2079,-1707) ->
-	//    (2079.5,-1696.3): the stool centre placement put the m294 right hand 8.5 cm inside the
-	//    table apron (the LXJ-784 issue) and the w297 sit-down sweep 8.6 cm through it.  Fitted yaws
-	//    male -174.19 (off -10.5) / female -173.79 (off -10.0); direct RMS 16.49 -> 15.11 px;
-	//    stool cushion margin 11.3 cm; all 4 clips x both sexes x every frame clean.
+	// re-fitted with objective = direct orig5 landmark residual (body scale 0.85-1.15 free; NOT
+	// similarity-aligned - a 2D shift-invariant residual cancels position moves, which is why the
+	// LXJ-784 yaw-only fits left seat0/seat2 ~15-25 px off) + rigid penetration penalty + butt-on-
+	// stool anchor, closed on all frames (cutting-plane scan).  Stool seats are anchored by the
+	// cushion contact patch (R4: >= 20 slab verts over the stool hull, centroid >= 1 cm inside),
+	// not by the actor root (the pose offsets the pelvis up to 14 cm from the root):
+	//  - seat0: (1956,-1859) -> (1969.4,-1877.2), yaws male 186.74 (off 97.5) / female 185.03
+	//    (off 95.8); direct RMS 27.68 -> 12.23 px.  The old stool-centre spot drew the sitter ~20 px
+	//    left-down of orig5 with the right hand hanging off the tabletop corner.
+	//  - seat1: (2079,-1707) -> (2079.5,-1696.3), yaws male -174.19 (off -10.5) / female -173.79
+	//    (off -10.0): the stool centre put the m294 right hand 8.5 cm inside the table apron (the
+	//    LXJ-784 issue) and the w297 sit-down sweep 8.6 cm through it; direct RMS 16.49 -> 15.11 px;
+	//    the right hand now rests on the 87 cm tabletop edge (1.8 cm settle, REST_TOL 3.5).
+	//  - seat2: (2274,-1699) -> (2270,-1700.4), yaws male 196.3 (off 171.1) / female 194.0
+	//    (off 168.8); direct RMS 21.73 -> 20.17 px (the back-to-camera sitter sat ~10 px right;
+	//    y -1700.4 gives 1 cm margin to the m301 Back sweep peak).
 	//  - seat3: old (2322,-1554) yaw 138.5 put the male knee 6.1 cm and the female (old unfitted
 	//    offset 35.6 = abs yaw -107.5, an LXJ-605/606 leftover) 14.2 cm into the 103 column; new
-	//    (2306.5,-1548.6) yaws male 141.28 (off 285.1) / female 147.88 (off 291.7); direct RMS
-	//    29.98 -> 30.41 px; all frames clean.  seat3 keeps separate male/female yaw offsets (the
-	//    w302 female sweep needs ~6.6 deg more than m302).
-	//  - seat0 / seat2 / seat4 needed no move: the resting hands settle 1.1-2.5 cm into the 87 cm
-	//    tabletop at the soles-root ActorZ (REST_TOL 3.5 cm resting contact, not a crossing).
+	//    (2306.5,-1548.6) yaws male/female 162.0 (off 305.8) - facing 161.4 deg, square to the
+	//    column west face (outward normal 160.1 deg, back toward the pillar; the orig5 foot-to-toe
+	//    direction points further screen-left than the old 141 deg yaw); all frames clean.
+	//  - seat4: unchanged (2240,-1960), direct RMS 9.66 px; the floor-sit hands rest on the knees.
 	// Root offsets from the skinned mesh bounds (measured on the exported seated_*.gltf): the stool
 	// sits m290/m294/m298 bottom out at 0.939-0.941 m below the actor root (w290/w294/w298 at
 	// 0.962/0.953/0.967 m) and the standing m302/w302 soles at 0.941 / 0.963 m -> the same actor Z,
@@ -730,14 +737,14 @@ namespace
 	// fixed-source clips themselves (w258 end and w001 share the same root), not a placement
 	// choice.  Tools/audit_stage_contacts.py checks all of this against the 103 geometry.
 	const FSelectSeatSpec SELECT_SEAT_SPECS[] = {
-		{ FVector(1956.f, -1859.f, 0.f), FVector(2180.f, -1880.f, 0.f), 50.85f, false, false,
-		TEXT("290"), TEXT("291"), TEXT("292"), TEXT("293"), 102.1f, 102.1f },
+		{ FVector(1969.4f, -1877.2f, 0.f), FVector(2180.f, -1880.f, 0.f), 50.85f, false, false,
+		TEXT("290"), TEXT("291"), TEXT("292"), TEXT("293"), 97.5f, 95.8f },
 		{ FVector(2079.5f, -1696.3f, 0.f), FVector(1857.5f, -935.3f, 359.9f), 50.85f, true, false,
 		TEXT("294"), TEXT("295"), TEXT("296"), TEXT("297"), -10.5f, -10.0f },
-		{ FVector(2274.f, -1699.f, 0.f), FVector(2323.f, -1813.f, 0.f), 50.85f, false, false,
-		TEXT("298"), TEXT("299"), TEXT("300"), TEXT("301"), 170.7f, 170.7f },
+		{ FVector(2270.f, -1700.4f, 0.f), FVector(2323.f, -1813.f, 0.f), 50.85f, false, false,
+		TEXT("298"), TEXT("299"), TEXT("300"), TEXT("301"), 171.1f, 168.8f },
 		{ FVector(2306.5f, -1548.6f, 0.f), FVector(1857.5f, -935.3f, 359.9f), 0.f, true, true,
-		TEXT("302"), TEXT("303"), TEXT("304"), TEXT("305"), 285.1f, 291.7f },
+		TEXT("302"), TEXT("303"), TEXT("304"), TEXT("305"), 305.8f, 305.8f },
 		{ FVector(2240.f, -1960.f, 0.f), FVector(1857.5f, -935.3f, 359.9f), 0.f, true, false,
 		TEXT("257"), TEXT("258"), TEXT("001"), TEXT("256"), -3.4f, -3.4f },
 	};

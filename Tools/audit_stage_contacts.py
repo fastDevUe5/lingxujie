@@ -27,8 +27,10 @@ geometry):
                       of seat4's female standing clips w001/w256 (soles 1.022 m below the root, floor-sit
                       root 111.5 cm -> 9.3 cm above the floor; LXJ-784, original clip data, not a
                       placement choice).
-  R4 stool anchor     a stool seat (SeatTopZ > 1) must stand inside the cushion top footprint of one of the
-                      103 blue stools (the actor is anchored to the fixed-source stool).
+  R4 stool anchor     a stool seat (SeatTopZ > 1) must actually sit on a 103 blue stool: in the Before loop
+                      at least BUTT_OVERLAP_MIN (20) mesh vertices of the cushion slab (cloth top -14 / +8 cm)
+                      must lie over the stool cushion-top hull and their centroid must be >= 1 cm inside it.
+                      (The actor root may sit off the cushion centre: the seated pose offsets the pelvis.)
   cushion contact     stool cloth/board triangles are soft: compression is allowed and only reported.
 
     py Tools/audit_stage_contacts.py            # gate: exit 1 on any violation
@@ -95,12 +97,10 @@ def main():
 
     for spec in specs:
         seat_i = spec["index"]
-        if spec["seat_top_z"] > 1.0 and scene.stool_at(*spec["seat"]) is None:
-            violations.append("VIOLATION seat %d anchor: seat (%.1f,%.1f) is not on a 103 stool cushion top" % (
-                seat_i, spec["seat"][0], spec["seat"][1]))
         for sex in ("male", "female"):
             ch = chars[sex]
             placement = SC.seat_placement(spec, zformula, cam, sex)
+            butt_checked = False
             for state in states:
                 slot = spec["clips"][state]
                 clip = ("w" if sex == "female" else "m") + slot
@@ -117,6 +117,23 @@ def main():
                     checked += 1
                     frames_total += 1
                     zmin_state = min(zmin_state, float(V[:, 2].min()))
+                    if state == "Before" and spec["seat_top_z"] > 1.0 and not butt_checked:
+                        butt_checked = True
+                        st_i = scene.nearest_stool(placement[0], placement[1])
+                        pts, marg = scene.cushion_patch(V, st_i)
+                        ins = marg > -2.0
+                        cnt = int(ins.sum())
+                        if cnt < SC.BUTT_OVERLAP_MIN:
+                            violations.append(
+                                "VIOLATION butt anchor seat %d %-6s: only %d cushion-slab verts over stool %d "
+                                "(need >= %d)" % (seat_i, sex, cnt, st_i, SC.BUTT_OVERLAP_MIN))
+                        else:
+                            cxy = pts[ins][:, :2].mean(axis=0)
+                            cmarg = SC.point_in_poly(scene.stools[st_i]["hull"], float(cxy[0]), float(cxy[1]))
+                            if cmarg < SC.BUTT_MARGIN_MIN:
+                                violations.append(
+                                    "VIOLATION butt anchor seat %d %-6s: contact centroid (%.1f,%.1f) only %.1f cm "
+                                    "inside stool %d hull" % (seat_i, sex, cxy[0], cxy[1], cmarg, st_i))
                     tol = SC.REST_TOL if state in DWELL_STATES else SC.REST_TOL_TRANS
                     rep = scene.rigid_contact(V, ch.edges, rest_tol=tol)
                     state_cushion += rep["cushion"]
@@ -160,7 +177,8 @@ def main():
                         seat_i, sex, state, clip, zmin_state, floor_z, SC.FLOOR_SINK_TOL))
                 else:
                     on_floor = zmin_state <= floor_z + SC.SUPPORT_TOL
-                    stool = scene.stool_at(*placement[:2])
+                    stool = (scene.nearest_stool(*placement[:2]) if spec["seat_top_z"] > 1.0
+                             else scene.stool_at(*placement[:2]))
                     on_cushion = False
                     if stool is not None:
                         on_cushion = abs(zmin_state - scene.stools[stool]["top_z"]) <= SC.CUSHION_REST_TOL

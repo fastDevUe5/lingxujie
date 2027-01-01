@@ -1,18 +1,18 @@
-"""The only sanctioned way to close or restart the editor, with a reason and a rate limit.
+"""The sanctioned way to close or restart the editor: a reason is mandatory and recorded.
 
-Why this exists: through one working day the editor was killed and restarted again and again - to compile, to
-clear in-memory packages, to recover from a wedged dialog - and each restart threw away the world state, the
-camera, PIE and every operation in flight. The habit was mine, and a sentence in AGENTS.md did not stop it.
-
-Rules this enforces:
+Owner 2027-01-02: the restart ceiling is cancelled - "编辑器重启限制取消吧，只要合理需要就可以".
+A restart is allowed whenever it is reasonable and needed (the ledger in Saved/editor_restarts.json keeps
+the cost visible, so give a real reason).  What stays:
   * a reason is mandatory, and it is written to Saved/editor_restarts.json with a timestamp;
-  * more than three restarts in sixty minutes is refused outright;
-  * a restart is refused when the reason says "compile" and Live Coding is available, because C++ changes go
-    through Tools/live_compile.ps1 into the running editor (verified: 6-10 s, same pid, world preserved);
-  * closing without restarting is allowed but still recorded, so a pattern is visible.
+  * closing without restarting is allowed but still recorded;
+  * still prefer Tools/live_compile.ps1 for plain C++ edits (verified: 6-10 s, same pid, world preserved);
+    a disk build + restart is needed for static-const table changes, class layout changes, commandlets or
+    packaging.  If the reason mentions "compile" the tool only prints that hint and proceeds;
+  * restarts always go through this tool (never taskkill/Stop-Process in scripts: audit_workflow.py still
+    flags direct restarts inside scripts).
 
-    py Tools/editor_restart.py --reason "live coding needs a clean module after a class layout change"
-    py Tools/editor_restart.py --action close --reason "owner asked to free the .uasset locks"
+    py Tools/editor_restart.py --reason "class layout change: new UPROPERTY needs a real link"
+    py Tools/editor_restart.py --action close --reason "package Shipping after ..."
     py Tools/editor_restart.py --status
 """
 
@@ -25,8 +25,7 @@ import sys
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEDGER = os.path.join(PROJECT, "Saved", "editor_restarts.json")
-LIMIT = 3
-WINDOW_MINUTES = 60
+WINDOW_MINUTES = 60  # visibility window of --status only (no limit)
 
 
 def now():
@@ -87,7 +86,7 @@ def main(argv):
     fresh = recent(entries)
 
     if args.status:
-        print("restarts in the last %d minutes: %d (limit %d)" % (WINDOW_MINUTES, len(fresh), LIMIT))
+        print("restarts in the last %d minutes: %d (no limit - owner 2027-01-02)" % (WINDOW_MINUTES, len(fresh)))
         for entry in fresh[-6:]:
             print("  %s  %-8s %s" % (entry.get("at"), entry.get("action"), entry.get("reason")))
         return 0
@@ -99,17 +98,9 @@ def main(argv):
     reason = args.reason.strip()
     if ("compile" in reason.lower() and os.path.exists(os.path.join(PROJECT, "Tools", "live_compile.ps1"))
             and not args.owner_approved):
-        print("refused: use Tools/live_compile.ps1 for C++ changes - it compiles into the running editor.")
-        print("         closing for a compile is only right for class-layout changes, or when the owner")
-        print("         explicitly approved it: add --owner-approved and say so in the reason.")
-        print("         py Tools/editor_restart.py --reason \"class layout change: new UPROPERTY needs a real link\"")
-        return 3
-
-    if len(fresh) >= LIMIT and not args.force:
-        print("refused: %d restarts in the last %d minutes (limit %d)." % (len(fresh), WINDOW_MINUTES, LIMIT))
-        print("         Investigate the cause instead of restarting again: Tools/EditorGuard.ps1 -Action check,")
-        print("         Tools/log_scan.sh, and the hidden 'Save Content' dialog note in NEXT-SESSION 324.")
-        return 4
+        print("note: Tools/live_compile.ps1 handles plain C++ edits in place (6-10 s, same pid); a disk")
+        print("      build + restart is right for static-const tables, class-layout changes, commandlets or")
+        print("      packaging - proceeding (owner 2027-01-02 cancelled the restart ceiling).")
 
     if not editor_running():
         print("editor is not running - nothing to %s" % args.action)

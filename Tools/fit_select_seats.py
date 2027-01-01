@@ -103,7 +103,21 @@ class SeatProblem:
             self.frames[sex] = items
         self.stool = scene.stool_at(*self.p0) if spec["seat_top_z"] > 1.0 else None
         if spec["seat_top_z"] > 1.0 and self.stool is None:
-            raise SystemExit("fit_select_seats: seat %d is not on a stool hull" % self.idx)
+            self.stool = scene.nearest_stool(*self.p0)
+        # butt anchor: local xy offset (pose frame) of the contact patch the seated body puts on the
+        # stool cushion (same slab / hull-overlap selection as the audit R4 rule)
+        self.butt_local = None
+        if self.stool is not None:
+            chs = chars[self.ref_sex]
+            pl0 = SC.seat_placement(spec, zformula, cam_eye, self.ref_sex)
+            V0 = chs.world_vertices(self.ref_clip, 0, pl0)
+            pts, marg = scene.cushion_patch(V0, self.stool)
+            sel = pts[marg > -2.0]
+            if len(sel) >= SC.BUTT_OVERLAP_MIN:
+                loc = SC._rotz(-pl0[3], sel - np.array([pl0[0], pl0[1], 0.0]))
+                self.butt_local = loc[:, :2].mean(axis=0)
+            if self.butt_local is None:
+                raise SystemExit("fit_select_seats: seat %d has no butt patch on stool %d" % (self.idx, self.stool))
 
     def landmark_rms(self, x, y, yaw):
         """Direct weighted landmark residual (px) with only the body scale free.
@@ -177,8 +191,9 @@ class SeatProblem:
         rid = {sex: rp[sex][0] for sex in ("male", "female")}
         pen = rp["male"][1] + rp["female"][1]
         pen_hull = 0.0
-        if self.stool is not None:
-            margin = SC.point_in_poly(self.scene.stools[self.stool]["hull"], x, y)
+        if self.stool is not None and self.butt_local is not None:
+            off = SC._rotz(yaw[self.ref_sex], np.array([[self.butt_local[0], self.butt_local[1], 0.0]]))[0]
+            margin = SC.point_in_poly(self.scene.stools[self.stool]["hull"], x + off[0], y + off[1])
             if margin < 3.0:
                 pen_hull = (3.0 - margin) * PEN_HULL
         reg = 0.0
@@ -217,7 +232,7 @@ class SeatProblem:
     def solve(self, yaw_starts=None, maxiter=4, warm=None):
         # stool seats stay on the 103 cushion (hull penalty + <= 14 cm); free standers (seat 3 in front
         # of the column) may move further to clear the column (feasible from ~18 cm west, probe2)
-        reach = 14.0 if self.stool is not None else 30.0
+        reach = 22.0 if self.stool is not None else 30.0
         bounds = [(self.p0[0] - reach, self.p0[0] + reach), (self.p0[1] - reach, self.p0[1] + reach)]
         ref_yaw0 = self.yaw0[self.ref_sex]
         other = "female" if self.ref_sex == "male" else "male"
@@ -266,11 +281,15 @@ class SeatProblem:
             spec["female_off"], d0["rms"], d0["rigid"]))
         print("   new: seat (%.2f,%.2f) base %.2f  yaw m %.2f (off %+.2f) f %.2f (off %+.2f)  rms %.2f rigid %s hull_pen %.2f" % (
             x, y, base_new, yaw_m, off_m, yaw_f, off_f, d["rms"], d["rigid"], d["pen_hull"]))
-        if self.stool is not None:
+        if self.stool is not None and self.butt_local is not None:
             s = self.scene.stools[self.stool]
-            print("   stool %d centre (%.1f,%.1f) top_z %.2f hull margin old %.2f cm -> new %.2f cm" % (
+            o_old = SC._rotz(self.yaw_old[self.ref_sex], np.array([[self.butt_local[0], self.butt_local[1], 0.0]]))[0]
+            ref_yaw_new = yaw_m if self.ref_sex == "male" else yaw_f
+            o_new = SC._rotz(ref_yaw_new, np.array([[self.butt_local[0], self.butt_local[1], 0.0]]))[0]
+            print("   stool %d centre (%.1f,%.1f) top_z %.2f butt(cushion contact) hull margin old %.2f cm -> new %.2f cm" % (
                 self.stool, s["cx"], s["cy"], s["top_z"],
-                SC.point_in_poly(s["hull"], self.p0[0], self.p0[1]), SC.point_in_poly(s["hull"], x, y)))
+                SC.point_in_poly(s["hull"], self.p0[0] + o_old[0], self.p0[1] + o_old[1]),
+                SC.point_in_poly(s["hull"], x + o_new[0], y + o_new[1])))
         zrow = ("{ FVector(%.1ff, %.1ff, 0.f), FVector(%.1ff, %.1ff, %.1ff), %gf, %s, %s,\n\t\t"
                 "TEXT(\"%s\"), TEXT(\"%s\"), TEXT(\"%s\"), TEXT(\"%s\"), %.1ff, %.1ff },") % (
             x, y, spec["lookat"][0], spec["lookat"][1], spec["lookat"][2], spec["seat_top_z"],
