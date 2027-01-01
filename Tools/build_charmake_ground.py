@@ -22,6 +22,13 @@ ROOT = os.path.normpath(str(unreal.Paths.convert_relative_path_to_full(unreal.Pa
 TOOLS = os.path.join(ROOT, "Tools")
 if TOOLS not in sys.path:
     sys.path.insert(0, TOOLS)
+# Editor Python keeps imported modules across run_python calls (LXJ-545): reload the builders so
+# edits in this editor session are picked up (same guard as build_login_scene.py; LXJ-775 needed
+# it when ground_shading_ok changed and the stale module silently skipped the rebuild).
+import importlib  # noqa: E402
+for _module_name in ("replica_map_materials", "prepare_103_ground"):
+    if _module_name in sys.modules:
+        importlib.reload(sys.modules[_module_name])
 import replica_map_materials as R  # noqa: E402 - pure imports; graph builder uses unreal
 import prepare_103_ground as P  # noqa: E402
 

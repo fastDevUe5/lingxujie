@@ -1312,7 +1312,12 @@ def ground_shading_ok(material, want_unlit):
     except Exception:  # noqa: BLE001 - older assets may lack the reflected accessors
         return False
     if want_unlit:
-        return shading == unreal.MaterialShadingModel.MSM_UNLIT and emissive is not None
+        # LXJ-775: the unlit recipe connects the colour Multiply node (Lerp(atlas, macro) *
+        # shade) straight to Emissive.  The shading check alone let a stale asset with an extra
+        # Power node between (a 2027-01-01 16:40 uncommitted experiment left pow(colour, 2.2))
+        # pass as up-to-date, so require the Multiply node itself as the Emissive input.
+        return (shading == unreal.MaterialShadingModel.MSM_UNLIT and emissive is not None
+                and emissive.get_class().get_name() == "MaterialExpressionMultiply")
     return shading != unreal.MaterialShadingModel.MSM_UNLIT and base is not None
 
 

@@ -2602,5 +2602,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L187",
+    "date": "2027-01-01",
+    "area": "map",
+    "title": "关闭 Filmic 曲线后固定曝光仍带默认 AutoExposureBias 1.0（×2 曝光）；材质构建器在编辑器内读缓存模块会静默 PASS",
+    "evidence": "LXJ-775: 清 ToneCurveAmount/ExpandGamut/BlueCorrection=0 后 PIE 反而更亮（墙 230 贴图→255 溢出、地面带 (236,212,200)）；读引擎 SceneView.cpp r.DefaultFeature.AutoExposure.Bias=1.0 + PostProcessEyeAdaptation.cpp 2^bias 才定位 ×2；补 auto_exposure_bias=0.0 后门木 (173,90,24) vs 参考 (173,89,24)、地面带 (180.0,155.5,146.7) vs (183.9,156.4,147.3)。同块 build_charmake_ground.py 首跑 created=0/PASS 实为编辑器 import 缓存旧 replica_map_materials（未 reload），且 ground_shading_ok 只看 UNLIT+Emissive!=None 放过了 16:40 实验资产 Emissive←Power(2.2)。",
+    "rule": "在编辑器里改完 Ground/Arch 材质 builder 后先 reload 模块（build_charmake_ground.py 已加 importlib.reload）；Unlit 场景关色调曲线时必须同时把 auto_exposure_bias 钉 0.0（不是只看曲线）；材质幂等检查要比输入节点类型不只比 shading_model；每次改后处理都用固定源 tex*vcl 预测对照实测像素。",
+    "check": "bash Tools/uepy.sh Tools/login_scene_check.py -> LOGIN_SCENE: PASS ... pp=6/6 ground_emissive=MaterialExpressionMultiply",
+    "repro": "py Saved/scratch/lxj775/compare_ref.py -> mean abs RGB diff new 30.5 old 41.8",
+    "second_check": "powershell -ExecutionPolicy Bypass -File Saved/AgentScratch/lxj797_ship_autoshot.ps1 -Shot .../LXJ775_packaged_login.png + py Saved/scratch/lxj775/compare_pkg.py -> corr 0.7321 meanabs 30.4",
+    "evidence_level": "observed",
+    "status": "documented",
+    "repeats": 1
   }
 ]

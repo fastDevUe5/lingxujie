@@ -15,8 +15,10 @@ Checks (the same 103 data as Tools/select_scene_check.py, with the login camera 
   * every planned M_LZ_103_PROP_* MIC has parent M_LZ_103_PROP_UNLIT[_MASKED] (MSM_UNLIT master);
   * LoginSceneCamera exists at CAMERA_EYE looking at CAMERA_TARGET, horizontal FOV 44.09 with
     MaintainXFOV override (LXJ-773: 2026-baseline framing re-measured from the plaque + door
-    landmarks, tryD), PLAYER0 auto-activate, and no post-process override (UE CameraActor
-    defaults kept);
+    landmarks, tryD), PLAYER0 auto-activate; the LXJ-589 colour-grading overrides stay off and
+    the LXJ-775 pipeline-identity switches are set (tone curve / expand gamut / blue correction
+    / bloom / vignette = 0, auto exposure bias = 0.0 neutral); the ground material's Emissive
+    input is the colour Multiply node (LXJ-775);
   * default game mode LXJLoginGameMode; no creation preview actors and no old 94 login actors;
   * LXJ-774: LoginWeatherFlower (flower.chx weather petal effect) exists, is attached to
     LoginSceneCamera at camera-local (500,0,-120), plays the 4.9667 s flower_weather clip
@@ -204,6 +206,18 @@ else:
     ground_shading = ground_material.get_editor_property("shading_model")
     if ground_shading != unreal.MaterialShadingModel.MSM_UNLIT:
         failures.append("ground material shading_model %s != MSM_UNLIT" % (ground_shading,))
+    # LXJ-775: the unlit recipe connects the colour Multiply (Lerp(atlas, macro) * shade)
+    # straight to Emissive; an extra Power node between (the 2027-01-01 16:40 experiment) is not
+    # the committed recipe and darkens the ground -> require the Multiply input node.
+    try:
+        ground_emissive_node = unreal.MaterialEditingLibrary.get_material_property_input_node(
+            ground_material, unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    except Exception as error:  # noqa: BLE001
+        ground_emissive_node = None
+        failures.append("ground material emissive read failed: %s" % error)
+    ground_emissive = ground_emissive_node.get_class().get_name() if ground_emissive_node else "none"
+    if ground_emissive != "MaterialExpressionMultiply":
+        failures.append("ground material emissive input %s != MaterialExpressionMultiply" % ground_emissive)
 for key, path in GROUND_TEXTURES.items():
     texture = unreal.EditorAssetLibrary.load_asset(path) if \
         unreal.EditorAssetLibrary.does_asset_exist(path) else None
@@ -226,6 +240,7 @@ for label in by_label:
 
 camera_actor = by_label.get(CAMERA_LABEL)
 camera_note = "none"
+pp_note = "none"
 if camera_actor is None:
     failures.append("missing camera actor %s" % CAMERA_LABEL)
 else:
@@ -258,14 +273,32 @@ else:
     if camera_component is None or bool(
             camera_component.get_editor_property("constrain_aspect_ratio")):
         failures.append("camera constrain_aspect_ratio must be False (letterboxes 16:9 and shifts UMG)")
-    # LXJ-746: no post-process override may be set (the LXJ-589 -0.65 EV / 7600 K / saturation
-    # 1.15 calibration was fitted to owner screenshot 01 and removed); UE CameraActor defaults stay.
+    # LXJ-746: the LXJ-589 fitted colour-grading overrides (7600 K / saturation 1.15) stay off.
+    # LXJ-775: the camera instead carries the six pipeline-identity switches (tone curve /
+    # expand gamut / blue correction / bloom / vignette = 0 and auto exposure bias 0.0, neutral:
+    # the engine default bias 1.0 is a +1 stop = x2 exposure) so the Unlit fixed-source texture
+    # colours reach the display 1:1 like the fixed client's D3D8 gamma-space pipeline.
+    pp_note = "none"
     if camera_component is not None:
         pp = camera_component.get_editor_property("post_process_settings")
-        for flag in ("override_auto_exposure_bias", "override_white_temp",
-                     "override_color_saturation"):
+        for flag in ("override_white_temp", "override_color_saturation"):
             if bool(pp.get_editor_property(flag)):
                 failures.append("camera post process %s must stay False" % flag)
+        identity_ok = 0
+        for flag, value_name in (("override_tone_curve_amount", "tone_curve_amount"),
+                                 ("override_expand_gamut", "expand_gamut"),
+                                 ("override_blue_correction", "blue_correction"),
+                                 ("override_auto_exposure_bias", "auto_exposure_bias"),
+                                 ("override_bloom_intensity", "bloom_intensity"),
+                                 ("override_vignette_intensity", "vignette_intensity")):
+            enabled = bool(pp.get_editor_property(flag))
+            value = float(pp.get_editor_property(value_name))
+            if enabled and abs(value) <= 1e-4:
+                identity_ok += 1
+            else:
+                failures.append("camera post process %s override=%s %s=%.3f (want True / 0)"
+                                % (flag, enabled, value_name, value))
+        pp_note = "%d/6" % identity_ok
     auto_receive = camera_actor.get_editor_property("auto_activate_for_player")
     auto_name = str(auto_receive).split(".")[-1].split(":")[0]
     if auto_receive != unreal.AutoReceiveInput.PLAYER0:
@@ -567,8 +600,9 @@ print("LOGIN_SCENE: %s failures=%d | level=%s mode=%s arch=%d/%d props=%d/%d lig
     sum(1 for label in arch_labels if label in by_label), len(arch_labels),
     len(actual_prop_labels), len(expected_prop_labels), len(EXPECTED_LIGHTS), camera_note,
     len(actors)))
-print("INFO anim=%d/%d static=%d/%d prop_ok=%d mesh_ok=%d/%d skel_mesh_ok=%d/%d weather=%s" % (
+print("INFO anim=%d/%d static=%d/%d prop_ok=%d mesh_ok=%d/%d skel_mesh_ok=%d/%d weather=%s pp=%s ground_emissive=%s" % (
     anim_ok, anim_plan["animated"], static_ok, anim_plan["static"], prop_ok, mesh_ok,
-    static_mesh_total, skeletal_mesh_ok, skeletal_mesh_total, weather_note))
+    static_mesh_total, skeletal_mesh_ok, skeletal_mesh_total, weather_note, pp_note,
+    ground_emissive))
 for failure in failures[:40]:
     print("FAIL", failure)

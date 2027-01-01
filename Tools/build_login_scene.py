@@ -7,7 +7,8 @@ GameMode=LXJLoginGameMode, the full 103 arch + 36 login props + ground tile terr
 stand-in, LoginSceneCamera (LXJ-773 tryD: eye 18983.19,-457.69,215.29 yaw -89.79 pitch 8.01,
 horizontal FOV 44.09 with MaintainXFOV override -- the 2026-baseline framing measured from the
 reference 01 plaque + door landmarks; whole frame inside the sky_creation00 quad and the camera
-inside the 103.hfl terrain; no post-process override), all 103 props
+inside the 103.hfl terrain; post-process carries only the LXJ-775 identity switches
+(tone curve / gamut / blue correction / bloom / vignette off -- no colour fit override)), all 103 props
 through the new-client Unlit masters (M_LZ_103_PROP_UNLIT[_MASKED]) and no self-made daylight
 (fixed 103.map has GX_LIGHT 0).
 

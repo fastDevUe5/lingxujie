@@ -92,6 +92,37 @@ LOGIN_CAMERA_EYE = (18983.19, -457.69, 215.29)
 LOGIN_CAMERA_YAW = -89.79
 LOGIN_CAMERA_PITCH = 8.01
 LOGIN_CAMERA_FOV = 44.09  # horizontal FOV (UE FieldOfView); 2026 baseline measurement (LXJ-773)
+# LXJ-775: the fixed CN2025 client draws map 103 with the D3D8 fixed-function gamma-space
+# pipeline (tex * vertex colour -> back buffer; no tone curve, bloom or vignette).  L_Login is a
+# Unlit emissive reproduction whose emissive values already carry the fixed-source texture bytes
+# (M_LZ_103C_ARCH_Baked emits pow(pow(BaseTex,1/2.2)*VC,2.2); the ground tiles are sRGB textures
+# multiplied by the linear shade; the prop/flower Unlit masters emit the sRGB-decoded BaseTex).
+# UE's default post-process then applies the Filmic curve (Scene.cpp:445-449 Slope 0.88 / Toe
+# 0.55 / Shoulder 0.26, ExpandGamut 1.0, BlueCorrection 0.6) plus Bloom 0.675 and Vignette 0.4,
+# which brightens and desaturates the whole frame (LXJ-772 measured render ~= texture^(1/2.2):
+# door wood fixed tex (132,20,8) rendered (211,105,30); ground band ref (182,156,146) rendered
+# (203,190,183); reference pixels match fixed-source tex*vcl directly, e.g. door wood
+# (700,700) ref (173,89,24) vs tex (184,97,30); wall (150,700) ref (236,219,188) vs tex
+# (230,219,181)).  Scene.h:1592 documents the official switch: ToneCurveAmount=0 with
+# ExpandGamut=0 fully disables the tone curve; BlueCorrection=0 removes the BlueCorrect round
+# trip (ComputeFilmColorNoGamma lerps BlueCorrect/BlueCorrectInv with the same weight, which is
+# not an identity pair once the curve is off).  Bloom and the default lens vignette do not exist
+# in the fixed client either -> 0.  With the curve off the engine default AutoExposureBias 1.0
+# (SceneView.cpp r.DefaultFeature.AutoExposure.Bias = 1.0, Scene.cpp:519) still applies a +1 stop
+# (x2) exposure on top of the fixed min=max=1 brightness (PostProcessEyeAdaptation.cpp
+# GetAutoExposureCompensationFromSettings -> 2^bias; measured: identity output = (emissive*2)^(1/2.2),
+# ground band (236,212,200) and the 230 wall clipped to 255) -> bias 0.0 = no exposure scaling.
+# These are pipeline-identity switches, NOT a fit to reference colours: the LXJ-589 fitted EV /
+# white-temp / saturation colour grading stays removed (white temp / saturation overrides False;
+# the bias is pinned to the neutral 0.0, not to the fitted -0.65 EV).
+LOGIN_CAMERA_PP_IDENTITY = (
+    ("override_tone_curve_amount", True), ("tone_curve_amount", 0.0),
+    ("override_expand_gamut", True), ("expand_gamut", 0.0),
+    ("override_blue_correction", True), ("blue_correction", 0.0),
+    ("override_auto_exposure_bias", True), ("auto_exposure_bias", 0.0),
+    ("override_bloom_intensity", True), ("bloom_intensity", 0.0),
+    ("override_vignette_intensity", True), ("vignette_intensity", 0.0),
+)
 MAP = "103"
 
 # All 20 texture groups of map 103: the A inn/shop cluster (8) plus the Tiananlou exterior B cluster
@@ -1553,7 +1584,9 @@ def build_login_camera():
     measurement (LXJ-589 six-landmark solve) re-centred on x 18972 / yaw -90 (sky quad and main
     door centre), keeps the whole frame inside the restored sky quad and the camera inside the
     terrain.  LOGIN_CAMERA_FOV is the horizontal FOV (UE FieldOfView) and is pinned to the X-FOV
-    axis constraint; the ACameraActor default post-process stays (no calibration override).
+    axis constraint.  The camera's post-process only carries the LXJ-775 identity switches
+    (LOGIN_CAMERA_PP_IDENTITY: tone curve / gamut / blue-correction / bloom / vignette off, so the
+    Unlit fixed-source colours are displayed byte-for-byte); no colour fit override.
     """
     subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     existing = find_actor(LOGIN_CAMERA_LABEL)
@@ -1582,6 +1615,14 @@ def build_login_camera():
         component.set_editor_property("constrain_aspect_ratio", False)
         # LXJ-746: the LXJ-589 post-process calibration (-0.65 EV / 7600 K / saturation 1.15) was
         # fitted to owner screenshot 01 and is removed; the UE default CameraActor PP stays.
+        # LXJ-775: instead of a colour fit, switch off the post-process effects the fixed D3D8
+        # client never had (tone curve / gamut expansion / blue correction / bloom / vignette)
+        # so the Unlit fixed-source texture bytes reach the display 1:1.  See
+        # LOGIN_CAMERA_PP_IDENTITY.
+        pp = component.get_editor_property("post_process_settings")
+        for pp_name, pp_value in LOGIN_CAMERA_PP_IDENTITY:
+            pp.set_editor_property(pp_name, pp_value)
+        component.set_editor_property("post_process_settings", pp)
     ok = safe_set(actor, "auto_activate_for_player", unreal.AutoReceiveInput.PLAYER0)
     log("login camera %s at (%.0f, %.0f, %.0f) yaw %.1f pitch %.2f hfov %.2f maintain_xfov "
         "auto_activate=%s" % (
