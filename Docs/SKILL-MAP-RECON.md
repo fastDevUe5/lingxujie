@@ -166,13 +166,13 @@ LXJ-580 的 flip_v 对账是拿 PIE 同一份 flip_v 资产自证，循环）。
 **L_CharSelect 名册驱动就座（LXJ-597；LXJ-602/603 修正坐姿 clip 与中央地席）**：`LXJFrontEndModes.cpp` 的
 `SELECT_SEAT_SPECS[5]` 按真实 `ULXJFlowSubsystem` 名册逐槽生成 base+hair+face：空名册空场、N 个角色 N 组 actor。
 座位 0/1/2 为蓝布凳 Box66685/66680/66677（座面 z≈50.85，ActorZ = 50.85+8+34.2×HeightScale）；
-座位 3 是右前大柱前的**站姿**位（约 2322,-1554，面向相机，ActorZ = 男 94.1 / 女 95.9 × HeightScale），座位 4 是中央过道地席（约 2200,-1930，面向相机，ActorZ = 男 105 / 女 107 × HeightScale）。
+座位 3 是右前大柱前的**站姿**位（约 2322,-1554，面向相机，ActorZ = 男 94.1 / 女 95.9 × HeightScale），座位 4 是中央过道地席（LXJ-784 重拟合 2240,-1960，面向相机，ActorZ = 男 101.3 / 女 111.5 × HeightScale：m257 网格底界 1.013/1.115 m）。
 **LXJ-604（owner 2026-12-28 12:31 给出原作 5 角色截图：「左1左2明显不对，最右边的更不对，都没凳子他是怎么能坐的」）**：名册 compact 顺序对应原作的 5 行站位，逐席分配变为：
-- seat0（左桌远侧凳，行 1）：`m290/w290`，offset +98.9，LookAt (2180,-1880)（面向正东略北，纯右侧面如原作黄衣女侧身伸臂搭桌；LXJ-606 按参考截图数值拟合 yaw 183.5°，由 LXJ-605 的 +90 改为 +98.9）；
-- seat1（左桌近侧凳，行 2）：`m294/w294`，offset -7.9，`bFaceCamera=true`（面向镜头后再向画面右转约 20°，如原作金甲男、双肘外张垂手；LXJ-606 拟合 yaw 185.0≡-175.0°，由 LXJ-605 的 +10 改为 -7.9）；
-- seat2（右桌近侧凳，行 3）：`m298/w298`，offset 168.7，LookAt (2323,-1813)（owner 确认右下角正确；LXJ-606 拟合 yaw 192.0°，由 180 改为 168.7）；
-- seat3（大柱前站姿，行 4）：`m302/w302`，offset 男 271 / 女 25，`bFaceCamera=true`、`bStanding=true`，位置 (2322,-1554)（面向镜头后再向画面左转约 25°，如原作第 5 人站在柱前抱胸低头、**没有凳子**；LXJ-605 由 246/0 改 271/25；LXJ-606 拟合 132.0°，与 127.6 差 4.4°、残差变化 <0.3 px 在标注噪声内，保留不动；参考 05/06 第四行为空时该位不出现）；
-- seat4（中央地席，行 5）：`m041/w041`，offset 0，`bFaceCamera=true`（盘腿坐地、上身直立、双手搭膝；**LXJ-783 改自 m037/w037**：m037 属另一套 37/38/39 盘腿家族——低头、双手合于腹前，与参考 05/orig5 不符且与 042/002/040 不连续；man.chx 槽 40/41/42 = m040 Back / m041 Before / m042 After，m041 末→m042 首 0.01° 连续、w040→w041/w041→w042 0.04°；LUNA Motion.h 的 37/42/2/40 是 LUNA 自己的编号，不能当 CN2025 man.chx 槽号直用）。
+- seat0（左桌远侧凳，行 1）：`m290/w290`，offset +102.1，LookAt (2180,-1880)（面向正东略北，纯右侧面如原作黄衣女侧身伸臂搭桌；LXJ-784 在修正相机下重拟 yaw 186.7°，原 LXJ-606 183.5°）；
+- seat1（左桌近侧凳，行 2）：`m294/w294`，offset -9.8，`bFaceCamera=true`（面向镜头后再向画面右转约 20°，如原作金甲男、双肘外张垂手；LXJ-784 修正相机下拟合 yaw 186.2≡-173.8°，原 LXJ-606 185.0）；
+- seat2（右桌近侧凳，行 3）：`m298/w298`，offset 170.7，LookAt (2323,-1813)（owner 确认右下角正确；LXJ-784 修正相机下拟合 yaw 194.0°，原 LXJ-606 192.0）；
+- seat3（大柱前站姿，行 4）：`m302/w302`，offset 男 281.6 / 女 35.6，`bFaceCamera=true`、`bStanding=true`，位置 (2322,-1554)（面向镜头后再向画面左转约 25°，如原作第 5 人站在柱前抱胸低头、**没有凳子**；LXJ-784 在修正相机下重拟 yaw 138.5°（RMS 20 px，标注噪声大 ±数度）；参考 05/06 第四行为空时该位不出现）；
+- seat4（中央地席，行 5）：**LXJ-784 定为固定源唯一完整连续的 4 段家族** Before `m257/w257`（盘腿直立、双手搭膝循环）→ After `m258/w258`（坐→站）→ AfterStop `m001/w001`（默认站立待机循环）→ Back `m256/w256`（站→坐），offset -3.4，`bFaceCamera=true`，位置 (2240,-1960)：连续性 w257→w258 0.00°、w258→w001 0.02°/0.00cm、w001→w256 0.02°、w256→w257 0.00°（男 0.02/0.29/0.29/0.02°，0.12cm）；姿态拟合（真相机）RMS 9.4 px，参考 05/orig5 双手搭膝（63 cm）直立盘腿；旧选 m037/w037（37/38/39 低头合手家族）、m041/w041（40/41/42 单膝抬起家族）与 m042/m002/m040（LUNA 编号 37/42/2/40，墨香数据里不连续：m258→m002 27.5°、w258→w002 41.7°）都已撤销。
 **LXJ-606 数值拟合（报告 `Docs/reports/LXJ-606-select-stance-fit.md`，脚本只在 `Saved/AgentScratch/lxj606_fit/`）**：研究区 `CharSelect.cpp`/`Motion.h`/pak 清单确认**没有**官方“选角五席→clip/站位/offset”表或 camera.cfg 站位配置。单张参考截图只能约束静态姿态/朝向：2D 手工关节标注 + 客户端 glTF 逐帧骨骼 + 2D 相似投影拟合后，LOO/bootstrap 相位区间覆盖大部分循环（每席 149–151 帧中仅 28–56 帧距最优 <0.5 px），所以**不硬编码相位**；朝向只按残差改善改变 seat0/1/2（RMS 改善 2.0–10.2 px），seat3/4 保留原 offset。改 `SELECT_SEAT_SPECS` 这类 static const 数据后 Live Coding 不可靠：必须关闭编辑器走 `bash Tools/build_all.sh --skip-level`，重启一次再验（LXJ-606 实测 Live Coding 加载了 patch DLL 但旧 offset 仍生效）。
 **LXJ-603 教训保留**：每个站位用**不同**动作，且旧的顺序（seat2=地席、seat4=背右凳）是错的——第五个并不坐凳子。
 CN2025 数字动作库里可用的坐凳稳态循环只有 `m290/w290`（直立、一手前伸搭桌一手放腿）、
@@ -189,11 +189,11 @@ CN2025 数字动作库里可用的坐凳稳态循环只有 `m290/w290`（直立�
 **LXJ-770 选中/取消状态机（逆向证据）**：同引擎参考源码 luna-plus `CharSelect.cpp`：
 收到角色列表时每位 `ChangeBaseMotion/ChangeMotion(SelBefore, 0)` 循环；`PlaySelectedMotion` = `SelAfter`（一次性）→ 基态 `SelAfterStop`；
 `PlayDeselectedMotion` = `SelBack`（一次性）→ 基态 `SelBefore`；双击已选中的（当前 motion 已是 SelAfterStop）才请求进游戏。
-墨香 `man.chx`/`woman.chx` 槽位 290–305 + 40/41/42/2 就是 5 个 standpoint 的 SelN 家族（男 `m290→291→292/293`、
-`m294→295→296/297`、`m298→299→300/301`、`m302→303→304/305`、`m041→042→002/040`；女同号 w 前缀；slot 121 是 null.anm）。
-（LXJ-783 更正：Sel5 Before 是槽 41 = m041/w041，不是 37；m037/w037 属 37/38/39 另一坐姿家族，与 m042 不连续。）
-原生 ANM 解码实测：Before=150 帧 30fps（5.03s）循环（Sel5=60 帧 2.0s）、After 1.0–1.9s、AfterStop 1.7s（Sel5 0.8s）、
-Back 0.83–1.57s；每段末帧=下一段首帧（姿态连续；LXJ-783 实测 m041 末→m042 首 0.01°、w040→w041/w041→w042 0.04°、m040 末→m041 首男仅布料骨差 10.7°）；AfterStop 全是站姿（选中站起；原作截图 06 选中第 5 行后中央盘腿者站起 = Sel5AfterStop m002）。
+墨香 `man.chx`/`woman.chx` 槽位 290–305 + 257/258/1/256 就是 5 个 standpoint 的 SelN 家族（男 `m290→291→292/293`、
+`m294→295→296/297`、`m298→299→300/301`、`m302→303→304/305`、`m257→258→001/256`；女同号 w 前缀；slot 121 是 null.anm）。
+（LXJ-784 更正：seat4 = 257/258/001/256，见上；LXJ-783 的 41 与更早的 37 都已撤销。槽 256/257/258 = LUNA 枚举 Society_Sit_Start/Sit_Ing/Stand，001 = Peace_Standard。）
+原生 ANM 解码实测：Before=150 帧 30fps（5.03s）循环（seat4 = 男 65 帧 2.17s / 女 60 帧 2.0s）、After 1.0–2.17s、AfterStop 1.7s（seat4 = m001/w001 站立待机 2.0s）、
+Back 0.83–2.17s；每段末帧=下一段首帧（姿态连续；LXJ-784 实测 seat4 家族 w 0.00–0.02°、男 0.02–0.29°）；AfterStop 全是站姿（选中站起；原作截图 06 选中第 5 行后中央盘腿者站起 = AfterStop m001）。
 `FSelectSeatSpec` 存 `BeforeMotion/AfterMotion/AfterStopMotion/BackMotion` 四个编号，`SelectSeatClipPath(Sex, Motion)`
 生成 `Seated{Male,Female}{m,w}<N>` 路径；`ALXJSelectGameMode` 维护 `SeatRuntimes`/`ShownRosterSignature`/`ShownSelectedIndex`。
 **LXJ-781 到达态/点击语义（逆向证据）**：参考 `UserConn_CharacterList_Ack` 进选角时 `m_CurSelectedPlayer = UINT_MAX` 且每席
@@ -208,10 +208,10 @@ owner 原版五角色图行5 高亮仍全 Before、参考 06 点击后才站起�
 `RunSelectCharCheck` 按 `GetMotionSelectedIndex()` 取期望 clip（到达 INDEX_NONE → 全席期望 Before）。
 **LXJ-782 已实现稀疏站位槽**：`FLXJCharacterDef::Standpoint`（0..4）随存档（schema v2；v0/v1 迁移按序 0..n-1）；`CommitCharacter` 取第一个空站位、删除不动他人站位；`ULXJFlowSubsystem::GetCharacterAtStandpoint/FindRosterIndexAtStandpoint`；UI 行=站位（空站位行空且禁用）、`SelectSlot(站位)` 映射紧凑 roster 索引给 `SelectCharacter`；`SpawnSelectCharacter` 生成 `SeatRuntimes[0..4]` 按站位（空席位 Base=null），`RunSelectCharCheck` 按站位遍历（`Expected`=占用数，names 按席位序）。
 **LXJ-782 场景骨骼拾取 + 双击进入**（参考 `CCharSelect::Process` + `GetSelectedObjectBoneCheck`/`PICK_TYPE_PER_BONE_OBJECT`）：`ALXJSelectGameMode::Tick` 左键 → `HandleSelectStageClick` → `PickSelectSeat`（各席全部骨骼投影屏幕，最近距离 ≤34px）；单击=`SelectStandpointFromScene`→`SelectSlot`→`SelectCharacter`+`NotifySelectRowClicked`。双击判定用引擎官方双击事件（`PlayerInput->GetKeyState(LeftMouseButton)->EventCounts[IE_DoubleClick]`——`SceneViewport::OnMouseButtonDoubleClick` 由 OS `WM_LBUTTONDBLCLK` 转入，与原版 `MOUSE->LButtonDoubleClick()` 同源；`UInputSettings::DoubleClickTime` 内二次按下亦合成）：仅命中当前 motion 选中席 → 锁存 `PendingEnterSeat`（原版 `m_pDoublcClickedPlayer` + `SetDisablePick(TRUE)`：锁存期间忽略拾取与面板按钮），Tick 在该席到达 `AfterStop` 时 `Flow->EnterWorld()`（原版 `Motion_SelAfterstop` → `SendMsgGetChannelInfo`）；双击其他席忽略。日志 `SELECT: bone pick single click seat N` / `double click seat N -> pending enter (state=…)` / `double-clicked seat N reached AfterStop -> enter world`。
-**LXJ-782 朝向**：seat3 offsets 271/25→275.4/29.4（yaw 132.0），seat4 0/0→-9.5/-9.5（yaw 187.5；LXJ-606 2D 拟合与 LXJ-782 3D 拟合一致）。
-动画用 `py Tools/prepare_seated_anims.py`（CN2025 创建骨架 `m_body01`/`w_hair01`）导出 45 clip（男 23 / 女 22，含 LXJ-783 的 m041/w041 与保留的候选 m037/w037），
+**LXJ-782/LXJ-784 朝向**：LXJ-784 按 orig5 对 103 几何 PnP 反解真相机（eye 1857.5,-935.3,359.9 / yaw -68.33 / pitch -15.00 / 垂直 FOV 28.92° = HFOV 44.84°@16:10，MaintainXFOV；`Tools/build_creation_scene.py` `SELECT_CAMERA_*`、`Tools/select_scene_check.py`），再在真相机下重拟五席 yaw：seat0 186.7（offset 102.1）、seat1 186.2/-173.8（-9.8）、seat2 194.0（170.7）、seat3 138.5（281.6/35.6）、seat4 195.3（-3.4，clip m257），seat4 站位 (2240,-1960)。PIE/Shipping 对 orig5 SIFT 残差中位 0.35 px、scale 0.9932（=1434×894→1440×900 的比例）。
+动画用 `py Tools/prepare_seated_anims.py`（CN2025 创建骨架 `m_body01`/`w_hair01`）导出 53 clip（男 27 / 女 26，含 LXJ-784 的 seat4 家族 m257/m258/m001/m256（女 w 同号）+ 保留的候选 m041/m037/w041/w037），
 关闭 GUI 编辑器后用 `bash Tools/build_seated_anims.sh`（官方 `UnrealEditor-Cmd -run=pythonscript`）导入
-`/Game/Moxiang/Skeletal/Seated/AnimCN`（`AlwaysCook`），期望 `SEATED_IMPORT: PASS expected=45 missing=[] wrong_skeleton=[]`
+`/Game/Moxiang/Skeletal/Seated/AnimCN`（`AlwaysCook`），期望 `SEATED_IMPORT: PASS expected=53 missing=[] wrong_skeleton=[]`
 （≤12 条 pilot 可用 `bash Tools/uepy.sh Saved/scratch/lxj770_pilot_import.py` 在运行中编辑器先验）。legacy
 `23000,m_hand01,27000` 导出的同名坐姿绑定到 `SK_CreationBase` 会扭曲；`m041/w041`（以及保留的 m037/w037）同样必须用新 tracked 导出。
 验收 `bash Tools/uepy.sh Tools/select_char_check.py`：空名册 `PASS seats=0 roster=0 actors=0`，5 名册
@@ -219,6 +219,8 @@ owner 原版五角色图行5 高亮仍全 Before、参考 06 点击后才站起�
 PIE 证据（LXJ-781 口径：到达全 Before）`Saved/Screenshots/LXJ781_pie_select_arrival.png`（到达：w290/m294/m298/m302）、`LXJ781_pie_select_row1.png`（点行1→w291→w292）、
 `LXJ781_pie_select_row2.png`（点行2→w293→w290 / m295→m296）、`Saved/scratch/lxj781/check_*.txt`；脚本 `py Saved/scratch/lxj781_pie_state.py`。
 （历史：`LXJ770_pie_initial.png` 等为 LXJ-770 旧语义图，选中席初始即 AfterStop——已被 LXJ-781 取代。）
+
+**选角/登录/建角底条（LXJ-784）**：底条 = 纯底纹 `T_LoginBarBottom`（login_bar_bm_1024.tif，无徽标）整宽平铺（tile 原点 -816，anchor 0.5..1 (x)、偏移 -1536/-2560）+ 徽标 `T_LoginBarBottomLogo` 1:1 居中贴图（非平铺，anchor (0.5,1)、alignment (0.5,1)、pos (0,0)、1024×128）；顶条单贴图 `T_LoginBarTop` 平铺。依据 orig5/参考 01/07：白色 logo 列 423..523/793..1034 = 贴图 214..315/585..826 + 208，左缘 0..208 匹配纯底纹尾巴 816..1024；旧把徽标贴图整宽平铺会让贴图右缘（eyasoft 尾）卷到屏幕 x0..10 出现白字（LXJ-777 回归，三屏都有）。
 
 **TIF alpha / TGA-DDS（LXJ-484..486）**：固定 renderer 的 TIF alpha flag `0x10000000` 经
 `FUN_6400ac40`（BeginAlphaMeshObject）走 **alpha test + alpha blend**（`ALPHATESTENABLE=1`）；

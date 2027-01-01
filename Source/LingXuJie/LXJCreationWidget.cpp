@@ -145,6 +145,20 @@ namespace
 		return Image;
 	}
 
+	// LXJ-784: non-tiled 1024x128 bar image: the publisher-logo bottom bar is drawn 1:1 centred on
+	// top of the tiled plain pattern bar, so its right-edge eyasoft tail never wraps to screen x 0..10.
+	UImage* MakeBarLogoImage(UWidgetTree* Tree, UTexture2D* Texture, FName WidgetName)
+	{
+		UImage* Image = Tree->ConstructWidget<UImage>(UImage::StaticClass(), WidgetName);
+		FSlateBrush Brush;
+		Brush.SetResourceObject(Texture);
+		Brush.DrawAs = ESlateBrushDrawType::Image;
+		Brush.ImageSize = FVector2D(1024.f, 128.f);
+		Image->SetBrush(Brush);
+		Image->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+		return Image;
+	}
+
 	FButtonStyle MakeAtlasButtonStyle(UTexture2D* Atlas, const FBox2D& Normal, const FBox2D& Hovered,
 		const FBox2D& Pressed)
 	{
@@ -749,7 +763,10 @@ void ULXJCreationWidget::BuildTree()
 	// 1024x768 design screen, each 1024x128 RGBA (only the 76 px band in the image is opaque). They are
 	// added before the dialog so the dialog draws on top of the bottom bar, and stretch to the viewport width.
 	// LXJ-777: 1:1 centred + wrapped (anchor 0.5..1, Left=-1536 one texture width left of the centred
-	// bar, Right=-2560 past the right edge); bottom bar = publisher-logo texture T_LoginBarBottomLogo.
+	// bar, Right=-2560 past the right edge).
+	// LXJ-784: bottom bar = plain pattern T_LoginBarBottom tiled full-width + publisher-logo
+	// T_LoginBarBottomLogo 1:1 centred on top (texture 1024x128 at (W-1024)/2, bottom edge on the
+	// viewport bottom); reference 07 white logo columns 422..522 / 792..1033 match that 1:1 layout.
 	if (UTexture2D* BarTopTexture = LoadObject<UTexture2D>(nullptr,
 		TEXT("/Game/UI/CharMake/T_LoginBarTop.T_LoginBarTop")))
 	{
@@ -760,16 +777,30 @@ void ULXJCreationWidget::BuildTree()
 			BarSlot->SetOffsets(FMargin(-1536.f, 0.f, -2560.f, 128.f));
 		}
 	}
-	if (UTexture2D* BarBottomTexture = LoadObject<UTexture2D>(nullptr,
-		TEXT("/Game/UI/CharMake/T_LoginBarBottomLogo.T_LoginBarBottomLogo")))
+	if (UTexture2D* BarBottomTileTexture = LoadObject<UTexture2D>(nullptr,
+		TEXT("/Game/UI/CharMake/T_LoginBarBottom.T_LoginBarBottom")))
 	{
-		UImage* BarBottom = MakeFullTextureImage(WidgetTree, BarBottomTexture, FName(TEXT("LoginBarBottom")));
-		if (UCanvasPanelSlot* BarSlot = Root->AddChildToCanvas(BarBottom))
+		UImage* BarBottomTile = MakeFullTextureImage(WidgetTree, BarBottomTileTexture,
+			FName(TEXT("LoginBarBottomTile")));
+		if (UCanvasPanelSlot* BarSlot = Root->AddChildToCanvas(BarBottomTile))
 		{
 			BarSlot->SetAnchors(FAnchors(0.5f, 1.f, 1.f, 1.f));
 			// CanvasPanelSlot: for a non-stretched axis Offsets.Top is the position delta and Offsets.Bottom the size;
 			// a bottom anchor at (0,1) with (Top=-128, Bottom=0) measured height 0 in SlateInspector.
 			BarSlot->SetOffsets(FMargin(-1536.f, -128.f, -2560.f, 128.f));
+		}
+	}
+	if (UTexture2D* BarBottomTexture = LoadObject<UTexture2D>(nullptr,
+		TEXT("/Game/UI/CharMake/T_LoginBarBottomLogo.T_LoginBarBottomLogo")))
+	{
+		UImage* BarBottom = MakeBarLogoImage(WidgetTree, BarBottomTexture, FName(TEXT("LoginBarBottom")));
+		if (UCanvasPanelSlot* BarSlot = Root->AddChildToCanvas(BarBottom))
+		{
+			BarSlot->SetAnchors(FAnchors(0.5f, 1.f));
+			BarSlot->SetAlignment(FVector2D(0.5f, 1.f));
+			BarSlot->SetPosition(FVector2D(0.f, 0.f));
+			BarSlot->SetSize(FVector2D(1024.f, 128.f));
+			BarSlot->SetAutoSize(false);
 		}
 	}
 
@@ -1174,7 +1205,7 @@ static void CreationRunCharMakePanelCheck(UWorld* World)
 
 		const TCHAR* Required[] = {
 			TEXT("NameBox"), TEXT("HeightSlider"), TEXT("BuildSlider"), TEXT("StatusText"),
-			TEXT("LoginBarTop"), TEXT("LoginBarBottom"),
+			TEXT("LoginBarTop"), TEXT("LoginBarBottomTile"), TEXT("LoginBarBottom"),
 			TEXT("Button_Row0_Left"), TEXT("Button_Row0_Right"),
 			TEXT("Button_Row1_Left"), TEXT("Button_Row1_Right"),
 			TEXT("Button_Row2_Left"), TEXT("Button_Row2_Right"),

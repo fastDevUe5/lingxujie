@@ -5,11 +5,11 @@ Run inside the editor after prepare_seated_anims.py:
     bash Tools/uepy.sh Tools/build_seated_anims.py
 
 Interchange imports animation-only tasks, targets the existing SK_CreationBase_Skeleton /
-SK_CreationBaseW_Skeleton (never creates a replacement rig), and saves 45 AnimSequences under
+SK_CreationBaseW_Skeleton (never creates a replacement rig), and saves 53 AnimSequences under
 /Game/Moxiang/Skeletal/Seated/AnimCN: the five SelN families Before/After/AfterStop/Back
-(290-305 + 041/042/002/040, male and female; LXJ-770/LXJ-783) plus the earlier candidates
-(m288/m136/w288 and the former seat4 Before m037/w037).  The always-cook rule for this folder is
-in DefaultGame.ini.
+(290-305 + seat4 m257/m258/m001/m256, male and female; LXJ-770/LXJ-783/LXJ-784) plus the earlier
+candidates (m288/m136/w288, seat4 m041/m042/m002/m040 and m037/w037).  The always-cook rule for
+this folder is in DefaultGame.ini.
 """
 import os
 import unreal
@@ -20,21 +20,24 @@ MALE_SKELETON = ("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_ba
                  "SkeletalMeshes/SK_CreationBase_Skeleton")
 FEMALE_SKELETON = ("/Game/Moxiang/Skeletal/CreationPartsW/creation_base_w/creation_base_w/"
                    "SkeletalMeshes/SK_CreationBaseW_Skeleton")
-# LXJ-770/LXJ-783: SelN families - seat0 m290-293, seat1 m294-297, seat2 m298-301, seat3 m302-305,
-# seat4 m041/m042/m002/m040 (Before clip corrected from m037 to m041); female uses the same numbers
-# with a w prefix.  m037/w037 stay expected as earlier candidates.
+# LXJ-770/LXJ-783/LXJ-784: SelN families - seat0 m290-293, seat1 m294-297, seat2 m298-301,
+# seat3 m302-305, seat4 m257/m258/m001/m256 (Before m257 loop, After m258 sit->stand,
+# AfterStop m001 standing idle, Back m256 stand->sit); female uses the same numbers with a w prefix.
+# m041/m037/m042/m002/m040 stay expected as earlier candidates.
 EXPECTED = (
     "SeatedMalem288", "SeatedMalem136",
     "SeatedMalem290", "SeatedMalem291", "SeatedMalem292", "SeatedMalem293",
     "SeatedMalem294", "SeatedMalem295", "SeatedMalem296", "SeatedMalem297",
     "SeatedMalem298", "SeatedMalem299", "SeatedMalem300", "SeatedMalem301",
     "SeatedMalem302", "SeatedMalem303", "SeatedMalem304", "SeatedMalem305",
+    "SeatedMalem257", "SeatedMalem258", "SeatedMalem001", "SeatedMalem256",
     "SeatedMalem041", "SeatedMalem037", "SeatedMalem042", "SeatedMalem002", "SeatedMalem040",
     "SeatedFemalew288",
     "SeatedFemalew290", "SeatedFemalew291", "SeatedFemalew292", "SeatedFemalew293",
     "SeatedFemalew294", "SeatedFemalew295", "SeatedFemalew296", "SeatedFemalew297",
     "SeatedFemalew298", "SeatedFemalew299", "SeatedFemalew300", "SeatedFemalew301",
     "SeatedFemalew302", "SeatedFemalew303", "SeatedFemalew304", "SeatedFemalew305",
+    "SeatedFemalew257", "SeatedFemalew258", "SeatedFemalew001", "SeatedFemalew256",
     "SeatedFemalew041", "SeatedFemalew037", "SeatedFemalew042", "SeatedFemalew002", "SeatedFemalew040",
 )
 

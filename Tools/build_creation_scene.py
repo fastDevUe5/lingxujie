@@ -62,7 +62,7 @@ GAME_MODE_PATH = ("/Script/LingXuJie.LXJSelectGameMode" if SELECT_MODE
                   else "/Script/LingXuJie.LXJLoginGameMode" if LOGIN_MODE
                   else "/Script/LingXuJie.LXJCharMakeGameMode")
 SELECT_CAMERA_LABEL = "SelectSceneCamera"
-SELECT_CAMERA_FOV = 50.0
+SELECT_CAMERA_FOV = 44.84  # horizontal FOV (MaintainXFOV) at 16:10 (LXJ-784)
 LOGIN_CAMERA_LABEL = "LoginSceneCamera"
 # LXJ-773 (owner 2027-01-01 "感觉不够精准"): the login camera is re-measured from the reference 01
 # capture (Docs/reference/login_flow/01_server_list.png; its 3D viewport is 1434x742 at (5,103)
@@ -191,8 +191,18 @@ STANDIN_YAW = -156.35
 # L_CharSelect camera (LXJ-589): owner screenshot 05 is the LEFT inn room (floor00) seen from a
 # high oblique angle: staircase upper-left, red wine-jar rack centre, tall wooden shelf centre-right,
 # big pillar + lantern right, tables in front.  W1 fit (Saved/scratch/lxj589_cam/W1_*_vis.png).
-CAMERA_EYE = (1920.0, -1013.0, 420.0)
-CAMERA_TARGET = (2237.4, -1894.9, 71.4)
+# LXJ-784: the LXJ-589 W1 eye was a by-eye candidate.  Re-solved against the 2026 baseline
+# orig5_1440x900.png (client content 1434x894 at (3,6)): SIFT matches orig5 <-> our render on the
+# 103 room, back-projected onto the fixed-source 103 arch glTF (Assets/Moxiang/ue_import/
+# creation_scene103_arch), PnP (315/512 inliers, median reprojection ~0.4-1 px):
+#   eye (1857.5,-935.3,359.9), yaw -68.33 deg, pitch -15.00 deg, vertical FOV 28.92 deg
+#   (horizontal 44.95 deg at the 1434x894 client; 44.84 deg at 1440x900 -> SELECT_CAMERA_FOV).
+# The old (1920,-1013,420) / yaw -70.21 / pitch -20.44 / FieldOfView 50 (read as vertical 29.36
+# through the 16:9 AspectRatio under MaintainYFOV) sat ~1.1 m off, looked ~5.4 deg further down
+# and framed the room ~25-70 px off (shelf/stairs/pillar doubled in a 50% blend with orig5).
+# SELECT_CAMERA_FOV is pinned with MaintainXFOV like the login camera (LXJ-771/773).
+CAMERA_EYE = (1857.5, -935.3, 359.9)
+CAMERA_TARGET = (2214.2, -1833.0, 101.1)
 # LXJ-510: the editor-world stand-in is the real default creation base (same mesh/materials as
 # PIE), standing in the default sword stance with the sword on Bone_R, feet on the floor. The old
 # SK_Man (scale 1.743) was buried up to the chest at the inn spot when viewed in the editor.
@@ -1785,6 +1795,12 @@ def build_select_camera():
     component = actor.get_component_by_class(unreal.CameraComponent)
     if component is not None:
         component.set_editor_property("field_of_view", SELECT_CAMERA_FOV)
+        # LXJ-784: pin SELECT_CAMERA_FOV as a horizontal FOV (MaintainXFOV) so it does not depend
+        # on the LocalPlayer default (BaseEngine.ini MaintainYFOV) or the 16:9 AspectRatio default;
+        # same explicit switch as the login camera (LXJ-771/773).
+        component.set_editor_property("override_aspect_ratio_axis_constraint", True)
+        component.set_editor_property("aspect_ratio_axis_constraint",
+                                      unreal.AspectRatioAxisConstraint.ASPECT_RATIO_MAINTAIN_XFOV)
         # LXJ-588: ACameraActor's constructor defaults bConstrainAspectRatio=true (16:9;
         # Engine/Source/Runtime/Engine/Private/Camera/CameraActor.cpp:27-28).  At 1440x900 that
         # letterboxes the view to 1440x810 (45 px top/bottom), and AddToPlayerScreen then lays the
@@ -1797,7 +1813,7 @@ def build_select_camera():
         # vignette would tint/lift it away from the fixed-source tex*vcl bytes.
         apply_unlit_view_post_process(component)
     ok = safe_set(actor, "auto_activate_for_player", unreal.AutoReceiveInput.PLAYER0)
-    log("select camera %s at (%.0f, %.0f, %.0f) yaw %.1f pitch %.1f fov %.0f auto_activate=%s" % (
+    log("select camera %s at (%.1f, %.1f, %.1f) yaw %.2f pitch %.2f fov %.2f maintain_xfov auto_activate=%s" % (
         SELECT_CAMERA_LABEL, eye.x, eye.y, eye.z, rotation.yaw, rotation.pitch, SELECT_CAMERA_FOV,
         ok))
     return actor if ok else None

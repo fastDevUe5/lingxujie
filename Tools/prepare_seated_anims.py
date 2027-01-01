@@ -10,14 +10,20 @@ wNNN.anm, slot 121 is null.anm):
   seat0 m290->m291->m292 / m293 ; seat1 m294->m295->m296 / m297 ;
   seat2 m298->m299->m300 / m301 ; seat3 m302->m303->m304 / m305 ;
   seat4 m041->m042->m002 / m040  (female: the same numbers with a w prefix).
-LXJ-783: the Sel5 Before clip is m041/w041 (60-frame 2.0 s loop, upright cross-legged sit with the
-hands on the knees) as man.chx slot 41 -> m041.anm; m037/w037 belongs to a separate 37/38/39 sit
-family (bowed head, hands together in the lap): m041 end -> m042 start is 0.01 deg continuous, while
-m040 end -> m037 start is 90.5 deg off (w040 -> w037 174 deg).  m037/w037 stay listed as earlier
-candidates so the already imported assets remain covered.
+LXJ-783: the Sel5 Before clip was switched to m041/w041; LXJ-784 replaces that with the fixed
+source's only complete continuous 4-clip chain for the floor sit (all_male/all_female.gltf):
+  Before m257/w257 (cross-legged sit loop, upright, hands on the knees; 65/60 frames)
+  After  m258/w258 (sit -> stand, 65/60 frames)          w257->w258 0.00 deg, m257->m258 0.02
+  AfterStop m001/w001 (default standing idle loop, 60 frames)  w258->w001 0.02 deg / 0.00 cm
+  Back   m256/w256 (stand -> sit, 65/60 frames)          w001->w256 0.02, w256->w257 0.00 deg
+Reference 05 / orig5 centre pose = m257 (hands 63 cm apart on the knees; pose-fit rms 9.4 px vs
+m037 10.7, m041 12.2); m037/w037 (37/38/39 family: bowed head, hands folded in the lap) and
+m041/w041 (40/41/42 family: one knee raised) stay listed as earlier candidates so the already
+imported assets remain covered.
 Native ANM decode measured (LXJ-770): Before = 150 frames @30fps (5.03 s) loops
-(Sel5 = 60 frames, 2.0 s), After 1.0-1.9 s, AfterStop 1.7 s (Sel5 0.8 s), Back 0.83-1.57 s;
-the end pose of each clip is the start pose of the next one (a pose-continuous machine).
+(seat4 = 65 frames / 2.17 s male, 60 frames / 2.0 s female), After 1.0-2.17 s, AfterStop 1.7 s
+(seat4 = 2.0 s standing idle), Back 0.83-2.17 s; the end pose of each clip is the start pose of
+the next one (a pose-continuous machine).
 This script extracts those clips from the fixed CN2025 Character.pak and exports them
 with the same parts/rig/centre as the creation base, so the resulting glTF skeletons
 match SK_CreationBase_Skeleton / SK_CreationBaseW_Skeleton.
@@ -46,6 +52,7 @@ MALE_CLIPS = [
     "m294", "m295", "m296", "m297",
     "m298", "m299", "m300", "m301",
     "m302", "m303", "m304", "m305",
+    "m257", "m258", "m001", "m256",
     "m041", "m037", "m042", "m002", "m040",
 ]
 FEMALE_CLIPS = [
@@ -54,6 +61,7 @@ FEMALE_CLIPS = [
     "w294", "w295", "w296", "w297",
     "w298", "w299", "w300", "w301",
     "w302", "w303", "w304", "w305",
+    "w257", "w258", "w001", "w256",
     "w041", "w037", "w042", "w002", "w040",
 ]
 

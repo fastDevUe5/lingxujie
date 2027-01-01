@@ -658,52 +658,70 @@ namespace
 	//   seat3 row4 far-right pillar -> m302/w302 standing, arms folded at the chest, NO stool, turned ~25deg screen-left (LXJ-605; LXJ-606 fit 132.0deg, delta within noise)
 	//                                 (owner: "最右边的...都没凳子他是怎么能坐的"; original 5-man
 	//                                 shot has him standing in front of the big pillar)
-	//   seat4 row5 centre aisle     -> m041/w041 (0) cross-legged floor sit, upright with hands on the knees
-	//                                  (LXJ-783: the Before clip was m037/w037 since LXJ-602; m037 belongs
-	//                                  to the separate 37/38/39 sit family - bowed head, hands together in
-	//                                  the lap - and neither matches reference 05/orig5 nor joins the
-	//                                  042/002/040 family: m041 end -> m042 start is 0.01 deg pose-continuous)
+	//   seat4 row5 centre aisle     -> m257/w257 (0) cross-legged floor sit, upright with hands on the knees
+	//                                  (LXJ-784: the family is the fixed source's only complete Sel-like
+	//                                  4-clip chain for the floor sit: Before m257/w257 (loop, 65/60
+	//                                  frames) -> After m258/w258 (sit -> stand) -> AfterStop m001/w001
+	//                                  (default standing idle loop, 60 frames) -> Back m256/w256 (stand ->
+	//                                  sit).  Pose-continuity measured on all_male/all_female.gltf:
+	//                                  w257->w258 0.00 deg, w258->w001 0.02 deg (0.00 cm), w001->w256
+	//                                  0.02 deg, w256->w257 0.00 deg; male 0.02 / 0.29 / 0.29 / 0.02 deg
+	//                                  (0.12 cm root offset).  Earlier picks m037/w037 (37/38/39 family:
+	//                                  bowed head, hands together in the lap) and m041/w041 (40/41/42
+	//                                  family: one knee raised, one hand on the floor) are other sits;
+	//                                  the LUNA Motion.h numbers 37/42/2/40 are LUNA's own and do not
+	//                                  chain in CN2025 data (m258->m002 27.5 deg, w258->w002 41.7 deg).
+	//                                  Pose match against reference 05/orig5 seat4 landmarks (true
+	//                                  camera, LXJ-784): m257 rms 9.4 px vs m037 10.7, m041 12.2; hands
+	//                                  63 cm apart on the knees (m037 25 cm folded, m041 81 cm).)
 	// With fewer than five characters the standing standpoint is not used, matching reference 05/06
 	// where the fourth list row is blank and the centre floor sitter is present.
 	// LXJ-770: the Before motion is only the unselected idle loop.  Selecting a list row plays the
-	// standpoint's After transition (m291/m295/m299/m303/m042) once and then loops the AfterStop
-	// standing pose (m292/m296/m300/m304/m002), deselecting plays Back (m293/m297/m301/m305/m040)
+	// standpoint's After transition (m291/m295/m299/m303/m258) once and then loops the AfterStop
+	// standing pose (m292/m296/m300/m304/m001), deselecting plays Back (m293/m297/m301/m305/m256)
 	// once and returns to Before; reference 06 (row 5 selected) shows the centre floor sitter
-	// standing compared with 05, which is Sel5 AfterStop m002.  Verified on the fixed pak with the
-	// native ANM decoder (LXJ-770): Before = 150-frame 30 fps loops (Sel5 60 frames), After 1.0-1.9 s,
-	// AfterStop 1.7 s (Sel5 0.8 s), Back 0.83-1.57 s; every clip ends on the next clip's start pose.
-	// LXJ-783: Sel5 Before = m041/w041 (60-frame 2.0 s loop), not m037/w037.  man.chx slot 41 is
-	// m041.anm; 40/41/42 are the sit-down/Before/stand-up trio (m040 ends on m041's start pose,
-	// w040->w041 and w041->w042 are 0.04 deg; m041->m042 0.01 deg) and m002 is the standing idle.
-	// LXJ-606: yaw offsets for seat0/seat1/seat2 come from a numeric fit of the reference screenshot
-	// (LXJ604_orig5_full.png) against client glTF skeleton frames: absolute yaw 183.5 (seat0),
-	// 185.0/-175.0 (seat1), 192.0 (seat2); the offsets below are those fits minus the code's base yaw.
-	// seat3 (fit 132.0 vs 127.6) and seat4 (fit 187.5/-172.5 vs 197.0/-163.0) changed the joint RMS by
-	// <0.3 px, i.e. within annotation noise, so their LXJ-605 offsets are kept. A single still cannot
-	// identify the loop phase (leave-one-out frame spans cover most of the cycle), so no phase offset
-	// is hard-coded; see Docs/reports/LXJ-606-select-stance-fit.md.
-	// Root offsets from the skinned mesh bounds: stool sits m290/m294/m298 keep the pelvis
-	// 34.2 cm (male) / 38.3 cm (female) below the actor root, the floor sit m041/w041 bottoms out
-	// at 1.047 m / 1.063 m below it, and the standing m302/w302 soles are 94.1 cm / 95.9 cm below it.
+	// standing compared with 05.  Verified on the fixed pak with the native ANM decoder (LXJ-770):
+	// Before = 150-frame 30 fps loops (seat4 65 frames / 2.17 s male, 60 frames / 2.0 s female),
+	// After = m258/w258 (2.17 s / 2.0 s), AfterStop = m001/w001 (default standing idle, 60 frames
+	// 2.0 s, 0.01 deg self-loop), Back = m256/w256 (2.17 s / 2.0 s).
+	// LXJ-784: seat4's Before is m257/w257 (m041/m037 were wrong picks, see above); the After and
+	// Back clips are m258/w258 and m256/w256 (not m042/m040, not m002 as AfterStop).
+	// LXJ-606 fitted the seat yaws with a projection model that assumed C=(1920,-1013,420), HFOV 50
+	// deg and a 1440x900 frame; LXJ-784 solved the real select camera from orig5_1440x900.png against
+	// the fixed-source 103 geometry (PnP, 315/512 inliers, median reprojection ~0.4-1 px): eye
+	// (1857.5,-935.3,359.9), yaw -68.33, pitch -15.00, vertical FOV 28.92 deg (HFOV 44.95 at the
+	// 1434x894 client, 44.84 at 16:10).  With that true camera the LXJ-606 2D-similarity fit was
+	// re-run (same landmarks, x-3 / y-30 from LXJ604_orig5_full to the orig5 content): absolute yaws
+	// seat0 186.7, seat1 186.2 (= -173.8), seat2 194.0, seat3 138.5, seat4 195.3 (seat4 clip m257);
+	// the offsets below are those fits minus the code's base yaw at the new camera location
+	// (FacingYawToward to SelectSceneCamera: seat1 -163.99, seat3 -143.10, seat4 -161.00; stools
+	// seat0 84.64 / seat2 23.26 to their LookAt).  A single still cannot identify the loop phase
+	// (leave-one-out frame spans cover most of the cycle), so no phase offset is hard-coded.
+	// seat4 world spot: the free 3D fit of m257 under the true camera gives (2240,-1960) (the old
+	// (2200,-1930) sat ~44 px off the reference landmarks at RMS; (2240,-1960) gives RMS 9.5 px).
+	// Root offsets from the skinned mesh bounds (measured on the exported seated_*.gltf): stool
+	// sits m290/m294/m298 bottom out at 0.939-0.941 m below the actor root (ActorZ 50.85+8+34.2 =
+	// 93.05 puts the feet on the floor), the floor sit m257/w257 at 1.013 m (male) / 1.115 m
+	// (female) -> ActorZ 101.3 / 111.5, and the standing m302/w302 soles at 0.941 / 0.963 m.  The
+	// standing AfterStop m001/w001 bottoms are 1.001 m (male) / 1.022 m (female): the male stands
+	// 1.2 cm above the floor, the female 9.3 cm — that root difference is in the fixed-source
+	// clips themselves (w258 end and w001 share the same root), not a placement choice.
 	const FSelectSeatSpec SELECT_SEAT_SPECS[] = {
 		{ FVector(1956.f, -1859.f, 0.f), FVector(2180.f, -1880.f, 0.f), 50.85f, false, false,
-		TEXT("290"), TEXT("291"), TEXT("292"), TEXT("293"), 98.9f, 98.9f },
-		{ FVector(2079.f, -1707.f, 0.f), FVector(1920.f, -1013.f, 420.f), 50.85f, true, false,
-		TEXT("294"), TEXT("295"), TEXT("296"), TEXT("297"), -7.9f, -7.9f },
+		TEXT("290"), TEXT("291"), TEXT("292"), TEXT("293"), 102.1f, 102.1f },
+		{ FVector(2079.f, -1707.f, 0.f), FVector(1857.5f, -935.3f, 359.9f), 50.85f, true, false,
+		TEXT("294"), TEXT("295"), TEXT("296"), TEXT("297"), -9.8f, -9.8f },
 		{ FVector(2274.f, -1699.f, 0.f), FVector(2323.f, -1813.f, 0.f), 50.85f, false, false,
-		TEXT("298"), TEXT("299"), TEXT("300"), TEXT("301"), 168.7f, 168.7f },
-		// LXJ-782: seat3 offsets 271/25 -> 275.4/29.4 (absolute yaw 127.6 -> 132.0) and seat4 0/0 ->
-		// -9.5/-9.5 (196.98 -> 187.5): the LXJ-606 2D fit and the LXJ-782 3D fit (free world offset)
-		// agree on +4.4 deg (seat3) and -9.5 deg (seat4).
-		{ FVector(2322.f, -1554.f, 0.f), FVector(1920.f, -1013.f, 420.f), 0.f, true, true,
-		TEXT("302"), TEXT("303"), TEXT("304"), TEXT("305"), 275.4f, 29.4f },
-		{ FVector(2200.f, -1930.f, 0.f), FVector(1920.f, -1013.f, 420.f), 0.f, true, false,
-		TEXT("041"), TEXT("042"), TEXT("002"), TEXT("040"), -9.5f, -9.5f },
+		TEXT("298"), TEXT("299"), TEXT("300"), TEXT("301"), 170.7f, 170.7f },
+		{ FVector(2322.f, -1554.f, 0.f), FVector(1857.5f, -935.3f, 359.9f), 0.f, true, true,
+		TEXT("302"), TEXT("303"), TEXT("304"), TEXT("305"), 281.6f, 35.6f },
+		{ FVector(2240.f, -1960.f, 0.f), FVector(1857.5f, -935.3f, 359.9f), 0.f, true, false,
+		TEXT("257"), TEXT("258"), TEXT("001"), TEXT("256"), -3.4f, -3.4f },
 	};
 
 	/** LXJ-597/602: the stool clips (m298/w298) keep the pelvis about 34.2 cm below the actor
 	 *  root and the feet about 75.7 cm below it. On a 50.85 cm stool the hip joint sits about
-	 *  8 cm above the cushion. The centre floor pose (m041/w041, LXJ-783) is a cross-legged sit:
+	 *  8 cm above the cushion. The centre floor pose (m257/w257, LXJ-784) is a cross-legged sit:
 	 *  its mesh bottom is 1.047 m (male) / 1.063 m (female) below the actor root, so that distance
 	 *  times HeightScale puts the seated body on the floor. The standing m302/w302 clips put
 	 *  their soles 94.1 cm (male) / 95.9 cm (female) below the root (LXJ-604). Height scaling is
@@ -716,7 +734,8 @@ namespace
 		}
 		if (Spec.SeatTopZ <= 1.f)
 		{
-			return (Sex == SEX_FEMALE ? 107.f : 105.f) * HeightScale;
+			// LXJ-784: floor sit m257/w257 mesh bottom below the actor root (1.013 / 1.115 m).
+			return (Sex == SEX_FEMALE ? 111.5f : 101.3f) * HeightScale;
 		}
 		return Spec.SeatTopZ + 8.f + 34.2f * HeightScale;
 	}

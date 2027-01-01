@@ -11,7 +11,8 @@ Checks:
   * the 36 placements from Saved/CharMakeProps/plan.json match label, mesh asset, location, rotation,
     scale, cast_shadow and the animation data of the 11 animated props; no extra prop actor;
   * every prop mesh asset has its material slots bound to the planned M_LZ_103_PROP_* MICs;
-  * SelectSceneCamera exists at CAMERA_EYE looking at CAMERA_TARGET, FOV 50, PLAYER0 auto-activate,
+  * SelectSceneCamera exists at CAMERA_EYE looking at CAMERA_TARGET, HFOV 44.84 MaintainXFOV
+    (LXJ-784 true-camera fit), PLAYER0 auto-activate,
     with the six LXJ-776 pipeline-identity post-process switches (tone curve / expand gamut /
     blue correction / auto exposure bias / bloom / vignette = 0, INFO pp=6/6);
   * default game mode LXJSelectGameMode; no creation preview actors and no old 97 scene actors;
@@ -41,9 +42,12 @@ GROUND_TEXTURES = {
 CAMERA_LABEL = "SelectSceneCamera"
 # LXJ-589: high oblique shot of the left inn room (floor00), fit to owner screenshot 05
 # (Saved/scratch/lxj589_cam/W1_x1920_y1013_z420_yawm70p2_pm20p4_vis.png).
-CAMERA_EYE = (1920.0, -1013.0, 420.0)
-CAMERA_TARGET = (2237.4, -1894.9, 71.4)
-CAMERA_FOV = 50.0
+# LXJ-784: re-solved against the 2026 baseline orig5_1440x900.png via SIFT + 103-geometry PnP
+# (315/512 inliers, median ~0.4-1 px): eye (1857.5,-935.3,359.9), yaw -68.33, pitch -15.00,
+# horizontal FOV 44.84 (vertical 28.92) pinned with MaintainXFOV.
+CAMERA_EYE = (1857.5, -935.3, 359.9)
+CAMERA_TARGET = (2214.2, -1833.0, 101.1)
+CAMERA_FOV = 44.84
 EXPECTED_LIGHTS = {
     "Sun": "DirectionalLight",
     "SkyLight": "SkyLight",
@@ -228,6 +232,11 @@ else:
     fov = float(camera_component.get_editor_property("field_of_view")) if camera_component else -1.0
     if abs(fov - CAMERA_FOV) > 0.01:
         failures.append("camera fov %.2f != %.1f" % (fov, CAMERA_FOV))
+    # LXJ-784: the FOV value is a horizontal FOV; pin the axis constraint explicitly (MaintainXFOV)
+    # like the login camera so it does not depend on the LocalPlayer default (MaintainYFOV).
+    if camera_component is None or not bool(
+            camera_component.get_editor_property("override_aspect_ratio_axis_constraint")) or             camera_component.get_editor_property("aspect_ratio_axis_constraint") !=             unreal.AspectRatioAxisConstraint.ASPECT_RATIO_MAINTAIN_XFOV:
+        failures.append("camera aspect ratio axis constraint must be overridden to MaintainXFOV")
     # LXJ-588: ACameraActor defaults constrain_aspect_ratio=True (16:9).  At 1440x900 this makes
     # 45 px black bars and puts AddToPlayerScreen UMG in 1440x810, shifting a top-anchored dialog
     # from y=90 to y=135.  The fixed client fills the window, so this must stay false.

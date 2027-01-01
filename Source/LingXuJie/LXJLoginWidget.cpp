@@ -701,8 +701,11 @@ void ULXJLoginWidget::BuildTree()
 
 	// LXJ-555: owner screenshots 01/02 show the same two login bars as the creation screen (LXJ-506),
 	// drawn behind the dialog, plus the 16+ CADPA badge at the top-right corner.
-	// LXJ-777: 1:1 centred + wrapped (LoginWidgetMakeTiledBarImage); the bottom bar is the publisher
-	// logo texture T_LoginBarBottomLogo (reference 01 shows the publisher logos at 1:1).
+	// LXJ-777: 1:1 centred + wrapped (LoginWidgetMakeTiledBarImage).
+	// LXJ-784: the bottom bar is the plain pattern bar tiled full-width + the publisher-logo bar
+	// 1:1 centred on top (reference 01: logos 1:1; orig5: white logo columns 423..523 / 793..1034
+	// = texture 214..315 / 585..826 + 208 and nothing left of x 423 — tiling the logo texture
+	// itself wrapped the eyasoft tail onto screen x 0..10 as white fragments).
 	if (UTexture2D* BarTopTexture = LoadObject<UTexture2D>(nullptr,
 		TEXT("/Game/UI/CharMake/T_LoginBarTop.T_LoginBarTop")))
 	{
@@ -715,15 +718,30 @@ void ULXJLoginWidget::BuildTree()
 			BarSlot->SetOffsets(FMargin(-1536.f, 0.f, -2560.f, 128.f));
 		}
 	}
-	if (UTexture2D* BarBottomTexture = LoadObject<UTexture2D>(nullptr,
-		TEXT("/Game/UI/CharMake/T_LoginBarBottomLogo.T_LoginBarBottomLogo")))
+	if (UTexture2D* BarBottomTileTexture = LoadObject<UTexture2D>(nullptr,
+		TEXT("/Game/UI/CharMake/T_LoginBarBottom.T_LoginBarBottom")))
 	{
-		UImage* BarBottom = LoginWidgetMakeTiledBarImage(WidgetTree, BarBottomTexture, FName(TEXT("LoginBarBottom")));
-		if (UCanvasPanelSlot* BarSlot = Root->AddChildToCanvas(BarBottom))
+		UImage* BarBottomTile = LoginWidgetMakeTiledBarImage(WidgetTree, BarBottomTileTexture,
+			FName(TEXT("LoginBarBottomTile")));
+		if (UCanvasPanelSlot* BarSlot = Root->AddChildToCanvas(BarBottomTile))
 		{
 			BarSlot->SetAnchors(FAnchors(0.5f, 1.f, 1.f, 1.f));
 			// non-stretched Y: Top=-128 (position delta above the bottom anchor), Bottom=128 (size).
 			BarSlot->SetOffsets(FMargin(-1536.f, -128.f, -2560.f, 128.f));
+		}
+	}
+	if (UTexture2D* BarBottomTexture = LoadObject<UTexture2D>(nullptr,
+		TEXT("/Game/UI/CharMake/T_LoginBarBottomLogo.T_LoginBarBottomLogo")))
+	{
+		UImage* BarBottom = LoginWidgetMakeFullTextureImage(WidgetTree, BarBottomTexture,
+			FName(TEXT("LoginBarBottom")), FVector2D(1024.f, 128.f));
+		if (UCanvasPanelSlot* BarSlot = Root->AddChildToCanvas(BarBottom))
+		{
+			BarSlot->SetAnchors(FAnchors(0.5f, 1.f));
+			BarSlot->SetAlignment(FVector2D(0.5f, 1.f));
+			BarSlot->SetPosition(FVector2D(0.f, 0.f));
+			BarSlot->SetSize(FVector2D(1024.f, 128.f));
+			BarSlot->SetAutoSize(false);
 		}
 	}
 	if (UTexture2D* BadgeTexture = LoadObject<UTexture2D>(nullptr,
@@ -1768,19 +1786,29 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 			FString::Printf(TEXT("%s anchors != (%g,%g,%g,%g)"), WidgetName, MinX, MinY, MaxX, MaxY));
 	};
 	UImage* BarTop = Cast<UImage>(Find(TEXT("LoginBarTop")));
+	UImage* BarBottomTile = Cast<UImage>(Find(TEXT("LoginBarBottomTile")));
 	UImage* BarBottom = Cast<UImage>(Find(TEXT("LoginBarBottom")));
 	UTexture2D* TopBarTexture = LoadObject<UTexture2D>(nullptr,
 		TEXT("/Game/UI/CharMake/T_LoginBarTop.T_LoginBarTop"));
+	UTexture2D* BottomBarTileTexture = LoadObject<UTexture2D>(nullptr,
+		TEXT("/Game/UI/CharMake/T_LoginBarBottom.T_LoginBarBottom"));
 	UTexture2D* BottomBarTexture = LoadObject<UTexture2D>(nullptr,
 		TEXT("/Game/UI/CharMake/T_LoginBarBottomLogo.T_LoginBarBottomLogo"));
 	Check(BarTop && TopBarTexture && BarTop->GetBrush().GetResourceObject() == TopBarTexture,
 		TEXT("LoginBarTop missing / not T_LoginBarTop"));
+	Check(BarBottomTile && BottomBarTileTexture &&
+		BarBottomTile->GetBrush().GetResourceObject() == BottomBarTileTexture,
+		TEXT("LoginBarBottomTile missing / not T_LoginBarBottom"));
 	Check(BarBottom && BottomBarTexture && BarBottom->GetBrush().GetResourceObject() == BottomBarTexture,
 		TEXT("LoginBarBottom missing / not T_LoginBarBottomLogo"));
-	// LXJ-777: 1:1 centred wrapped bars (anchor 0.5..1, Left=-1536 / Right=-2560, Horizontal tiling).
+	// LXJ-777/784: top bar and the plain bottom-bar tile are 1:1 centred wrapped bars (anchor
+	// 0.5..1, Left=-1536 / Right=-2560, Horizontal tiling); the publisher-logo bottom bar is a
+	// non-tiled 1024x128 image centred horizontally on the bottom edge (no wrap: the old tiled logo
+	// wrapped the eyasoft tail onto screen x 0..10).
 	CheckSlotAnchors(TEXT("LoginBarTop"), 0.5f, 0.f, 1.f, 0.f);
-	CheckSlotAnchors(TEXT("LoginBarBottom"), 0.5f, 1.f, 1.f, 1.f);
-	for (UImage* BarImage : {BarTop, BarBottom})
+	CheckSlotAnchors(TEXT("LoginBarBottomTile"), 0.5f, 1.f, 1.f, 1.f);
+	CheckSlotAnchors(TEXT("LoginBarBottom"), 0.5f, 1.f, 0.5f, 1.f);
+	for (UImage* BarImage : {BarTop, BarBottomTile})
 	{
 		if (BarImage == nullptr)
 		{
@@ -1805,6 +1833,22 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 				FString::Printf(TEXT("%s offsets (%g,%g,%g,%g) != (%g,%g,%g,%g)"), *BarName,
 					Actual.Left, Actual.Top, Actual.Right, Actual.Bottom,
 					Expected.Left, Expected.Top, Expected.Right, Expected.Bottom));
+		}
+	}
+	if (BarBottom)
+	{
+		Check(BarBottom->GetBrush().Tiling == ESlateBrushTileType::NoTile &&
+			BarBottom->GetBrush().ImageSize.Equals(FVector2D(1024.f, 128.f)),
+			TEXT("LoginBarBottom logo brush not 1024x128 NoTile"));
+		if (UCanvasPanelSlot* LogoSlot = Cast<UCanvasPanelSlot>(BarBottom->Slot))
+		{
+			const FVector2D LogoPos = LogoSlot->GetPosition();
+			const FVector2D LogoSize = LogoSlot->GetSize();
+			Check(LogoSlot->GetAlignment().Equals(FVector2D(0.5f, 1.f), 0.001f) &&
+				FMath::IsNearlyEqual(LogoPos.X, 0.f, 0.01f) && FMath::IsNearlyEqual(LogoPos.Y, 0.f, 0.01f) &&
+				LogoSize.Equals(FVector2D(1024.f, 128.f), 0.01f),
+				FString::Printf(TEXT("LoginBarBottom logo placement (%g,%g) size (%g,%g) != (0,0) 1024x128 centred"),
+					LogoPos.X, LogoPos.Y, LogoSize.X, LogoSize.Y));
 		}
 	}
 

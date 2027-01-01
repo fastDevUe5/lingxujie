@@ -2742,5 +2742,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L197",
+    "date": "2027-01-01",
+    "area": "character",
+    "title": "选角动画家族/相机/底条：按固定源连续性与 103 几何 PnP 反解，不沿用 LUNA 编号与肉眼机位",
+    "evidence": "LXJ-784：seat4 家族 257/258/001/256 端首帧连续 w 0.00-0.02° / 男 0.02-0.29°（w258->w001 0.02°/0.00cm），m257 姿态拟合 RMS 9.54 vs m037 10.97 / m041 13.75；orig5 对 103 几何 SIFT+PnP 315/512 内点 中位 0.4-1px 解 eye(1857.5,-935.3,359.9) yaw-68.33 pitch-15.00 HFOV44.84，Shipping 对 orig5 SIFT 残差中位 0.35px；底条白列 423..523/793..1034 与 orig5 一致，左下白字 0 px",
+    "rule": "选角五席的 Before/After/AfterStop/Back 必须是从固定源数据里找到的首尾严格连续四段家族（不是照抄 LUNA 评论里的槽号）；镜头/站位/朝向一律对 2026 基准（orig5）用固定源 103 几何做 PnP/SIFT 反解后落地；底条=纯底纹整宽平铺+徽标 1:1 居中（不平铺带 logo 的贴图）",
+    "check": "py Tools/prepare_seated_anims.py -> SEATED_ANIMS: PASS (53 clip); bash Tools/build_seated_anims.sh -> SEATED_IMPORT: PASS expected=53; bash Tools/uepy.sh Tools/select_scene_check.py -> SELECT_SCENE: PASS failures=0; PYTHONPATH=Saved/scratch/pylibs312 py Saved/scratch/lxj784_ship_center.py 后 bottom-left white=0 且白列 (423,523)/(793,1034)",
+    "repro": "PYTHONPATH=Saved/scratch/pylibs312 py Saved/scratch/lxj784/continuity2.py; PYTHONPATH=Saved/scratch/pylibs312 py Saved/scratch/lxj784/seatfit_modes.py; PYTHONPATH=Saved/scratch/pylibs312 py Saved/scratch/lxj784/solve_cam.py",
+    "second_check": "Shipping LXJ784_ship_arrival.png 对 orig5 SIFT 696 内点 scale 0.9932=1434x894->1440x900 中位 0.35px（与 PIE 840 内点 0.60px 独立）; 底条 orig5 左缘 0..208 匹配纯底纹 816..1024 无白（独立像素测量）",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

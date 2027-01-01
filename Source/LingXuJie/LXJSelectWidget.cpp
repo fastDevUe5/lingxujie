@@ -206,14 +206,43 @@ void ULXJSelectWidget::BuildTree()
 			BarSlot->SetOffsets(FMargin(-1536.f, 0.f, -2560.f, 128.f));
 		}
 	}
-	if (UTexture2D* BarBottomTexture = LoadObject<UTexture2D>(nullptr,
-		TEXT("/Game/UI/CharMake/T_LoginBarBottomLogo.T_LoginBarBottomLogo")))
+	// LXJ-784: the bottom bar is composed like the fixed client (orig5 / reference 01/05/07):
+	// the plain pattern bar (T_LoginBarBottom, login_bar_bm_1024.tif, no logos) is tiled across
+	// the whole width with the tile origin at -816 (W/2 - 1536), and the publisher-logo bar
+	// (T_LoginBarBottomLogo) is drawn 1:1 centred on top ((W-1024)/2 = 208 at 1440; measured on
+	// orig5: white logo columns 423..523 / 793..1034 = texture 214..315 / 585..826 + 208, and
+	// nothing at x < 423 — the left margin matches the plain texture tail 816..1024).  Tiling the
+	// logo texture itself wrapped its right edge (texture 816..826 = the eyasoft tail) onto screen
+	// x 0..10 as white fragments (LXJ-777 regression, visible bottom-left on login/char-make/select).
+	if (UTexture2D* BarBottomTileTexture = LoadObject<UTexture2D>(nullptr,
+		TEXT("/Game/UI/CharMake/T_LoginBarBottom.T_LoginBarBottom")))
 	{
-		UImage* BarBottom = SelectMakeTiledBarImage(WidgetTree, BarBottomTexture, FName(TEXT("LoginBarBottom")));
-		if (UCanvasPanelSlot* BarSlot = Root->AddChildToCanvas(BarBottom))
+		UImage* BarBottomTile = SelectMakeTiledBarImage(WidgetTree, BarBottomTileTexture,
+			FName(TEXT("LoginBarBottomTile")));
+		if (UCanvasPanelSlot* BarSlot = Root->AddChildToCanvas(BarBottomTile))
 		{
 			BarSlot->SetAnchors(FAnchors(0.5f, 1.f, 1.f, 1.f));
 			BarSlot->SetOffsets(FMargin(-1536.f, -128.f, -2560.f, 128.f));
+		}
+	}
+	if (UTexture2D* BarBottomTexture = LoadObject<UTexture2D>(nullptr,
+		TEXT("/Game/UI/CharMake/T_LoginBarBottomLogo.T_LoginBarBottomLogo")))
+	{
+		UImage* BarBottom = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass(),
+			FName(TEXT("LoginBarBottom")));
+		FSlateBrush Brush;
+		Brush.SetResourceObject(BarBottomTexture);
+		Brush.DrawAs = ESlateBrushDrawType::Image;
+		Brush.ImageSize = FVector2D(1024.f, 128.f);
+		BarBottom->SetBrush(Brush);
+		BarBottom->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+		if (UCanvasPanelSlot* BarSlot = Root->AddChildToCanvas(BarBottom))
+		{
+			BarSlot->SetAnchors(FAnchors(0.5f, 1.f));
+			BarSlot->SetAlignment(FVector2D(0.5f, 1.f));
+			BarSlot->SetPosition(FVector2D(0.f, 0.f));
+			BarSlot->SetSize(FVector2D(1024.f, 128.f));
+			BarSlot->SetAutoSize(false);
 		}
 	}
 
