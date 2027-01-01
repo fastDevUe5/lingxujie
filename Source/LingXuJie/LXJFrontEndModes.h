@@ -101,6 +101,17 @@ public:
 	/** LXJ-521: the panel created on the first tick (LingXuJie.SelectPanelCheck reads it). */
 	ULXJSelectWidget* GetSelectPrompt() const { return SelectPrompt; }
 
+	/** LXJ-781: a roster row was clicked in the select panel.  Mirrors the reference client's
+	 *  CCharSelect::SelectPlayer(num): the newly picked seat plays SelNAfter once and settles into the
+	 *  SelNAfterstop base loop, the previously selected seat plays SelNBack once and returns to
+	 *  SelNBefore; clicking the seat that is already motion-selected is a no-op.  Arrival (stage
+	 *  spawn) selects nothing: the reference resets m_CurSelectedPlayer = UINT_MAX and starts every
+	 *  seat in SelNBefore (CharSelect.cpp UserConn_CharacterList_Ack). */
+	void NotifySelectRowClicked(int32 Index);
+
+	/** LXJ-781: index of the seat currently driven by the selection motion (INDEX_NONE on arrival). */
+	int32 GetMotionSelectedIndex() const { return ShownSelectedIndex; }
+
 private:
 	/** Minimal UMG prompt (name + Enter/Esc hints); created on the first Tick that has a player controller. */
 	UPROPERTY(Transient)
@@ -110,7 +121,8 @@ private:
 	 *  are rebuilt only when this changes (create / delete / commit / load). */
 	FString ShownRosterSignature;
 
-	/** LXJ-770: selected slot the stage was last driven to (INDEX_NONE = nothing selected). */
+	/** LXJ-770/781: seat index the selection motion state machine was last driven to
+	 *  (INDEX_NONE = nothing motion-selected yet, i.e. every seat loops SelNBefore). */
 	int32 ShownSelectedIndex = INDEX_NONE;
 
 	/** LXJ-770: false until the first spawn ran (the first tick spawns even an empty roster). */

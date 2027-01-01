@@ -194,10 +194,19 @@ CN2025 数字动作库里可用的坐凳稳态循环只有 `m290/w290`（直立�
 原生 ANM 解码实测：Before=150 帧 30fps（5.03s）循环（Sel5=60 帧 2.0s）、After 1.0–1.9s、AfterStop 1.7s（Sel5 0.8s）、
 Back 0.83–1.57s；每段末帧=下一段首帧（姿态连续）；AfterStop 全是站姿（选中站起；原作截图 06 选中第 5 行后中央盘腿者站起 = Sel5AfterStop m002）。
 `FSelectSeatSpec` 存 `BeforeMotion/AfterMotion/AfterStopMotion/BackMotion` 四个编号，`SelectSeatClipPath(Sex, Motion)`
-生成 `Seated{Male,Female}{m,w}<N>` 路径；`ALXJSelectGameMode` 维护 `SeatRuntimes`/`ShownRosterSignature`/`ShownSelectedIndex`：
-roster 内容签名变化（建/删/提交/载入）才重建 actor（选中席初始 AfterStop 循环，其余 Before）；仅选中索引变化时旧选中
-Back 一次性→Before、新选中 After 一次性→AfterStop（过渡剩余秒数 = `AnimSequence::GetPlayLength()`）。日志
-`SELECT: seat N selected -> After ...`/`deselected -> Back ...`/`-> base loop AfterStop|Before`。
+生成 `Seated{Male,Female}{m,w}<N>` 路径；`ALXJSelectGameMode` 维护 `SeatRuntimes`/`ShownRosterSignature`/`ShownSelectedIndex`。
+**LXJ-781 到达态/点击语义（逆向证据）**：参考 `UserConn_CharacterList_Ack` 进选角时 `m_CurSelectedPlayer = UINT_MAX` 且每席
+`ChangeBaseMotion(SelBefore); ChangeMotion(SelBefore,0)`，`PlaySelectedMotion/PlayDeselectedMotion` 只在行点击
+`SelectPlayer(num)` 里调用（num==当前选中直接 return）——所以**到达画面五席全部 Before，没有席直接站起**（参考 05 行1 高亮仍坐、
+owner 原版五角色图行5 高亮仍全 Before、参考 06 点击后才站起）。本工程：`SpawnSelectCharacter` 全员 `Before`、
+`ShownSelectedIndex=INDEX_NONE`；roster 内容签名变化（建/删/提交/载入）才重建 actor；**行点击**由
+`ULXJSelectWidget::SelectSlot` 调 `ALXJSelectGameMode::NotifySelectRowClicked(Index)` 驱动（Flow 的持久 `SelectedCharacterIndex`
+只作 UI 高亮/「连接」目标，不再驱动动作）：旧 motion 选中 Back 一次性→Before、新选中 After 一次性→AfterStop（过渡剩余秒数 =
+`AnimSequence::GetPlayLength()`），点已 motion 选中的行 no-op。日志 `SELECT: row click seat N (motion-selected old -> new)` /
+`SELECT: seat N selected -> After ...` / `deselected -> Back ...` / `-> base loop AfterStop|Before`；
+`RunSelectCharCheck` 按 `GetMotionSelectedIndex()` 取期望 clip（到达 INDEX_NONE → 全席期望 Before）。
+⚠ 名册仍是 compact 索引（席号=紧凑行号），原版是 `StandingArrayNum` 稀疏 standpoint（参考 05 行4 空、席3 空、席4 中央有人）——
+4 人/有空洞时座席分配与原版不同，5 人时一致；候选 `select_roster_standpoint_slots`。
 动画用 `py Tools/prepare_seated_anims.py`（CN2025 创建骨架 `m_body01`/`w_hair01`）导出 43 clip（男 22 / 女 21），
 关闭 GUI 编辑器后用 `bash Tools/build_seated_anims.sh`（官方 `UnrealEditor-Cmd -run=pythonscript`）导入
 `/Game/Moxiang/Skeletal/Seated/AnimCN`（`AlwaysCook`），期望 `SEATED_IMPORT: PASS expected=43 missing=[] wrong_skeleton=[]`
@@ -205,8 +214,9 @@ Back 一次性→Before、新选中 After 一次性→AfterStop（过渡剩余�
 `23000,m_hand01,27000` 导出的同名坐姿绑定到 `SK_CreationBase` 会扭曲；`m037/w037` 同样必须用新 tracked 导出。
 验收 `bash Tools/uepy.sh Tools/select_char_check.py`：空名册 `PASS seats=0 roster=0 actors=0`，5 名册
 `SELECT_CHAR: PASS seats=5 roster=5 actors=15 names=女甲,男乙,男丙,男丁,女戊 materials=40/40`（每席 INFO 行 `clip=` 实际播放 / `expected=` 该状态基态循环）；
-PIE 证据 `Saved/Screenshots/LXJ770_pie_initial.png`（选中行 4 女戊站起 w002）/`LXJ770_pie_row1_selected.png`（点男乙→m295→m296，女戊 w040→w037）/
-`LXJ770_pie_row0_selected.png`（点女甲→w291→w292，男乙 m297→m294）；真实 Shipping `LXJ770_ship_4_select.png`（用户 4 人名册选中第 4 行：其余 3 席 Before、选中席 AfterStop 站姿）。
+PIE 证据（LXJ-781 口径：到达全 Before）`Saved/Screenshots/LXJ781_pie_select_arrival.png`（到达：w290/m294/m298/m302）、`LXJ781_pie_select_row1.png`（点行1→w291→w292）、
+`LXJ781_pie_select_row2.png`（点行2→w293→w290 / m295→m296）、`Saved/scratch/lxj781/check_*.txt`；脚本 `py Saved/scratch/lxj781_pie_state.py`。
+（历史：`LXJ770_pie_initial.png` 等为 LXJ-770 旧语义图，选中席初始即 AfterStop——已被 LXJ-781 取代。）
 
 **TIF alpha / TGA-DDS（LXJ-484..486）**：固定 renderer 的 TIF alpha flag `0x10000000` 经
 `FUN_6400ac40`（BeginAlphaMeshObject）走 **alpha test + alpha blend**（`ALPHATESTENABLE=1`）；

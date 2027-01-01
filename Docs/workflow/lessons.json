@@ -2686,5 +2686,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L193",
+    "date": "2027-01-01",
+    "area": "character",
+    "title": "Select-screen SelN state machine: arrival plays Before for all seats; only a row click triggers After/AfterStop/Back",
+    "evidence": "LXJ-781: reference luna-plus CharSelect.cpp UserConn_CharacterList_Ack sets m_CurSelectedPlayer=UINT_MAX and ChangeBaseMotion(SelBefore) per player; PlaySelectedMotion/PlayDeselectedMotion are called only from SelectPlayer (row click); ref05 row1 highlighted yet seat0 sits m290 Before; owner 5-character shot LXJ604 row5 highlighted yet all seats Before (center m037 cross-legged); ref06 stands only after the click. Our SpawnSelectCharacter spawned the persisted-selected seat in AfterStop and Flow->SelectCharacter early-returns for the highlighted row so clicking it did nothing. UE sampled bone quats == raw ANM (13 bones t=0) so the clip data was fine.",
+    "rule": "Drive SelN motions only from row-click events (NotifySelectRowClicked), never from the persisted selection index; on arrival spawn every seat in Before. Verify animation clips against raw ANM numerically before blaming the poses.",
+    "check": "py Saved/scratch/lxj781_pie_state.py -> CHECK arrival: SELECT_CHAR: PASS ... seat0 clip=SeatedFemalew290 ... seat3 clip=SeatedMalem302 ; after_click_row1_mid seat0 clip=SeatedFemalew291 -> done SeatedFemalew292",
+    "repro": "bash Tools/uepy.sh Tools/select_char_check.py -> SELECT_CHAR: PASS seats=4 roster=4 actors=12 materials=28/28 (arrival expected all Before)",
+    "second_check": "bash Tools/run_tests.sh -> completed=185 failed=0 ; bash Tools/log_scan.sh -> RESULT: 0 ; SELECT_PANEL PASS failures=0",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

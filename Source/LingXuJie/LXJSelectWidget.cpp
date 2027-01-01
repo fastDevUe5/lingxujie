@@ -438,6 +438,15 @@ void ULXJSelectWidget::SelectSlot(int32 Index)
 	PendingDeleteIndex = INDEX_NONE;
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: slot %d clicked name=%s"), Index, *Definition->Name);
 	Flow->SelectCharacter(Index);
+	// LXJ-781: the click drives the SelN motion state machine even when the row already carried the
+	// persisted UI highlight (reference SelectPlayer only ignores a click on the motion-selected seat).
+	if (UWorld* World = GetWorld())
+	{
+		if (ALXJSelectGameMode* SelectMode = Cast<ALXJSelectGameMode>(World->GetAuthGameMode()))
+		{
+			SelectMode->NotifySelectRowClicked(Index);
+		}
+	}
 	RefreshFromFlow();
 }
 

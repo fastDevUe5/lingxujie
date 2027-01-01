@@ -893,11 +893,13 @@ namespace
 		}
 	}
 
-	/** LXJ-597/770: spawn every occupied roster slot as a seated person in the 103 inn hall.
-	 *  Called when the roster content changes (first tick, create, delete, commit, load).  The slot
-	 *  that is already selected on arrival starts directly in the SelNAfterstop base loop; every
-	 *  other slot loops SelNBefore (the reference client plays SelBefore for all until one is picked). */
-	void SpawnSelectCharacter(UWorld* World, int32 SelectedIndex, TArray<FLXJSelectSeatRuntime>& OutSeats)
+	/** LXJ-597/770/781: spawn every occupied roster slot as a seated person in the 103 inn hall.
+	 *  Called when the roster content changes (first tick, create, delete, commit, load).  Every seat
+	 *  starts in the SelNBefore loop: the reference client resets m_CurSelectedPlayer = UINT_MAX and
+	 *  calls ChangeBaseMotion(Motion_SelBefore) for every player on UserConn_CharacterList_Ack, so the
+	 *  arrival screen has no standing/AfterStop seat (reference 05 row 1 focused and 5-character orig
+	 *  shot row 5 highlighted both show every seat in its Before pose; 06 stands only after a click). */
+	void SpawnSelectCharacter(UWorld* World, TArray<FLXJSelectSeatRuntime>& OutSeats)
 	{
 		if (!World)
 		{
@@ -927,9 +929,7 @@ namespace
 			const int32 Face = FMath::Clamp<int32>(Definition->Face, 0, FACE_STYLE_COUNT - 1);
 			const float HeightScale = Definition->HeightScale();
 			const float BuildScale = Definition->BuildScale();
-			const bool bSelected = Index == SelectedIndex;
-			const FString ClipPath = SelectSeatClipPath(Sex,
-				bSelected ? Spec.AfterStopMotion : Spec.BeforeMotion);
+			const FString ClipPath = SelectSeatClipPath(Sex, Spec.BeforeMotion);
 			const float BaseYaw = Spec.bFaceCamera ? FacingYawToward(Spec.Seat,
 				bCameraFound ? CameraLocation : Spec.LookAt) : FacingYawToward(Spec.Seat, Spec.LookAt);
 			const float Yaw = BaseYaw + (Sex == SEX_FEMALE ? Spec.FemaleYawOffset : Spec.MaleYawOffset);
@@ -954,7 +954,7 @@ namespace
 			FLXJSelectSeatRuntime& Runtime = OutSeats[Index];
 			Runtime.Base = Base;
 			Runtime.Sex = Sex;
-			Runtime.State = bSelected ? ELXJSelectSeatAnim::AfterStop : ELXJSelectSeatAnim::Before;
+			Runtime.State = ELXJSelectSeatAnim::Before;
 			Runtime.TransitionRemaining = 0.f;
 
 			ASkeletalMeshActor* HairActor = SpawnPart(World, PART_HAIR_MESHES[Sex][Hair],
@@ -982,11 +982,10 @@ namespace
 			UE_LOG(LogTemp, Log,
 				TEXT("[LingXuJie] SELECT: seat %d name=%s sex=%d hair=%d face=%d at (%.2f,%.2f,%.2f) yaw=%.1f scale=(%.3f,%.3f,%.3f) clip=%s state=%s"),
 				Index, *Definition->Name, Sex, Hair, Face, Location.X, Location.Y, Location.Z,
-				Yaw, BuildScale, HeightScale, BuildScale, *ClipPath,
-				bSelected ? TEXT("AfterStop") : TEXT("Before"));
+				Yaw, BuildScale, HeightScale, BuildScale, *ClipPath, TEXT("Before"));
 		}
-		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: roster seats=%d characters=%d camera=%s selected=%d"),
-			SeatCount, CharacterCount, bCameraFound ? TEXT("facing") : TEXT("fallback"), SelectedIndex);
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: roster seats=%d characters=%d camera=%s motion_selected=none"),
+			SeatCount, CharacterCount, bCameraFound ? TEXT("facing") : TEXT("fallback"));
 	}
 }
 
@@ -1425,30 +1424,48 @@ void ALXJSelectGameMode::Tick(float DeltaSeconds)
 		}
 	}
 
-	// LXJ-770: the stage follows the roster content and the selected slot separately.
-	//  * roster content changes (create / delete / commit / load, first tick) rebuild the actors; the
-	//    already-selected slot spawns directly in its SelNAfterstop loop, the rest loop SelNBefore;
-	//  * a selection-only change keeps the actors and runs the reference client's SelN transitions:
-	//    newly selected plays SelNAfter once then SelNAfterstop; the previous one plays SelNBack once
-	//    then SelNBefore (luna-plus CharSelect.cpp PlaySelectedMotion / PlayDeselectedMotion).
+	// LXJ-770/781: the stage follows the roster content.
+	//  * roster content changes (create / delete / commit / load, first tick) rebuild the actors; every
+	//    seat spawns in its SelNBefore loop and nothing is motion-selected (reference
+	//    CharSelect.cpp UserConn_CharacterList_Ack resets m_CurSelectedPlayer = UINT_MAX and calls
+	//    ChangeBaseMotion(Motion_SelBefore) for every player);
+	//  * row clicks arrive through NotifySelectRowClicked (the persisted UI selection in the flow
+	//    subsystem does not drive motions on its own) and run the reference client's SelN
+	//    transitions: newly selected plays SelNAfter once then SelNAfterstop; the previous one plays
+	//    SelNBack once then SelNBefore (luna-plus CharSelect.cpp PlaySelectedMotion /
+	//    PlayDeselectedMotion, called only from SelectPlayer on a row click).
 	ULXJFlowSubsystem* RosterFlow = ULXJFlowSubsystem::Get(World);
 	const FString RosterSignature = SelectRosterSignature(RosterFlow);
-	const int32 SelectedIndex = RosterFlow ? RosterFlow->GetSelectedCharacterIndex() : INDEX_NONE;
 	if (!bSelectStageSpawned || RosterSignature != ShownRosterSignature)
 	{
 		DestroySelectCharacter(World);
 		SeatRuntimes.Reset();
-		SpawnSelectCharacter(World, SelectedIndex, SeatRuntimes);
+		SpawnSelectCharacter(World, SeatRuntimes);
 		ShownRosterSignature = RosterSignature;
-		ShownSelectedIndex = SelectedIndex;
+		ShownSelectedIndex = INDEX_NONE;
 		bSelectStageSpawned = true;
 	}
-	else if (SelectedIndex != ShownSelectedIndex)
-	{
-		ApplySelectSeatTransition(SeatRuntimes, ShownSelectedIndex, SelectedIndex);
-		ShownSelectedIndex = SelectedIndex;
-	}
 	AdvanceSelectSeatTransitions(SeatRuntimes, DeltaSeconds);
+}
+
+void ALXJSelectGameMode::NotifySelectRowClicked(int32 Index)
+{
+	// LXJ-781: reference CCharSelect::SelectPlayer(num): return when the row is already the
+	// motion-selected one; otherwise deselect the previous seat (SelNBack once -> SelNBefore loop) and
+	// select this one (SelNAfter once -> SelNAfterstop loop).
+	if (Index < 0 || Index >= SeatRuntimes.Num() || Index >= static_cast<int32>(UE_ARRAY_COUNT(SELECT_SEAT_SPECS)))
+	{
+		return;
+	}
+	if (Index == ShownSelectedIndex)
+	{
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: seat %d already motion-selected (click ignored)"), Index);
+		return;
+	}
+	const int32 OldIndex = ShownSelectedIndex;
+	ApplySelectSeatTransition(SeatRuntimes, OldIndex, Index);
+	ShownSelectedIndex = Index;
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: row click seat %d (motion-selected %d -> %d)"), Index, OldIndex, Index);
 }
 
 // LXJ-539: PIE readback for the selected character standing on the L_CharSelect 103 inn floor
@@ -1469,9 +1486,13 @@ namespace
 		};
 
 		ULXJFlowSubsystem* Flow = World ? ULXJFlowSubsystem::Get(World) : nullptr;
+		ALXJSelectGameMode* SelectMode = World ? Cast<ALXJSelectGameMode>(World->GetAuthGameMode()) : nullptr;
 		const int32 RosterCount = Flow ? Flow->GetCharacterCount() : 0;
 		const int32 SeatCount = UE_ARRAY_COUNT(SELECT_SEAT_SPECS);
 		const int32 Expected = FMath::Min(RosterCount, SeatCount);
+		Check(SelectMode != nullptr, TEXT("select game mode missing"));
+		Check(SelectMode == nullptr || SelectMode->GetMotionSelectedIndex() == INDEX_NONE || (SelectMode->GetMotionSelectedIndex() >= 0 && SelectMode->GetMotionSelectedIndex() < Expected),
+			FString::Printf(TEXT("motion-selected seat %d outside roster (%d)"), SelectMode ? SelectMode->GetMotionSelectedIndex() : -1, Expected));
 		TArray<ASkeletalMeshActor*> GuestActors;
 		int32 LegacyActors = 0;
 		if (World)
@@ -1513,10 +1534,12 @@ namespace
 			const float HeightScale = Def->HeightScale();
 			const float BuildScale = Def->BuildScale();
 			const FVector ExpectedScale(BuildScale, HeightScale, BuildScale);
-			// LXJ-770: the expected Sel clip depends on the selection state - the selected slot is in
-			// SelNAfterstop (or its one-shot SelNAfter on the way there), every other slot loops
-			// SelNBefore (or its one-shot SelNBack while returning).
-			const int32 SelectedIndex = Flow ? Flow->GetSelectedCharacterIndex() : INDEX_NONE;
+			// LXJ-770/781: the expected Sel clip depends on the motion selection state driven by row
+			// clicks - the motion-selected seat is in SelNAfterstop (or its one-shot SelNAfter on the
+			// way there), every other seat loops SelNBefore (or its one-shot SelNBack while returning).
+			// On arrival nothing is motion-selected (reference m_CurSelectedPlayer = UINT_MAX), so
+			// every seat must be in its SelNBefore loop.
+			const int32 SelectedIndex = SelectMode ? SelectMode->GetMotionSelectedIndex() : INDEX_NONE;
 			const bool bSeatSelected = Index == SelectedIndex;
 			const FString IdleClipPath = SelectSeatClipPath(Sex,
 				bSeatSelected ? Spec.AfterStopMotion : Spec.BeforeMotion);
